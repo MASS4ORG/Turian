@@ -49,6 +49,18 @@ public sealed class ShortcutService : IShortcutService
     /// <inheritdoc />
     public bool IsCapturing { get; set; }
 
+    KeyboardCaptureInput? keyboardCapture;
+    bool KeyboardUnavailable => IsCapturing || keyboardCapture?.BlocksKeyboard == true;
+
+    /// <inheritdoc />
+    public IKeyboardCapture CaptureKeyboard(Gui gui)
+    {
+        ArgumentNullException.ThrowIfNull(gui);
+        keyboardCapture?.Dispose();
+        CancelPending();
+        return keyboardCapture = new KeyboardCaptureInput(gui);
+    }
+
     /// <inheritdoc />
     public void Add(KeyBinding binding)
     {
@@ -93,7 +105,7 @@ public sealed class ShortcutService : IShortcutService
         KeyModifiers extraModifiers = KeyModifiers.None)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (IsCapturing || !pending.IsNone)
+        if (KeyboardUnavailable || !pending.IsNone)
         {
             return false;
         }
@@ -235,7 +247,7 @@ public sealed class ShortcutService : IShortcutService
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        if (KeyStroke.Read(input) is not { } stroke)
+        if (KeyboardUnavailable || KeyStroke.Read(input) is not { } stroke)
         {
             return null;
         }

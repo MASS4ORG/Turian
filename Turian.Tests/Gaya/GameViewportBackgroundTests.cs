@@ -76,4 +76,47 @@ public sealed class GameViewportBackgroundTests(VulkanFixture fixture) : IClassF
 
     static IEnumerable<LayoutNode> Descendants(LayoutNode node) =>
         new[] { node }.Concat(node.Children.SelectMany(Descendants));
+
+    /// <summary>The playing viewport still forwards pointer input and releases its buttons when paused.</summary>
+    [Fact]
+    public void PlayingViewportKeepsPointerInputIndependentOfKeyboardCapture()
+    {
+        Assert.SkipUnless(fixture.Available, fixture.SkipReason);
+        var database = new AssetDatabase();
+        var tree = new SceneTreeController(new AssetManager(), new SettingsService(), null!,
+            Substitute.For<IAssetLoader>(), Substitute.For<ISceneManager>(), database);
+        var root = new Node();
+        root.AddComponent(new CameraComponent());
+        root.Awake(null);
+        var host = Substitute.For<IPlaySceneHost>();
+        host.CurrentSceneRoot.Returns(root);
+        var settings = new AppSettings { ProjectAbsoluteDir = Path.GetTempPath() };
+        using var services = new ServiceCollection().AddSingleton<IAppSettings>(settings).BuildServiceProvider();
+        var play = new PlayModeService(host, database, services, NullLogger.Instance);
+        using var viewport = new GameViewport(fixture.Vulkan, database, tree, play, NullLogger.Instance);
+        var input = Substitute.For<IInputHandler>();
+        var gui = new Gui { Input = input };
+        using var surface = SKSurface.Create(new SKImageInfo(320, 200));
+        var font = Font.FromFamilyName("sans-serif", 14);
+
+        try
+        {
+            Assert.True(play.Start("en"));
+            input.MousePosition.Returns(new Vector2(10, 10));
+            input.MouseWheelDelta.Returns(2f);
+            input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, viewport.Render);
+            Assert.Equal(new Vector2(10, 10), play.Input.MousePosition);
+            Assert.Equal(2f, play.Input.MouseScrollDelta);
+            Assert.True(play.Input.IsMouseButtonDown(SilkMouseButton.Left));
+
+            play.Pause();
+            InspectorFormsRenderingTests.Frame(gui, surface, font, viewport.Render);
+            Assert.False(play.Input.IsMouseButtonDown(SilkMouseButton.Left));
+        }
+        finally
+        {
+            play.Stop();
+        }
+    }
 }

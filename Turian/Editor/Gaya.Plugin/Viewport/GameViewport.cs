@@ -33,7 +33,7 @@ sealed class GameViewport : IDisposable
     bool statisticsVisible;
     GameStatisticsDrawing? statisticsDrawing;
 
-    readonly HashSet<KeyboardKey> heldKeys = [];
+    readonly GameKeyboardInput? keyboard;
     readonly HashSet<MouseButton> heldButtons = [];
     readonly ViewportPickerCatalog? pickers;
     readonly ViewportGesture pickGesture = new();
@@ -60,11 +60,12 @@ sealed class GameViewport : IDisposable
     /// <param name="log">Where an unusable device is reported.</param>
     /// <param name="cameraSettings">Shared environment preferences used by both Studio viewports.</param>
     /// <param name="frameProfiler">Optional collector for CPU-side viewport work during Play.</param>
+    /// <param name="keyboard">The keyboard route shared with the Studio play commands.</param>
     /// <param name="pickers">Lets editor bricks handle a click while nothing plays; null means none.</param>
     public GameViewport(
         Vulkan vulkan, AssetDatabase assets, SceneTreeController sceneTree, PlayModeService playMode, ILogger log,
         EditorCameraSettings? cameraSettings = null, IPlayFrameProfiler? frameProfiler = null,
-        ViewportPickerCatalog? pickers = null)
+        GameKeyboardInput? keyboard = null, ViewportPickerCatalog? pickers = null)
     {
         this.pickers = pickers;
         this.vulkan = vulkan;
@@ -73,6 +74,7 @@ sealed class GameViewport : IDisposable
         this.playMode = playMode;
         this.frameProfiler = frameProfiler;
         this.log = log;
+        this.keyboard = keyboard;
         viewSettings = cameraSettings?.View ?? new SceneViewSettings();
 
         playMode.StateChanged += OnPlayStateChanged;
@@ -110,6 +112,11 @@ sealed class GameViewport : IDisposable
 
         if (gui.Pass == Pass.Pass2Render)
         {
+            if (playMode.State == PlayState.Playing)
+            {
+                keyboard?.Render(gui, playMode.Input);
+            }
+
             RenderViewport(gui);
         }
 
@@ -304,9 +311,7 @@ sealed class GameViewport : IDisposable
     // ── Input ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Pushes the panel's pointer and keyboard into the session's input source while it is playing.
-    /// Guinevere reports held state rather than press and release edges, and what it does call
-    /// "up" differs between its backends, so the edges come from diffing against the previous frame.
+    /// Pushes the panel's pointer into the session's input source while it is playing.
     /// </summary>
     void ForwardInput(Gui gui, Rect rect, Node root)
     {
@@ -318,22 +323,7 @@ sealed class GameViewport : IDisposable
         }
 
         var input = gui.Input;
-        gui.RegisterFocusable(canReceiveFocus: true, isInteractable: true);
-        var interactable = gui.GetInteractable();
-        var hovered = interactable.OnHover();
-
-        if (hovered && interactable.OnClick())
-        {
-            gui.RequestFocus(FocusReason.Mouse);
-        }
-
-        // Escape hands the keyboard back to the Studio, so a misbehaving session never traps it.
-        if (gui.HasFocus() && input.IsKeyPressed(KeyboardKey.Escape))
-        {
-            gui.ClearFocus();
-            ReleaseInput();
-            return;
-        }
+        var hovered = gui.GetInteractable().OnHover();
 
         if (hovered)
         {
@@ -345,7 +335,6 @@ sealed class GameViewport : IDisposable
         }
 
         DiffButtons(input, hovered);
-        DiffKeys(input, gui.HasFocus());
     }
 
     /// <summary>
@@ -404,45 +393,18 @@ sealed class GameViewport : IDisposable
         }
     }
 
-    void DiffKeys(IInputHandler input, bool active)
-    {
-        foreach (var key in GuinevereInputMap.Keys)
-        {
-            var down = active && input.IsKeyDown(key);
-            if (down == heldKeys.Contains(key))
-            {
-                continue;
-            }
-
-            if (GuinevereInputMap.ToSilkKey(key) is not { } mapped)
-            {
-                continue;
-            }
-
-            if (down)
-            {
-                heldKeys.Add(key);
-                playMode.Input.PushKeyDown(mapped);
-            }
-            else
-            {
-                heldKeys.Remove(key);
-                playMode.Input.PushKeyUp(mapped);
-            }
-        }
-    }
-
-    /// <summary>Otherwise a key held while clicking away, or while play stops, stays down forever.</summary>
+    /// <summary>Releases mouse buttons when the viewport can no longer send pointer input.</summary>
     void ReleaseInput()
     {
-        if (heldKeys.Count == 0 && heldButtons.Count == 0)
+        foreach (var button in heldButtons)
         {
-            return;
+            if (GuinevereInputMap.ToSilkMouseButton(button) is { } mapped)
+            {
+                playMode.Input.PushMouseUp(mapped);
+            }
         }
 
-        heldKeys.Clear();
         heldButtons.Clear();
-        playMode.Input.Clear();
     }
 
     /// <summary>Whichever camera just became the active one has to match the panel's current size.</summary>

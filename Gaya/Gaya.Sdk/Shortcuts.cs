@@ -327,6 +327,9 @@ public sealed record ShortcutConflict(string Display, string Context, IReadOnlyL
 /// </summary>
 public interface IShortcutService : IShortcutRegistry
 {
+    /// <summary>Routes keyboard input to an embedded surface and suspends Studio shortcuts until released.</summary>
+    IKeyboardCapture CaptureKeyboard(Gui gui);
+
     /// <summary>Every contributed shortcut with the binding currently in force, ordered by command id.</summary>
     IReadOnlyList<ShortcutEntry> Entries { get; }
 
@@ -377,6 +380,16 @@ public interface IShortcutService : IShortcutRegistry
     /// <param name="second">The proposed second stroke, or null.</param>
     /// <returns>The command ids already using the sequence in an overlapping context.</returns>
     IReadOnlyList<string> ConflictsFor(string commandId, KeyStroke stroke, KeyStroke? second = null);
+}
+
+/// <summary>A temporary exclusive keyboard route for an embedded surface.</summary>
+public interface IKeyboardCapture : IDisposable
+{
+    /// <summary>Whether this lease still owns the keyboard.</summary>
+    bool IsActive { get; }
+
+    /// <summary>The platform input that the embedded surface receives during capture.</summary>
+    IInputHandler Input { get; }
 }
 
 /// <summary>
