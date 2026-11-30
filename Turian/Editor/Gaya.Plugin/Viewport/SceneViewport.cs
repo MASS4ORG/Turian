@@ -8,9 +8,6 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed partial class SceneViewport : IDisposable
 {
-    /// <summary>Pointer travel, in pixels, under which a press-release still counts as a click.</summary>
-    const float clickDragThreshold = 4f;
-
     /// <summary>Longest edge of the selected camera's picture-in-picture preview.</summary>
     const int previewMaxWidth = 240;
 
@@ -30,6 +27,7 @@ sealed partial class SceneViewport : IDisposable
     readonly SceneGridSettings gridSettings;
     readonly SceneOrientationWidget orientationWidget = new();
     readonly Func<bool> isActive;
+    readonly ViewportPickerCatalog? pickers;
 
     readonly HashSet<int> heldKeys = [];
 
@@ -76,6 +74,7 @@ sealed partial class SceneViewport : IDisposable
     /// Whether this viewport's document is the active one. Selection and framing requests are global, so only the
     /// active document's viewport follows them; null means always.
     /// </param>
+    /// <param name="pickers">Lets editor bricks handle a selection click before the scene pick; null means none.</param>
     public SceneViewport(
         Vulkan vulkan,
         AssetDatabase assets,
@@ -88,8 +87,10 @@ sealed partial class SceneViewport : IDisposable
         UndoService undo,
         LocaleService locale,
         LayerFilter? layers = null,
-        Func<bool>? isActive = null)
+        Func<bool>? isActive = null,
+        ViewportPickerCatalog? pickers = null)
     {
+        this.pickers = pickers;
         this.isActive = isActive ?? (static () => true);
         this.vulkan = vulkan;
         this.assets = assets;
@@ -226,7 +227,9 @@ sealed partial class SceneViewport : IDisposable
                 service = new SceneViewerService(vulkan, assets, width, height);
                 service.OnPopulateGizmos = PopulateGizmos;
                 service.OverlaySource = (w, h, dt) =>
-                    overlayRoot is null ? null : UiPresenter()?.TryRenderOverlay(overlayRoot, (int)w, (int)h, dt);
+                    overlayRoot is null || !cameraSettings.Gizmos.ShowOverlay
+                        ? null
+                        : UiPresenter()?.TryRenderOverlay(overlayRoot, (int)w, (int)h, dt);
                 service.WorldUiSource = frameInfo =>
                     overlayRoot is null ? [] : UiPresenter()?.RenderWorldPanels(overlayRoot, frameInfo) ?? [];
                 controller = new SceneCameraController(service.Camera);
@@ -301,9 +304,7 @@ sealed partial class SceneViewport : IDisposable
 
     void ReadSelectionModifiers(IInputHandler input)
     {
-        additiveSelection = input.IsKeyDown(KeyboardKey.LeftShift) || input.IsKeyDown(KeyboardKey.RightShift);
-        toggleSelection = input.IsKeyDown(KeyboardKey.LeftControl) || input.IsKeyDown(KeyboardKey.RightControl)
-            || input.IsKeyDown(KeyboardKey.LeftSuper) || input.IsKeyDown(KeyboardKey.RightSuper);
+        (additiveSelection, toggleSelection) = ViewportSelectionInput.Modifiers(input);
     }
 
     void UpdateGizmoCursor(Gui gui, bool hovered)
@@ -427,13 +428,19 @@ sealed partial class SceneViewport : IDisposable
 
     bool IsSelectionClick(Vector2 local, ViewportButton button) => button == ViewportButton.Left
         && !controller!.IsAlt
-        && Math.Abs(local.X - pressPosition.X) <= clickDragThreshold
-        && Math.Abs(local.Y - pressPosition.Y) <= clickDragThreshold;
+        && ViewportSelectionInput.IsClick(pressPosition, local);
 
     void SelectReleased(Node root, Vector2 local, ViewportButton button)
     {
         if (IsSelectionClick(local, button))
         {
+            var pick = new ViewportPick(root, local, ViewportSize, ViewportPickSource.Scene,
+                additiveSelection, toggleSelection, cameraSettings.Gizmos.ShowOverlay ? uiPresenter : null);
+            if (pickers?.TryPick(pick) == true)
+            {
+                return;
+            }
+
             inspector.SelectNode(ScenePicker.Pick(root, service!.Camera, local, ViewportSize, cameraSettings.View),
                 additiveSelection, toggleSelection);
         }

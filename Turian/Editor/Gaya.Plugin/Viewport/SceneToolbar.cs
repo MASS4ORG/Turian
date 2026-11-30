@@ -250,7 +250,12 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
                 {
                     viewport.Settings.Gizmos.ShowOrientation = value;
                     Changed("sceneGizmos");
-                });
+                })
+            .CheckItem("Show screen overlay", () => viewport.Settings.Gizmos.ShowOverlay, value =>
+            {
+                viewport.Settings.Gizmos.ShowOverlay = value;
+                Changed("sceneGizmos");
+            });
     }
 
     void ResetSnapping()

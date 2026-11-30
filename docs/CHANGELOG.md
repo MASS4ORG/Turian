@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: Scene view toggle for the screen overlay layer #422
 - Changed: shared document undo history #421 #448
 
 ## [5.5.0] - 2026-11-28
