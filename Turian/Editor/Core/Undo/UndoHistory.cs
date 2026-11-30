@@ -23,6 +23,9 @@ public sealed record UndoStep(
     /// <summary>Whether later changes may still join this step; not once its document was saved after it.</summary>
     public bool Sealed { get; init; }
 
+    /// <summary>Whether this step is applied by a contributed document.</summary>
+    public bool Contributed { get; init; }
+
     /// <summary>
     /// This step with <paramref name="next"/> joined into it: the earliest before states, the latest after ones.
     /// </summary>
@@ -49,13 +52,44 @@ public sealed record UndoStep(
             Before = before,
             After = after,
             LastChanged = next.LastChanged,
-            UndoEffect = Chain(next.UndoEffect, UndoEffect),
-            RedoEffect = Chain(RedoEffect, next.RedoEffect),
+            UndoEffect = Chain(next.UndoEffect, UndoEffect, next.RedoEffect),
+            RedoEffect = Chain(RedoEffect, next.RedoEffect, UndoEffect),
         };
     }
 
-    static Action? Chain(Action? first, Action? second) =>
-        first is null ? second : second is null ? first : first + second;
+    static Action? Chain(Action? first, Action? second, Action? rollback)
+    {
+        if (first is null)
+        {
+            return second;
+        }
+
+        if (second is null)
+        {
+            return first;
+        }
+
+        return () =>
+        {
+            first();
+            try
+            {
+                second();
+            }
+            catch
+            {
+                try
+                {
+                    rollback?.Invoke();
+                }
+                catch (Exception exception)
+                {
+                    Log.Logger.LogError(exception, "Could not restore part of a step");
+                }
+                throw;
+            }
+        };
+    }
 
     /// <summary>Reverts what the step did outside its objects; runs before their states are restored.</summary>
     public Action? UndoEffect { get; init; }
@@ -200,8 +234,12 @@ public sealed class UndoHistory(int limit = 200, TimeSpan? mergeWindow = null)
             return null;
         }
 
-        redo.Add(undo[^1]);
+        redo.Add(undo[^1] with { Sealed = true });
         undo.RemoveAt(undo.Count - 1);
+        if (undo.Count > 0)
+        {
+            undo[^1] = undo[^1] with { Sealed = true };
+        }
 
         // The effect may rebuild a scene, which remaps the step where it now sits.
         try
@@ -284,8 +322,13 @@ public sealed class UndoHistory(int limit = 200, TimeSpan? mergeWindow = null)
     /// <param name="document">The closed document's asset id.</param>
     public void Remove(Guid document)
     {
-        undo.RemoveAll(step => step.Document == document);
-        redo.RemoveAll(step => step.Document == document);
+        var removed = undo.RemoveAll(step => step.Document == document);
+        removed += redo.RemoveAll(step => step.Document == document);
+        removed += droppedRedo.RemoveAll(step => step.Document == document);
+        if (removed > 0 && undo.Count > 0)
+        {
+            undo[^1] = undo[^1] with { Sealed = true };
+        }
     }
 
     /// <summary>Forgets every step.</summary>
@@ -293,6 +336,7 @@ public sealed class UndoHistory(int limit = 200, TimeSpan? mergeWindow = null)
     {
         undo.Clear();
         redo.Clear();
+        droppedRedo.Clear();
     }
 
     bool CanMerge(UndoStep previous, UndoStep next) =>

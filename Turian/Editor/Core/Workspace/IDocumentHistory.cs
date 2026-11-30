@@ -1,11 +1,17 @@
 namespace Turian.Editor.Core;
 
 /// <summary>
-/// The undo and redo steps reachable from one document. The workspace hands one to each document, and Edit &gt; Undo
-/// and Redo act on the active document's.
+/// The shared undo and redo history, with changes recorded for one document.
 /// </summary>
 public interface IDocumentHistory
 {
+    /// <summary>The latest live, unsealed step owned by this document, or null when it cannot be extended.</summary>
+    /// <remarks>Pending edits are recorded first. Intervening edits, replay, saving and clearing invalidate the id.</remarks>
+    Guid? LatestStepId => null;
+
+    /// <summary>Ends coalescing into this document's current step after its content is saved.</summary>
+    void Seal() { }
+
     /// <summary>Whether there is a step to undo.</summary>
     bool CanUndo { get; }
 

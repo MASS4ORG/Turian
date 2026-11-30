@@ -4,6 +4,32 @@ namespace Turian.Tests.Editor;
 [Collection(SerialTests.Name)]
 public sealed class DocumentHistoryTests
 {
+    sealed class OlderHistory : IDocumentHistory
+    {
+        sealed class EmptyLifetime : IDisposable
+        {
+            public void Dispose() { }
+        }
+
+        public bool CanUndo => false;
+
+        public bool CanRedo => false;
+
+        public string? UndoLabel => null;
+
+        public string? RedoLabel => null;
+
+        public void Record(string label, Action undo, Action redo) { }
+
+        public IDisposable BeginGroup(string label) => new EmptyLifetime();
+
+        public void Undo() { }
+
+        public void Redo() { }
+
+        public void Clear() { }
+    }
+
     readonly List<string> ran = [];
 
     void Record(IDocumentHistory history, string name) =>
@@ -65,6 +91,42 @@ public sealed class DocumentHistoryTests
 
         Assert.False(history.CanUndo);
         Assert.Equal("a", history.RedoLabel);
+    }
+
+    /// <summary>The latest step id exists only while its step is live and unsealed.</summary>
+    [Fact]
+    public void LatestStepIdTracksLiveHistoryAndReplay()
+    {
+        var history = new DocumentHistory();
+        Guid? undoId = Guid.Empty;
+        Guid? redoId = Guid.Empty;
+
+        Assert.Null(history.LatestStepId);
+        history.Record("a", () => undoId = history.LatestStepId, () => redoId = history.LatestStepId);
+        var stepId = Assert.IsType<Guid>(history.LatestStepId);
+
+        history.Undo();
+        Assert.Null(undoId);
+        Assert.Null(history.LatestStepId);
+        history.Redo();
+        Assert.Null(redoId);
+        Assert.Null(history.LatestStepId);
+
+        history.Record("b", static () => { }, static () => { });
+        Assert.NotEqual(stepId, history.LatestStepId);
+        history.Seal();
+        Assert.Null(history.LatestStepId);
+    }
+
+    /// <summary>Older history implementations keep working with the new optional history members.</summary>
+    [Fact]
+    public void OlderImplementationsUseDefaultHistoryMembers()
+    {
+        IDocumentHistory history = new OlderHistory();
+
+        Assert.Null(history.LatestStepId);
+        history.Seal();
+        Assert.Null(history.LatestStepId);
     }
 
     /// <summary>A step whose effect fails stays where it was.</summary>

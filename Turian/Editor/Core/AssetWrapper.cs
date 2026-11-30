@@ -128,7 +128,12 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
 
         if (contributed is not null)
         {
-            return SaveContributed(contributed, overwrite);
+            var result = SaveContributed(contributed, overwrite);
+            if (result.Succeeded)
+            {
+                History.Seal();
+            }
+            return result;
         }
 
         return owner?.WriteAsset(this) ?? DocumentSaveResult.Failed($"{Title} is not open in a workspace.");

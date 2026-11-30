@@ -153,9 +153,14 @@ sealed partial class InspectorPanel
 
     void RevertAssetSelection()
     {
+        undo.Flush();
         var activePath = (frameTarget as AssetInspection)?.AbsolutePath;
         var refreshed = frameAssets.Select(item => inspections.Inspect(item.AbsolutePath))
             .OfType<AssetInspection>().ToArray();
+        foreach (var inspection in refreshed)
+        {
+            undo.History.Remove(inspection.Metadata.Id);
+        }
         var active = refreshed.FirstOrDefault(item => item.AbsolutePath == activePath);
         if (Locked)
         {

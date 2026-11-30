@@ -29,7 +29,7 @@ public sealed partial class AssetWorkspace
         }
 
         var isReadOnly = readOnly || IsReadOnlySource(path);
-        var history = new DocumentHistory();
+        var history = CreateHistory(assetId);
         IWorkspaceDocument opened;
         try
         {

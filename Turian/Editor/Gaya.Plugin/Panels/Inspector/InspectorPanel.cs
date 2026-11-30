@@ -547,6 +547,11 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         assetDirty = true;
         autoSave.MarkChanged(inspection);
         undo.MarkAltered();
+        undo.Flush();
+        if (Locked)
+        {
+            RecordLockedSelection();
+        }
     }
 
 

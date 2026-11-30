@@ -12,6 +12,28 @@ public sealed class UndoServiceHistory(Func<UndoService?> service, Guid? documen
     string? group;
 
     /// <inheritdoc />
+    public Guid? LatestStepId
+    {
+        get
+        {
+            var undo = service();
+            undo?.Flush();
+            return undo?.History.UndoSteps.LastOrDefault() is { Sealed: false } step
+                   && step.Document == document ? step.Id : null;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Seal()
+    {
+        if (document is { } id && service() is { } undo)
+        {
+            undo.Flush();
+            undo.History.Seal(id);
+        }
+    }
+
+    /// <inheritdoc />
     public bool CanUndo => service()?.CanUndo ?? false;
 
     /// <inheritdoc />
@@ -30,9 +52,15 @@ public sealed class UndoServiceHistory(Func<UndoService?> service, Guid? documen
         ArgumentNullException.ThrowIfNull(undo);
         ArgumentNullException.ThrowIfNull(redo);
 
+        var history = service();
+        if (history is null || history.IsRestoring)
+        {
+            return;
+        }
+
         // The service performs a step as it records it, and this change is already made.
         var made = false;
-        service()?.Perform(group ?? label, [], () =>
+        history.PerformContributed(group ?? label, () =>
         {
             if (made)
             {
@@ -40,7 +68,7 @@ public sealed class UndoServiceHistory(Func<UndoService?> service, Guid? documen
             }
 
             made = true;
-        }, undo, document: document);
+        }, undo, document);
     }
 
     /// <inheritdoc />

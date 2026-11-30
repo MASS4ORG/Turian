@@ -367,19 +367,27 @@ public class UndoTests
         Assert.True(field.HasMixedValue);
         field.SetValue(50);
         undo.Flush();
-        Assert.Single(undo.History.UndoSteps);
+        Assert.Equal([first.Id, second.Id], undo.History.UndoSteps.Select(static step => step.Document));
         var restored = new List<AssetInspection>();
         undo.AssetRestored += restored.Add;
         inspector.ClearSelection();
         undo.Undo();
+        Assert.Equal(50, first.Health);
+        Assert.Equal(20, second.Health);
+        Assert.Equal([inspections[1]], restored);
+        undo.Undo();
         Assert.Equal(10, first.Health);
         Assert.Equal(20, second.Health);
-        Assert.Equal(inspections.ToHashSet(), [.. restored]);
+        Assert.Equal([inspections[1], inspections[0]], restored);
         restored.Clear();
         undo.Redo();
         Assert.Equal(50, first.Health);
+        Assert.Equal(20, second.Health);
+        Assert.Equal([inspections[0]], restored);
+        undo.Redo();
+        Assert.Equal(50, first.Health);
         Assert.Equal(50, second.Health);
-        Assert.Equal(inspections.ToHashSet(), [.. restored]);
+        Assert.Equal([inspections[0], inspections[1]], restored);
     }
 
     /// <summary>An inspected data asset's edits are steps of that asset, undone even after it is deselected.</summary>
