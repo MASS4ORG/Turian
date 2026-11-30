@@ -35,6 +35,11 @@ sealed class GameViewport : IDisposable
 
     readonly HashSet<KeyboardKey> heldKeys = [];
     readonly HashSet<MouseButton> heldButtons = [];
+    readonly ViewportPickerCatalog? pickers;
+    readonly ViewportGesture pickGesture = new();
+    Vector2 pickPress;
+    bool pickAdditive;
+    bool pickToggle;
 
     SceneViewerService? service;
     IUiPresenter? uiPresenter;
@@ -55,10 +60,13 @@ sealed class GameViewport : IDisposable
     /// <param name="log">Where an unusable device is reported.</param>
     /// <param name="cameraSettings">Shared environment preferences used by both Studio viewports.</param>
     /// <param name="frameProfiler">Optional collector for CPU-side viewport work during Play.</param>
+    /// <param name="pickers">Lets editor bricks handle a click while nothing plays; null means none.</param>
     public GameViewport(
         Vulkan vulkan, AssetDatabase assets, SceneTreeController sceneTree, PlayModeService playMode, ILogger log,
-        EditorCameraSettings? cameraSettings = null, IPlayFrameProfiler? frameProfiler = null)
+        EditorCameraSettings? cameraSettings = null, IPlayFrameProfiler? frameProfiler = null,
+        ViewportPickerCatalog? pickers = null)
     {
+        this.pickers = pickers;
         this.vulkan = vulkan;
         this.assets = assets;
         this.sceneTree = sceneTree;
@@ -146,7 +154,7 @@ sealed class GameViewport : IDisposable
         }
 
         ResizeCamera(camera);
-        ForwardInput(gui, rect);
+        ForwardInput(gui, rect, root);
 
         // As in the built game; a view without a scene camera keeps the Scene view's sky.
         service!.ClearColor = camera is CameraComponent cameraComponent
@@ -300,11 +308,12 @@ sealed class GameViewport : IDisposable
     /// Guinevere reports held state rather than press and release edges, and what it does call
     /// "up" differs between its backends, so the edges come from diffing against the previous frame.
     /// </summary>
-    void ForwardInput(Gui gui, Rect rect)
+    void ForwardInput(Gui gui, Rect rect, Node root)
     {
         if (playMode.State != PlayState.Playing)
         {
             ReleaseInput();
+            PickOverlay(gui, rect, root);
             return;
         }
 
@@ -337,6 +346,34 @@ sealed class GameViewport : IDisposable
 
         DiffButtons(input, hovered);
         DiffKeys(input, gui.HasFocus());
+    }
+
+    /// <summary>
+    /// Offers a left click that did not drag to the editor bricks' pickers while nothing plays; a click they leave
+    /// alone does nothing, because this view never selects scene objects.
+    /// </summary>
+    void PickOverlay(Gui gui, Rect rect, Node root)
+    {
+        if (pickers is null || service is null)
+        {
+            return;
+        }
+
+        var input = gui.Input;
+        var interactable = gui.GetInteractable();
+        var phase = pickGesture.Update(button => button == ViewportButton.Left && interactable.OnHold(MouseButton.Left));
+        var local = new Vector2(input.MousePosition.X - rect.X, input.MousePosition.Y - rect.Y);
+        if (phase == ViewportGesturePhase.Pressed)
+        {
+            pickPress = local;
+            (pickAdditive, pickToggle) = ViewportSelectionInput.Modifiers(input);
+        }
+        else if (phase == ViewportGesturePhase.Released && pickGesture.Released == ViewportButton.Left
+                 && ViewportSelectionInput.IsClick(pickPress, local))
+        {
+            pickers.TryPick(new ViewportPick(root, local, new Vector2(service.Width, service.Height),
+                ViewportPickSource.Game, pickAdditive, pickToggle, uiPresenter));
+        }
     }
 
     void DiffButtons(IInputHandler input, bool active)

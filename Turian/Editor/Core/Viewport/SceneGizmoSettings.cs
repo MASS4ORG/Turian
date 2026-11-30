@@ -10,6 +10,9 @@ public sealed class SceneGizmoSettings
     /// <summary>Gets or sets whether the camera orientation control is visible.</summary>
     public bool ShowOrientation { get; set; } = true;
 
+    /// <summary>Gets or sets whether the Scene view draws the screen-space overlay layer.</summary>
+    public bool ShowOverlay { get; set; } = true;
+
     /// <summary>Gets or sets the normalized RGB channels of the X axis color.</summary>
     [Gaya.EditorSetting("X Axis Color")]
     [ColorUsage]
