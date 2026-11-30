@@ -67,7 +67,7 @@ public sealed class WorkspaceDocumentStudioTests : IDisposable
         Assert.Equal([scene.Id], frame.Documents.Documents.Select(static open => open.Id));
     }
 
-    /// <summary>Undo and Redo act on the active document, and a scene tab still reaches the project's history.</summary>
+    /// <summary>Undo and Redo use the project's shared chronology across active document kinds.</summary>
     [Fact]
     public void UndoAndRedoRouteToTheActiveDocument()
     {
@@ -91,7 +91,8 @@ public sealed class WorkspaceDocumentStudioTests : IDisposable
         var renamed = "after";
         scene.History.Record("Rename", () => renamed = "before", () => renamed = "after");
         var (menu, document) = project.OpenFake("menu");
-        Assert.False(back.CanExecute!(services));
+        Assert.True(back.CanExecute!(services));
+        Assert.Equal("Undo Rename", back.MenuLabelFor(services));
         document.Edit();
 
         Assert.True(back.CanExecute!(services));
@@ -105,13 +106,19 @@ public sealed class WorkspaceDocumentStudioTests : IDisposable
         Assert.Equal(1, document.Value);
 
         project.Workspace.Activate(scene);
+        Assert.Equal("Undo Edit Value", back.MenuLabelFor(services));
+        back.Execute(services);
+        Assert.Equal(0, document.Value);
+        Assert.Equal("after", renamed);
         Assert.Equal("Undo Rename", back.MenuLabelFor(services));
         back.Execute(services);
         Assert.Equal("before", renamed);
         Assert.Equal("Rename", undo.RedoLabel);
-        Assert.Equal(1, document.Value);
+        Assert.Equal(0, document.Value);
         forth.Execute(services);
         Assert.Equal("after", renamed);
+        forth.Execute(services);
+        Assert.Equal(1, document.Value);
         Assert.True(menu.History.CanUndo);
 
         // With no tab open, project-wide steps stay reachable.
@@ -266,7 +273,7 @@ public sealed class WorkspaceDocumentStudioTests : IDisposable
         Assert.Null(frame.Documents.Active);
     }
 
-    /// <summary>Undo and its label follow the active tab both ways; a tab without steps offers none.</summary>
+    /// <summary>Undo and its label follow the shared latest step, activating its owning tab when replayed.</summary>
     [Fact]
     public void UndoFollowsTheActiveTabInBothDirections()
     {
@@ -294,7 +301,7 @@ public sealed class WorkspaceDocumentStudioTests : IDisposable
 
         project.Workspace.Activate(scene);
         Assert.True(back.CanExecute!(services));
-        Assert.Equal("Undo Rename", back.MenuLabelFor(services));
+        Assert.Equal("Undo Edit Value", back.MenuLabelFor(services));
         Assert.False(forth.CanExecute!(services));
 
         project.Workspace.Activate(menu);
@@ -304,14 +311,15 @@ public sealed class WorkspaceDocumentStudioTests : IDisposable
         Assert.Equal(0, document.Value);
         Assert.Equal("after", renamed);
 
-        // The contributed tab has no steps left, although the scene still has one.
-        Assert.False(back.CanExecute!(services));
+        // Undoing the contributed step exposes the older scene step in the shared chronology.
+        Assert.True(back.CanExecute!(services));
+        Assert.Equal("Undo Rename", back.MenuLabelFor(services));
         Assert.Equal("Redo Edit Value", forth.MenuLabelFor(services));
 
         project.Workspace.Activate(scene);
         Assert.True(back.CanExecute!(services));
         Assert.Equal("Undo Rename", back.MenuLabelFor(services));
-        Assert.False(forth.CanExecute!(services));
+        Assert.True(forth.CanExecute!(services));
     }
 
     static void RegisterTrackedPanels(GayaApplication app, List<TrackingPanel> panels)

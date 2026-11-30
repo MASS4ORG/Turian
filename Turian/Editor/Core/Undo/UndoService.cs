@@ -19,6 +19,7 @@ public sealed partial class UndoService : IDisposable
     readonly IAssetLoader assetLoader;
     readonly UndoHistory history = new();
     readonly Dictionary<Guid, AssetInspection> inspectedAssets = [];
+    readonly Dictionary<IdObject, Guid> inspectionOwners = new(ReferenceEqualityComparer.Instance);
     readonly Dictionary<Guid, Guid> savedAt = [];
     readonly Dictionary<IdObject, ObjectState> watched = new(ReferenceEqualityComparer.Instance);
     readonly HashSet<IdObject> recorded = new(ReferenceEqualityComparer.Instance);
@@ -58,6 +59,10 @@ public sealed partial class UndoService : IDisposable
 
     /// <summary>Raised after an undo or redo changed an asset's content, so it can be saved.</summary>
     public event Action<AssetInspection>? AssetRestored;
+
+    internal Func<Guid, bool>? ActivateDocument { get; set; }
+
+    internal bool IsRestoring => restoring;
 
     /// <summary>The project's history.</summary>
     public UndoHistory History => history;
@@ -116,7 +121,7 @@ public sealed partial class UndoService : IDisposable
             }
 
             RecordObject(target, label);
-            inspectedAssets[inspection.Metadata.Id] = inspection;
+            RememberInspection(inspection, target);
             recordedDocument ??= inspection.Metadata.Id;
         }
     }
@@ -136,7 +141,14 @@ public sealed partial class UndoService : IDisposable
     /// <param name="document">The document the step belongs to; the current one when null.</param>
     /// <returns>False when the document is read-only, so nothing was done.</returns>
     public bool Perform(string label, IEnumerable<IdObject> objects, Action perform, Action revert,
-        bool keepValues = false, Guid? document = null)
+        bool keepValues = false, Guid? document = null) =>
+        PerformCore(label, objects, perform, revert, keepValues, document, contributed: false);
+
+    internal bool PerformContributed(string label, Action perform, Action revert, Guid? document) =>
+        PerformCore(label, [], perform, revert, keepValues: false, document, contributed: true);
+
+    bool PerformCore(string label, IEnumerable<IdObject> objects, Action perform, Action revert,
+        bool keepValues, Guid? document, bool contributed)
     {
         ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(perform);
@@ -155,7 +167,8 @@ public sealed partial class UndoService : IDisposable
         if (keepValues)
         {
             // Pushed before it runs, so a rebuild the change causes moves the step to the rebuilt objects too.
-            history.Push(new UndoStep(label, owner, before, before) { UndoEffect = revert, RedoEffect = perform },
+            history.Push(new UndoStep(label, owner, before, before)
+            { UndoEffect = revert, RedoEffect = perform, Contributed = contributed },
                 mergeable: false);
             try
             {
@@ -171,7 +184,7 @@ public sealed partial class UndoService : IDisposable
         {
             Run(perform);
             history.Push(new UndoStep(label, owner, before, Capture(before.Keys))
-            { UndoEffect = revert, RedoEffect = perform }, mergeable: false);
+            { UndoEffect = revert, RedoEffect = perform, Contributed = contributed }, mergeable: false);
         }
 
         JoinGesture();
@@ -188,8 +201,7 @@ public sealed partial class UndoService : IDisposable
             return;
         }
 
-        if (history.UndoSteps is [.., var earlier, var latest] && earlier.Id == gestureStep
-            && earlier.Document == latest.Document)
+        if (history.UndoSteps is [.., var earlier, var latest] && CanJoinGesture(earlier, latest.Document))
         {
             history.JoinLatest();
             return;
@@ -273,6 +285,7 @@ public sealed partial class UndoService : IDisposable
             return;
         }
 
+        RegisterInspectedAssets();
         var (before, after) = CaptureChanges();
         WatchSelection();
         if (before.Count == 0)
@@ -280,46 +293,10 @@ public sealed partial class UndoService : IDisposable
             return;
         }
 
-        if (assets.IsReadOnly(owner!.Value))
-        {
-            TakeBack(owner.Value, before, report: !tookBackBefore);
-            return;
-        }
-
-        RegisterInspectedAssets();
-        StoreStep(new UndoStep(label ?? EditLabel(before.Keys), owner!.Value, before, after), explicitStep);
-        Changed?.Invoke();
+        StoreChanges(before, after, owner!.Value, label, explicitStep, tookBackBefore);
     }
 
     bool CanRecordDocument(Guid? owner) => owner is not null && !restoring;
-
-    (Dictionary<IdObject, ObjectState> Before, Dictionary<IdObject, ObjectState> After) CaptureChanges()
-    {
-        var before = new Dictionary<IdObject, ObjectState>(ReferenceEqualityComparer.Instance);
-        var after = new Dictionary<IdObject, ObjectState>(ReferenceEqualityComparer.Instance);
-        foreach (var (target, previous) in watched)
-        {
-            var current = ObjectState.Capture(target);
-            if (previous.SameAs(current))
-            {
-                continue;
-            }
-
-            before[target] = previous;
-            after[target] = current;
-        }
-
-        return (before, after);
-    }
-
-    void RegisterInspectedAssets()
-    {
-        foreach (var inspection in inspector.Selection.Objects.OfType<AssetInspection>()
-                     .Where(static inspection => inspection is { IsPayload: true, Target: IdObject }))
-        {
-            inspectedAssets[inspection.Metadata.Id] = inspection;
-        }
-    }
 
     void StoreStep(UndoStep step, bool explicitStep)
     {
@@ -338,13 +315,16 @@ public sealed partial class UndoService : IDisposable
     bool TryMergeGesture(UndoStep step)
     {
         if (gestures > 0 && gestureStep != Guid.Empty
-            && history.UndoSteps is [.., { } latest] && latest.Id == gestureStep)
+            && history.UndoSteps is [.., var latest] && CanJoinGesture(latest, step.Document))
         {
             history.MergeIntoLatest(step);
             return true;
         }
         return false;
     }
+
+    bool CanJoinGesture(UndoStep step, Guid document) =>
+        !step.Sealed && step.Id == gestureStep && step.Document == document;
 
     /// <summary>Reverts the latest step, bringing its document to the front first.</summary>
     public void Undo()
@@ -355,8 +335,12 @@ public sealed partial class UndoService : IDisposable
             return;
         }
 
-        Show(history.UndoSteps[^1].Document);
-        Finish(RunEffect(history.Undo, "undo"));
+        var step = history.UndoSteps[^1];
+        Show(step.Document);
+        if (CanUndo && history.UndoSteps[^1].Id == step.Id)
+        {
+            Finish(RunEffect(history.Undo, "undo"));
+        }
     }
 
     /// <summary>Reapplies the latest undone step, bringing its document to the front first.</summary>
@@ -368,8 +352,12 @@ public sealed partial class UndoService : IDisposable
             return;
         }
 
-        Show(history.RedoSteps[^1].Document);
-        Finish(RunEffect(history.Redo, "redo"));
+        var step = history.RedoSteps[^1];
+        Show(step.Document);
+        if (CanRedo && history.RedoSteps[^1].Id == step.Id)
+        {
+            Finish(RunEffect(history.Redo, "redo"));
+        }
     }
 
     // A step whose effect failed, such as a file that could not be moved back, stays in place to be tried again.
@@ -379,8 +367,7 @@ public sealed partial class UndoService : IDisposable
         {
             return Run(action);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                                              or InvalidOperationException)
+        catch (Exception exception)
         {
             Log.Logger.LogError(exception, "Could not {Action} the last change", what);
             return null;
@@ -408,6 +395,7 @@ public sealed partial class UndoService : IDisposable
     // An asset step shows the asset in the inspector; a scene step makes its scene the open one.
     void Show(Guid document)
     {
+        var activated = ActivateDocument?.Invoke(document) == true;
         if (inspectedAssets.TryGetValue(document, out var inspection))
         {
             if (!ReferenceEquals(inspector.SelectedObject, inspection))
@@ -418,7 +406,7 @@ public sealed partial class UndoService : IDisposable
             return;
         }
 
-        if (sceneTree.CurrentAsset?.Id != document && assets.GetTrackedAsset(document) is { } scene)
+        if (!activated && sceneTree.CurrentAsset?.Id != document && assets.GetTrackedAsset(document) is { } scene)
         {
             assets.ActivateAsset(scene);
         }
@@ -459,7 +447,7 @@ public sealed partial class UndoService : IDisposable
                 AssetRestored?.Invoke(inspection);
             }
         }
-        else if (step.Document != ProjectDocument)
+        else if (step.Document != ProjectDocument && !step.Contributed)
         {
             RefreshScene(step);
         }
@@ -533,6 +521,7 @@ public sealed partial class UndoService : IDisposable
         {
             if (inspection is { IsPayload: true, Target: IdObject content })
             {
+                RememberInspection(inspection, content);
                 watched[content] = ObjectState.Capture(content);
             }
         }
@@ -560,14 +549,6 @@ public sealed partial class UndoService : IDisposable
         {
             altered = true;
         }
-    }
-
-    void OnAssetClosed(Asset asset)
-    {
-        history.Remove(asset.Id);
-        inspectedAssets.Remove(asset.Id);
-        savedAt.Remove(asset.Id);
-        Changed?.Invoke();
     }
 
     // The scene's steps move to the rebuilt objects, matched by id. An object only the history still holds, such as a

@@ -188,8 +188,7 @@ static class StudioCommands
 
     // With no document open, project-wide steps such as moving files stay reachable.
     static IDocumentHistory ActiveHistory(IServiceProvider services) =>
-        services.GetRequiredService<AssetWorkspace>().Active?.History
-        ?? new UndoServiceHistory(services.GetRequiredService<UndoService>);
+        services.GetRequiredService<AssetWorkspace>().History;
 
     /// <summary>"Undo Rename" or plain "Undo" when there is nothing to name.</summary>
     static string StepLabel(IServiceProvider services, string action, string? step)

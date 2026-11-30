@@ -6,6 +6,10 @@ public sealed class DocumentHistory(int limit = 200) : IDocumentHistory
 {
     sealed class Step(string label)
     {
+        public Guid Id { get; } = Guid.NewGuid();
+
+        public bool Sealed { get; set; }
+
         public string Label => label;
 
         public List<(Action Undo, Action Redo)> Changes { get; } = [];
@@ -69,6 +73,19 @@ public sealed class DocumentHistory(int limit = 200) : IDocumentHistory
     Step? grouped;
 
     /// <inheritdoc />
+    public Guid? LatestStepId => done.LastOrDefault() is { Sealed: false } step ? step.Id : null;
+
+    /// <inheritdoc />
+    public void Seal()
+    {
+        if (done.Count > 0)
+        {
+            done[^1].Sealed = true;
+        }
+        grouped = null;
+    }
+
+    /// <inheritdoc />
     public bool CanUndo => done.Count > 0;
 
     /// <inheritdoc />
@@ -94,13 +111,27 @@ public sealed class DocumentHistory(int limit = 200) : IDocumentHistory
         }
 
         undone.Clear();
-        if (grouped is not null && done.Count > 0 && ReferenceEquals(done[^1], grouped))
+        if (!AppendToGroup(undo, redo))
+        {
+            AddStep(label, undo, redo);
+        }
+    }
+
+    bool AppendToGroup(Action undo, Action redo)
+    {
+        if (grouped is { Sealed: false } && done.Count > 0 && ReferenceEquals(done[^1], grouped))
         {
             grouped.Changes.Add((undo, redo));
-            return;
+            return true;
         }
 
+        return false;
+    }
+
+    void AddStep(string label, Action undo, Action redo)
+    {
         var step = new Step(groups > 0 ? groupLabel : label);
+        Seal();
         step.Changes.Add((undo, redo));
         done.Add(step);
         grouped = groups > 0 ? step : null;
@@ -139,6 +170,7 @@ public sealed class DocumentHistory(int limit = 200) : IDocumentHistory
     {
         done.Clear();
         undone.Clear();
+        grouped = null;
     }
 
     // A step whose effect failed stays in place to be tried again.
@@ -150,6 +182,7 @@ public sealed class DocumentHistory(int limit = 200) : IDocumentHistory
         }
 
         var step = from[^1];
+        step.Sealed = true;
         replaying = true;
         try
         {
@@ -168,6 +201,10 @@ public sealed class DocumentHistory(int limit = 200) : IDocumentHistory
         if (from.Remove(step))
         {
             to.Add(step);
+            if (from.Count > 0)
+            {
+                from[^1].Sealed = true;
+            }
         }
     }
 }

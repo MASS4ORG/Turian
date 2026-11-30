@@ -13,7 +13,10 @@ public sealed partial class AssetWorkspace : IDisposable
     readonly IServiceProvider? services;
     readonly WorkspaceDocumentKindRegistry kinds;
     readonly AssetTypeCatalog types;
+    readonly IDocumentHistory history;
     readonly List<AssetWrapper> documents = [];
+    UndoService? undo;
+    bool disposing;
     AssetWrapper? reloading;
     bool deactivatingAssets;
     bool closingAll;
@@ -36,6 +39,7 @@ public sealed partial class AssetWorkspace : IDisposable
         this.assets = assets;
         this.settings = settings;
         this.services = services;
+        history = new UndoServiceHistory(ResolveUndo);
         this.kinds = services?.GetService<WorkspaceDocumentKindRegistry>() ?? new WorkspaceDocumentKindRegistry(kinds);
         types = services?.GetService<AssetTypeCatalog>() ?? new AssetTypeCatalog([], this.kinds);
 
@@ -45,7 +49,7 @@ public sealed partial class AssetWorkspace : IDisposable
         assets.AssetClosed += OnAssetClosed;
         assets.AssetSaved += _ => Changed?.Invoke();
         assets.DirtyStateChanged += _ => Changed?.Invoke();
-        settings.SettingsLoaded += _ => CloseAll();
+        settings.SettingsLoaded += OnSettingsLoaded;
     }
 
     /// <summary>The open documents, in the order they were opened.</summary>
@@ -53,6 +57,9 @@ public sealed partial class AssetWorkspace : IDisposable
 
     /// <summary>The document being edited, or null when nothing is open.</summary>
     public AssetWrapper? Active { get; private set; }
+
+    /// <summary>The project's shared undo and redo history.</summary>
+    public IDocumentHistory History => history;
 
     /// <summary>Whether any open document has unsaved edits.</summary>
     public bool HasUnsavedChanges => documents.Any(static document => document.IsDirty);
@@ -303,11 +310,24 @@ public sealed partial class AssetWorkspace : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        disposing = true;
         CloseAll();
+        settings.SettingsLoaded -= OnSettingsLoaded;
+        if (undo is not null && undo.ActivateDocument == ActivateForHistory)
+        {
+            undo.ActivateDocument = null;
+        }
         kinds.Added -= OnKindAdded;
         kinds.Removed -= OnKindRemoved;
         assets.AssetOpened -= OnAssetOpened;
         assets.AssetClosed -= OnAssetClosed;
+    }
+
+    void OnSettingsLoaded(AppSettings _)
+    {
+        services?.GetService<UndoService>()?.ResetProject();
+        CloseAll();
+        services?.GetService<UndoService>()?.ResetProject();
     }
 
     // A temporary scene has no source to come back to.
@@ -342,10 +362,36 @@ public sealed partial class AssetWorkspace : IDisposable
     }
 
     AssetWrapper Track(Asset asset) =>
-        Add(new AssetWrapper(asset, this,
-            services is null
-                ? new DocumentHistory()
-                : new UndoServiceHistory(() => services.GetService<UndoService>(), asset.Id)));
+        Add(new AssetWrapper(asset, this, CreateHistory(asset.Id)));
+
+    IDocumentHistory CreateHistory(Guid id) => ResolveUndo() is null
+        ? new DocumentHistory()
+        : new UndoServiceHistory(ResolveUndo, id);
+
+    UndoService? ResolveUndo()
+    {
+        if (undo is not null || disposing)
+        {
+            return undo;
+        }
+
+        undo = services?.GetService<UndoService>();
+        if (undo is not null)
+        {
+            undo.ActivateDocument = ActivateForHistory;
+        }
+        return undo;
+    }
+
+    bool ActivateForHistory(Guid id)
+    {
+        if (Find(id.ToString()) is not { } document)
+        {
+            return false;
+        }
+        Activate(document);
+        return true;
+    }
 
     AssetWrapper Add(AssetWrapper document)
     {
@@ -364,6 +410,7 @@ public sealed partial class AssetWorkspace : IDisposable
             return;
         }
 
+        document.History.Clear();
         Closed?.Invoke(document);
         document.Changed -= OnDocumentChanged;
         document.Dispose();

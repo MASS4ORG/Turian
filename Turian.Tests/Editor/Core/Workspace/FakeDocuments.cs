@@ -78,6 +78,7 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
     public bool StaysDirty { get; set; }
 
     bool dirty;
+    int savedValue;
 
     /// <inheritdoc />
     public string Id => context.AssetId.ToString();
@@ -139,7 +140,11 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
             return null!;
         }
 
-        IsDirty = StaysDirty;
+        if (!StaysDirty)
+        {
+            savedValue = Value;
+        }
+        IsDirty = StaysDirty || Value != savedValue;
         Conflict = null;
         Changed?.Invoke();
         return DocumentSaveResult.Saved;
@@ -155,6 +160,7 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
 
         Reloads++;
         Value = 0;
+        savedValue = Value;
         IsDirty = false;
         Conflict = null;
         Changed?.Invoke();
@@ -173,7 +179,7 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
     void Set(int value)
     {
         Value = value;
-        IsDirty = true;
+        IsDirty = Value != savedValue;
         Changed?.Invoke();
     }
 }
