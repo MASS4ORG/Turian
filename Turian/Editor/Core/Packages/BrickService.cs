@@ -503,12 +503,12 @@ public static partial class BrickService
         packageRoot = Path.GetFullPath(packageRoot);
         var manifest = PackageManifest.Load(packageRoot, ["gaya", ProjectPackages.HostName]);
         DeclarePrecastRole(packageRoot, manifest);
-        var payload = BrickAssemblies.PrecastDirectory(packageRoot);
-        foreach (var directory in BrickAssemblies.PrecastDirectories(packageRoot).Where(Directory.Exists))
+        if (PrecastProjects(packageRoot, manifest) is { Count: > 0 } projects)
         {
-            Directory.Delete(directory, recursive: true);
+            return await PrecastProjectsAsync(packageRoot, projects, logger).ConfigureAwait(false);
         }
 
+        var payload = BrickAssemblies.PrecastDirectory(packageRoot);
         var scratch = Path.Combine(Path.GetTempPath(), $"turian-precast-{Guid.NewGuid():N}");
         try
         {
@@ -535,12 +535,31 @@ public static partial class BrickService
             var own = CsProjectGenerator.DiscoverAssemblies(buildSettings).Definitions
                 .Where(assembly => OwnsAssembly(assembly.DefinitionPath, packageRoot))
                 .ToList();
-            var result = CopyPrecastAssemblies([.. own.Select(static assembly => (assembly.Name, assembly.EditorOnly))],
-                output, payload, manifest.Name);
-            var names = own.Select(static a => a.Name).ToHashSet(StringComparer.Ordinal);
-            WritePrecastTypes(compiled, payload, names);
-            _ = SyncPrecastDependencies(packageRoot, logger);
-            return result;
+            if (own.Count == 0)
+            {
+                throw new PackageException($"{manifest.Name} has no assembly definition or project to precast; its existing Precast~ is untouched.");
+            }
+
+            using var backup = PrecastBackup.Create(BrickAssemblies.PrecastDirectories(packageRoot));
+            try
+            {
+                foreach (var directory in BrickAssemblies.PrecastDirectories(packageRoot).Where(Directory.Exists))
+                {
+                    Directory.Delete(directory, recursive: true);
+                }
+
+                var result = CopyPrecastAssemblies([.. own.Select(static assembly => (assembly.Name, assembly.EditorOnly))],
+                    output, payload, manifest.Name);
+                var names = own.Select(static a => a.Name).ToHashSet(StringComparer.Ordinal);
+                WritePrecastTypes(compiled, payload, names);
+                _ = SyncPrecastDependencies(packageRoot, logger);
+                return result;
+            }
+            catch
+            {
+                backup.Restore();
+                throw;
+            }
         }
         finally
         {
