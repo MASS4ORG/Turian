@@ -108,6 +108,20 @@ public sealed class SettingsScopeMenuTests : IDisposable
         }
     }
 
+    /// <summary>The list matches its button's width, so the button is wide enough to show the longest entry unclipped.</summary>
+    [Fact]
+    public void MenuListIsWideEnoughForItsEntries()
+    {
+        var (frame, _) = Open();
+        using (frame)
+        {
+            var title = Nodes(frame).Single(static node => node.Id == $"settings/{PageId}/field0/title");
+            var button = WorkbenchFrame.Descendants(title)
+                .Single(static node => node.Id.EndsWith("/button", StringComparison.Ordinal));
+            Assert.True(button.Rect.W >= 140f, $"scope button is {button.Rect.W}px wide");
+        }
+    }
+
     /// <summary>
     /// A Move whose destination file cannot be read leaves the value where it was, and the panel keeps drawing.
     /// </summary>
