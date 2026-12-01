@@ -22,13 +22,16 @@ sealed partial class SettingsPanel
         }
     }
 
+    /// <summary>The scope menu's width: the list matches its button, so this fits the longest entry ("Reset in Workspace").</summary>
+    static float ScopeMenuWidth => Theme.Scale(152f);
+
     void ScopeMenu(Gui gui, SettingsPageDescriptor page, string member, string id,
         List<(string Label, Func<SettingsChange> Run)> actions)
     {
         var next = -1;
         gui.Dropdown([.. actions.Select(static action => action.Label)], ref next,
             placeholder: T("Scope…"), maxVisibleItems: 8, id: $"{id}/scope")
-            .Width(Theme.Scale(104f)).Height(Theme.Scale(Theme.RowHeight));
+            .Width(ScopeMenuWidth).Height(Theme.Scale(Theme.RowHeight));
 
         // A choice is made in the build pass and applied in the render pass, so the settings never change mid-layout.
         if (gui.Pass == Pass.Pass1Build)
