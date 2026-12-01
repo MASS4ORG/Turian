@@ -398,13 +398,13 @@ public sealed class GayaPlugin : IPlugin
         ArgumentNullException.ThrowIfNull(services);
         services.GetRequiredService<ProjectSession>().FinishStartup();
 
-        // Closing the window asks about unsaved work first; anything still unsaved here is kept rather than lost.
+        // Closing the window asks about unsaved work first, so what is still dirty here was never answered (a script
+        // ended, or the host stopped); it is neither saved nor silently dropped without a word.
         services.GetRequiredService<AssetAutoSave>().Flush(force: true);
-        var workspace = services.GetRequiredService<AssetWorkspace>();
-        if (workspace.HasUnsavedChanges)
+        if (services.GetRequiredService<UnsavedWork>().UnsavedDocumentTitles() is { Count: > 0 } titles)
         {
-            services.GetRequiredService<ILogger>().LogInformation("Saving unsaved documents on exit");
-            workspace.SaveAll();
+            services.GetRequiredService<ILogger>().LogWarning(
+                "Exiting without saving documents with unsaved changes: {Documents}", string.Join(", ", titles));
         }
 
         services.GetRequiredService<ProjectSession>().SaveSession();

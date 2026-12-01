@@ -263,6 +263,46 @@ public sealed class ShortcutService : IShortcutService
         return PressedCommand(stroke, activePanelId);
     }
 
+    string? deferred;
+
+    /// <summary>
+    /// Reads this frame's key press for the workbench. A focused text field swallows keys, except a binding that works
+    /// in text input: that one is held back so the field can commit its pending edit, then runs on the next frame.
+    /// </summary>
+    /// <param name="input">This frame's input.</param>
+    /// <param name="activePanelId">The focused panel, which panel-scoped bindings are matched against.</param>
+    /// <param name="textInputFocused">Whether a text field has focus.</param>
+    /// <param name="commitFirst">True when the focused field must release focus before the command runs.</param>
+    /// <returns>The command to run now, or null when nothing fired.</returns>
+    public string? DispatchFrame(IInputHandler input, string activePanelId, bool textInputFocused,
+        out bool commitFirst)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        commitFirst = false;
+        if (deferred is { } ready)
+        {
+            deferred = null;
+            return ready;
+        }
+
+        if (!textInputFocused)
+        {
+            return Dispatch(input, activePanelId);
+        }
+
+        if (KeyStroke.Read(input) is { } stroke)
+        {
+            var matched = Best(entry => entry.Effective is { Second: null } && entry.Effective.Stroke == stroke
+                                        && entry.Default is { WorksInTextInput: true, IsContinuous: false },
+                activePanelId);
+            deferred = matched?.CommandId;
+            commitFirst = deferred is not null;
+        }
+
+        return null;
+    }
+
     string? PressedCommand(KeyStroke stroke, string activePanelId)
     {
         var matched = Best(entry => entry.Effective is { Second: null } && entry.Effective.Stroke == stroke, activePanelId);
