@@ -193,6 +193,55 @@ public class ShortcutServiceTests
         Assert.Equal("Ctrl+S", shortcuts.DisplayFor("save"));
     }
 
+    /// <summary>A text field keeps plain keys and editing chords; only a binding that works in text input fires.</summary>
+    [Fact]
+    public void ATextFieldSwallowsEverythingButBindingsThatWorkInTextInput()
+    {
+        var shortcuts = Service(
+            new KeyBinding("save", KeyboardKey.S, KeyModifiers.Ctrl) { WorksInTextInput = true },
+            new KeyBinding("undo", KeyboardKey.Z, KeyModifiers.Ctrl),
+            new KeyBinding("rename", KeyboardKey.F2));
+
+        Assert.Null(shortcuts.DispatchFrame(Keys(KeyboardKey.Z, KeyModifiers.Ctrl), ShortcutContexts.Global, true,
+            out var undoCommit));
+        Assert.Null(shortcuts.DispatchFrame(Keys(KeyboardKey.F2), ShortcutContexts.Global, true, out var f2Commit));
+        Assert.Null(shortcuts.DispatchFrame(Keys(KeyboardKey.S), ShortcutContexts.Global, true, out var typeCommit));
+        Assert.False(undoCommit || f2Commit || typeCommit);
+        Assert.Null(shortcuts.DispatchFrame(Keys(KeyboardKey.A), ShortcutContexts.Global, false, out _));
+    }
+
+    /// <summary>Ctrl+S in a text field asks the field to commit, then runs Save on the next frame only.</summary>
+    [Fact]
+    public void SaveInATextFieldCommitsFirstThenRunsOnTheNextFrame()
+    {
+        var shortcuts = Service(new KeyBinding("save", KeyboardKey.S, KeyModifiers.Ctrl) { WorksInTextInput = true });
+
+        var first = shortcuts.DispatchFrame(Keys(KeyboardKey.S, KeyModifiers.Ctrl), ShortcutContexts.Global, true,
+            out var commit);
+        var second = shortcuts.DispatchFrame(Keys(KeyboardKey.F12), ShortcutContexts.Global, false, out var again);
+        var third = shortcuts.DispatchFrame(Keys(KeyboardKey.F12), ShortcutContexts.Global, false, out _);
+
+        Assert.Null(first);
+        Assert.True(commit);
+        Assert.Equal("save", second);
+        Assert.False(again);
+        Assert.Null(third);
+    }
+
+    /// <summary>Outside a text field the frame dispatch is the ordinary one, and a continuous binding never defers.</summary>
+    [Fact]
+    public void WithoutATextFieldTheFrameDispatchIsOrdinary()
+    {
+        var shortcuts = Service(new KeyBinding("save", KeyboardKey.S, KeyModifiers.Ctrl),
+            new KeyBinding("move", KeyboardKey.W) { IsContinuous = true, WorksInTextInput = true });
+
+        Assert.Equal("save", shortcuts.DispatchFrame(Keys(KeyboardKey.S, KeyModifiers.Ctrl), ShortcutContexts.Global,
+            false, out var commit));
+        Assert.False(commit);
+        Assert.Null(shortcuts.DispatchFrame(Keys(KeyboardKey.W), ShortcutContexts.Global, true, out commit));
+        Assert.False(commit);
+    }
+
     static ShortcutService Service(params KeyBinding[] bindings)
     {
         var settings = Substitute.For<IEditorSettings>();

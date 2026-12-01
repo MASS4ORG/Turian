@@ -54,6 +54,22 @@ public sealed class UnsavedWorkSaveBeforeTests : IDisposable
         Assert.Empty(project.Reported());
     }
 
+    /// <summary>The exit check names the dirty documents and writes nothing.</summary>
+    [Fact]
+    public void UnsavedDocumentTitlesNamesDirtyDocumentsWithoutSavingThem()
+    {
+        var (_, clean) = project.OpenFake("clean");
+        var (_, dirty) = project.OpenFake("dirty");
+        dirty.Edit();
+
+        var titles = unsaved.UnsavedDocumentTitles();
+
+        Assert.Equal(["dirty"], titles);
+        Assert.Empty(dirty.Saves);
+        Assert.Empty(clean.Saves);
+        Assert.True(project.Workspace.HasUnsavedChanges);
+    }
+
     /// <summary>The open documents and the pending asset edits are both written before the gate passes.</summary>
     [Fact]
     public void SaveBeforeWritesTheDocumentsAndThePendingEdits()
