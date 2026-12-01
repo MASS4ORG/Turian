@@ -15,18 +15,30 @@ public static partial class BrickService
 
     /// <summary>
     /// Builds the brick's own projects in Release; their precast target writes the assemblies into the payload folders.
-    /// The existing payload is restored when any build fails or yields no assembly.
+    /// A failed build leaves no payload, so stale assemblies cannot outlive broken sources; any other failure restores
+    /// the previous payload.
     /// </summary>
     static async Task<PackagePrecast> PrecastProjectsAsync(string packageRoot, IReadOnlyList<string> projects,
         ILogger logger)
     {
         using var backup = PrecastBackup.Create(BrickAssemblies.PrecastDirectories(packageRoot));
+        DeletePrecastDirectories(packageRoot);
+        var restore = true;
         try
         {
             foreach (var project in projects)
             {
                 logger.LogInformation("Building {Project}", Path.GetRelativePath(packageRoot, project));
-                await BuildProjectAsync(project).ConfigureAwait(false);
+                try
+                {
+                    await BuildProjectAsync(project).ConfigureAwait(false);
+                }
+                catch (PackageException)
+                {
+                    restore = false;
+                    DeletePrecastDirectories(packageRoot);
+                    throw;
+                }
             }
 
             var payload = BrickAssemblies.PrecastDirectory(packageRoot);
@@ -50,10 +62,19 @@ public static partial class BrickService
             _ = SyncPrecastDependencies(packageRoot, logger);
             return result;
         }
-        catch
+        catch when (restore)
         {
             backup.Restore();
             throw;
+        }
+    }
+
+    /// <summary>Removes the payload folders so a build reads the brick's sources, never its previous assemblies.</summary>
+    static void DeletePrecastDirectories(string packageRoot)
+    {
+        foreach (var directory in BrickAssemblies.PrecastDirectories(packageRoot).Where(Directory.Exists))
+        {
+            Directory.Delete(directory, recursive: true);
         }
     }
 

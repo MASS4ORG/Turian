@@ -9,7 +9,7 @@ public sealed class PrecastSafetyTests : IDisposable
     /// <summary>Deletes the scratch folder.</summary>
     public void Dispose() => PrecastBrickFixture.DeleteTree(root);
 
-    /// <summary>A failed precast leaves the brick's previous payload in place.</summary>
+    /// <summary>A brick with nothing to precast fails without touching its previous payload.</summary>
     [Fact]
     public async Task FailedPrecastKeepsExistingPayload()
     {
@@ -19,7 +19,7 @@ public sealed class PrecastSafetyTests : IDisposable
         var (exitCode, output) = await Pack(brick);
 
         Assert.NotEqual(0, exitCode);
-        Assert.Contains("existing Precast~ is untouched", output);
+        Assert.True(output.Contains("existing Precast~ is untouched", StringComparison.Ordinal), output);
         Assert.Equal("previous", File.ReadAllText(sentinel));
     }
 
@@ -38,18 +38,32 @@ public sealed class PrecastSafetyTests : IDisposable
         Assert.Equal(["Mateo.Tools"], built.Assemblies);
     }
 
-    /// <summary>A project that fails to build keeps the previous payload.</summary>
+    /// <summary>A project that fails to build leaves no payload, like a brick whose sources do not compile.</summary>
     [Fact]
-    public async Task FailedProjectBuildKeepsExistingPayload()
+    public async Task FailedProjectBuildLeavesNoStalePayload()
     {
         var brick = CreateProjectBrick("user.mateo.broken", "Mateo.Broken", "this does not compile");
-        var sentinel = WriteSentinel(brick);
+        _ = WriteSentinel(brick);
 
-        var (exitCode, _) = await Pack(brick);
+        var (exitCode, output) = await Pack(brick);
 
         Assert.NotEqual(0, exitCode);
-        Assert.Equal("previous", File.ReadAllText(sentinel));
-        Assert.False(File.Exists(Path.Combine(brick, "Brick~", "Precast", "lib", "Mateo.Broken.dll")));
+        Assert.Contains("failed", output, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Combine(brick, "Brick~", "Precast")));
+    }
+
+    /// <summary>A rebuilt payload holds only what the build produced, not assemblies left from an earlier precast.</summary>
+    [Fact]
+    public async Task ProjectBuildReplacesThePreviousPayload()
+    {
+        var brick = CreateProjectBrick("user.mateo.fresh", "Mateo.Fresh", "class Tool { }");
+        var sentinel = WriteSentinel(brick);
+
+        var (exitCode, output) = await Pack(brick);
+
+        Assert.True(exitCode == 0, output);
+        Assert.False(File.Exists(sentinel));
+        Assert.True(File.Exists(Path.Combine(brick, "Brick~", "Precast", "lib", "Mateo.Fresh.dll")));
     }
 
     Task<(int ExitCode, string Output)> Pack(string brick) =>
@@ -67,9 +81,11 @@ public sealed class PrecastSafetyTests : IDisposable
     {
         Directory.CreateDirectory(root);
         var brick = BrickService.New(root, id);
-        foreach (var definition in Directory.GetFiles(brick, "*.dataasset*", SearchOption.AllDirectories))
+        foreach (var file in Directory.GetFiles(brick, "*.dataasset*", SearchOption.AllDirectories)
+                     .Concat(Directory.GetFiles(brick, "*.cs", SearchOption.AllDirectories))
+                     .Concat(Directory.GetFiles(brick, "*.cs.meta", SearchOption.AllDirectories)))
         {
-            File.Delete(definition);
+            File.Delete(file);
         }
 
         return brick;

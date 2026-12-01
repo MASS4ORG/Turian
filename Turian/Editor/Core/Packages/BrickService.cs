@@ -510,6 +510,9 @@ public static partial class BrickService
 
         var payload = BrickAssemblies.PrecastDirectory(packageRoot);
         var scratch = Path.Combine(Path.GetTempPath(), $"turian-precast-{Guid.NewGuid():N}");
+        using var backup = PrecastBackup.Create(BrickAssemblies.PrecastDirectories(packageRoot));
+        DeletePrecastDirectories(packageRoot);
+        var restore = true;
         try
         {
             _ = await new ProjectBootstrapper().CreateAsync(scratch).ConfigureAwait(false)
@@ -519,6 +522,14 @@ public static partial class BrickService
             var appSettings = SettingsService.Load(scratch) ?? throw new PackageException("The scratch project has no settings.");
             ProjectSettingsLoader.LoadFromSources(appSettings);
             var buildSettings = (BuildAppSettings)new BuildAppSettings().Load(appSettings);
+            var own = CsProjectGenerator.DiscoverAssemblies(buildSettings).Definitions
+                .Where(assembly => OwnsAssembly(assembly.DefinitionPath, packageRoot))
+                .ToList();
+            if (own.Count == 0)
+            {
+                throw new PackageException($"{manifest.Name} has no assembly definition or project to precast; its existing Precast~ is untouched.");
+            }
+
             var output = Path.Combine(scratch, "out");
             Directory.CreateDirectory(output);
 
@@ -529,37 +540,21 @@ public static partial class BrickService
             }
             catch (InvalidOperationException ex)
             {
+                restore = false;
                 throw new PackageException($"{manifest.Name} does not compile: {ex.Message}", ex);
             }
 
-            var own = CsProjectGenerator.DiscoverAssemblies(buildSettings).Definitions
-                .Where(assembly => OwnsAssembly(assembly.DefinitionPath, packageRoot))
-                .ToList();
-            if (own.Count == 0)
-            {
-                throw new PackageException($"{manifest.Name} has no assembly definition or project to precast; its existing Precast~ is untouched.");
-            }
-
-            using var backup = PrecastBackup.Create(BrickAssemblies.PrecastDirectories(packageRoot));
-            try
-            {
-                foreach (var directory in BrickAssemblies.PrecastDirectories(packageRoot).Where(Directory.Exists))
-                {
-                    Directory.Delete(directory, recursive: true);
-                }
-
-                var result = CopyPrecastAssemblies([.. own.Select(static assembly => (assembly.Name, assembly.EditorOnly))],
-                    output, payload, manifest.Name);
-                var names = own.Select(static a => a.Name).ToHashSet(StringComparer.Ordinal);
-                WritePrecastTypes(compiled, payload, names);
-                _ = SyncPrecastDependencies(packageRoot, logger);
-                return result;
-            }
-            catch
-            {
-                backup.Restore();
-                throw;
-            }
+            var result = CopyPrecastAssemblies([.. own.Select(static assembly => (assembly.Name, assembly.EditorOnly))],
+                output, payload, manifest.Name);
+            var names = own.Select(static a => a.Name).ToHashSet(StringComparer.Ordinal);
+            WritePrecastTypes(compiled, payload, names);
+            _ = SyncPrecastDependencies(packageRoot, logger);
+            return result;
+        }
+        catch when (restore)
+        {
+            backup.Restore();
+            throw;
         }
         finally
         {
