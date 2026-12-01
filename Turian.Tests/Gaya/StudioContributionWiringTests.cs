@@ -20,9 +20,9 @@ public sealed class StudioContributionWiringTests
         }
     }
 
-    /// <summary>The plugin registers the bridge over its own registries, and shutdown saves open documents.</summary>
+    /// <summary>The plugin registers the bridge over its own registries, and shutdown never saves open documents on its own.</summary>
     [Fact]
-    public void StoppingSavesDocumentsAndReleasesTheBridge()
+    public void StoppingLeavesDirtyDocumentsUnsavedAndReleasesTheBridge()
     {
         using var project = new DocumentProject();
         var panels = new PanelRegistry();
@@ -53,8 +53,8 @@ public sealed class StudioContributionWiringTests
 
         plugin.Stop(provider);
 
-        Assert.Equal([false], document.Saves);
-        Assert.False(workspace.HasUnsavedChanges);
+        Assert.Empty(document.Saves);
+        Assert.True(workspace.HasUnsavedChanges);
         Assert.NotNull(provider.GetRequiredService<LivePluginBridge>());
     }
 

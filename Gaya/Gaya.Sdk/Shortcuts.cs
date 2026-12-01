@@ -224,6 +224,12 @@ public sealed record KeyBinding(
     /// <summary>Whether the command reads held input each frame instead of firing on a key press.</summary>
     public bool IsContinuous { get; init; }
 
+    /// <summary>
+    /// Whether the binding still fires while a text field has focus, the way Save does in Unity and Godot. The field
+    /// commits its pending edit first. Other bindings stay out of text fields so typing never triggers a command.
+    /// </summary>
+    public bool WorksInTextInput { get; init; }
+
     /// <summary>Builds a single-stroke binding from a key and its modifiers.</summary>
     /// <param name="commandId">The command the stroke invokes.</param>
     /// <param name="key">The key that fires it.</param>

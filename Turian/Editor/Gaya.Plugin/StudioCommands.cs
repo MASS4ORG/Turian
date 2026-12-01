@@ -48,14 +48,16 @@ static class StudioCommands
             Save,
             static sp => sp.GetRequiredService<AssetWorkspace>().Active is not null)
         { DynamicLabel = Localized("Save") });
-        context.Shortcuts.Add(new KeyBinding("gaya.turian.save", KeyboardKey.S, KeyModifiers.Ctrl));
+        context.Shortcuts.Add(new KeyBinding("gaya.turian.save", KeyboardKey.S, KeyModifiers.Ctrl)
+        { WorksInTextInput = true });
         Add(context, MenuIds.File, "2-save", 3, new CommandDescriptor(
             "gaya.turian.saveAll", "File: Save All",
             static sp => sp.GetRequiredService<AssetWorkspace>().SaveAll(),
             static sp => sp.GetRequiredService<AssetWorkspace>().Documents.Count > 0)
         { DynamicLabel = Localized("Save All") });
         context.Shortcuts.Add(new KeyBinding("gaya.turian.saveAll", KeyboardKey.S,
-            KeyModifiers.Ctrl | KeyModifiers.Shift));
+            KeyModifiers.Ctrl | KeyModifiers.Shift)
+        { WorksInTextInput = true });
 
         Add(context, MenuIds.File, "4", 0, new CommandDescriptor(
             "gaya.turian.exit", "File: Exit",

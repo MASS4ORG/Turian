@@ -172,7 +172,7 @@ public sealed partial class Workbench
 
     /// <summary>
     /// Dispatches this frame's key press. A focused text field swallows it, so typing an <c>s</c> into
-    /// a rename box never also saves; Escape cancels an armed chord and closes the palette.
+    /// a rename box never also saves, except for bindings that work in text input (Save), which commit the field first; Escape cancels an armed chord and closes the palette.
     /// </summary>
     void HandleShortcuts(Gui gui)
     {
@@ -188,12 +188,21 @@ public sealed partial class Workbench
             paletteOpen = false;
         }
 
-        if (app.Shortcuts.IsCapturing || gui.Focus.IsTextInputFocused)
+        if (app.Shortcuts.IsCapturing)
         {
             return;
         }
 
-        if (app.Shortcuts.Dispatch(input, app.Focus.ActivePanelId) is { } commandId)
+        var commandId = app.Shortcuts.DispatchFrame(input, app.Focus.ActivePanelId, gui.Focus.IsTextInputFocused,
+            out var commitFirst);
+        if (commitFirst)
+        {
+            // Releasing focus commits the field; the command runs next frame, on what it committed.
+            gui.Focus.ClearFocus();
+            gui.RequestFrame();
+        }
+
+        if (commandId is not null)
         {
             ExecuteCommand(commandId);
         }
