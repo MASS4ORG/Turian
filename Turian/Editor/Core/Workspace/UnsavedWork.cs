@@ -15,6 +15,11 @@ public sealed class UnsavedWork(AssetWorkspace workspace, AssetAutoSave autoSave
     /// <summary>Whether anything would be lost by leaving the project now.</summary>
     public bool Any => workspace.HasUnsavedChanges || autoSave.HasPending;
 
+    /// <summary>The titles of the documents with unsaved edits, in tab order.</summary>
+    public IReadOnlyList<string> UnsavedDocumentTitles() =>
+        workspace.Documents.Where(static document => document.IsDirty).Select(static document => document.Title)
+            .ToList();
+
     /// <summary>Writes the pending asset edits and saves every document.</summary>
     /// <returns>False when a document could not be written, so leaving must not go on.</returns>
     public bool SaveAll()
@@ -38,7 +43,7 @@ public sealed class UnsavedWork(AssetWorkspace workspace, AssetAutoSave autoSave
             return true;
         }
 
-        var unsaved = workspace.Documents.Where(static document => document.IsDirty).Select(static d => d.Title)
+        var unsaved = UnsavedDocumentTitles()
             .Concat(autoSave.Rejected.Select(static path => Path.GetFileName(path)));
         notifications?.Post(new EditorNotification(
             $"Cannot {action}: these documents are not saved: {string.Join(", ", unsaved)}.", IsError: true));
