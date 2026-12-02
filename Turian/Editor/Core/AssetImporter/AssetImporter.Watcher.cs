@@ -29,7 +29,7 @@ public sealed partial class AssetImporter
         return DataAssetVariants.ReadFromDatabase(assetDatabase, id);
     }
 
-    void EnsureAssetImported(string filePath, bool overwriteExisting)
+    void EnsureAssetImported(string filePath, bool overwriteExisting, bool force = false)
     {
         if (!CanImportSource(filePath))
         {
@@ -46,7 +46,7 @@ public sealed partial class AssetImporter
 
         if (!overwriteExisting && File.Exists(metaFilePath))
         {
-            if (TryRegisterMetadata(metaFilePath))
+            if (TryRegisterMetadata(metaFilePath, force))
             {
                 return;
             }
@@ -65,7 +65,7 @@ public sealed partial class AssetImporter
 
         SaveAssetMetadata(asset, metaFilePath);
 
-        if (!TryImportAssetToCache(asset, filePath, out _, out _))
+        if (!TryImportAssetToCache(asset, filePath, out _, out _, force))
         {
             return;
         }
@@ -73,7 +73,7 @@ public sealed partial class AssetImporter
         logger.LogInformation(
             "Asset metadata {Action}: {MetaFilePath}",
             overwriteExisting ? "updated" : "created",
-            metaFilePath);
+            DisplayPath(metaFilePath));
 
         var batched = pendingBatch is not null;
         FinishAssetImport(asset, filePath, notify: true);
@@ -83,9 +83,9 @@ public sealed partial class AssetImporter
         }
     }
 
-    bool TryRegisterMetadata(string path)
+    bool TryRegisterMetadata(string path, bool force = false)
     {
-        try { return RegisterExistingMetaFile(path); }
+        try { return RegisterExistingMetaFile(path, force); }
         catch (Exception ex) when (IsUnavailableType(ex))
         {
             WarnUnavailableType(path, ex);
@@ -93,7 +93,10 @@ public sealed partial class AssetImporter
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
-            logger.LogWarning(ex, "Failed to register asset meta file {MetaFilePath}. Overwriting malformed metadata", path);
+            logger.LogWarning(
+                ex,
+                "Failed to register asset meta file {MetaFilePath}. Overwriting malformed metadata",
+                DisplayPath(path));
             return false;
         }
     }
@@ -135,7 +138,9 @@ public sealed partial class AssetImporter
         }
         else
         {
-            logger.LogWarning("Package asset {FilePath} has no meta file and cannot be given one; it is skipped", path);
+            logger.LogWarning(
+                "Package asset {FilePath} has no meta file and cannot be given one; it is skipped",
+                DisplayPath(path));
         }
 
         return true;
@@ -152,7 +157,7 @@ public sealed partial class AssetImporter
             : ex.InnerException is not null ? FindUnresolvable(ex) : null;
         logger.LogWarning(
             "Asset meta file {MetaFilePath} names type {TypeId}, which cannot be loaded: {Reason}; the asset is skipped until it can",
-            metaFilePath,
+            DisplayPath(metaFilePath),
             typeId?.TypeId.ToString() ?? "unknown",
             BrokenAssemblies.MissingAssembly(ex) ?? ex.GetBaseException().Message);
     }
@@ -196,7 +201,7 @@ public sealed partial class AssetImporter
         }
     }
 
-    bool RegisterExistingMetaFile(string metaFilePath)
+    bool RegisterExistingMetaFile(string metaFilePath, bool force = false)
     {
         if (!File.Exists(metaFilePath))
         {
@@ -206,7 +211,7 @@ public sealed partial class AssetImporter
         var asset = Asset.Load(metaFilePath);
         if (asset is null)
         {
-            logger.LogWarning("Could not deserialize asset meta file {MetaFilePath}", metaFilePath);
+            logger.LogWarning("Could not deserialize asset meta file {MetaFilePath}", DisplayPath(metaFilePath));
             return false;
         }
 
@@ -227,7 +232,7 @@ public sealed partial class AssetImporter
             SaveAssetMetadata(asset, metaFilePath);
         }
 
-        if (!TryImportAssetToCache(asset, assetPath, out var imported, out var indexValid))
+        if (!TryImportAssetToCache(asset, assetPath, out var imported, out var indexValid, force))
         {
             return true;
         }
@@ -356,23 +361,25 @@ public sealed partial class AssetImporter
         return fallback;
     }
 
-    bool TryImportAssetToCache(Asset asset, string sourceFilePath, out bool imported, out bool indexValid)
+    bool TryImportAssetToCache(
+        Asset asset, string sourceFilePath, out bool imported, out bool indexValid, bool force = false)
     {
         try
         {
-            imported = ImportAssetToCache(asset, sourceFilePath, out indexValid);
+            imported = ImportAssetToCache(asset, sourceFilePath, out indexValid, force);
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
-            logger.LogError(ex, "Failed to import asset {FilePath}: {Reason}", sourceFilePath, ex.Message);
+            logger.LogError(
+                ex, "Failed to import asset {Source}: {Reason}", DisplaySource(sourceFilePath, asset.Id), ex.Message);
             imported = false;
             indexValid = false;
             return false;
         }
     }
 
-    bool ImportAssetToCache(Asset asset, string sourceFilePath, out bool indexValid)
+    bool ImportAssetToCache(Asset asset, string sourceFilePath, out bool indexValid, bool force = false)
     {
         indexValid = false;
         ArgumentNullException.ThrowIfNull(asset);
@@ -395,16 +402,11 @@ public sealed partial class AssetImporter
         var existingManifest = LoadManifest(manifestPath);
         var source = new FileInfo(sourceFilePath);
         var sourceHash = SourceHash(existingManifest, source);
-        if (!CanReuseImport(existingManifest, sourceHash, settingsHash, importerVersion, importDirectory)
-            && MountBake(asset.Id, sourceFilePath, importDirectory, sourceHash, settingsHash, importerVersion) is { } mounted)
+        if (ReusableManifest(asset, sourceFilePath, existingManifest, (sourceHash, settingsHash, importerVersion), force)
+            is { } reusable)
         {
-            existingManifest = mounted;
-        }
-
-        if (CanReuseImport(existingManifest, sourceHash, settingsHash, importerVersion, importDirectory))
-        {
-            UpdateSourceStamp(existingManifest!, source, manifestPath);
-            indexValid = HasCachedIndex(existingManifest!);
+            UpdateSourceStamp(reusable, source, manifestPath);
+            indexValid = HasCachedIndex(reusable);
             return false;
         }
 
@@ -448,9 +450,9 @@ public sealed partial class AssetImporter
         Serializer.Save(manifestPath, manifest);
 
         logger.LogInformation(
-            "Imported asset {AssetId} into cache: {PrimaryArtifactPath}",
-            asset.Id,
-            primaryArtifactPath);
+            "Imported asset {Source} into cache: {Target}",
+            DisplaySource(sourceFilePath, asset.Id),
+            DisplayPath(primaryArtifactPath));
         return true;
     }
 

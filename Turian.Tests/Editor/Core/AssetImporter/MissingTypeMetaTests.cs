@@ -39,7 +39,7 @@ public sealed class MissingTypeMetaTests : IDisposable
 
         // What the folder watcher runs when the file is edited.
         typeof(AssetImporter).GetMethod("EnsureAssetImported", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(importer, [asset, true]);
+            .Invoke(importer, [asset, true, false]);
         Assert.Equal(original, File.ReadAllText(meta));
     }
 
@@ -57,7 +57,7 @@ public sealed class MissingTypeMetaTests : IDisposable
 
         using var importer = Importer();
         importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
-        Invoke(importer, "EnsureAssetImported", asset, true);
+        Invoke(importer, "EnsureAssetImported", asset, true, false);
 
         Assert.Equal(original, File.ReadAllText(meta));
     }

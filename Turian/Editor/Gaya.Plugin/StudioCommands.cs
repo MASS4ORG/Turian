@@ -339,8 +339,9 @@ static class StudioCommands
     }
 
     /// <summary>
-    /// Rewrites every <c>.meta</c> under the project's assets folder, which is what re-runs the import
-    /// pipelines. Held as a background task so the status bar shows it and the asset lock is taken.
+    /// Forces a rebuild of every project asset's import cache, except brick bakes and read-only packages,
+    /// reporting how many assets are done. Held as a background task so the status bar shows it and the asset
+    /// lock is taken.
     /// </summary>
     static void Reimport(IServiceProvider services)
     {
@@ -364,7 +365,8 @@ static class StudioCommands
             async (progress, _) =>
             {
                 progress.Report(0, settings.AssetsAbsoluteDir);
-                await importer.GenerateMetaFilesAsync(settings.AssetsAbsoluteDir).ConfigureAwait(false);
+                await importer.GenerateMetaFilesAsync(settings.AssetsAbsoluteDir, progress, force: true)
+                    .ConfigureAwait(false);
                 progress.Report(1, "Reimport complete");
             });
     }

@@ -197,9 +197,9 @@ public sealed class OapArchiveBuilder(ILogger logger)
         if (string.IsNullOrWhiteSpace(payloadPath) || !File.Exists(payloadPath))
         {
             logger.LogWarning(
-                "Skipping asset {AssetId}: imported payload could not be resolved ({ImportedRelativePath})",
-                record.AssetId,
-                record.ImportedRelativePath);
+                "Skipping asset {Source}: imported payload could not be resolved ({Target})",
+                ImportLogNames.Source(record.SourceRelativePath, record.AssetId, projectRoot),
+                ImportLogNames.Relative(record.ImportedRelativePath, projectRoot));
             return false;
         }
 

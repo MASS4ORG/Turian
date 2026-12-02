@@ -79,7 +79,8 @@ public sealed partial class AssetImporter
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to clean imported artifacts for meta file {MetaPath}", metaPath);
+            logger.LogWarning(
+                ex, "Failed to clean imported artifacts for {Source}", DisplayPath(GetAssetPathFromMeta(metaPath)));
         }
     }
 
@@ -101,7 +102,14 @@ public sealed partial class AssetImporter
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to delete imported asset directory {ImportDirectory}", importDirectory);
+            var source = assetDatabase.TryGetAsset(asset.Id, out var record) && record is not null
+                ? record.SourceRelativePath
+                : asset.RelativePath;
+            logger.LogWarning(
+                ex,
+                "Failed to delete the imported files of {Source}: {Target}",
+                DisplaySource(source, asset.Id),
+                DisplayPath(importDirectory));
         }
     }
 
@@ -308,11 +316,11 @@ public sealed partial class AssetImporter
         }
         catch (IOException ex)
         {
-            logger.LogWarning(ex, "Failed to delete asset meta file {MetaFilePath}", metaPath);
+            logger.LogWarning(ex, "Failed to delete asset meta file {MetaFilePath}", DisplayPath(metaPath));
         }
         catch (UnauthorizedAccessException ex)
         {
-            logger.LogWarning(ex, "Access denied while deleting asset meta file {MetaFilePath}", metaPath);
+            logger.LogWarning(ex, "Access denied while deleting asset meta file {MetaFilePath}", DisplayPath(metaPath));
         }
     }
 
@@ -363,6 +371,18 @@ public sealed partial class AssetImporter
         var relative = Path.GetRelativePath(projectRootPath, absolutePath);
         return Path.IsPathRooted(relative) ? relative : relative.Replace('\\', '/');
     }
+
+    /// <summary>Names a path in a log line: project-relative with forward slashes.</summary>
+    /// <param name="path">The path to name.</param>
+    /// <returns>The display path.</returns>
+    string DisplayPath(string? path) => ImportLogNames.Relative(path, projectRootPath);
+
+    /// <summary>Names a source asset in a log line: its project-relative path, then its id in parentheses.</summary>
+    /// <param name="sourcePath">The source file.</param>
+    /// <param name="assetId">The asset's id.</param>
+    /// <returns>The display name.</returns>
+    string DisplaySource(string? sourcePath, Guid assetId) =>
+        ImportLogNames.Source(sourcePath, assetId, projectRootPath);
 
     static string ComputeFileHash(string filePath)
     {
@@ -417,6 +437,9 @@ public sealed partial class AssetImporter
             | NotifyFilters.DirectoryName
             | NotifyFilters.LastWrite
             | NotifyFilters.CreationTime;
+
+        /// <inheritdoc/>
+        protected override string LogName(string path) => owner.DisplayPath(path);
 
         /// <inheritdoc/>
         protected override void OnFileCreated(FileSystemEventArgs e) => owner.OnWatcherCreated(e);

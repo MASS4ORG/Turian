@@ -166,9 +166,9 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         }
 
         log.LogWarning(
-            "The asset catalog of {Project} is damaged; reimporting {Assets} to rebuild it",
-            settings.ProjectAbsoluteDir,
-            settings.AssetsAbsoluteDir);
+            "The asset catalog of the project {Project} is damaged; reimporting {Assets} to rebuild it",
+            Path.GetFileName(Path.TrimEndingDirectorySeparator(settings.ProjectAbsoluteDir)),
+            ImportLogNames.Relative(settings.AssetsAbsoluteDir, settings.ProjectAbsoluteDir));
 
         try
         {

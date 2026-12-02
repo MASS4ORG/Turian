@@ -94,7 +94,7 @@ public abstract class ProjectDirectoryWatcher : IDisposable
         watcher.Deleted += OnDeletedCore;
         watcher.Renamed += OnRenamedCore;
 
-        Logger.LogInformation("{WatcherType} started: {Directory}", GetType().Name, fullPath);
+        Logger.LogInformation("{WatcherType} started: {Directory}", GetType().Name, LogName(fullPath));
         OnStarted(fullPath);
     }
 
@@ -119,6 +119,11 @@ public abstract class ProjectDirectoryWatcher : IDisposable
     }
 
     // ── Extensibility hooks ────────────────────────────────────────────────────
+
+    /// <summary>Names a path in a log line. Override to shorten it; the default is the path itself.</summary>
+    /// <param name="path">The full path.</param>
+    /// <returns>The text the log line shows for the path.</returns>
+    protected virtual string LogName(string path) => path;
 
     /// <summary>
     /// Called immediately after the watcher has been successfully started.
@@ -189,13 +194,13 @@ public abstract class ProjectDirectoryWatcher : IDisposable
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Logger.LogDebug(exception, "Skipped a {Change} event for {Path} the file system refused", e.ChangeType,
-                e.FullPath);
+                LogName(e.FullPath));
         }
 #pragma warning disable CA1031
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            Logger.LogError(exception, "Could not handle the {Change} event for {Path}", e.ChangeType, e.FullPath);
+            Logger.LogError(exception, "Could not handle the {Change} event for {Path}", e.ChangeType, LogName(e.FullPath));
         }
     }
 }

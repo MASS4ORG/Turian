@@ -6,7 +6,11 @@ public static partial class Program
         new("--scene") { Description = "Scene asset id or path; defaults to the project's StartupScene" };
 
     static Option<bool> ReimportOption() =>
-        new("--reimport") { Description = "Reimport the project's assets before loading" };
+        new("--reimport")
+        {
+            Description = "Rebuild every project asset's import cache before loading, "
+                          + "except brick bakes and read-only packages"
+        };
 
     static Option<string?> LocaleOption() =>
         new("--locale") { Description = "BCP-47 locale to force for the session, e.g. pt-BR; defaults to the project's" };
@@ -93,14 +97,16 @@ public static partial class Program
                 var assetsDir = settings.AssetsAbsoluteDir;
                 Directory.CreateDirectory(settings.CacheAbsoluteDir);
 
-                Log.Logger.LogInformation("Importing assets from {AssetsDir}…", assetsDir);
+                Log.Logger.LogInformation(
+                    "Importing assets from {AssetsDir}…",
+                    Path.GetRelativePath(settings.ProjectAbsoluteDir, assetsDir).Replace('\\', '/'));
 
                 var assetDatabase = new AssetDatabase();
                 var settingsService = new SettingsService();
                 settingsService.Set(appSettings);
 
                 using var importer = new AssetImporter(Log.Logger, assetDatabase, settingsService, buildManager);
-                importer.GenerateMetaFiles(assetsDir);
+                importer.GenerateMetaFiles(assetsDir, force: true);
 
                 Log.Logger.LogInformation("Asset import completed");
             }
