@@ -12,8 +12,7 @@ sealed partial class AssetBrowserPanel
             depth,
             entry.IsDirectory,
             Icon: IconFor(entry),
-            Tag: entry,
-            Tint: entry.IsDirectory ? ThemeTokens.Current.Folder : null));
+            Tag: entry));
 
         if (!entry.IsDirectory)
         {

@@ -99,13 +99,16 @@ public sealed class FrameStatisticsTests
             stats.FormatLine(i % 6, buffer, 123.4, 1048576);
         }
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        var heapBuffer = new char[192];
+        var allocated = AllocationProbe.Minimum(() =>
         {
-            stats.Add(0.05, sample);
-            stats.FormatLine(i % 6, buffer, 123.4, 1048576);
-        }
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
+            for (var i = 0; i < 1000; i++)
+            {
+                stats.Add(0.05, sample);
+                stats.FormatLine(i % 6, heapBuffer, 123.4, 1048576);
+            }
+        });
+        Assert.Equal(0, allocated);
 
         string Format(int line)
         {

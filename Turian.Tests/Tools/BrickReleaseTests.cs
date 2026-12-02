@@ -113,7 +113,7 @@ public sealed class BrickReleaseTests : IAsyncLifetime
     {
         var encrypted = Path.Combine(root, "encrypted");
         await GenerateKeyAsync(encrypted, "test-only-passphrase");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => SignAsync(File.ReadAllText(encrypted + ".pub"),
+        await Assert.ThrowsAsync<ToolProcessException>(() => SignAsync(File.ReadAllText(encrypted + ".pub"),
             File.ReadAllText(encrypted)));
         AssertClean();
     }
@@ -157,6 +157,41 @@ public sealed class BrickReleaseTests : IAsyncLifetime
         cancellation.CancelAfter(TimeSpan.FromMilliseconds(100));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             ToolProcess.RunAsync("sleep", ["30"], cancellation.Token));
+    }
+
+    /// <summary>A failing child reports its exit code without echoing arguments.</summary>
+    [Fact]
+    public async Task FailingProcessReportsExitCodeOnly()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "the release tools and this child process are POSIX-only");
+        var failure = await Assert.ThrowsAsync<ToolProcessException>(static () =>
+            ToolProcess.RunAsync("sh", ["-c", "exit 3", "s3cret-argument"], TestContext.Current.CancellationToken));
+        Assert.Equal(3, failure.ExitCode);
+        Assert.Equal("sh exited with code 3; no credentials or arguments are logged.", failure.Message);
+    }
+
+    /// <summary>A failing consumer phase is named with the child's exit code and no arguments or output.</summary>
+    [Theory]
+    [InlineData("compile", "compilation")]
+    [InlineData("restore", "cold locked restore")]
+    public async Task ConsumerFailureNamesThePhase(string failing, string phase)
+    {
+        WriteArchive();
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => ConsumerSmoke.RunLocalAsync(Archive,
+            TestContext.Current.CancellationToken, (arguments, environment, _) =>
+            {
+                if (arguments.Contains(failing))
+                {
+                    throw new ToolProcessException("turian-cli", 7);
+                }
+
+                Directory.CreateDirectory(environment["GAYA_BRICKS"]);
+                return Task.FromResult("");
+            }));
+        Assert.Equal($"Consumer {phase} failed: turian-cli exited with code 7; no credentials or arguments are logged.",
+            failure.Message);
+        Assert.IsType<ToolProcessException>(failure.InnerException);
+        Assert.DoesNotContain(Archive, failure.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Qualifying a release requires its exact tag and a full source commit.</summary>

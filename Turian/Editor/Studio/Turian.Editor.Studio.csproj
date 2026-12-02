@@ -45,7 +45,7 @@
         <Content Include="$(SolutionDir)/Turian/Editor/CLI/Platform/**/*"
                  Exclude="$(SolutionDir)/Turian/Editor/CLI/Platform/**/bin/**;$(SolutionDir)/Turian/Editor/CLI/Platform/**/obj/**"
                  LinkBase="Platform"
-                 CopyToOutputDirectory="PreserveNewest"/>
+                 CopyToOutputDirectory="Always"/>
     </ItemGroup>
 
     <Import Project="$(SolutionDir)/Turian/Packages/Bricks.targets"/>

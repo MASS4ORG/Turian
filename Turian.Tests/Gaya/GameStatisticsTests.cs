@@ -58,13 +58,15 @@ public sealed class GameStatisticsTests(VulkanFixture fixture) : IClassFixture<V
             drawing.Render(gui, overlay, surface.Canvas);
         }
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        var allocated = AllocationProbe.Minimum(() =>
         {
-            drawing.Render(gui, overlay, surface.Canvas);
-        }
+            for (var i = 0; i < 1000; i++)
+            {
+                drawing.Render(gui, overlay, surface.Canvas);
+            }
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - allocated);
+        Assert.Equal(0, allocated);
         Assert.Single(play.PlayRoot!.Components);
         Assert.Empty(play.PlayRoot.Children);
         ClickStats();

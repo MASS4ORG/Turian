@@ -15,7 +15,7 @@
         <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <DisableMSBuildAssemblyCopyCheck>true</DisableMSBuildAssemblyCopyCheck>
-        <RuntimeLauncherAssets>$(SolutionDir)/Turian/Editor/CLI/Platform/obj/project.assets.json</RuntimeLauncherAssets>
+        <RuntimeLauncherAssets>$(SolutionDir)/Turian/Editor/CLI/Platform/obj/$(RestoreOutputSubfolder)project.assets.json</RuntimeLauncherAssets>
         <RuntimeLauncherAssets Condition="'$(UseArtifactsOutput)' == 'true'">$(ArtifactsPath)/obj/Turian.Editor.Build.Platform.Desktop/project.assets.json</RuntimeLauncherAssets>
     </PropertyGroup>
 

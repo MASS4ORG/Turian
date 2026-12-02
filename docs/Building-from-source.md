@@ -39,6 +39,10 @@ dotnet run --project Turian/Editor/Studio/Turian.Editor.Studio.csproj -- --proje
 dotnet run --project Turian/Editor/CLI -- screenshot path/to/example-01/ --out shot.png
 ```
 
+## Local checkouts and `NoLocalPackages`
+
+When `Directory.Build.local.props` exists, projects reference the sibling checkouts (Guinevere, KTX2, OAP, StableIdentity). `-p:NoLocalPackages=true` (NUKE: `--no-local-packages`) builds against the published NuGet packages instead.
+
 ## NuGet releases
 
 `./build.sh PackNuGet --configuration Release --no-local-packages --skip-shaders` builds the solution and writes every project declaring a `PackageId` to `.artifacts/dist/packages/`: `MASS4.Bricks`, `MASS4.Gaya.Attributes`, `MASS4.Gaya.Sdk`, `MASS4.Turian.Attributes` and `MASS4.Turian.Engine`. `MASS4.Turian.Engine` carries the component source generator under `analyzers/dotnet/cs`. The Gaya workbench, the Bricks panel, the Turian editor and the Vulkan backend ship as DLLs or bricks and are marked non-packable.

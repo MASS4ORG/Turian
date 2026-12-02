@@ -302,15 +302,7 @@ public class SceneTickerTests : IDisposable
             ticker.StepFrame();
         }
 
-        var least = long.MaxValue;
-        for (var i = 0; i < 5; i++)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            ticker.StepFrame();
-            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-
-        return least;
+        return AllocationProbe.Minimum(ticker.StepFrame);
     }
 
     /// <summary>A component that removes itself and adds another mid-pass neither aborts the frame nor skips its sibling.</summary>

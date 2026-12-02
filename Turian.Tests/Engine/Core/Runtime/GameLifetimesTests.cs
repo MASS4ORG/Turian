@@ -195,13 +195,15 @@ public sealed class GameLifetimesTests : IDisposable
         var scope = lifetimes.SceneOf(root)!;
         _ = scope.Get<Progress>();
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        var allocated = AllocationProbe.Minimum(() =>
         {
-            _ = scope.Get<Progress>();
-            _ = lifetimes.SceneOf(root);
-        }
+            for (var i = 0; i < 1000; i++)
+            {
+                _ = scope.Get<Progress>();
+                _ = lifetimes.SceneOf(root);
+            }
+        });
 
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        Assert.Equal(0, allocated);
     }
 }

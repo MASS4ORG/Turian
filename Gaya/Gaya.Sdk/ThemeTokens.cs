@@ -111,7 +111,7 @@ public sealed record ThemeTokens
     /// <summary>Suggestions and hints (<c>$hint</c>).</summary>
     public Color Hint { get; init; } = Color.FromArgb(255, 144, 144, 144);
 
-    /// <summary>Folder rows in the asset browser (<c>$folder</c>).</summary>
+    /// <summary>Folder icons in the asset browser (<c>$folder</c>).</summary>
     public Color Folder { get; init; } = Color.FromArgb(255, 226, 192, 118);
 
     /// <summary>Debug and trace log lines (<c>$log-debug</c>).</summary>

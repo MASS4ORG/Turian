@@ -44,7 +44,7 @@
 
     <ItemGroup>
         <Content Include="Platform/**/*" Exclude="Platform/**/bin/**;Platform/**/obj/**"
-                 CopyToOutputDirectory="PreserveNewest"/>
+                 CopyToOutputDirectory="Always"/>
     </ItemGroup>
 
     <Import Project="$(SolutionDir)/Turian/Packages/Bricks.targets"/>
