@@ -108,13 +108,29 @@ public sealed partial class AssetDatabase
     /// project for a user should act on <see cref="AssetCatalogLoadStatus.Unreadable"/> rather than
     /// carry on with an empty database, which presents as every scene opening empty.
     /// </returns>
-    public AssetCatalogLoadStatus LoadCatalogFromProject(string projectRootPath)
+    public AssetCatalogLoadStatus LoadCatalogFromProject(string projectRootPath) =>
+        LoadProjectCatalog(projectRootPath, requireCurrentVersion: false);
+
+    /// <summary>
+    /// Loads the project's cached catalog like <see cref="LoadCatalogFromProject"/>, but leaves the database
+    /// untouched when the catalog was written in another format version.
+    /// </summary>
+    /// <param name="projectRootPath">The absolute project root path.</param>
+    /// <returns>The load outcome, <see cref="AssetCatalogLoadStatus.Outdated"/> when the version differs.</returns>
+    public AssetCatalogLoadStatus LoadCatalogIfCurrent(string projectRootPath) =>
+        LoadProjectCatalog(projectRootPath, requireCurrentVersion: true);
+
+    AssetCatalogLoadStatus LoadProjectCatalog(string projectRootPath, bool requireCurrentVersion)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectRootPath);
 
         var projectRoot = Path.GetFullPath(projectRootPath);
-        var catalogPath = GetProjectCatalogPath(projectRoot);
-        var catalog = ReadCatalog(catalogPath, out var status);
+        var catalog = ReadCatalog(GetProjectCatalogPath(projectRoot), out var status);
+        if (requireCurrentVersion && status is AssetCatalogLoadStatus.Loaded
+                                  && catalog.Version != AssetCatalog.CurrentVersion)
+        {
+            return AssetCatalogLoadStatus.Outdated;
+        }
 
         var loadedAssets = NormalizeCatalogRecords(projectRoot, catalog.Records);
 

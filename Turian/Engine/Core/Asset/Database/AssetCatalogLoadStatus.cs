@@ -18,5 +18,8 @@ public enum AssetCatalogLoadStatus
     Missing,
 
     /// <summary>A catalog file exists but could not be parsed, so its records are lost.</summary>
-    Unreadable
+    Unreadable,
+
+    /// <summary>The catalog was written in another format version, so it was not loaded.</summary>
+    Outdated
 }

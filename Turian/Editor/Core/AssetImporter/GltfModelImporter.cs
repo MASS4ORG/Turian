@@ -380,6 +380,7 @@ public class GltfModelImporter : IAssetImporter
 
     static IEnumerable<string> CopyDependencies(string gltfSourcePath, string importDirectory)
     {
+        var projectRoot = ImportLogNames.ProjectRootOf(importDirectory);
         var sourceDir = Path.GetDirectoryName(gltfSourcePath);
         if (string.IsNullOrEmpty(sourceDir))
         {
@@ -394,7 +395,8 @@ public class GltfModelImporter : IAssetImporter
         }
         catch (Exception ex)
         {
-            Log.Logger.LogWarning(ex, "Failed to parse glTF for dependency discovery: {Path}", gltfSourcePath);
+            Log.Logger.LogWarning(ex, "Failed to parse glTF for dependency discovery: {Source}",
+                ImportLogNames.Relative(gltfSourcePath, projectRoot));
             yield break;
         }
 
@@ -403,7 +405,8 @@ public class GltfModelImporter : IAssetImporter
             var src = Path.Combine(sourceDir, Uri.UnescapeDataString(uri));
             if (!File.Exists(src))
             {
-                Log.Logger.LogWarning("glTF referenced file not found, skipping: {Path}", src);
+                Log.Logger.LogWarning(
+                    "glTF referenced file not found, skipping: {Reference}", ImportLogNames.Relative(src, projectRoot));
                 continue;
             }
 

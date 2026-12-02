@@ -24,13 +24,26 @@ public sealed partial class FbxModelImporter
         }
     }
 
+    FbxImport ReadAndExport(string filePath, string glbPath)
+    {
+        var key = BuildCacheKey(filePath);
+        var import = Parse(filePath, glbPath);
+        lock (syncRoot)
+        {
+            cached = import;
+            cacheKey = key;
+        }
+
+        return import;
+    }
+
     static string BuildCacheKey(string filePath)
     {
         var info = new FileInfo(filePath);
         return $"{Path.GetFullPath(filePath)}|{info.LastWriteTimeUtc.Ticks}|{info.Length}";
     }
 
-    static unsafe FbxImport Parse(string filePath)
+    static unsafe FbxImport Parse(string filePath, string? glbPath = null)
     {
         var api = AssimpModelConverter.Api;
         var started = ImportTiming.Begin();
@@ -46,6 +59,11 @@ public sealed partial class FbxModelImporter
             started = ImportTiming.Begin();
             var import = Build(api, scene);
             ImportTiming.End("fbx.build", started);
+            if (glbPath is not null)
+            {
+                AssimpModelConverter.ConvertToGlb(scene, filePath, glbPath);
+            }
+
             return import;
         }
         finally

@@ -9,12 +9,26 @@ static class ImportTiming
 {
     internal const string EnvironmentVariableName = "TURIAN_IMPORT_TIMING";
 
-    static readonly bool enabled = IsEnabled(Environment.GetEnvironmentVariable(EnvironmentVariableName));
     static readonly object syncRoot = new();
     static readonly Dictionary<string, StageTotal> stages = new(StringComparer.Ordinal);
 
+    static bool enabled = IsEnabled(Environment.GetEnvironmentVariable(EnvironmentVariableName));
+
+    [ThreadStatic]
+    static Dictionary<string, int>? threadCalls;
+
     /// <summary>Gets a value indicating whether probes record time.</summary>
     internal static bool Enabled => enabled;
+
+    /// <summary>Turns recording on or off for the process, so a test can count stage calls without the variable.</summary>
+    /// <param name="value">Whether probes record.</param>
+    internal static void SetEnabled(bool value) => enabled = value;
+
+    /// <summary>Gets the calls the current thread recorded for a stage, unaffected by other threads or resets.</summary>
+    /// <param name="stage">The stage name.</param>
+    /// <returns>The number of recorded calls on this thread.</returns>
+    internal static int CallsOnThisThread(string stage) =>
+        threadCalls is not null && threadCalls.TryGetValue(stage, out var calls) ? calls : 0;
 
     /// <summary>Starts a probe. Returns zero when timing is off.</summary>
     /// <returns>The timestamp to pass to <see cref="End"/>, or zero.</returns>
@@ -36,6 +50,8 @@ static class ImportTiming
     /// <param name="ticks">The elapsed <see cref="Stopwatch"/> ticks.</param>
     internal static void Record(string stage, long ticks)
     {
+        threadCalls ??= new Dictionary<string, int>(StringComparer.Ordinal);
+        threadCalls[stage] = threadCalls.GetValueOrDefault(stage) + 1;
         lock (syncRoot)
         {
             stages.TryGetValue(stage, out var total);

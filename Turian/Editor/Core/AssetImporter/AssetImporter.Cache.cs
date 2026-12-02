@@ -82,6 +82,37 @@ public sealed partial class AssetImporter
         }
     }
 
+    // Writes a child's payload into the child directory; null, after a warning, when the importer or the disk fails.
+    string? WriteChildAsset(
+        IAssetImporter importer, Asset asset, Asset child, string sourceFilePath, string childDirectory)
+    {
+        try
+        {
+            var binaryContent = importer.CreateChildAssetBinaryContent(asset.Id, child, sourceFilePath);
+            if (binaryContent is not null)
+            {
+                var binaryPath = Path.Combine(childDirectory, $"{child.Id:N}.bin");
+                File.WriteAllBytes(binaryPath, binaryContent);
+                return binaryPath;
+            }
+
+            var childPath = Path.Combine(childDirectory, $"{child.Id:N}.json");
+            File.WriteAllText(
+                childPath,
+                importer.CreateChildAssetContent(asset.Id, child, sourceFilePath) ?? SerializeAssetMetadata(child));
+            return childPath;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(
+                ex,
+                "Failed to write child asset {ChildAssetId} of {Source}",
+                child.Id,
+                DisplaySource(sourceFilePath, asset.Id));
+            return null;
+        }
+    }
+
     void RegisterChildAssets(Asset asset, string sourceFilePath)
     {
         var importer = assetImporters.FirstOrDefault(candidate => candidate.IsValid(sourceFilePath));
@@ -99,9 +130,9 @@ public sealed partial class AssetImporter
         {
             logger.LogWarning(
                 ex,
-                "Importer {ImporterId} failed to enumerate child assets for {SourceFilePath}",
+                "Importer {ImporterId} failed to enumerate child assets for {Source}",
                 importer.GetType().Name,
-                sourceFilePath);
+                DisplaySource(sourceFilePath, asset.Id));
             return;
         }
 
@@ -124,27 +155,9 @@ public sealed partial class AssetImporter
                 continue;
             }
 
-            string childPath;
-
-            try
+            var childPath = WriteChildAsset(importer, asset, child, sourceFilePath, childDirectory);
+            if (childPath is null)
             {
-                var binaryContent = importer.CreateChildAssetBinaryContent(asset.Id, child, sourceFilePath);
-                if (binaryContent is not null)
-                {
-                    childPath = Path.Combine(childDirectory, $"{child.Id:N}.bin");
-                    File.WriteAllBytes(childPath, binaryContent);
-                }
-                else
-                {
-                    childPath = Path.Combine(childDirectory, $"{child.Id:N}.json");
-                    File.WriteAllText(
-                        childPath,
-                        importer.CreateChildAssetContent(asset.Id, child, sourceFilePath) ?? SerializeAssetMetadata(child));
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Failed to write child asset {ChildAssetId} for {AssetId}", child.Id, asset.Id);
                 registered.Remove(child.Id);
                 continue;
             }
@@ -158,10 +171,9 @@ public sealed partial class AssetImporter
         var pruned = assetDatabase.RemoveChildAssets(asset.Id, registered);
 
         logger.LogDebug(
-            "Registered {ChildCount} child assets for {AssetId} ({SourceFilePath}); pruned {PrunedCount} stale",
+            "Registered {ChildCount} child assets for {Source}; pruned {PrunedCount} stale",
             registered.Count,
-            asset.Id,
-            sourceFilePath,
+            DisplaySource(sourceFilePath, asset.Id),
             pruned);
     }
 

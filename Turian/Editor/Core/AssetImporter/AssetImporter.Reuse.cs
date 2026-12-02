@@ -11,6 +11,33 @@ public sealed partial class AssetImporter
         && string.Equals(Path.GetFileName(record.ImportedRelativePath), manifest.PrimaryArtifactFileName,
             StringComparison.Ordinal);
 
+    /// <summary>
+    /// Seeds an empty database from the project's cached catalog so the reuse checks see the indexed assets; an
+    /// absent, damaged or outdated catalog just means every asset is indexed again.
+    /// </summary>
+    void SeedDatabaseFromCatalog()
+    {
+        if (assetDatabase.Assets.Count > 0)
+        {
+            return;
+        }
+
+        switch (assetDatabase.LoadCatalogIfCurrent(projectRootPath!))
+        {
+            case AssetCatalogLoadStatus.Missing:
+                logger.LogInformation("No asset catalog in {Cache}; indexing every asset", DisplayPath(cacheRootPath));
+                break;
+            case AssetCatalogLoadStatus.Unreadable:
+                logger.LogWarning(
+                    "The asset catalog in {Cache} is unreadable; indexing every asset", DisplayPath(cacheRootPath));
+                break;
+            case AssetCatalogLoadStatus.Outdated:
+                logger.LogWarning("The asset catalog in {Cache} has another format version; indexing every asset",
+                    DisplayPath(cacheRootPath));
+                break;
+        }
+    }
+
     void SaveIndexStamp(Guid assetId)
     {
         var path = Path.Combine(GetAssetImportDirectory(assetId), importManifestFileName);
@@ -63,7 +90,9 @@ public sealed partial class AssetImporter
             || manifest!.AssetId != assetId || manifest.ImporterId != ResolveImporterId(sourceFilePath)
             || !VerifyBake(bake, assetId, sourceFilePath))
         {
-            logger.LogWarning("The baked import of {SourcePath} does not match its source, settings or importer; importing it", sourceFilePath);
+            logger.LogWarning(
+                "The baked import of {Source} does not match its source, settings or importer; importing it",
+                DisplaySource(sourceFilePath, assetId));
             return null;
         }
 

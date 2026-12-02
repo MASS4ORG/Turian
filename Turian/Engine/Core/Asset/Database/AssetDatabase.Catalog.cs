@@ -8,21 +8,7 @@ public sealed partial class AssetDatabase
         bool recursive,
         IReadOnlyList<string> packageRoots)
     {
-        var rebuiltAssets = new Dictionary<Guid, AssetRecord>();
-        var cacheCatalogPath = GetProjectCatalogPath(projectRoot);
-        var catalog = ReadCatalog(cacheCatalogPath);
-
-        foreach (var record in catalog.Records)
-        {
-            if (record.AssetId == Guid.Empty)
-            {
-                continue;
-            }
-
-            NormalizeRecord(projectRoot, record);
-            rebuiltAssets[record.AssetId] = CloneRecord(record);
-        }
-
+        var rebuiltAssets = SeedFromCurrentCatalog(projectRoot);
         var importedAssetsRoot = Path.Combine(projectRoot, cacheDirectoryName, "Assets");
         var searchOption = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
         var metaFiles = Directory.GetFiles(assetsRoot, "*.meta", searchOption)
@@ -43,7 +29,8 @@ public sealed partial class AssetDatabase
             if (!metaOfAsset.TryAdd(record.AssetId, metaFilePath))
             {
                 Log.Logger.LogError("Asset id {AssetId} is claimed by both {First} and {Second}; the second is ignored",
-                    record.AssetId, metaOfAsset[record.AssetId], metaFilePath);
+                    record.AssetId, ProjectRelative(projectRoot, metaOfAsset[record.AssetId]),
+                    ProjectRelative(projectRoot, metaFilePath));
                 continue;
             }
 
@@ -54,6 +41,38 @@ public sealed partial class AssetDatabase
         DropOrphanedChildren(rebuiltAssets);
 
         return rebuiltAssets;
+    }
+
+    /// <summary>
+    /// Copies the records of the project's cached catalog into a new map. A catalog of another format version
+    /// contributes nothing, because its records cannot be trusted to mean what they say.
+    /// </summary>
+    /// <summary>Names a file in a log line: below the project root with forward slashes, else as given.</summary>
+    static string ProjectRelative(string projectRoot, string path)
+    {
+        var relative = Path.GetRelativePath(projectRoot, path);
+        return Path.IsPathRooted(relative) || relative == ".."
+            || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            ? path
+            : relative.Replace('\\', '/');
+    }
+
+    static Dictionary<Guid, AssetRecord> SeedFromCurrentCatalog(string projectRoot)
+    {
+        var seeded = new Dictionary<Guid, AssetRecord>();
+        var catalog = ReadCatalog(GetProjectCatalogPath(projectRoot));
+        if (catalog.Version != AssetCatalog.CurrentVersion)
+        {
+            return seeded;
+        }
+
+        foreach (var record in catalog.Records.Where(static record => record.AssetId != Guid.Empty))
+        {
+            NormalizeRecord(projectRoot, record);
+            seeded[record.AssetId] = CloneRecord(record);
+        }
+
+        return seeded;
     }
 
     /// <summary>
