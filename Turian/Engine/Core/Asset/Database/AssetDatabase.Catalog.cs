@@ -8,21 +8,7 @@ public sealed partial class AssetDatabase
         bool recursive,
         IReadOnlyList<string> packageRoots)
     {
-        var rebuiltAssets = new Dictionary<Guid, AssetRecord>();
-        var cacheCatalogPath = GetProjectCatalogPath(projectRoot);
-        var catalog = ReadCatalog(cacheCatalogPath);
-
-        foreach (var record in catalog.Records)
-        {
-            if (record.AssetId == Guid.Empty)
-            {
-                continue;
-            }
-
-            NormalizeRecord(projectRoot, record);
-            rebuiltAssets[record.AssetId] = CloneRecord(record);
-        }
-
+        var rebuiltAssets = SeedFromCurrentCatalog(projectRoot);
         var importedAssetsRoot = Path.Combine(projectRoot, cacheDirectoryName, "Assets");
         var searchOption = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
         var metaFiles = Directory.GetFiles(assetsRoot, "*.meta", searchOption)
@@ -54,6 +40,28 @@ public sealed partial class AssetDatabase
         DropOrphanedChildren(rebuiltAssets);
 
         return rebuiltAssets;
+    }
+
+    /// <summary>
+    /// Copies the records of the project's cached catalog into a new map. A catalog of another format version
+    /// contributes nothing, because its records cannot be trusted to mean what they say.
+    /// </summary>
+    static Dictionary<Guid, AssetRecord> SeedFromCurrentCatalog(string projectRoot)
+    {
+        var seeded = new Dictionary<Guid, AssetRecord>();
+        var catalog = ReadCatalog(GetProjectCatalogPath(projectRoot));
+        if (catalog.Version != AssetCatalog.CurrentVersion)
+        {
+            return seeded;
+        }
+
+        foreach (var record in catalog.Records.Where(static record => record.AssetId != Guid.Empty))
+        {
+            NormalizeRecord(projectRoot, record);
+            seeded[record.AssetId] = CloneRecord(record);
+        }
+
+        return seeded;
     }
 
     /// <summary>

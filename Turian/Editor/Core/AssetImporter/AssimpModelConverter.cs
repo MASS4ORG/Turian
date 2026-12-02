@@ -90,12 +90,22 @@ public static partial class AssimpModelConverter
 
         try
         {
-            ExportScene(api, scene, sourcePath, destinationPath);
-            started = ImportTiming.Begin();
-            RepairExportedTangents(destinationPath, scene);
-            ImportTiming.End("glb.tangents", started);
+            ConvertToGlb(scene, sourcePath, destinationPath);
         }
         finally { api.ReleaseImport(scene); }
+    }
+
+    /// <summary>Exports a scene that was already loaded with <see cref="PostProcessFlags"/>, without releasing it.</summary>
+    /// <param name="scene">The loaded scene, which the caller keeps ownership of.</param>
+    /// <param name="sourcePath">The model source the scene came from, used in error messages.</param>
+    /// <param name="destinationPath">The GLB file to write.</param>
+    internal static unsafe void ConvertToGlb(AssimpScene* scene, string sourcePath, string destinationPath)
+    {
+        var api = Api;
+        ExportScene(api, scene, sourcePath, destinationPath);
+        var started = ImportTiming.Begin();
+        RepairExportedTangents(destinationPath, scene);
+        ImportTiming.End("glb.tangents", started);
     }
 
     static unsafe void ExportScene(AssimpApi api, AssimpScene* scene, string sourcePath, string destinationPath)

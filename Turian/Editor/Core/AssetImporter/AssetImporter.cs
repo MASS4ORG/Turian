@@ -304,6 +304,7 @@ public sealed partial class AssetImporter : IDisposable
         progress ??= NullProgressSink.Instance;
         ImportTiming.Reset();
         var scanStarted = ImportTiming.Begin();
+        SeedDatabaseFromCatalog();
         // A full scan of the project covers its packages too.
         var files = Directory.GetFiles(folderPath, "*", SearchOption.AllDirectories)
             .Concat(string.Equals(folderPath, assetsRootPath, StringComparison.Ordinal)

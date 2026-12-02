@@ -33,9 +33,8 @@ public sealed partial class FbxModelImporter : IAssetImporter
     /// <inheritdoc/>
     public IReadOnlyList<string> ImportToCache(Asset asset, string sourcePath, string importDirectory)
     {
-        var import = Read(sourcePath);
         var blobFileName = $"{IAssetImporter.PrimaryArtifactName}.glb";
-        AssimpModelConverter.ConvertToGlb(sourcePath, Path.Combine(importDirectory, blobFileName));
+        var import = ReadAndExport(sourcePath, Path.Combine(importDirectory, blobFileName));
 
         Log.Logger.LogInformation(
             "Imported FBX {Path}: {MeshCount} meshes, {SubMeshCount} submeshes, {MaterialCount} materials",
