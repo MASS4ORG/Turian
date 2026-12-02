@@ -183,7 +183,9 @@ public sealed partial class AssetImporter
         }
 
         RebuildDatabase();
+        var started = ImportTiming.Begin();
         RegisterChildAssets(asset, sourceFilePath);
+        ImportTiming.End("import.child_assets", started);
         RefreshPrefabComponentIndex(asset, ResolveImportedPrimaryPath(asset.Id));
         SaveIndexStamp(asset.Id);
         PersistCacheCatalog();
@@ -409,9 +411,11 @@ public sealed partial class AssetImporter
         ClearImportDirectory(importDirectory);
         Directory.CreateDirectory(importDirectory);
 
+        var started = ImportTiming.Begin();
         var artifacts = importer is null
             ? IAssetImporter.CopySourceToCache(sourceFilePath, importDirectory)
             : importer.ImportToCache(asset, sourceFilePath, importDirectory);
+        ImportTiming.End("import.to_cache", started);
 
         if (artifacts.Count == 0)
         {

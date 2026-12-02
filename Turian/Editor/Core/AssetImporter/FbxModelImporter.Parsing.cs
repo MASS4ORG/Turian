@@ -33,7 +33,9 @@ public sealed partial class FbxModelImporter
     static unsafe FbxImport Parse(string filePath)
     {
         var api = AssimpModelConverter.Api;
+        var started = ImportTiming.Begin();
         var scene = api.ImportFile(filePath, AssimpModelConverter.PostProcessFlags);
+        ImportTiming.End("fbx.assimp_load", started);
         if (scene is null)
         {
             throw new InvalidDataException($"Assimp failed to read '{filePath}': {api.GetErrorStringS()}");
@@ -41,7 +43,10 @@ public sealed partial class FbxModelImporter
 
         try
         {
-            return Build(api, scene);
+            started = ImportTiming.Begin();
+            var import = Build(api, scene);
+            ImportTiming.End("fbx.build", started);
+            return import;
         }
         finally
         {

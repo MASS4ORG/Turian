@@ -302,6 +302,8 @@ public sealed partial class AssetImporter : IDisposable
     void ScanFolderBatched(string folderPath, IProgressSink? progress = null)
     {
         progress ??= NullProgressSink.Instance;
+        ImportTiming.Reset();
+        var scanStarted = ImportTiming.Begin();
         // A full scan of the project covers its packages too.
         var files = Directory.GetFiles(folderPath, "*", SearchOption.AllDirectories)
             .Concat(string.Equals(folderPath, assetsRootPath, StringComparison.Ordinal)
@@ -345,6 +347,8 @@ public sealed partial class AssetImporter : IDisposable
             mountedBakes = 0;
         }
         ReportTextureCacheSize();
+        ImportTiming.End("scan.total", scanStarted);
+        ImportTiming.LogTable(logger);
     }
 
     void ImportFiles(string[] files, IProgressSink progress)
@@ -370,7 +374,9 @@ public sealed partial class AssetImporter : IDisposable
         {
             var (asset, sourcePath) = batch[i];
             progress.Report(0, Path.GetFileName(sourcePath));
+            var started = ImportTiming.Begin();
             RegisterChildAssets(asset, sourcePath);
+            ImportTiming.End("import.child_assets", started);
             RefreshPrefabComponentIndex(asset, ResolveImportedPrimaryPath(asset.Id));
             SaveIndexStamp(asset.Id);
             progress.Units(i + 1, batch.Count);
