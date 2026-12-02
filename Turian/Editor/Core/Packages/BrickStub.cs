@@ -60,6 +60,7 @@ public static class BrickStub
         manifest.Version = SemanticVersion.Parse($"{manifest.Version!.Major}.{manifest.Version.Minor}.{manifest.Version.Patch}-stub");
         manifest.Upstream = null;
         manifest.Precast = null;
+        manifest.Presentation = null;
         manifest.Save(outputDirectory);
         return manifest.Version.ToString();
     }

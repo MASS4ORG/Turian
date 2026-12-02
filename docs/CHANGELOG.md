@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: brick presentation metadata #390
 - Added: model import timing #463
 - Fixed: settings scope menu entries clipped #401
 - Fixed: `brick pack --precast` builds project-based bricks.

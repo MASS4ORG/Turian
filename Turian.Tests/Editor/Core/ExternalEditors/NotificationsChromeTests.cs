@@ -7,9 +7,9 @@ public sealed class NotificationsChromeTests
     [Fact]
     public void TextNamesTheSettingsPath()
     {
-        Assert.Equal("Rider was not found. (External Tools / External Editor)", Gaya.Plugin.Turian.NotificationsChrome.Text(
+        Assert.Equal("Rider was not found. (External Tools / External Editor)", NotificationsChrome.Text(
             new EditorNotification("Rider was not found.", IsError: true, SettingsPath: "External Tools / External Editor")));
-        Assert.Equal("Done.", Gaya.Plugin.Turian.NotificationsChrome.Text(new EditorNotification("Done.")));
+        Assert.Equal("Done.", NotificationsChrome.Text(new EditorNotification("Done.")));
     }
 
     /// <summary>Notifications leave the queue in the order they were posted, once each.</summary>

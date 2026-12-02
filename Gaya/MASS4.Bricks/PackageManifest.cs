@@ -20,6 +20,36 @@ public enum PackageScope
 /// <param name="Description">What the sample shows.</param>
 public sealed record PackageSample(string DisplayName, string Path, string? Description = null);
 
+/// <summary>A screenshot of a brick. The first image of the manifest is the cover.</summary>
+/// <param name="Path">The image file, relative to the presentation folder.</param>
+/// <param name="Caption">Text shown with the image.</param>
+public sealed record PresentationImage(string Path, string? Caption = null);
+
+/// <summary>A video of a brick. It is a link and is never packed.</summary>
+/// <param name="Url">The <c>https</c> address of the video.</param>
+/// <param name="Poster">An image file in the presentation folder shown before the video plays.</param>
+/// <param name="Caption">Text shown with the video.</param>
+public sealed record PresentationVideo(string Url, string? Poster = null, string? Caption = null);
+
+/// <summary>
+/// How a brick presents itself to users: a README, screenshots and videos. The files live in the <c>presentation</c>
+/// role folder and are never imported.
+/// </summary>
+public sealed class PackagePresentation
+{
+    /// <summary>The README file name used when <see cref="Readme"/> is not set.</summary>
+    public const string DefaultReadme = "README.md";
+
+    /// <summary>The Markdown file, relative to the presentation folder; <see cref="DefaultReadme"/> when absent.</summary>
+    public string? Readme { get; set; }
+
+    /// <summary>The screenshots; the first one is the cover.</summary>
+    public List<PresentationImage>? Images { get; set; }
+
+    /// <summary>The video links.</summary>
+    public List<PresentationVideo>? Videos { get; set; }
+}
+
 /// <summary>
 /// What a packed brick's prebuilt payload (its <c>Precast~</c> folder) was built with, written into the
 /// <c>package.json</c> inside the <c>.brick</c> file.
@@ -183,6 +213,9 @@ public sealed class PackageManifest
 
     /// <summary>Licensing and access terms: entitlement, license agreement, whether the brick may be forked or republished.</summary>
     public PackageStoreInfo? Store { get; set; }
+
+    /// <summary>Optional README, screenshots and video links; the files are in the <c>presentation</c> role.</summary>
+    public PackagePresentation? Presentation { get; set; }
 
     /// <summary>Samples the user can copy into the project.</summary>
     public List<PackageSample> Samples { get; set; } = [];

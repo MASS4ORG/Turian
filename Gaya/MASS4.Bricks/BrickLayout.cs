@@ -28,6 +28,9 @@ public static class BrickLayout
     /// <summary>Human documentation.</summary>
     public const string Docs = "docs";
 
+    /// <summary>README, screenshots and other files that present the brick.</summary>
+    public const string Presentation = "presentation";
+
     static readonly Dictionary<string, (string V1, string V2)> Defaults = new(StringComparer.Ordinal)
     {
         [Source] = ("Source~", $"{ReservedRoot}/Source"),
@@ -36,6 +39,7 @@ public static class BrickLayout
         [Bake] = ("Bake~", $"{ReservedRoot}/Bake"),
         [Samples] = ("Samples~", $"{ReservedRoot}/Samples"),
         [Docs] = ("Documentation~", $"{ReservedRoot}/Documentation"),
+        [Presentation] = ("Presentation~", $"{ReservedRoot}/Presentation"),
     };
 
     /// <summary>Whether a manifest uses the v2 layout, which declaring any role means.</summary>

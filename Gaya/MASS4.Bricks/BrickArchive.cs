@@ -68,6 +68,12 @@ public static class BrickArchive
         packageRoot = Path.GetFullPath(packageRoot);
         var manifest = PackageManifest.Load(packageRoot, reservedCategoryPrefixes);
         ValidatePortable(packageRoot, manifest);
+        if (BrickPresentation.Check(packageRoot, manifest) is { Count: > 0 } problems)
+        {
+            var lines = string.Join($"{Environment.NewLine}  ", problems);
+            throw new PackageException($"{manifest.Name}: presentation is not valid:{Environment.NewLine}  {lines}");
+        }
+
         var rewritten = precast is not null || bakeOf is not null;
         if (precast is not null)
         {
