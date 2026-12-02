@@ -21,10 +21,11 @@ static class StoreListings
     /// <summary>Reads the store's page of each brick; a registry that is not a store answers nothing.</summary>
     /// <param name="registry">The registry, whose address names the store.</param>
     /// <param name="ids">The bricks to describe.</param>
+    /// <param name="http">The HTTP client to use; a shared one when null.</param>
     /// <param name="cancellationToken">Cancels the requests.</param>
     /// <returns>Brick id → its detail, for the bricks the store described.</returns>
     internal static async Task<IReadOnlyDictionary<string, Detail>> DescribeAsync(ScopedRegistry registry,
-        IReadOnlyList<string> ids, CancellationToken cancellationToken)
+        IReadOnlyList<string> ids, HttpClient? http, CancellationToken cancellationToken)
     {
         var found = new System.Collections.Concurrent.ConcurrentDictionary<string, Detail>(StringComparer.Ordinal);
         if (ids.Count == 0 || !TryOrigin(registry, out var origin))
@@ -32,9 +33,10 @@ static class StoreListings
             return found;
         }
 
+        http ??= Http;
         var token = RegistryClient.TokenFor(registry);
         // The catalog tells whether the registry is a store at all, before asking about every brick.
-        if (await GetAsync(origin, token, "api/v1/packages?pageSize=1", cancellationToken).ConfigureAwait(false) is null)
+        if (await GetAsync(http, origin, token, "api/v1/packages?pageSize=1", cancellationToken).ConfigureAwait(false) is null)
         {
             return found;
         }
@@ -42,7 +44,7 @@ static class StoreListings
         await Parallel.ForEachAsync(ids, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
             async (id, ct) =>
             {
-                if (await GetAsync(origin, token, $"api/v1/packages/{Uri.EscapeDataString(id)}", ct).ConfigureAwait(false) is { } text
+                if (await GetAsync(http, origin, token, $"api/v1/packages/{Uri.EscapeDataString(id)}", ct).ConfigureAwait(false) is { } text
                     && Parse(text) is { } detail)
                 {
                     found[id] = detail;
@@ -64,7 +66,7 @@ static class StoreListings
     }
 
     // The body of a successful answer, or null for any failure.
-    static async Task<string?> GetAsync(Uri origin, string? token, string path, CancellationToken cancellationToken)
+    static async Task<string?> GetAsync(HttpClient http, Uri origin, string? token, string path, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(origin, path));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -75,7 +77,7 @@ static class StoreListings
 
         try
         {
-            using var response = await Http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
             return response.IsSuccessStatusCode
                 ? await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)
                 : null;

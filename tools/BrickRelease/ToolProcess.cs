@@ -2,6 +2,14 @@ using System.Diagnostics;
 
 namespace Mass4.BrickRelease;
 
+/// <summary>A release tool that exited non-zero; carries the exit code and never any arguments or output.</summary>
+sealed class ToolProcessException(string executable, int exitCode)
+    : InvalidOperationException($"{executable} exited with code {exitCode}; no credentials or arguments are logged.")
+{
+    /// <summary>The child's process exit code.</summary>
+    internal int ExitCode { get; } = exitCode;
+}
+
 static class ToolProcess
 {
     internal static async Task<string> RunAsync(string executable, IEnumerable<string> arguments,
@@ -57,7 +65,14 @@ static class ToolProcess
         process.StandardInput.Close();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
-        await process.WaitForExitAsync(timeout.Token);
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException("Release tool timed out after 5 minutes; no credentials or arguments are logged.");
+        }
     }
 
     static async Task<string> ResultAsync(Process process, string executable, Task<string> output, Task<string> error)
@@ -65,7 +80,7 @@ static class ToolProcess
         await Task.WhenAll(output, error);
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException($"{executable} failed; no credentials or arguments are logged.");
+            throw new ToolProcessException(executable, process.ExitCode);
         }
 
         return output.Result;

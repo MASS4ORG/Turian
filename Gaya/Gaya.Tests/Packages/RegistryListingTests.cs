@@ -1,12 +1,11 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 
 namespace Gaya.Tests;
 
 /// <summary>
 /// Listing a registry's bricks with every version, and the presentation a store adds from its package pages, served
-/// here by a local HTTP registry.
+/// here from memory by an HTTP handler.
 /// </summary>
 public sealed class RegistryListingTests : IDisposable
 {
@@ -21,29 +20,13 @@ public sealed class RegistryListingTests : IDisposable
               "1.1.0": { "url": "d.brick", "integrity": "sha256-d", "yanked": true } } } } }
         """;
 
-    readonly HttpListener listener = new();
-    readonly string address;
-    readonly CancellationTokenSource stop = new();
-    readonly Task serving;
-    readonly string root = Path.Combine(Path.GetTempPath(), $"gaya-registry-listing-{Guid.NewGuid():N}");
+    const string Address = "https://store.test/";
 
-    /// <summary>Serves a store on a free local port: its index, its catalog, and a page for one of its two bricks.</summary>
-    public RegistryListingTests()
-    {
-        var port = FreePort();
-        address = $"http://127.0.0.1:{port}/";
-        listener.Prefixes.Add(address);
-        listener.Start();
-        serving = Task.Run(Serve);
-    }
+    readonly string root = Path.Combine(Path.GetTempPath(), $"gaya-registry-listing-{Guid.NewGuid():N}");
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        stop.Cancel();
-        listener.Close();
-        _ = serving.Wait(TimeSpan.FromSeconds(5));
-        stop.Dispose();
         if (Directory.Exists(root))
         {
             Directory.Delete(root, recursive: true);
@@ -58,9 +41,9 @@ public sealed class RegistryListingTests : IDisposable
     [Fact]
     public async Task StoresAddPresentationToEveryListedVersion()
     {
-        var registry = new ScopedRegistry { Name = "local", Url = $"{address}v1", AllowUnsigned = true };
+        var registry = new ScopedRegistry { Name = "local", Url = $"{Address}v1", AllowUnsigned = true };
 
-        var catalog = await BrickRegistries.ListAsync([registry], TestContext.Current.CancellationToken);
+        var catalog = await BrickRegistries.ListAsync([registry], StoreHttp(), TestContext.Current.CancellationToken);
 
         Assert.Empty(catalog.Problems);
         var rules = catalog.Bricks.Single(static b => b.Id == "user.mateo.rules");
@@ -80,9 +63,9 @@ public sealed class RegistryListingTests : IDisposable
     public async Task UnreadableRegistriesAreReported()
     {
         var missing = new ScopedRegistry { Name = "missing", Url = Path.Combine(root, "nowhere"), AllowUnsigned = true };
-        var registry = new ScopedRegistry { Name = "local", Url = $"{address}v1", AllowUnsigned = true };
+        var registry = new ScopedRegistry { Name = "local", Url = $"{Address}v1", AllowUnsigned = true };
 
-        var catalog = await BrickRegistries.ListAsync([missing, registry], TestContext.Current.CancellationToken);
+        var catalog = await BrickRegistries.ListAsync([missing, registry], StoreHttp(), TestContext.Current.CancellationToken);
 
         Assert.StartsWith("Registry missing:", Assert.Single(catalog.Problems), StringComparison.Ordinal);
         Assert.Equal(2, catalog.Bricks.Count);
@@ -111,7 +94,8 @@ public sealed class RegistryListingTests : IDisposable
         Assert.Throws<PackageException>(() => store.Delete(Path.Combine(store.Root, ".origins")));
     }
 
-    async Task Serve()
+    /// <summary>An HTTP client answering for the store in memory: its index, its catalog, and a page for one brick.</summary>
+    static HttpClient StoreHttp()
     {
         var rules = new PackageManifest { Name = "user.mateo.rules", Version = SemanticVersion.Parse("1.0.0"), DisplayName = "Rules Engine" };
         var page = new JsonObject
@@ -121,36 +105,22 @@ public sealed class RegistryListingTests : IDisposable
                 new JsonObject { ["version"] = "1.0.0", ["sizeBytes"] = 1234, ["manifestJson"] = rules.ToJson() },
                 new JsonObject { ["version"] = "1.1.0", ["sizeBytes"] = 99, ["yanked"] = true }),
         }.ToJsonString();
-        while (!stop.IsCancellationRequested)
-        {
-            HttpListenerContext context;
-            try
-            {
-                context = await listener.GetContextAsync().ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException)
-            {
-                return;
-            }
-
-            var (status, body) = context.Request.Url!.AbsolutePath switch
-            {
-                "/v1/index.json" => (200, Index),
-                "/api/v1/packages" => (200, """{ "items": [], "total": 2 }"""),
-                "/api/v1/packages/user.mateo.rules" => (200, page),
-                _ => (404, ""),
-            };
-            context.Response.StatusCode = status;
-            var bytes = Encoding.UTF8.GetBytes(body);
-            await context.Response.OutputStream.WriteAsync(bytes).ConfigureAwait(false);
-            context.Response.Close();
-        }
+        return new HttpClient(new StoreHandler(page));
     }
 
-    static int FreePort()
+    /// <summary>Answers the store's paths from memory and everything else with 404.</summary>
+    sealed class StoreHandler(string page) : HttpMessageHandler
     {
-        using var socket = new TcpListener(IPAddress.Loopback, 0);
-        socket.Start();
-        return ((IPEndPoint)socket.LocalEndpoint).Port;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var (status, body) = request.RequestUri!.AbsolutePath switch
+            {
+                "/v1/index.json" => (HttpStatusCode.OK, Index),
+                "/api/v1/packages" => (HttpStatusCode.OK, """{ "items": [], "total": 2 }"""),
+                "/api/v1/packages/user.mateo.rules" => (HttpStatusCode.OK, page),
+                _ => (HttpStatusCode.NotFound, ""),
+            };
+            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8) });
+        }
     }
 }

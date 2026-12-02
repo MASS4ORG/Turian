@@ -48,7 +48,16 @@ public static partial class BrickRegistries
     /// <param name="registries">The registries to read.</param>
     /// <param name="cancellationToken">Cancels the requests.</param>
     /// <returns>The listings, and a message for each registry that could not be read.</returns>
-    public static async Task<RegistryCatalog> ListAsync(IEnumerable<ScopedRegistry> registries,
+    public static Task<RegistryCatalog> ListAsync(IEnumerable<ScopedRegistry> registries,
+        CancellationToken cancellationToken = default) => ListAsync(registries, null, cancellationToken);
+
+    /// <summary>Lists the registries' bricks like the shared-client overload, sending every request through
+    /// <paramref name="http"/>.</summary>
+    /// <param name="registries">The registries to read.</param>
+    /// <param name="http">The HTTP client to use; a shared one when null.</param>
+    /// <param name="cancellationToken">Cancels the requests.</param>
+    /// <returns>The listings, and a message for each registry that could not be read.</returns>
+    public static async Task<RegistryCatalog> ListAsync(IEnumerable<ScopedRegistry> registries, HttpClient? http,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(registries);
@@ -59,7 +68,7 @@ public static partial class BrickRegistries
             RegistryIndex index;
             try
             {
-                index = await new RegistryClient(registry).GetIndexAsync(cancellationToken).ConfigureAwait(false);
+                index = await new RegistryClient(registry, http).GetIndexAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (PackageException ex)
             {
@@ -68,7 +77,7 @@ public static partial class BrickRegistries
             }
 
             var served = index.Bricks.Where(b => registry.Serves(b.Key)).ToList();
-            var details = await StoreListings.DescribeAsync(registry, [.. served.Select(static b => b.Key)], cancellationToken)
+            var details = await StoreListings.DescribeAsync(registry, [.. served.Select(static b => b.Key)], http, cancellationToken)
                 .ConfigureAwait(false);
             bricks.AddRange(served.Select(b => Listing(registry.Name, b.Key, b.Value, details.GetValueOrDefault(b.Key))));
         }

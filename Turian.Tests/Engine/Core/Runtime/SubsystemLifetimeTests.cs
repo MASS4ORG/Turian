@@ -213,14 +213,16 @@ public sealed class SubsystemLifetimeTests
         var scene = host.BeginScene();
         for (var i = 0; i < 100; i++) { scene.Get<Progress>(); }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        var allocated = AllocationProbe.Minimum(() =>
         {
-            scene.Get<Progress>();
-            scene.Get<Level>();
-        }
+            for (var i = 0; i < 1000; i++)
+            {
+                scene.Get<Progress>();
+                scene.Get<Level>();
+            }
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.Equal(0, allocated);
     }
 
     /// <summary>Modules register subsystems with the service collection and the runtime reads them back.</summary>

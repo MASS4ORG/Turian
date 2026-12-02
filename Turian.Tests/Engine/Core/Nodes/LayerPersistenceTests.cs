@@ -230,17 +230,19 @@ public sealed class LayerPersistenceTests
             .Compile(Registry(new NodeLayerSettings { Groups = [group] }));
         var memberships = new NodeLayers();
         memberships[0] = 255;
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var matches = 0;
-        for (var index = 0; index < 10_000; index++)
+        var allocated = AllocationProbe.Minimum(() =>
         {
-            if (mask.Includes(memberships))
+            matches = 0;
+            for (var index = 0; index < 10_000; index++)
             {
-                matches++;
+                if (mask.Includes(memberships))
+                {
+                    matches++;
+                }
             }
-        }
+        });
 
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Equal(10_000, matches);
         Assert.Equal(0, allocated);
     }

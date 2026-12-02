@@ -65,23 +65,42 @@ static partial class ConsumerSmoke
             var scope = studio ? new[] { "--studio" } : ["--project", consumer];
             if (!studio)
             {
-                _ = await run(directory.FullName, ["new", consumer], cancellationToken);
+                _ = await PhaseAsync("creation", run, directory.FullName, ["new", consumer], cancellationToken);
             }
 
-            _ = await run(directory.FullName, ["brick", "add", identity.PackageId, $"file:{input}", .. scope], cancellationToken);
+            _ = await PhaseAsync("installation", run, directory.FullName,
+                ["brick", "add", identity.PackageId, $"file:{input}", .. scope], cancellationToken);
             if (!studio)
             {
-                _ = await run(directory.FullName, ["compile", consumer], cancellationToken);
+                _ = await PhaseAsync("compilation", run, directory.FullName, ["compile", consumer], cancellationToken);
             }
 
-            _ = await run(directory.FullName, ["brick", "list", .. scope], cancellationToken);
+            _ = await PhaseAsync("listing", run, directory.FullName, ["brick", "list", .. scope], cancellationToken);
             Directory.Delete(Path.Combine(directory.FullName, "store"), recursive: true);
-            _ = await run(directory.FullName, ["brick", "restore", "--locked", .. scope], cancellationToken);
+            _ = await PhaseAsync("cold locked restore", run, directory.FullName,
+                ["brick", "restore", "--locked", .. scope], cancellationToken);
             Console.WriteLine($"PASS: {identity.PackageId} {identity.Version} consumer install and cold locked restore");
         }
         finally
         {
             directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Runs one CLI call and, when the tool fails or times out, names the phase with a fixed description; the inner
+    /// message carries only the exit code, never arguments or output.
+    /// </summary>
+    static async Task<string> PhaseAsync(string phase, Func<string, string[], CancellationToken, Task<string>> run,
+        string directory, string[] arguments, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await run(directory, arguments, cancellationToken);
+        }
+        catch (Exception exception) when (exception is ToolProcessException or TimeoutException)
+        {
+            throw new InvalidOperationException($"Consumer {phase} failed: {exception.Message}", exception);
         }
     }
 

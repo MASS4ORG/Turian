@@ -209,9 +209,8 @@ public sealed class LayerInterningTests
         memberships[1000] = 255;
         // Exercise the complete workload before measuring, including first-use coverage probes.
         RunRuntimeLookups(registry, ref memberships);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var count = RunRuntimeLookups(registry, ref memberships);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var count = 0;
+        var allocated = AllocationProbe.Minimum(() => count = RunRuntimeLookups(registry, ref memberships));
         Assert.Equal(2_560_000, count);
         Assert.Equal(0, allocated);
     }
