@@ -24,6 +24,7 @@ public static class BrickVerifier
             // A brick only the studio installs is never imported into a project, so its files carry no asset ids.
             var manifest = PackageManifest.Load(packageRoot, ["gaya", ProjectPackages.HostName]);
             CheckPortable(packageRoot, manifest, issues);
+            issues.AddRange(BrickPresentation.Check(packageRoot, manifest));
 
             if (!manifest.EffectiveScopes.Contains(PackageScope.Project))
             {

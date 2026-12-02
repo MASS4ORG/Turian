@@ -181,7 +181,9 @@ public sealed partial class AssetImporter
             return;
         }
 
+        var started = ImportTiming.Begin();
         assetDatabase.BuildDatabase(assetsRootPath);
+        ImportTiming.End("db.rebuild", started);
     }
 
     void PersistCacheCatalog()
@@ -191,7 +193,9 @@ public sealed partial class AssetImporter
             return;
         }
 
+        var started = ImportTiming.Begin();
         assetDatabase.SaveCatalog(projectRootPath);
+        ImportTiming.End("catalog.persist", started);
     }
 
     static bool IsMetaFilePath(string filePath)

@@ -80,7 +80,9 @@ public static partial class AssimpModelConverter
     public static unsafe void ConvertToGlb(string sourcePath, string destinationPath)
     {
         var api = Api;
+        var started = ImportTiming.Begin();
         var scene = api.ImportFile(sourcePath, postProcessFlags);
+        ImportTiming.End("glb.assimp_load", started);
         if (scene is null)
         {
             throw new InvalidDataException($"Assimp failed to read '{sourcePath}': {api.GetErrorStringS()}");
@@ -89,7 +91,9 @@ public static partial class AssimpModelConverter
         try
         {
             ExportScene(api, scene, sourcePath, destinationPath);
+            started = ImportTiming.Begin();
             RepairExportedTangents(destinationPath, scene);
+            ImportTiming.End("glb.tangents", started);
         }
         finally { api.ReleaseImport(scene); }
     }
@@ -97,7 +101,9 @@ public static partial class AssimpModelConverter
     static unsafe void ExportScene(AssimpApi api, AssimpScene* scene, string sourcePath, string destinationPath)
     {
         AssimpScene* copy = null;
+        var started = ImportTiming.Begin();
         api.CopyScene(scene, &copy);
+        ImportTiming.End("glb.copy_scene", started);
         if (copy is null)
         {
             throw new InvalidDataException($"Assimp failed to copy '{sourcePath}' for export.");
@@ -106,10 +112,13 @@ public static partial class AssimpModelConverter
         try
         {
             // The native exporter reapplies required indexing to copied scenes without imported processing flags.
+            started = ImportTiming.Begin();
             if (api.ExportScene(copy, "glb2", destinationPath, 0) != Silk.NET.Assimp.Return.Success)
             {
                 throw new InvalidDataException($"Assimp failed to export '{sourcePath}': {api.GetErrorStringS()}");
             }
+
+            ImportTiming.End("glb.export", started);
         }
         finally { api.FreeScene(copy); }
     }

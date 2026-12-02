@@ -15,7 +15,7 @@
           { "type": "array", "items": { "type": "string", "pattern": "^Brick~/[^\\\\]+$" } }
         ]
       },
-      "description": "Opaque tooling folders under Brick~/: source, tests, precast, bake, samples and docs."
+      "description": "Opaque tooling folders under Brick~/: source, tests, precast, bake, samples, docs and presentation. The presentation role (default Brick~/Presentation) holds the README and images; hosts never import it."
     },
     "name": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$", "description": "Lowercase reverse-DNS id." },
     "version": { "type": "string", "description": "Semantic version." },
@@ -56,6 +56,35 @@
         "eula": { "type": "string" },
         "redistribute": { "type": "boolean", "default": true },
         "embeddable": { "type": "boolean", "default": true }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "description": "Optional. How the brick presents itself. Files are paths relative to the presentation role folder. Limits, checked by brick pack and brick verify: README at most 256 KB; images PNG, JPEG or WebP, at most 2 MB each and 8 in total (posters count); all files of the presentation folder at most 10 MB. Videos are https links and are never packed.",
+      "properties": {
+        "readme": { "type": "string", "default": "README.md", "description": "A Markdown file." },
+        "images": {
+          "type": "array",
+          "maxItems": 8,
+          "description": "Screenshots. The first one is the cover.",
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": { "path": { "type": "string" }, "caption": { "type": "string" } }
+          }
+        },
+        "videos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["url"],
+            "properties": {
+              "url": { "type": "string", "pattern": "^https://" },
+              "poster": { "type": "string", "description": "An image of the presentation folder; it counts as an image." },
+              "caption": { "type": "string" }
+            }
+          }
+        }
       }
     },
     "samples": {

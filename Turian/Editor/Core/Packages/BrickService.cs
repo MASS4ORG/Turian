@@ -823,8 +823,15 @@ public static partial class BrickService
             {
                 [BrickLayout.Precast] = JsonSerializer.SerializeToElement("Brick~/Precast"),
                 [BrickLayout.Bake] = JsonSerializer.SerializeToElement("Brick~/Bake"),
+                [BrickLayout.Presentation] = JsonSerializer.SerializeToElement("Brick~/Presentation"),
             },
+            Presentation = new PackagePresentation { Readme = PackagePresentation.DefaultReadme },
         }.Save(root);
+
+        var presentationRoot = Path.Combine(root, "Brick~", "Presentation");
+        Directory.CreateDirectory(presentationRoot);
+        File.WriteAllText(Path.Combine(presentationRoot, PackagePresentation.DefaultReadme),
+            $"# {displayName ?? segments[^1]}\n\nDescribe what this brick does and show it with screenshots.\n");
 
         var definition = Path.Combine(runtime, $"{assembly}.dataasset");
         var definitionId = Guid.NewGuid();

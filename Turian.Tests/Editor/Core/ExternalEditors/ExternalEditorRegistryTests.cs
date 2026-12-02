@@ -1,4 +1,4 @@
-[assembly: Turian.Editor.Core.ExternalEditor(typeof(Turian.Tests.AttributedDummyEditor))]
+[assembly: ExternalEditor(typeof(Turian.Tests.AttributedDummyEditor))]
 
 namespace Turian.Tests;
 
@@ -62,7 +62,7 @@ public sealed class ExternalEditorRegistryTests
 
         Assert.NotNull(registry.Find(CustomEditor.EditorId));
         Assert.Contains(registry.DiscoverAll(), static installation => installation is
-            { EditorId: AttributedDummyEditor.EditorId, Executable: "/opt/attributed/editor" });
+        { EditorId: AttributedDummyEditor.EditorId, Executable: "/opt/attributed/editor" });
     }
 
     /// <summary>Editors resolve by id ignoring case, and registering the same id replaces the earlier editor.</summary>
