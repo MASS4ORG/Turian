@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Fixed: Game viewport owns the keyboard.
 - Fixed: reopening a project reuses the cache #469
 - Fixed: each FBX loads once #469
 - Fixed: several fixes #454 #408 #452 #445 #458 #410

@@ -70,6 +70,7 @@ static class SceneDocumentPanels
                         playMode,
                         sp.GetRequiredService<ILogger>(),
                         sp.GetRequiredService<EditorCameraSettings>(),
+                        keyboard: sp.GetRequiredService<GameKeyboardInput>(),
                         pickers: sp.GetRequiredService<ViewportPickerCatalog>()),
                     document,
                     sp.GetRequiredService<PlayingDocument>(),

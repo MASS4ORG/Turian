@@ -9,6 +9,42 @@ public class ShortcutServiceTests
 {
     const string panel = "gaya.test.panel";
 
+    /// <summary>Keyboard capture can change owners without dropping pointer or clipboard access.</summary>
+    [Fact]
+    public void KeyboardCaptureMasksTheGuiAndKeepsPointerAndClipboardInput()
+    {
+        var input = Substitute.For<IInputHandler>();
+        var gui = new Gui { Input = input };
+        var shortcuts = new ShortcutService(NullLogger.Instance);
+        input.IsAnyKeyDown.Returns(true);
+        input.IsKeyUp(KeyboardKey.A).Returns(true);
+        input.GetTypedCharacters().Returns("a");
+        input.MouseDelta.Returns(new Vector2(2, 3));
+        input.PrevMousePosition.Returns(new Vector2(4, 5));
+        input.IsMouseButtonUp(GMouseButton.Left).Returns(true);
+        input.GetClipboardText().Returns("clipboard");
+
+        using var first = shortcuts.CaptureKeyboard(gui);
+        using var second = shortcuts.CaptureKeyboard(gui);
+        Assert.False(first.IsActive);
+        Assert.Same(input, second.Input);
+        Assert.False(gui.Input.IsAnyKeyDown);
+        Assert.False(gui.Input.IsKeyUp(KeyboardKey.A));
+        Assert.Empty(gui.Input.GetTypedCharacters());
+        Assert.Equal(new Vector2(2, 3), gui.Input.MouseDelta);
+        Assert.Equal(new Vector2(4, 5), gui.Input.PrevMousePosition);
+        Assert.True(gui.Input.IsMouseButtonUp(GMouseButton.Left));
+        Assert.Equal("clipboard", gui.Input.GetClipboardText());
+        gui.Input.SetClipboardText("updated");
+        input.Received().SetClipboardText("updated");
+
+        second.Dispose();
+        Assert.False(gui.Input.IsAnyKeyDown);
+        gui.Time.Update(0.016);
+        Assert.True(gui.Input.IsAnyKeyDown);
+        Assert.True(gui.Input.IsKeyUp(KeyboardKey.A));
+    }
+
     /// <summary>Verifies that a printed keystroke parses back to the same key and modifiers.</summary>
     [Theory]
     [InlineData("Ctrl+S", KeyboardKey.S, KeyModifiers.Ctrl)]

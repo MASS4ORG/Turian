@@ -37,6 +37,7 @@ public sealed class GayaPlugin : IPlugin
     {
         context.Services.AddEditorServices(context.Logger);
         context.Services.AddSingleton<IUiBlocker, BackgroundTaskUiBlocker>();
+        context.Services.AddSingleton<GameKeyboardInput>();
         context.Services.AddSingleton<IWindowIdentity, ProjectWindowIdentity>();
         context.Services.AddSingleton<StudioLocalization>();
         context.Services.AddSingleton<IShellLocalization>(sp => sp.GetRequiredService<StudioLocalization>());
@@ -375,6 +376,9 @@ public sealed class GayaPlugin : IPlugin
         }
 
         var playMode = services.GetRequiredService<PlayModeService>();
+        services.GetRequiredService<GameKeyboardInput>().EndFrame(playMode.Input,
+            playMode.State == PlayState.Playing && !services.GetRequiredService<IUiBlocker>().IsBlocked,
+            services.GetRequiredService<IFocusTracker>().ActivePanelId == GamePanelId);
         services.GetRequiredService<OutputLogBridge>().Tick();
         if (playMode.IsActive)
         {
