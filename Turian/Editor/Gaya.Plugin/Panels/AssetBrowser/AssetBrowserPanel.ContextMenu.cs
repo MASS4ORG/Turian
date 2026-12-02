@@ -140,7 +140,7 @@ sealed partial class AssetBrowserPanel
     {
         foreach (var entry in selection)
         {
-            importer?.ReimportNow(entry.AbsolutePath);
+            importer?.ForceReimport(entry.AbsolutePath);
         }
 
         Refresh();

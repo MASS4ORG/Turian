@@ -56,31 +56,28 @@ public sealed partial class AssetImporter
         {
             // Expected during startup: user-code component types aren't loaded until the
             // user assembly compiles. ReIndexAllPrefabs runs after the assembly swap.
-            if (string.IsNullOrWhiteSpace(ex.SourcePath) && assetDatabase.TryGetAsset(asset.Id, out var record) && record is not null)
+            if (string.IsNullOrWhiteSpace(ex.SourcePath))
             {
-                ex.SourcePath = record.SourceRelativePath;
+                ex.SourcePath = RegisteredSourceOf(asset.Id);
             }
             logger.LogDebug(
                 ex,
-                "Deferring component-type indexing for prefab {AssetId} at {SourcePath}",
-                asset.Id,
-                ex.SourcePath ?? "unknown");
+                "Deferring component-type indexing for prefab {Source}",
+                DisplaySource(ex.SourcePath ?? "unknown", asset.Id));
         }
         catch (Exception ex)
         {
-            var sourcePath = primaryArtifactPath;
-            if (assetDatabase.TryGetAsset(asset.Id, out var record) && record is not null)
-            {
-                sourcePath = record.SourceRelativePath;
-            }
             logger.LogWarning(
                 ex,
-                "Failed to index component types for prefab {AssetId} at {SourcePath}: {Message}",
-                asset.Id,
-                sourcePath,
+                "Failed to index component types for prefab {Source}: {Message}",
+                DisplaySource(RegisteredSourceOf(asset.Id) ?? primaryArtifactPath, asset.Id),
                 ex.Message);
         }
     }
+
+    // The source path the asset database holds for an asset, or null when it is not registered.
+    string? RegisteredSourceOf(Guid assetId) =>
+        assetDatabase.TryGetAsset(assetId, out var record) && record is not null ? record.SourceRelativePath : null;
 
     static void CollectComponentTypes(Node node, ISet<string> destination)
     {
@@ -140,7 +137,7 @@ public sealed partial class AssetImporter
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to read import manifest {ManifestPath}", manifestPath);
+            logger.LogWarning(ex, "Failed to read import manifest {ManifestPath}", DisplayPath(manifestPath));
             return null;
         }
     }

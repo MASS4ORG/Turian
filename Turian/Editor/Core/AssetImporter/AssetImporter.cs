@@ -89,18 +89,20 @@ public sealed partial class AssetImporter : IDisposable
     /// </summary>
     /// <param name="assetFolderPath">Project or package folder to scan.</param>
     /// <param name="progress">Receives import phases and item counts.</param>
-    public void GenerateMetaFiles(string assetFolderPath, IProgressSink? progress = null)
+    /// <param name="force">Imports every asset again instead of reusing its cache, bar brick bakes and read-only ones.</param>
+    public void GenerateMetaFiles(string assetFolderPath, IProgressSink? progress = null, bool force = false)
     {
         if (string.IsNullOrWhiteSpace(assetFolderPath) || !Directory.Exists(assetFolderPath))
         {
-            logger.LogWarning("The specified asset folder does not exist: {AssetFolderPath}", assetFolderPath);
+            logger.LogWarning(
+                "The specified asset folder does not exist: {AssetFolderPath}", DisplayPath(assetFolderPath));
             return;
         }
 
         lock (syncRoot)
         {
             InitializePaths(assetFolderPath);
-            ScanFolderBatched(assetFolderPath, progress);
+            ScanFolderBatched(assetFolderPath, progress, force);
         }
 
         NotifyAssetsChanged();
@@ -111,8 +113,10 @@ public sealed partial class AssetImporter : IDisposable
     /// block the caller. Progress is reported through the logger.
     /// </summary>
     /// <param name="assetFolderPath">The absolute path of the project's asset folder.</param>
-    public Task GenerateMetaFilesAsync(string assetFolderPath) =>
-        Task.Run(() => GenerateMetaFiles(assetFolderPath));
+    /// <param name="progress">Receives import phases and item counts.</param>
+    /// <param name="force">Imports every asset again instead of reusing its cache.</param>
+    public Task GenerateMetaFilesAsync(string assetFolderPath, IProgressSink? progress = null, bool force = false) =>
+        Task.Run(() => GenerateMetaFiles(assetFolderPath, progress, force));
 
     /// <summary>
     /// Starts monitoring the currently loaded project's asset folder.
@@ -254,7 +258,8 @@ public sealed partial class AssetImporter : IDisposable
             return true;
         }
 
-        logger.LogWarning("Unable to initialize asset importer. Asset folder does not exist: {AssetFolderPath}", path);
+        logger.LogWarning(
+            "Unable to initialize asset importer. Asset folder does not exist: {AssetFolderPath}", DisplayPath(path));
         return false;
     }
 
@@ -299,7 +304,7 @@ public sealed partial class AssetImporter : IDisposable
     /// Imports every file under <paramref name="folderPath"/>, then rebuilds the database,
     /// registers the child assets and persists the catalog once for the whole scan.
     /// </summary>
-    void ScanFolderBatched(string folderPath, IProgressSink? progress = null)
+    void ScanFolderBatched(string folderPath, IProgressSink? progress = null, bool force = false)
     {
         progress ??= NullProgressSink.Instance;
         ImportTiming.Reset();
@@ -315,14 +320,15 @@ public sealed partial class AssetImporter : IDisposable
             .ToArray();
         var batch = new List<(Asset Asset, string SourcePath)>();
 
-        logger.LogInformation("Checking {FileCount} asset files in {FolderPath}", files.Length, folderPath);
+        logger.LogInformation(
+            "Checking {FileCount} asset files in {FolderPath}", files.Length, DisplayPath(folderPath));
 
         pendingBatch = batch;
         try
         {
             using (var phase = progress.BeginChild(BackgroundTaskKind.Scan, "Checking assets"))
             {
-                ImportFiles(files, phase);
+                ImportFiles(files, phase, force);
             }
 
             // The batch stays open here: a model reconfiguring its textures reimports them, and an
@@ -341,7 +347,7 @@ public sealed partial class AssetImporter : IDisposable
         PersistCacheCatalog();
 
         logger.LogInformation("Asset scan finished: {ChangedCount} changed or unindexed assets from {FolderPath}",
-            batch.Count, folderPath);
+            batch.Count, DisplayPath(folderPath));
         if (mountedBakes > 0)
         {
             logger.LogInformation("Mounted {Count} baked import(s) from bake twins instead of importing them", mountedBakes);
@@ -352,13 +358,13 @@ public sealed partial class AssetImporter : IDisposable
         ImportTiming.LogTable(logger);
     }
 
-    void ImportFiles(string[] files, IProgressSink progress)
+    void ImportFiles(string[] files, IProgressSink progress, bool force = false)
     {
         progress.Units(0, files.Length);
         for (var i = 0; i < files.Length; i++)
         {
             progress.Report(0, Path.GetFileName(files[i]));
-            EnsureAssetImported(files[i], overwriteExisting: false);
+            EnsureAssetImported(files[i], overwriteExisting: false, force);
             progress.Units(i + 1, files.Length);
             if ((i + 1) % importProgressInterval == 0 || i + 1 == files.Length)
             {

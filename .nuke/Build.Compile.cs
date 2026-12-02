@@ -36,6 +36,7 @@ sealed partial class Build
         .DependsOn(Restore)
         .Executes(() =>
         {
+            GuardRunningStudio();
             Log.Debug("Config {Config}", Config);
 
             // A project opts out with <ExcludeFromBuild>true</ExcludeFromBuild>; then the projects are built one by one.

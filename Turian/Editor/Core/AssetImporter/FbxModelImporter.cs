@@ -37,8 +37,8 @@ public sealed partial class FbxModelImporter : IAssetImporter
         var import = ReadAndExport(sourcePath, Path.Combine(importDirectory, blobFileName));
 
         Log.Logger.LogInformation(
-            "Imported FBX {Path}: {MeshCount} meshes, {SubMeshCount} submeshes, {MaterialCount} materials",
-            sourcePath,
+            "Imported FBX {Source}: {MeshCount} meshes, {SubMeshCount} submeshes, {MaterialCount} materials",
+            ImportLogNames.Source(sourcePath, asset.Id, ImportLogNames.ProjectRootOf(importDirectory)),
             import.Meshes.Count,
             import.SubMeshCount,
             import.Materials.Count);

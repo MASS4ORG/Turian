@@ -25,14 +25,15 @@ public sealed partial class AssetImporter
         switch (assetDatabase.LoadCatalogIfCurrent(projectRootPath!))
         {
             case AssetCatalogLoadStatus.Missing:
-                logger.LogInformation("No asset catalog in {Cache}; indexing every asset", cacheRootPath);
+                logger.LogInformation("No asset catalog in {Cache}; indexing every asset", DisplayPath(cacheRootPath));
                 break;
             case AssetCatalogLoadStatus.Unreadable:
-                logger.LogWarning("The asset catalog in {Cache} is unreadable; indexing every asset", cacheRootPath);
+                logger.LogWarning(
+                    "The asset catalog in {Cache} is unreadable; indexing every asset", DisplayPath(cacheRootPath));
                 break;
             case AssetCatalogLoadStatus.Outdated:
                 logger.LogWarning("The asset catalog in {Cache} has another format version; indexing every asset",
-                    cacheRootPath);
+                    DisplayPath(cacheRootPath));
                 break;
         }
     }
@@ -89,7 +90,9 @@ public sealed partial class AssetImporter
             || manifest!.AssetId != assetId || manifest.ImporterId != ResolveImporterId(sourceFilePath)
             || !VerifyBake(bake, assetId, sourceFilePath))
         {
-            logger.LogWarning("The baked import of {SourcePath} does not match its source, settings or importer; importing it", sourceFilePath);
+            logger.LogWarning(
+                "The baked import of {Source} does not match its source, settings or importer; importing it",
+                DisplaySource(sourceFilePath, assetId));
             return null;
         }
 

@@ -11,8 +11,8 @@ public sealed partial class AssetImporter
             return false;
         }
 
-        logger.LogInformation("Refreshing incomplete asset cache under {Project}",
-            settings.ProjectAbsoluteDir);
+        logger.LogInformation("Refreshing incomplete asset cache of the project {Project}",
+            Path.GetFileName(Path.TrimEndingDirectorySeparator(settings.ProjectAbsoluteDir)));
         using var importer = new AssetImporter(logger, database, new SettingsService());
         importer.GenerateMetaFiles(settings.AssetsAbsoluteDir);
         return true;

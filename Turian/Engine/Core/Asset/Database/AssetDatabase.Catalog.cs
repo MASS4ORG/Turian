@@ -29,7 +29,8 @@ public sealed partial class AssetDatabase
             if (!metaOfAsset.TryAdd(record.AssetId, metaFilePath))
             {
                 Log.Logger.LogError("Asset id {AssetId} is claimed by both {First} and {Second}; the second is ignored",
-                    record.AssetId, metaOfAsset[record.AssetId], metaFilePath);
+                    record.AssetId, ProjectRelative(projectRoot, metaOfAsset[record.AssetId]),
+                    ProjectRelative(projectRoot, metaFilePath));
                 continue;
             }
 
@@ -46,6 +47,16 @@ public sealed partial class AssetDatabase
     /// Copies the records of the project's cached catalog into a new map. A catalog of another format version
     /// contributes nothing, because its records cannot be trusted to mean what they say.
     /// </summary>
+    /// <summary>Names a file in a log line: below the project root with forward slashes, else as given.</summary>
+    static string ProjectRelative(string projectRoot, string path)
+    {
+        var relative = Path.GetRelativePath(projectRoot, path);
+        return Path.IsPathRooted(relative) || relative == ".."
+            || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            ? path
+            : relative.Replace('\\', '/');
+    }
+
     static Dictionary<Guid, AssetRecord> SeedFromCurrentCatalog(string projectRoot)
     {
         var seeded = new Dictionary<Guid, AssetRecord>();
