@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - Fixed: several fixes #454 #408 #452 #445 #458 #410
+
+## [5.7.0] - 2026-12-02
+
 - Added: brick presentation metadata #390
 - Added: model import timing #463
 - Fixed: settings scope menu entries clipped #401
@@ -272,7 +275,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.6.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.7.0...HEAD
+[5.7.0]: https://github.com/MASS4ORG/Turian/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/MASS4ORG/Turian/compare/v5.5.0...v5.6.0
 [5.5.0]: https://github.com/MASS4ORG/Turian/compare/v5.4.0...v5.5.0
 [5.4.0]: https://github.com/MASS4ORG/Turian/compare/v5.3.0...v5.4.0
