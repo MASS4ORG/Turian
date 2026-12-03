@@ -5,6 +5,23 @@ namespace Turian.Tests;
 /// <summary>Tests the per-frame render list, light upload and UBO layout behind the standard render system.</summary>
 public class RenderListTests
 {
+    /// <summary>The optional frame filter excludes model and light nodes without affecting later gathers.</summary>
+    [Fact]
+    public void GatherAppliesNodeFilter()
+    {
+        var model = new ModelComponent();
+        var light = new LightComponent();
+        var root = NodeWith("root");
+        var child = Child(root, NodeWith("child", model, light));
+        var list = new RenderList();
+        list.Gather([root], nodeFilter: node => node != child);
+        Assert.Empty(list.Models);
+        Assert.Empty(list.Lights);
+        list.Gather([root]);
+        Assert.Equal([model], list.Models);
+        Assert.Equal([light], list.Lights);
+    }
+
     const int PointLightsOffset = 160;
     const int DirectionalLightsOffset = PointLightsOffset + (10 * 32);
 

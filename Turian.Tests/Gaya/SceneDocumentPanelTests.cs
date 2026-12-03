@@ -20,6 +20,134 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
     static TreeViewState StateOf(SceneTreePanel panel) => (TreeViewState)typeof(SceneTreePanel)
         .GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
 
+    static string KeyOf(SceneTreePanel panel, Node node) => ((Dictionary<Node, string>)typeof(SceneTreePanel)
+        .GetField("keysByNode", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!)[node];
+
+    /// <summary>Leading row actions keep their own hit targets and do not change selection.</summary>
+    [Fact]
+    public void TreeActionsLeadNameAndDoNotSelectRow()
+    {
+        using var harness = new SceneTabsHarness();
+        var scene = harness.Open("scene", "alpha");
+        var selected = harness.Node(scene, "alpha");
+        var root = harness.Tree.CurrentSceneRoot!;
+        var camera = new EditorCameraSettings();
+        using var panel = new SceneTreePanel(harness.Tree, harness.Inspector, harness.Assets, null!, null!,
+            harness.Settings, harness.Undo, null!, null!, null!, harness.Database, camera);
+        var input = Substitute.For<IInputHandler>();
+        input.MousePosition.Returns(new Vector2(-1));
+        var gui = new Gui { Input = input };
+        gui.StyleSheets.Add(StyleSheet.Parse("button.scene-tree-action { width = 20; height = 20; padding = 0; }"));
+        harness.Inspector.Select(selected);
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+
+        var row = Descendants(gui.RootNode!).Single(node => node.Id == "treeview/row0");
+        var name = row.Children[0];
+        Assert.Equal("treeview/row0/name", name.Id);
+        var visibility = row.Children.Single(node => node.Id == "treeview/row0/visibility");
+        var locked = row.Children.Single(node => node.Id == "treeview/row0/lock");
+        var expander = name.Children.Single(node => node.Id == "treeview/row0/expander");
+        Assert.True(visibility.Rect.X + visibility.Rect.W <= locked.Rect.X + 0.01f);
+        Assert.True(locked.Rect.X + locked.Rect.W <= expander.Rect.X + 0.01f);
+
+        void Click(LayoutNode cell)
+        {
+            input.MousePosition.Returns(cell.Rect.Center);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+            input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+            input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+            input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+            input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+            Assert.Same(selected, harness.Inspector.SelectedNode);
+        }
+
+        Click(visibility);
+        Assert.False(camera.View.IsLocallyVisible(root));
+        Click(locked);
+        Assert.True(camera.View.IsLocallyLocked(root));
+    }
+
+    /// <summary>Search keeps a hidden selection and accepts a new selection among matching rows.</summary>
+    [Fact]
+    public void SearchPreservesAndChangesSelection()
+    {
+        using var harness = new SceneTabsHarness();
+        var scene = harness.Open("scene", "alpha", "beta");
+        var alpha = harness.Node(scene, "alpha");
+        var beta = harness.Node(scene, "alpha", "beta");
+        using var panel = TreePanel(harness);
+        var gui = NewGui();
+        harness.Inspector.Select(beta);
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+
+        var search = typeof(SceneTreePanel).GetField("search", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        search.SetValue(panel, "alpha");
+        panel.Invalidate();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        Assert.Same(beta, harness.Inspector.SelectedNode);
+        search.SetValue(panel, "");
+        panel.Invalidate();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        Assert.Same(beta, harness.Inspector.SelectedNode);
+
+        search.SetValue(panel, "alpha");
+        panel.Invalidate();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        var filteredState = (TreeViewState)typeof(SceneTreePanel)
+            .GetField("searchState", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
+        filteredState.SelectedId = KeyOf(panel, alpha);
+        typeof(SceneTreePanel).GetMethod("PullSelection", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(panel, null);
+        Assert.Same(alpha, harness.Inspector.SelectedNode);
+    }
+
+    /// <summary>Filtering a multi-selection keeps its hidden members until the user changes selection.</summary>
+    [Fact]
+    public void SearchPreservesMixedSelection()
+    {
+        using var harness = new SceneTabsHarness();
+        var scene = harness.Open("scene", "alpha", "beta");
+        var alpha = harness.Node(scene, "alpha");
+        var beta = harness.Node(scene, "alpha", "beta");
+        using var panel = TreePanel(harness);
+        var gui = NewGui();
+        harness.Inspector.SelectMany([alpha, beta], beta);
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        typeof(SceneTreePanel).GetField("search", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(panel, "alpha");
+        panel.Invalidate();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        Assert.Contains(alpha, harness.Inspector.SelectedNodes);
+        Assert.Contains(beta, harness.Inspector.SelectedNodes);
+    }
+
+    /// <summary>Moving a node keeps its tree identity and expansion state.</summary>
+    [Fact]
+    public void ReparentKeepsRowIdentity()
+    {
+        using var harness = new SceneTabsHarness();
+        var scene = harness.Open("scene", "alpha", "beta");
+        var alpha = harness.Node(scene, "alpha");
+        var beta = harness.Node(scene, "alpha", "beta");
+        using var panel = TreePanel(harness);
+        var gui = NewGui();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        var key = KeyOf(panel, beta);
+        StateOf(panel).SetExpanded(key, true);
+
+        harness.Tree.DetachNode(beta);
+        harness.Tree.AttachNode(beta, alpha.Parent!, alpha.Parent!.Children.Count);
+        panel.Invalidate();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+
+        Assert.Equal(key, KeyOf(panel, beta));
+        Assert.False(StateOf(panel).IsCollapsed(key, int.MaxValue));
+    }
+
     /// <summary>Each tab's tree keeps its own expansion and selection, and a tab's selection returns when it is active again.</summary>
     [Fact]
     public void TreesKeepExpansionAndSelectionPerTab()
@@ -30,24 +158,24 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
         harness.Inspector.Select(harness.Node(one, "a", "b", "c"));
         var gui = NewGui();
         InspectorFormsRenderingTests.Frame(gui, surface, font, treeOne.Render);
-        Assert.False(StateOf(treeOne).IsCollapsed("0/0/0", 3));
-        Assert.Equal("0/0/0/0", StateOf(treeOne).SelectedId);
+        Assert.False(StateOf(treeOne).IsCollapsed(KeyOf(treeOne, harness.Node(one, "a", "b")), 3));
+        Assert.Equal(KeyOf(treeOne, harness.Node(one, "a", "b", "c")), StateOf(treeOne).SelectedId);
 
         var two = harness.Open("two", "x", "y", "z");
         using var treeTwo = TreePanel(harness);
         InspectorFormsRenderingTests.Frame(gui, surface, font, treeTwo.Render);
-        Assert.True(StateOf(treeTwo).IsCollapsed("0/0/0", 3));
+        Assert.True(StateOf(treeTwo).IsCollapsed(KeyOf(treeTwo, harness.Node(two, "x", "y")), 3));
         Assert.Null(StateOf(treeTwo).SelectedId);
         Assert.Empty(harness.Inspector.SelectedNodes);
 
         harness.Inspector.Select(harness.Node(two, "x"));
         InspectorFormsRenderingTests.Frame(gui, surface, font, treeTwo.Render);
-        Assert.Equal("0/0", StateOf(treeTwo).SelectedId);
+        Assert.Equal(KeyOf(treeTwo, harness.Node(two, "x")), StateOf(treeTwo).SelectedId);
 
         harness.Activate(one);
         InspectorFormsRenderingTests.Frame(gui, surface, font, treeOne.Render);
-        Assert.False(StateOf(treeOne).IsCollapsed("0/0/0", 3));
-        Assert.Equal("0/0/0/0", StateOf(treeOne).SelectedId);
+        Assert.False(StateOf(treeOne).IsCollapsed(KeyOf(treeOne, harness.Node(one, "a", "b")), 3));
+        Assert.Equal(KeyOf(treeOne, harness.Node(one, "a", "b", "c")), StateOf(treeOne).SelectedId);
         Assert.Same(harness.Node(one, "a", "b", "c"), harness.Inspector.SelectedNode);
     }
 

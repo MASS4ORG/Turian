@@ -40,6 +40,7 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton<GameKeyboardInput>();
         context.Services.AddSingleton<IWindowIdentity, ProjectWindowIdentity>();
         context.Services.AddSingleton<StudioLocalization>();
+        context.Services.AddSingleton<SceneTreeAdornmentCatalog>();
         context.Services.AddSingleton<IShellLocalization>(sp => sp.GetRequiredService<StudioLocalization>());
         context.Services.AddSingleton<LocaleService>();
         context.Services.AddSingleton(sp => new ProjectSession(sp, context.Logger));

@@ -88,7 +88,7 @@ public class StandardRenderSystem : IRenderSystem
     {
         ArgumentNullException.ThrowIfNull(ubo);
 
-        renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask);
+        renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask, frameInfo.NodeFilter);
         UpdateLights(renderList.Lights, ubo);
         if (UseFrustumCulling && (renderList.Models.Count != 0 || renderList.InstancedModels.Count != 0))
         {

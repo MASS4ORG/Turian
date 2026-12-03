@@ -20,7 +20,7 @@ public static class ScenePicker
     /// <param name="camera">The camera the click was made through.</param>
     /// <param name="screenPos">Pointer position in viewport pixels.</param>
     /// <param name="viewportSize">Viewport size in pixels.</param>
-    /// <param name="settings">The Scene view layer locks; visibility does not affect selection.</param>
+    /// <param name="settings">The Scene view visibility and locks.</param>
     /// <returns>The hit node, or <c>null</c> when the ray hits nothing.</returns>
     public static Node? Pick(Node root, ICamera camera, Vector2 screenPos, Vector2 viewportSize,
         SceneViewSettings? settings = null)
@@ -44,7 +44,7 @@ public static class ScenePicker
     /// </summary>
     /// <param name="candidates">Nodes paired with their world-space bounding boxes.</param>
     /// <param name="ray">The ray to test against each box.</param>
-    /// <param name="settings">The Scene view layer locks; visibility does not affect selection.</param>
+    /// <param name="settings">The Scene view visibility and locks.</param>
     public static Node? PickClosest(IEnumerable<(Node Node, Bounds WorldBounds)> candidates, Ray ray,
         SceneViewSettings? settings = null)
     {
@@ -55,7 +55,8 @@ public static class ScenePicker
 
         foreach (var (node, bounds) in candidates)
         {
-            if (!node.IsActiveInHierarchy || settings?.CanSelect(node) == false)
+            if (!node.IsActiveInHierarchy || settings?.CanSelect(node) == false
+                || settings?.IsVisible(node) == false)
             {
                 continue;
             }

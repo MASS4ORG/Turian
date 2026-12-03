@@ -3,7 +3,8 @@ namespace Turian.Editor.Core;
 public static partial class CsProjectGenerator
 {
     // What the running editor offers editor code: the plugin and panel contracts and the widgets they draw with.
-    static readonly string[] EditorHostLibraries = ["Gaya.Sdk", "Autoformers", "Guinevere", "Guinevere.Excalibur"];
+    static readonly string[] EditorHostLibraries =
+        ["Gaya.Sdk", "Autoformers", "Guinevere", "Guinevere.Excalibur", "Gaya.Plugin.Turian"];
 
     /// <summary>
     /// References the editor libraries found in <paramref name="hostDirectory"/>, so editor code compiled from sources

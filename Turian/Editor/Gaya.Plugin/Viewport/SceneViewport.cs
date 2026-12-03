@@ -225,13 +225,15 @@ sealed partial class SceneViewport : IDisposable
             if (service is null)
             {
                 service = new SceneViewerService(vulkan, assets, width, height);
+                service.NodeFilter = cameraSettings.View.IsVisible;
                 service.OnPopulateGizmos = PopulateGizmos;
                 service.OverlaySource = (w, h, dt) =>
-                    overlayRoot is null || !cameraSettings.Gizmos.ShowOverlay
+                    overlayRoot is null || !cameraSettings.View.IsVisible(overlayRoot) || !cameraSettings.Gizmos.ShowOverlay
                         ? null
                         : UiPresenter()?.TryRenderOverlay(overlayRoot, (int)w, (int)h, dt);
                 service.WorldUiSource = frameInfo =>
-                    overlayRoot is null ? [] : UiPresenter()?.RenderWorldPanels(overlayRoot, frameInfo) ?? [];
+                    overlayRoot is null || !cameraSettings.View.IsVisible(overlayRoot)
+                        ? [] : UiPresenter()?.RenderWorldPanels(overlayRoot, frameInfo) ?? [];
                 controller = new SceneCameraController(service.Camera);
                 releasedPose?.Apply(controller);
                 releasedPose = null;
@@ -559,6 +561,10 @@ sealed partial class SceneViewport : IDisposable
 
         foreach (var selected in inspector.SelectedNodes)
         {
+            if (!cameraSettings.View.IsVisible(selected))
+            {
+                continue;
+            }
             foreach (var component in selected.Components)
             {
                 foreach (var drawer in gizmos.GetDrawers(component.GetType()))

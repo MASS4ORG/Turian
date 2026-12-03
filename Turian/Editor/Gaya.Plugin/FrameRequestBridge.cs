@@ -10,6 +10,8 @@ public sealed class FrameRequestBridge : IDisposable
     readonly IEditorSettings settings;
     readonly PlayModeService playMode;
     readonly SceneTreeController sceneTree;
+    readonly SceneViewSettings? sceneView;
+    readonly SceneTreeAdornmentCatalog? adornments;
     bool disposed;
 
     /// <summary>Connects the GUI to the editor's live services until the window closes.</summary>
@@ -24,6 +26,8 @@ public sealed class FrameRequestBridge : IDisposable
         settings = services.GetRequiredService<IEditorSettings>();
         playMode = services.GetRequiredService<PlayModeService>();
         sceneTree = services.GetRequiredService<SceneTreeController>();
+        sceneView = services.GetService<EditorCameraSettings>()?.View;
+        adornments = services.GetService<SceneTreeAdornmentCatalog>();
         LogBuffer.Changed += request;
         importer.AssetsChanged += request;
         tasks.Changed += request;
@@ -32,6 +36,14 @@ public sealed class FrameRequestBridge : IDisposable
         playMode.StateChanged += OnPlayState;
         sceneTree.FrameNodeRequested += OnFrameNode;
         sceneTree.SceneLoaded += OnSceneLoaded;
+        if (adornments is not null)
+        {
+            adornments.Changed += request;
+        }
+        if (sceneView is not null)
+        {
+            sceneView.Changed += request;
+        }
     }
 
     void OnPlayState(PlayState _) => request();
@@ -57,5 +69,13 @@ public sealed class FrameRequestBridge : IDisposable
         playMode.StateChanged -= OnPlayState;
         sceneTree.FrameNodeRequested -= OnFrameNode;
         sceneTree.SceneLoaded -= OnSceneLoaded;
+        if (adornments is not null)
+        {
+            adornments.Changed -= request;
+        }
+        if (sceneView is not null)
+        {
+            sceneView.Changed -= request;
+        }
     }
 }

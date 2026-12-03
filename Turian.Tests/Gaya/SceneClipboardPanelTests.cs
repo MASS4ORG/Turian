@@ -41,7 +41,7 @@ public sealed class SceneClipboardPanelTests
             database);
         var state = (TreeViewState)typeof(SceneTreePanel)
             .GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
-        state.SetExpanded("0", true);
+        state.DefaultExpandedDepth = 1;
         Frame(panel);
 
         inspector.Select(child);

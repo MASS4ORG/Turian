@@ -60,7 +60,8 @@ sealed class RenderList
     /// <summary>Collects the active models, instances and lights under <paramref name="roots"/>, depth-first.</summary>
     /// <param name="roots">The scene's top-level nodes.</param>
     /// <param name="cullingMask">Rendering layers accepted by the camera; null includes all layers.</param>
-    public void Gather(IList<Node> roots, LayerMask? cullingMask = null)
+    /// <param name="nodeFilter">Optional filter applied to each node.</param>
+    public void Gather(IList<Node> roots, LayerMask? cullingMask = null, Func<Node, bool>? nodeFilter = null)
     {
         Models.Clear();
         Lights.Clear();
@@ -68,11 +69,11 @@ sealed class RenderList
         Draws.Clear();
         for (var i = 0; i < roots.Count; i++)
         {
-            Collect(roots[i], cullingMask ?? LayerMask.Everything);
+            Collect(roots[i], cullingMask ?? LayerMask.Everything, nodeFilter);
         }
     }
 
-    void Collect(Node root, LayerMask cullingMask)
+    void Collect(Node root, LayerMask cullingMask, Func<Node, bool>? nodeFilter)
     {
         if (!root.IsActive || root.IsDestroyed)
         {
@@ -81,7 +82,8 @@ sealed class RenderList
 
         foreach (var node in root.EnsureSceneIndex().Nodes(Renderables))
         {
-            if (!node.IsActiveUnder(root) || !cullingMask.Contains(node.RenderLayer)) { continue; }
+            if (!node.IsActiveUnder(root) || !cullingMask.Contains(node.RenderLayer)
+                || nodeFilter?.Invoke(node) == false) { continue; }
             var components = node.Components;
             for (var i = 0; i < components.Count; i++)
             {

@@ -29,6 +29,8 @@ icon#ui\.external { src = url("Icons/mono/external-link.svg"); }
 icon#ui\.revert { src = url("Icons/mono/arrow-back-up.svg"); }
 icon#ui\.lock { src = url("Icons/mono/lock.svg"); }
 icon#ui\.unlock { src = url("Icons/mono/lock-open.svg"); }
+icon#ui\.visible { src = url("Icons/mono/eye.svg"); }
+icon#ui\.hidden { src = url("Icons/mono/eye-off.svg"); }
 icon#ui\.favorite { src = url("Icons/mono/star.svg"); }
 
 icon#asset\.folder { src = url("Icons/mono/folder.svg"); color = $folder; }

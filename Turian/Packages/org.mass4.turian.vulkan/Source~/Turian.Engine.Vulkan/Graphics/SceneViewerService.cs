@@ -44,6 +44,9 @@ public sealed class SceneViewerService : IDisposable
     /// </summary>
     public Action<Gizmos>? OnPopulateGizmos { get; set; }
 
+    /// <summary>Optional filter applied to nodes rendered by this viewer.</summary>
+    public Func<Node, bool>? NodeFilter { get; set; }
+
     readonly Vulkan vulkan;
     readonly AssetDatabase assets;
     readonly OffscreenFrameTarget frameTarget;
@@ -202,6 +205,7 @@ public sealed class SceneViewerService : IDisposable
             Camera = activeCamera,
             GlobalDescriptorSet = globalDescriptorSet,
             Nodes = sceneRoot.Children,
+            NodeFilter = NodeFilter,
             ViewportWidth = frameTarget.Width,
             ViewportHeight = frameTarget.Height,
         };

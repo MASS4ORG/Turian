@@ -70,6 +70,12 @@ public static class Icons
     /// <summary>Unlocked.</summary>
     public const string Unlock = "ui.unlock";
 
+    /// <summary>Visible.</summary>
+    public const string Visible = "ui.visible";
+
+    /// <summary>Hidden.</summary>
+    public const string Hidden = "ui.hidden";
+
     /// <summary>A favorite item.</summary>
     public const string Favorite = "ui.favorite";
 
@@ -135,7 +141,7 @@ public static class Icons
     [
         SceneSelect, SceneMove, SceneRotate, SceneScale, SceneTransform, SceneFrame, SceneSnap, SceneProjection,
         SceneNode, PlayStart, PlayPause, PlayStop, PlayRestart, PlayStep, CaretRight, CaretDown, Close, External,
-        Revert, Lock, Unlock, Favorite, AssetFolder, AssetFile, AssetScene, AssetMaterial, AssetData, AssetImage,
+        Revert, Lock, Unlock, Visible, Hidden, Favorite, AssetFolder, AssetFile, AssetScene, AssetMaterial, AssetData, AssetImage,
         AssetModel, AssetScript, AssetText, AssetUiDocument, AssetStyleSheet, PrefabInstance, PrefabNested,
         PrefabVariant, PrefabMissing, LogError, LogWarning, LogInfo, LogDebug,
     ];

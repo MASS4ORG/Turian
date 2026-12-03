@@ -13,6 +13,10 @@ public sealed class SceneTreeController(
     AssetDatabase database)
     : IPlaySceneHost
 {
+    /// <summary>Finds nodes matching a hierarchy search and the ancestors needed to display them.</summary>
+    public (HashSet<Node> Included, HashSet<Node> Matches) Search(Node root, string query) =>
+        SceneTreeSearch.Find(root, query);
+
     readonly ISceneManager sceneManager = sceneManager ?? throw new ArgumentNullException(nameof(sceneManager));
 
     readonly Dictionary<Guid, Node> loadedSceneRoots = [];

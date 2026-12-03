@@ -13,8 +13,11 @@ public sealed class FrameRequestBridgeTests(VulkanFixture fixture) : IClassFixtu
         try
         {
             var settings = new EditorSettings(NullLogger.Instance, Path.Combine(directory, "settings.json"));
+            var cameraSettings = new EditorCameraSettings();
+            var adornments = new SceneTreeAdornmentCatalog();
             using var services = new ServiceCollection().AddEditorServices(NullLogger.Instance)
-                .AddSingleton<IEditorSettings>(settings).BuildServiceProvider();
+                .AddSingleton<IEditorSettings>(settings).AddSingleton(cameraSettings).AddSingleton(adornments)
+                .BuildServiceProvider();
             var wakes = 0;
             var gui = new Gui { WakeHost = () => Interlocked.Increment(ref wakes) };
             using var bridge = new FrameRequestBridge(gui, services);
@@ -39,6 +42,13 @@ public sealed class FrameRequestBridgeTests(VulkanFixture fixture) : IClassFixtu
             var tree = services.GetRequiredService<SceneTreeController>();
             tree.ShowRuntimeScene(new Node());
             Assert.True(wakes > count);
+            count = wakes;
+            var node = new Node();
+            cameraSettings.View.SetVisible(node, false);
+            Assert.True(wakes > count);
+            count = wakes;
+            using var adornment = adornments.Add(new SceneTreeAdornment());
+            Assert.True(wakes > count);
             if (fixture.Available)
             {
                 count = wakes;
@@ -53,6 +63,8 @@ public sealed class FrameRequestBridgeTests(VulkanFixture fixture) : IClassFixtu
             logger.LogInformation("After disposal");
             settings.NotifyChanged("performance");
             services.GetRequiredService<SceneTreeController>().RequestFrameNode(new Node());
+            cameraSettings.View.SetVisible(node, true);
+            adornment.Dispose();
             Assert.Equal(count, wakes);
         }
         finally

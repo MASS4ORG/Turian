@@ -11,7 +11,7 @@ public sealed class EditorSdkCompileTests : IDisposable
     /// <summary>Removes this test's isolated build output.</summary>
     public void Dispose() => Directory.Delete(root, true);
 
-    /// <summary>An editor assembly compiles a live plugin, a panel drawing editor widgets and inspector options.</summary>
+    /// <summary>An editor assembly compiles a live plugin with panel, hierarchy and inspector contributions.</summary>
     [Fact]
     [Trait("Category", "E2E")]
     public async Task AnEditorAssemblyCompilesAgainstTheEditorSdk()
@@ -29,6 +29,7 @@ public sealed class EditorSdkCompileTests : IDisposable
             $$"""{ "__TypeId": "aab4f92b-7216-52d8-b722-7399613c929c", "RelativePath": "Assets/Editor/Tools.dataasset", "Id": "{{id}}" }""",
             TestContext.Current.CancellationToken);
         await File.WriteAllTextAsync(Path.Combine(editor, "Plugin.cs"), """
+            using Gaya.Plugin.Turian;
             using Gaya.Sdk;
             using Guinevere;
 
@@ -36,7 +37,11 @@ public sealed class EditorSdkCompileTests : IDisposable
 
             public sealed class Plugin : ILivePlugin, IPanel
             {
-                public System.IDisposable Activate(LivePluginContext context) => null!;
+                public System.IDisposable Activate(LivePluginContext context)
+                {
+                    var catalog = (SceneTreeAdornmentCatalog)context.Services.GetService(typeof(SceneTreeAdornmentCatalog))!;
+                    return catalog.Add(new SceneTreeAdornment { Icon = static (gui, node) => gui.DrawText(node.Name) });
+                }
                 public void Render(Gui gui) => gui.Tooltip(gui.CurrentNode, "tip");
                 public object Options => Turian.Editor.Core.InspectorForms.Options();
             }
