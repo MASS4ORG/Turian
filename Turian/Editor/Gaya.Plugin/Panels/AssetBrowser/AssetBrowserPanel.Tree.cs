@@ -28,6 +28,18 @@ sealed partial class AssetBrowserPanel
     Action<Gui> IconFor(AssetEntry entry) => gui => DrawPreview(gui, entry,
         ThemeTokens.Current.Scale(ThemeTokens.Current.RowHeight) - 4f);
 
+    void FavoriteCell(Gui gui, TreeItem item)
+    {
+        if (item.Tag is not AssetEntry entry) { return; }
+
+        var favorite = favorites!.Paths.Contains(entry.AbsolutePath);
+        var clicked = gui.Button(Content.Build(() => gui.ThemedIcon(Icons.Favorite,
+                ThemeTokens.Current.Text(13), favorite ? 1f : 0.5f))
+            .Labeled(favorite ? "Remove favorite" : "Add favorite"), id: "favorite");
+        gui.Tooltip(clicked, favorite ? "Remove favorite" : "Add favorite");
+        if (clicked) { SetFavorites([entry], !favorite); }
+    }
+
     void DrawPreview(Gui gui, AssetEntry entry, float size)
     {
         TrackFileDropFolder(gui, entry);

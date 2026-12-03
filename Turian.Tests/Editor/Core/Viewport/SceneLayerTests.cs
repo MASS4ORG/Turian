@@ -3,6 +3,54 @@ namespace Turian.Tests;
 /// <summary>Checks the independent effects of Scene view layer visibility and interaction locks.</summary>
 public sealed class SceneLayerTests
 {
+    /// <summary>Node visibility and locks inherit without changing local state or another view.</summary>
+    [Fact]
+    public void NodeStateInheritsAndStaysLocalToView()
+    {
+        var parent = new Node();
+        var child = new Node();
+        parent.Children.Add(child);
+        var view = new SceneViewSettings();
+        var other = new SceneViewSettings();
+        var changes = 0;
+        var locks = 0;
+        view.Changed += () => changes++;
+        view.LocksChanged += () => locks++;
+        view.SetVisible(parent, false);
+        view.SetLocked(parent, true);
+        Assert.False(view.IsVisible(child));
+        Assert.True(view.IsLocallyVisible(child));
+        Assert.True(view.IsLocked(child));
+        Assert.False(view.IsLocallyLocked(child));
+        Assert.False(view.CanSelect(child));
+        Assert.True(other.IsVisible(child));
+        Assert.False(other.IsLocked(child));
+        view.SetVisible(child, false);
+        view.SetLocked(child, true);
+        view.SetVisible(parent, true);
+        view.SetLocked(parent, false);
+        Assert.False(view.IsVisible(child));
+        Assert.True(view.IsLocked(child));
+        Assert.Equal(6, changes);
+        Assert.Equal(3, locks);
+    }
+
+    /// <summary>Hidden and locked nodes are skipped by scene picking.</summary>
+    [Fact]
+    public void NodeStateFiltersPicking()
+    {
+        var node = new Node();
+        var view = new SceneViewSettings();
+        var ray = new Ray(Vector3.Zero, Vector3.UnitZ);
+        (Node Node, Bounds WorldBounds)[] candidates = [(node, new Bounds(new(-1, -1, 2), new(1, 1, 3)))];
+        Assert.Same(node, ScenePicker.PickClosest(candidates, ray, view));
+        view.SetVisible(node, false);
+        Assert.Null(ScenePicker.PickClosest(candidates, ray, view));
+        view.SetVisible(node, true);
+        view.SetLocked(node, true);
+        Assert.Null(ScenePicker.PickClosest(candidates, ray, view));
+    }
+
     /// <summary>Hidden layers can be picked; locked layers cannot, including when they are the nearest hit.</summary>
     [Fact]
     public void LocksSkipPickingWhileVisibilityOnlyHidesRendering()

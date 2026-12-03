@@ -50,7 +50,7 @@ public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
         draws.Clear();
         foreach (var node in frameInfo.Nodes)
         {
-            Collect(node, frameInfo.Camera);
+            Collect(node, frameInfo.Camera, frameInfo.NodeFilter);
         }
         stale.Clear();
         foreach (var (component, entry) in entries)
@@ -82,7 +82,7 @@ public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
         return false;
     }
 
-    void Collect(Node root, ICamera camera)
+    void Collect(Node root, ICamera camera, Func<Node, bool>? nodeFilter)
     {
         if (!root.IsActive || root.IsDestroyed)
         {
@@ -90,7 +90,8 @@ public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
         }
         foreach (var node in root.EnsureSceneIndex().Nodes(Graphics))
         {
-            if (node.IsActiveUnder(root) && camera.CullingMask.Contains(node.RenderLayer))
+            if (node.IsActiveUnder(root) && camera.CullingMask.Contains(node.RenderLayer)
+                && nodeFilter?.Invoke(node) != false)
             {
                 CollectComponents(node, camera);
             }

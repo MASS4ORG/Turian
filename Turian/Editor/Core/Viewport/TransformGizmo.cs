@@ -86,6 +86,7 @@ public sealed partial class TransformGizmo
     public bool IsDragging => isDragging;
 
     bool CanInteract => SelectedNode is not null && ViewSettings.CanSelect(SelectedNode)
+        && ViewSettings.IsVisible(SelectedNode)
                         && Settings.Visible && Mode != TransformGizmoMode.Select;
 
     /// <summary>Gets the snapped rotation angle of the active gesture in degrees.</summary>
@@ -120,7 +121,8 @@ public sealed partial class TransformGizmo
         isDragging = true;
         pointerScreen = dragStartScreen = screenPos;
         axisStartAnchorWorld = PivotPosition;
-        transformSelection = new TransformSelection(TargetNodes.Where(ViewSettings.CanSelect), axisStartAnchorWorld,
+        transformSelection = new TransformSelection(TargetNodes.Where(node => ViewSettings.CanSelect(node)
+            && ViewSettings.IsVisible(node)), axisStartAnchorWorld,
             Space == TransformGizmoSpace.Local ? SelectedNode!.GlobalTransform.Orientation : Quaternion.Identity);
         (dragX, dragY, dragZ) = GetAxes();
         axisStartPointerWorld = IntersectScreenPlane(screenPos, camera, viewportSize, axisStartAnchorWorld)

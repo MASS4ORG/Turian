@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -13,7 +14,7 @@ public sealed class SettingsFile(string path, Action<string, Exception>? report 
 {
     JsonObject? stored;
     bool observed;
-    (DateTime Written, long Length)? seen;
+    (DateTime Written, string Hash)? seen;
 
     /// <summary>The options every settings file is read and written with.</summary>
     public static JsonSerializerOptions JsonOptions { get; } = new()
@@ -148,8 +149,18 @@ public sealed class SettingsFile(string path, Action<string, Exception>? report 
     }
 
     /// <summary>Whether something else changed the file since this instance last read or wrote it.</summary>
-    /// <returns><c>true</c> when the file's timestamp or size differs from the last observation.</returns>
-    public bool ChangedOnDisk() => observed && Stamp() != seen;
+    /// <returns><c>true</c> when the file's timestamp or contents differ from the last observation.</returns>
+    public bool ChangedOnDisk()
+    {
+        try
+        {
+            return observed && Stamp() != seen;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
 
     /// <summary>Forgets what was read, so the next <see cref="Load"/> reads the file again.</summary>
     public void Invalidate()
@@ -164,8 +175,8 @@ public sealed class SettingsFile(string path, Action<string, Exception>? report 
                 .FirstOrDefault(key => string.Equals(key, member, StringComparison.OrdinalIgnoreCase))
             : null;
 
-    (DateTime Written, long Length)? Stamp() =>
-        File.Exists(Path) ? (File.GetLastWriteTimeUtc(Path), new FileInfo(Path).Length) : null;
+    (DateTime Written, string Hash)? Stamp() => File.Exists(Path)
+        ? (File.GetLastWriteTimeUtc(Path), Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path)))) : null;
 
     void DeleteFiles()
     {

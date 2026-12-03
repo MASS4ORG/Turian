@@ -28,7 +28,9 @@ static class SceneDocumentPanels
                 sp.GetRequiredService<PrefabOverrideOperations>(),
                 sp.GetRequiredService<ConfirmDialogChrome>(),
                 sp.GetRequiredService<StudioLocalization>(),
-                sp.GetRequiredService<AssetDatabase>())));
+                sp.GetRequiredService<AssetDatabase>(),
+                sp.GetRequiredService<EditorCameraSettings>(),
+                sp.GetRequiredService<SceneTreeAdornmentCatalog>())));
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
             GayaPlugin.ViewportPanelId, "Scene", PanelPlacement.Center, Kinds,

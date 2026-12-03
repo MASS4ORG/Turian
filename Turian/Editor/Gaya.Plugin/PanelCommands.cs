@@ -21,6 +21,11 @@ static class PanelCommands
     {
         var panelId = GayaPlugin.SceneTreePanelId;
 
+        Add(context, panelId, KeyboardKey.F, new CommandDescriptor(
+            "gaya.turian.sceneTree.search", "Scene Tree: Search",
+            services => Panel<SceneTreePanel>(services, panelId)?.FocusSearch())
+        { MenuLabel = "Search" }, KeyModifiers.Ctrl);
+
         Add(context, panelId, KeyboardKey.Delete, new CommandDescriptor(
             "gaya.turian.sceneTree.delete", "Scene Tree: Delete Node",
             services => Panel<SceneTreePanel>(services, panelId)?.DeleteSelected(),

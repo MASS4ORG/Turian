@@ -36,6 +36,9 @@ public struct FrameInfo
     /// </summary>
     public NodeCollection Nodes { get; set; }
 
+    /// <summary>Optional per-frame filter for scene nodes.</summary>
+    public Func<Node, bool>? NodeFilter { get; set; }
+
     /// <summary>Gets or sets the width of the framebuffer in pixels.</summary>
     public uint ViewportWidth { get; set; }
 

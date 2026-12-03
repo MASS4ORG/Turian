@@ -50,7 +50,8 @@ public static class SceneMarquee
     }
 
     static bool CanSelect(Node node, SceneViewSettings? settings) => node.IsActiveInHierarchy
-        && settings?.CanSelect(node) != false && settings?.VisibleLayers.Contains(node.RenderLayer) != false;
+        && settings?.CanSelect(node) != false && settings?.IsVisible(node) != false
+        && settings?.VisibleLayers.Contains(node.RenderLayer) != false;
 
     static bool Intersects((Vector2 Min, Vector2 Max) rect, Vector2 min, Vector2 max) =>
         rect.Min.X <= max.X && rect.Max.X >= min.X && rect.Min.Y <= max.Y && rect.Max.Y >= min.Y;

@@ -188,3 +188,14 @@ $overlay = $scrim;
 
 // The selected tab is filled with the accent, which is also the color Guinevere paints the unsaved dot with
 tab:selected dirty { background-color = $ink-on-accent; }
+
+button.scene-tree-action {
+    width = 20;
+    height = 20;
+    padding = 0;
+    background-color = transparent;
+    :hover { background-color = alpha($ink, 8%); }
+    :active { background-color = alpha($ink, 12%); }
+    :focus { background-color = alpha($ink, 12%); }
+    :disabled { background-color = transparent; }
+}

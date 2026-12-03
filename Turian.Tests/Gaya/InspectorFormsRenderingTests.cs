@@ -48,7 +48,7 @@ public sealed class InspectorFormsRenderingTests
         var font = Font.FromFamilyName("sans-serif", 14);
         var state = (TreeViewState)typeof(SceneTreePanel)
             .GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
-        state.SetExpanded("0", true);
+        state.DefaultExpandedDepth = 1;
         Frame(gui, surface, font, panel.Render);
         void ClickRow(int index)
         {

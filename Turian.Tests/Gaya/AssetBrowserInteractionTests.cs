@@ -44,6 +44,26 @@ public sealed class AssetBrowserInteractionTests
         Assert.Equal(Path.Combine(browser.Root, "Folder"), browser.Field<AssetBrowserNavigation>("navigation").Current);
     }
 
+    /// <summary>Search and clear controls stay usable with the compact and wide toolbar layouts.</summary>
+    [Theory]
+    [InlineData(400)]
+    [InlineData(1000)]
+    public void SearchAndClearShareTheToolbarOnCompactAndWideLayouts(int width)
+    {
+        using var browser = new AssetBrowserHarness(width: width);
+        browser.Search("deep");
+        Assert.Equal("deep", browser.Field<string>("search"));
+        if (width == 400)
+        {
+            Assert.True(browser.Find("assets/navigation").Rect.W > 300);
+            Assert.True(browser.Find("assets/breadcrumb").Rect.W > 200);
+        }
+
+        browser.Click("assets/clearFilters");
+        Assert.Equal("", browser.Field<string>("search"));
+        Assert.Equal(4, browser.Field<IReadOnlyList<AssetEntry>>("gridEntries").Count);
+    }
+
     /// <summary>Malformed metadata prevents the entire label batch from changing valid assets.</summary>
     [Fact]
     public void InvalidMetadataDoesNotPartiallyApplyLabels()

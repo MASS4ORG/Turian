@@ -8,6 +8,23 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
 
     readonly TreeViewState state = new() { MultiSelect = true };
     readonly List<TreeItem> rows = [];
+    readonly TableState detailsState = new();
+    readonly ListTableSource<AssetBrowserTableRow> detailsSource = new([], static row => row.Entry.AbsolutePath);
+    readonly TableColumns<AssetBrowserTableRow> detailsColumns;
+    readonly TableOptions<AssetBrowserTableRow> detailsOptions;
+    readonly IReadOnlyList<TreeViewColumn> assetTreeColumns;
+    IReadOnlyList<AssetBrowserTableRow> detailsRows = [];
+    readonly Dictionary<string, (long? Size, long? Modified)> fileDetails = new(StringComparer.Ordinal);
+    HashSet<string> detailsPaths = new(StringComparer.Ordinal);
+    IReadOnlyList<string> lastTreeSelection = [];
+    string? lastTreeActive;
+    AssetEntry[] detailsDragSelection = [];
+    int detailsDragSelectionVersion = -1;
+    bool detailsProjectionDirty = true;
+    bool detailsDirty = true;
+    bool detailsRestored;
+    int detailsColumnVersion = -1;
+    int detailsSortVersion = -1;
 
     readonly AssetFileSystem fileSystem;
     readonly BuildManager build;
@@ -106,6 +123,9 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         this.importer = importer;
         this.labelService = labelService;
         this.database = database;
+        detailsColumns = AssetBrowserDetailsTable.CreateColumns(this);
+        detailsOptions = AssetBrowserDetailsTable.CreateOptions(this);
+        assetTreeColumns = [new("favorite", FavoriteCell) { Interactive = true, Width = 24f }];
         thumbnails = new AssetThumbnailCache<SKImage>((entry, size) => thumbnailRenderer?.Render(entry, size)?.ToSkImage());
         brickTree = new BrickAssetTree(fileSystem);
         bricks.Changed += OnBricksChanged;
@@ -170,7 +190,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
 
     void Body(Gui gui)
     {
-        var mode = AssetQuery.IsActive(frameFilter) ? AssetBrowserViewMode.Grid : frameMode;
+        var filtered = AssetQuery.IsActive(frameFilter);
+        var mode = filtered && frameMode != AssetBrowserViewMode.Details ? AssetBrowserViewMode.Grid : frameMode;
         if (mode == AssetBrowserViewMode.Split)
         {
             using (gui.Node().ExpandWidth(split).ExpandHeight().Enter())
@@ -188,6 +209,26 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         {
             Tree(gui);
         }
+        else if (mode == AssetBrowserViewMode.Details)
+        {
+            if (!filtered)
+            {
+                using (gui.Node().ExpandWidth(split).ExpandHeight().Enter())
+                {
+                    Tree(gui);
+                }
+
+                gui.Splitter(ref split, Axis.Horizontal, min: 0.15f).Width(3f);
+                using (gui.Node().ExpandWidth(1f - split).ExpandHeight().Enter())
+                {
+                    Details(gui);
+                }
+            }
+            else
+            {
+                Details(gui);
+            }
+        }
         else
         {
             Grid(gui);
@@ -195,7 +236,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
     }
 
     void Tree(Gui gui) => gui.TreeView(state, rows, OnClick, DragPayload, Rename, OnEmptyClick,
-        dropAccept: BrowserPayload, onDrop: OnDrop);
+        dropAccept: BrowserPayload, onDrop: OnDrop,
+        columns: frameMode == AssetBrowserViewMode.Tree ? assetTreeColumns : null);
 
     void PrepareTree(string root)
     {
@@ -256,11 +298,15 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
             .. brickTree.Scan(projectRoot)];
         scannedRoot = root;
         byPath.Clear();
+        fileDetails.Clear();
+        detailsDragSelection = [];
+        detailsDragSelectionVersion = -1;
         foreach (var entry in entries)
         {
             byPath[entry.AbsolutePath] = entry;
         }
 
+        detailsDirty = true;
         BindFavorites(projectRoot, root);
         IndexChildren();
         IndexThumbnails();
