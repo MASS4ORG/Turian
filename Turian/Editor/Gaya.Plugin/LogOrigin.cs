@@ -3,9 +3,10 @@ namespace Gaya.Plugin.Turian;
 /// <summary>Retains the origin of events, including calls through the shared ambient logger.</summary>
 static class LogOrigin
 {
-    internal static LogLine Capture(LogLevel level, string message, string category)
+    internal static LogLine Capture(LogLevel level, string message, string category, object? state,
+        EventId eventId, Exception? exception)
     {
-        var caller = new StackTrace(true).GetFrames().FirstOrDefault(IsCaller);
+        var caller = new StackTrace(true).GetFrames()?.FirstOrDefault(IsCaller);
         var internalMessage = IsInternal(category);
         if (category == "Turian" && caller is not null)
         {
@@ -18,7 +19,43 @@ static class LogOrigin
             IsInternal = internalMessage,
             SourceFile = caller?.GetFileName(),
             SourceLine = caller?.GetFileLineNumber() ?? 0,
+            EventId = eventId,
+            Properties = Properties(state),
+            ExceptionType = exception?.GetType().FullName,
+            ExceptionMessage = exception?.Message,
+            ExceptionFrames = Frames(exception),
         };
+    }
+
+    static IReadOnlyList<LogProperty> Properties(object? state)
+    {
+        if (state is not IEnumerable<KeyValuePair<string, object?>> values)
+        {
+            return [];
+        }
+
+        var result = new List<LogProperty>();
+        foreach (var pair in values)
+        {
+            if (pair.Key != "{OriginalFormat}")
+            {
+                result.Add(new LogProperty(pair.Key, Convert.ToString(pair.Value, CultureInfo.InvariantCulture) ?? "null"));
+            }
+        }
+
+        return result.AsReadOnly();
+    }
+
+    static IReadOnlyList<LogExceptionFrame> Frames(Exception? exception)
+    {
+        if (exception is null)
+        {
+            return [];
+        }
+
+        return new StackTrace(exception, true).GetFrames()?.Select(static frame => new LogExceptionFrame(
+            frame.GetMethod()?.Name ?? "", frame.GetFileName(), frame.GetFileLineNumber(), frame.GetFileColumnNumber()))
+            .ToArray() ?? [];
     }
 
     /// <summary>Whether this repository built the assembly: <c>Directory.Build.targets</c> stamps every non-test project.</summary>

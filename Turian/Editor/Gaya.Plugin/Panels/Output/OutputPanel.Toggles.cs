@@ -4,39 +4,52 @@ sealed partial class OutputPanel
 {
     const int countCap = 999;
 
-    /// <summary>
-    /// A severity filter as an icon button with its entry count: pressed (filled) while the category is shown, faded
-    /// while hidden, named by a tooltip.
-    /// </summary>
-    void SeverityToggle(Gui gui, string key, string icon, int count, string label, ref bool shown)
+    /// <summary>Draws the independent severity filters as one accessible multi-select button group.</summary>
+    void SeverityGroup(Gui gui, float height)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
-        using (gui.Node(-1, height, $"{toggleId}/{key}").Direction(Axis.Horizontal).Gap(4f).Padding(6f, 0f)
-                   .AlignContentY(0.5f).Enter())
+        var selected = new HashSet<int>();
+        if (showErrors)
         {
-            var interactable = gui.GetInteractable();
-            var hot = interactable.OnHover();
-            if (gui.Pass == Pass.Pass2Render)
-            {
-                if (shown)
-                {
-                    gui.DrawBackgroundRect(Theme.AccentFill, 3f);
-                }
-                else if (hot)
-                {
-                    gui.DrawBackgroundRect(Theme.Hover, 3f);
-                }
-            }
-
-            _ = gui.ThemedIcon(icon, Theme.Scale(14f), shown ? 1f : 0.4f);
-            gui.DrawText(CountLabel(count), Theme.Text(11f), shown ? Theme.Ink : Theme.InkDim);
-            gui.Tooltip(gui.CurrentNode, label);
-
-            if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())
-            {
-                shown = !shown;
-            }
+            selected.Add(0);
         }
+
+        if (showWarnings)
+        {
+            selected.Add(1);
+        }
+
+        if (showInformation)
+        {
+            selected.Add(2);
+        }
+
+        if (showLog)
+        {
+            selected.Add(3);
+        }
+
+        ButtonGroupItem Item(string key, string label, string icon, int count) =>
+            new(Content.Build(() =>
+            {
+                using (gui.Node().Direction(Axis.Horizontal).Gap(Theme.Scale(4f)).AlignContentY(0.5f).Enter())
+                {
+                    _ = gui.ThemedIcon(icon, Theme.Scale(14f));
+                    gui.DrawText(CountLabel(count), Theme.Text(11f), Theme.Ink);
+                }
+            }).Labeled($"{localization.T(label)} {CountLabel(count)}"), Id: key);
+
+        gui.ButtonGroup(selected,
+        [
+            Item("errors", "Errors", Icons.LogError, counts.Errors),
+            Item("warnings", "Warnings", Icons.LogWarning, counts.Warnings),
+            Item("information", "Information", Icons.LogInfo, counts.Information),
+            Item("debug", "Debug", Icons.LogDebug, counts.Debug),
+        ], id: toggleId).Height(height);
+
+        showErrors = selected.Contains(0);
+        showWarnings = selected.Contains(1);
+        showInformation = selected.Contains(2);
+        showLog = selected.Contains(3);
     }
 
     /// <summary>A count as shown beside a toggle: exact up to 999, then capped so the toggle keeps its width.</summary>

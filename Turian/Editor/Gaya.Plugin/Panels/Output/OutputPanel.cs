@@ -19,7 +19,9 @@ sealed partial class OutputPanel(
     SettingsService settingsService,
     IFocusTracker focusTracker,
     StudioLocalization localization,
-    OutputRevealService? requests = null) : IPanel
+    OutputRevealService? requests = null,
+    FileDialogChrome? fileDialogs = null,
+    CodeOpener? codeOpener = null) : IPanel
 {
     const string scrollId = "gaya.turian.output/log";
     const string detailNodeId = "gaya.turian.output/detail";
@@ -50,8 +52,12 @@ sealed partial class OutputPanel(
     float monoSize;
 
     IReadOnlyList<LogRow> rows = [];
-    IReadOnlyList<LogLine> lines = [];
     LogCounts counts;
+    readonly LogProjection projection = new();
+    long cursor;
+    long clearVersion = -1;
+    long projectionFirst;
+    long dropped;
     LogLine? revealing;
     bool scrollToSelected;
 
@@ -74,8 +80,7 @@ sealed partial class OutputPanel(
                 PrepareReveal(wanted);
             }
 
-            lines = LogBuffer.Snapshot();
-            counts = LogView.Count(lines, settings.ShowStudio);
+            UpdateProjection(gui);
         }
 
         Navigate(gui);
@@ -139,29 +144,27 @@ sealed partial class OutputPanel(
     }
 
     /// <summary>
-    /// The Collapse toggle, the filter box, then one icon toggle per severity with its entry count, and the Clear
-    /// button that empties the log.
+    /// The single-row toolbar contains the filter, severity group and clear action.
     /// </summary>
     void Header(Gui gui)
     {
         var height = Theme.Scale(Theme.RowHeight + 4f);
 
-        using (gui.Node(-1, height, headerId).ExpandWidth()
-                   .Direction(Axis.Horizontal).Gap(10f).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, height, $"{headerId}/filters").ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f)
+                   .Enter())
         {
-            gui.Checkbox(ref collapse, localization.T("Collapse"));
-
-            gui.TextInput(ref filter, placeholder: localization.T("Filter output"),
+            gui.Toggle(ref collapse, localization.T("Collapse"), id: $"{headerId}/collapse");
+            gui.TextInput(ref filter, placeholder: localization.T("Search (category:, source:)"),
                 id: filterId).ExpandWidth().Height(height).Padding(5);
 
-            SeverityToggle(gui, "errors", Icons.LogError, counts.Errors, localization.T("Errors"), ref showErrors);
-            SeverityToggle(gui, "warnings", Icons.LogWarning, counts.Warnings, localization.T("Warnings"),
-                ref showWarnings);
-            SeverityToggle(gui, "information", Icons.LogInfo, counts.Information, localization.T("Information"),
-                ref showInformation);
-            SeverityToggle(gui, "debug", Icons.LogDebug, counts.Debug, localization.T("Debug"), ref showLog);
+            if (dropped > 0)
+            {
+                gui.DrawText($"{localization.T("Dropped")}: {dropped}", Theme.Text(11f), Theme.InkDim);
+            }
 
-            if (StudioControls.SmallTextButton(gui, localization.T("Clear"), clearId, Theme.Scale(62f)))
+            SeverityGroup(gui, height);
+
+            if (gui.Button(localization.T("Clear"), id: clearId).Width(Theme.Scale(62f)).Height(height).Clicked)
             {
                 LogBuffer.Clear();
                 ClearSelection();
@@ -174,24 +177,26 @@ sealed partial class OutputPanel(
     {
         using (gui.Node(-1, -1, scrollId).Expand().Enter())
         {
-            gui.ScrollY();
+            gui.RegisterFocusable(claimsArrowKeys: true);
+            if (gui.Focus.HasFocus(scrollId) && gui.Pass == Pass.Pass2Render)
+            {
+                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.AccentFill, 1f);
+            }
 
             if (gui.Pass == Pass.Pass1Build)
             {
-                rows = LogView.Project(lines, filter, showErrors, showWarnings, showLog, collapse,
-                    information: showInformation, studio: settings.ShowStudio);
                 if (selectedIndex >= rows.Count || selectedIndex >= 0 && !selection.Contains(rows[selectedIndex]))
                 {
                     selectedIndex = selection.LastIndex(rows);
                 }
 
                 SelectRevealed();
+                PlanViewport(gui);
             }
 
-            for (var index = 0; index < rows.Count; index++)
-            {
-                Row(gui, rows[index], index);
-            }
+            gui.ScrollY();
+
+            ViewportRows(gui);
 
             if (gui.Pass == Pass.Pass2Render)
             {
@@ -216,7 +221,7 @@ sealed partial class OutputPanel(
     /// </summary>
     void Navigate(Gui gui)
     {
-        if (gui.Pass != Pass.Pass2Render || rows.Count == 0)
+        if (gui.Pass != Pass.Pass2Render)
         {
             return;
         }
@@ -226,13 +231,24 @@ sealed partial class OutputPanel(
             return;
         }
 
-        if (gui.Focus.IsTextInputFocused)
+        if (gui.Focus.HasAnyFocus && !gui.Focus.HasFocus(scrollId) || menuOpen || headerMenuOpen)
+        {
+            return;
+        }
+
+        if (rows.Count == 0)
         {
             return;
         }
 
         if (HandleClipboardKeys(gui))
         {
+            return;
+        }
+
+        if (gui.Input.IsKeyPressed(KeyboardKey.Enter))
+        {
+            OpenSelectedSource();
             return;
         }
 
@@ -288,7 +304,7 @@ sealed partial class OutputPanel(
         }
 
         selectedIndex = target;
-        followTail = selectedIndex == rows.Count - 1;
+        followTail = false;
         RevealRow(gui, selectedIndex);
     }
 
@@ -301,11 +317,7 @@ sealed partial class OutputPanel(
             return;
         }
 
-        var top = 0f;
-        for (var i = 0; i < index; i++)
-        {
-            top += RowHeight(rows[i]);
-        }
+        var top = Offset(index);
 
         var bottom = top + RowHeight(rows[index]);
         var offset = scroll.ScrollOffset.Y;
@@ -324,14 +336,27 @@ sealed partial class OutputPanel(
         }
 
         gui.ScrollBy(scrollId, new Vector2(0f, offset - scroll.ScrollOffset.Y));
+        gui.RequestFrame();
     }
 
     /// <summary>The height one list entry occupies: its timestamp/text block, clamped to the minimum row.</summary>
     float RowHeight(LogRow row)
     {
         var size = Theme.Text(11);
-        var text = LogView.FirstLines(row.Line.Text, Math.Max(1, settings.EntryLines));
-        var shownLines = text.Count(character => character == '\n') + 1;
+        var shownLines = 1;
+        var lineLimit = Math.Max(1, settings.EntryLines);
+        foreach (var character in row.Line.Text)
+        {
+            if (shownLines >= lineLimit)
+            {
+                break;
+            }
+
+            if (character == '\n')
+            {
+                shownLines++;
+            }
+        }
         return Math.Max(Theme.Scale(rowHeight), Theme.Scale(size * 1.2f * shownLines));
     }
 
@@ -356,9 +381,9 @@ sealed partial class OutputPanel(
         var lineHeight = size * 1.2f;
         var height = Math.Max(Theme.Scale(rowHeight), Theme.Scale(lineHeight * shownLines));
         var font = settings.Monospace ? Mono(size) : null;
-        var id = $"{rowPrefix}{row.RawIndex}";
+        var id = $"{rowPrefix}{row.Id}";
 
-        using (gui.Node(-1, height, id).ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, height, id).ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0f).Enter())
         {
             var interactable = gui.GetInteractable();
             var hovered = interactable.OnHover();
@@ -371,20 +396,31 @@ sealed partial class OutputPanel(
                 gui.DrawBackgroundRect(Theme.Hover, 2f);
             }
 
-            _ = gui.ThemedIcon(LevelIcon(row.Line.Level), Theme.Scale(size + 3f));
-
-            if (settings.ShowTimestamp)
+            using (gui.Node(-1, height).ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0f).Enter())
             {
-                gui.DrawText(
-                    row.Line.Timestamp.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture),
-                    size, Theme.InkFaint, font);
-            }
+                _ = gui.ThemedIcon(LevelIcon(row.Line.Level), Theme.Scale(size + 3f));
 
-            gui.DrawText(text, size, TextColor(row.Line.Level), font);
+                if (settings.ShowTimestamp)
+                {
+                    gui.DrawText(
+                        row.Line.Timestamp.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture),
+                        size, Theme.InkFaint, font);
+                }
+
+                using (gui.Node(-1, height).ExpandWidth().Direction(Axis.Vertical).Enter())
+                {
+                    foreach (var line in text.Split('\n'))
+                    {
+                        using (gui.Node(-1, Theme.Scale(lineHeight)).ExpandWidth().AlignContentX(0f).Enter())
+                        {
+                            gui.DrawText(line, size, TextColor(row.Line.Level), font);
+                        }
+                    }
+                }
+            }
 
             if (row.Count > 1)
             {
-                using (gui.Node().Expand().Enter()) { }
                 CountBadge(gui, row.Count, height);
             }
 
@@ -424,21 +460,34 @@ sealed partial class OutputPanel(
         }
 
         var max = state.MaxScroll.Y;
+        if (MathF.Abs(state.ScrollOffset.Y - plannedOffset) > 0.5f)
+        {
+            gui.RequestFrame();
+            if (state.ScrollOffset.Y < plannedOffset - 0.5f)
+            {
+                followTail = false;
+            }
+        }
         var atBottom = MathF.Abs(max) < float.Epsilon
             || MathF.Abs(state.ScrollOffset.Y - max) < 1f;
 
-        if (atBottom)
-        {
-            followTail = true;
-        }
-        else if (state.ScrollOffset.Y < priorTailBottom - 1f)
+        if (!atBottom && state.ScrollOffset.Y < priorTailBottom - 1f)
         {
             followTail = false;
         }
-
-        if (followTail)
+        else if (atBottom && settings.AutoFollow)
         {
+            followTail = true;
+        }
+
+        if (followTail && settings.AutoFollow)
+        {
+            var before = state.ScrollOffset.Y;
             gui.ScrollToBottom(scrollId);
+            if (MathF.Abs(before - state.ScrollOffset.Y) > 0.5f)
+            {
+                gui.RequestFrame();
+            }
         }
 
         priorTailBottom = max;

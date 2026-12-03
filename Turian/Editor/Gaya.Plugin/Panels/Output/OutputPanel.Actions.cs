@@ -17,6 +17,7 @@ sealed partial class OutputPanel
             }
 
             selectedIndex = index;
+            FocusRow(gui, index);
             OpenMenu(gui, row.Line, selection.Text(rows));
         }
         if (!interaction.OnClick(out var clicks))
@@ -25,10 +26,22 @@ sealed partial class OutputPanel
         }
 
         Select(gui, index);
+        FocusRow(gui, index);
         if (clicks >= 2)
         {
             OpenSource(row.Line);
         }
+    }
+
+    void FocusRow(Gui gui, int index)
+    {
+        if (index < rows.Count - 1)
+        {
+            followTail = false;
+        }
+
+        gui.RequestFocus(scrollId, FocusReason.Mouse);
+        gui.RequestFrame();
     }
 
     /// <summary>
@@ -54,8 +67,7 @@ sealed partial class OutputPanel
     }
 
     /// <summary>
-    /// Ctrl+A selects every entry; Ctrl+C copies the text highlighted in the detail pane, or the whole text of
-    /// every selected entry when nothing is highlighted.
+    /// Ctrl+A selects every entry; Ctrl+C copies the selected entries.
     /// </summary>
     bool HandleClipboardKeys(Gui gui)
     {
@@ -73,16 +85,36 @@ sealed partial class OutputPanel
 
         if (gui.Input.IsKeyPressed(KeyboardKey.C))
         {
-            gui.Input.SetClipboardText(CopyText());
+            gui.Input.SetClipboardText(selection.Text(rows));
             return true;
         }
 
         return false;
     }
 
-    string CopyText() => detailState is { HasSelection: true } highlighted
-        ? highlighted.SelectedText
-        : selection.Text(rows);
+    bool HandleDetailClipboardKeys(Gui gui)
+    {
+        if (!Control(gui))
+        {
+            return false;
+        }
+
+        if (gui.Input.IsKeyPressed(KeyboardKey.A))
+        {
+            detailState?.SelectAll();
+            return true;
+        }
+
+        if (gui.Input.IsKeyPressed(KeyboardKey.C))
+        {
+            gui.Input.SetClipboardText(detailState is { HasSelection: true } highlighted
+                ? highlighted.SelectedText
+                : detailState?.Text ?? string.Empty);
+            return true;
+        }
+
+        return false;
+    }
 
     void OpenMenu(Gui gui, LogLine line, string copy)
     {
@@ -108,8 +140,28 @@ sealed partial class OutputPanel
             string.Join(Environment.NewLine, rows.Select(row => row.Line.Text))));
     }
 
-    void OpenSource(LogLine line) =>
-        LogSource.Open(LogSource.LocationMessage(line), log, settingsService.Settings?.ProjectAbsoluteDir);
+    void OpenSource(LogLine line) => OpenSourceMessage(LogSource.LocationMessage(line));
+
+    void OpenSourceMessage(string message)
+    {
+        if (LogSource.Locate(message) is { } source
+            && LogSource.ResolvePath(message, settingsService.Settings?.ProjectAbsoluteDir) is { } path
+            && settingsService.Settings is not null && codeOpener is not null)
+        {
+            _ = codeOpener.OpenAsync(path, source.Line, source.Column);
+            return;
+        }
+
+        LogSource.Open(message, log, settingsService.Settings?.ProjectAbsoluteDir);
+    }
+
+    void OpenSelectedSource()
+    {
+        if (selectedIndex >= 0 && selectedIndex < rows.Count)
+        {
+            OpenSource(rows[selectedIndex].Line);
+        }
+    }
 
     static bool Control(Gui gui) =>
         gui.Input.IsKeyDown(KeyboardKey.LeftControl) || gui.Input.IsKeyDown(KeyboardKey.RightControl);

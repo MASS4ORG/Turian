@@ -4,74 +4,146 @@ sealed partial class OutputPanel
 {
     TextEditState? detailState;
     RichText? detailRich;
-    (int Raw, string Text) detailKey = (-1, "");
-    IReadOnlyList<LogLink> detailLinks = [];
+    long detailRichId = -1;
+    string detailVisibleText = "";
+    LogRow? detailRowSnapshot;
+    long detailSnapshotId = -1;
+    bool detailResetPending;
 
     /// <summary>
-    /// The message pane under the entries list. Always present: with an entry selected it shows the whole
-    /// message wrapped and scrollable, each stack frame that names an existing project file as a link that opens
-    /// the file, and a drag highlights text for Ctrl+C. Right-click offers Copy. The scroll state and the text
-    /// selection are keyed by the selected row, so picking another message starts at its top with nothing
-    /// selected.
+    /// The message pane under the entries list. It shows the raw message and useful structured metadata as one
+    /// selectable document, with source locations linked inline. Changing entries resets its scroll and selection.
     /// </summary>
     void Detail(Gui gui)
     {
+        if (gui.Pass == Pass.Pass1Build)
+        {
+            detailRowSnapshot = selectedIndex >= 0 && selectedIndex < rows.Count ? rows[selectedIndex] : null;
+            var nextId = detailRowSnapshot?.Line.Id ?? -1;
+            if (nextId != detailSnapshotId)
+            {
+                detailSnapshotId = nextId;
+                detailResetPending = true;
+                detailState = null;
+            }
+        }
+
         var size = Theme.Text(12);
-        var id = selectedIndex >= 0 ? $"{detailNodeId}/{rows[selectedIndex].RawIndex}" : detailNodeId;
+        var id = detailNodeId;
 
         using (gui.Node(-1, -1, id).Expand().Enter())
         {
-            gui.ScrollY();
-
-            if (selectedIndex < 0 || selectedIndex >= rows.Count)
+            gui.RegisterFocusable(canReceiveFocus: true, isInteractable: true);
+            if (detailResetPending && gui.GetScrollState(id) is { } scroll)
             {
-                detailState = null;
+                scroll.ScrollOffset = Vector2.Zero;
+            }
+
+            gui.ScrollY();
+            if (detailRowSnapshot is not { } row)
+            {
+                detailResetPending = false;
                 return;
             }
 
-            var row = rows[selectedIndex];
             var viewport = gui.CurrentNode.InnerRect;
             using (gui.Node().ExpandWidth().Enter())
             {
-                var result = gui.DrawRichText(DetailText(row), TextLayoutOptions.FillWidth, size, Theme.Ink,
+                var richText = DetailText(row);
+                var result = gui.DrawRichText(richText, TextLayoutOptions.FillWidth, size, Theme.Ink,
                     settings.Monospace ? Mono(size) : null);
                 _ = result.Node.ExpandWidth();
-                var state = TextEditor.State(gui, $"{id}/text", row.Line.Text);
+                var state = TextEditor.State(gui, $"{id}/text", detailVisibleText);
                 detailState = state;
+                if (detailResetPending)
+                {
+                    state.MoveTo(0, extend: false);
+                    state.IsSelecting = false;
+                }
                 if (gui.Pass == Pass.Pass2Render)
                 {
                     HandleDetailInput(gui, result, row, state, viewport);
                 }
             }
+
+            detailResetPending = false;
         }
     }
 
     /// <summary>
-    /// The message as rich text, rebuilt only when another entry is shown: the link ranges come from checking
-    /// the trace's files on disk, which is too much work to repeat every frame.
+    /// The visible document as rich text, rebuilt only when its row or content changes. Source checks run only
+    /// during that rebuild so rendering does not repeatedly probe the filesystem.
     /// </summary>
     RichText DetailText(LogRow row)
     {
-        var key = (row.RawIndex, row.Line.Text);
-        if (detailRich is not null && detailKey == key)
+        if (detailRich is not null && detailRichId == row.Id)
         {
             return detailRich;
         }
 
-        detailKey = key;
-        detailLinks = LogSource.Links(row.Line.Text, settingsService.Settings?.ProjectAbsoluteDir);
+        var visibleText = VisibleDetailText(row.Line);
+        detailRichId = row.Id;
+        detailVisibleText = visibleText;
+        var detailLinks = LogSource.Links(visibleText, settingsService.Settings?.ProjectAbsoluteDir);
         var rich = new RichText();
         var linkStyle = new TextSpanStyle { Color = Theme.Info, Decoration = TextDecoration.Underline };
         var position = 0;
         foreach (var link in detailLinks)
         {
-            _ = rich.Append(row.Line.Text[position..link.Start]);
-            _ = rich.AppendLink(row.Line.Text.Substring(link.Start, link.Length), link.Line, linkStyle);
+            _ = rich.Append(visibleText[position..link.Start]);
+            _ = rich.AppendLink(visibleText.Substring(link.Start, link.Length), link.Line, linkStyle);
             position = link.Start + link.Length;
         }
 
-        _ = rich.Append(row.Line.Text[position..]);
+        _ = rich.Append(visibleText[position..]);
         return detailRich = rich;
+    }
+
+    static string VisibleDetailText(LogLine line)
+    {
+        var raw = line.Text;
+        List<string> metadata = [];
+        if (!string.IsNullOrWhiteSpace(line.Category))
+        {
+            metadata.Add($"Category: {line.Category}");
+        }
+
+        if (line.EventId.Id != 0 || !string.IsNullOrWhiteSpace(line.EventId.Name))
+        {
+            metadata.Add($"Event: {line.EventId}");
+        }
+
+        metadata.Add($"Timestamp: {line.Timestamp:O}");
+        metadata.Add($"Level: {line.Level}");
+        foreach (var property in line.Properties)
+        {
+            metadata.Add($"{property.Name}: {property.Value}");
+        }
+
+        AddIfMissing(metadata, raw, line.ExceptionType);
+        AddIfMissing(metadata, raw, line.ExceptionMessage);
+        foreach (var frame in line.ExceptionFrames)
+        {
+            if (string.IsNullOrWhiteSpace(frame.File) || frame.Line <= 0
+                || raw.Contains(frame.File, StringComparison.OrdinalIgnoreCase)
+                    && raw.Contains(frame.Line.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            metadata.Add($"at {frame.Method}\n  {frame.File}({frame.Line}"
+                + (frame.Column > 0 ? $",{frame.Column}" : "") + "): ");
+        }
+
+        return metadata.Count == 0 ? raw : $"{raw}\n\n{string.Join("\n", metadata)}";
+    }
+
+    static void AddIfMissing(List<string> metadata, string raw, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value) && !raw.Contains(value, StringComparison.Ordinal))
+        {
+            metadata.Add(value);
+        }
     }
 
     /// <summary>
@@ -80,16 +152,23 @@ sealed partial class OutputPanel
     /// </summary>
     void HandleDetailInput(Gui gui, RichTextResult result, LogRow row, TextEditState state, Rect viewport)
     {
+        if (gui.Focus.HasFocus(detailNodeId) && !menuOpen && !headerMenuOpen)
+        {
+            _ = HandleDetailClipboardKeys(gui);
+        }
+
         var inner = result.Node.InnerRect;
         var origin = new Vector2(inner.X, inner.Y);
         var at = result.Layout.OffsetAt(gui.LocalMousePosition - origin);
 
         if (result.Clicked is { } link)
         {
-            LogSource.Open(link.Target, log, settingsService.Settings?.ProjectAbsoluteDir);
+            gui.RequestFocus(detailNodeId, FocusReason.Mouse);
+            OpenSourceMessage(link.Target);
         }
         else if (gui.Input.IsMouseButtonPressed(MouseButton.Left) && gui.IsPointerIn(viewport))
         {
+            gui.RequestFocus(detailNodeId, FocusReason.Mouse);
             state.MoveTo(at, extend: false);
             state.IsSelecting = true;
         }

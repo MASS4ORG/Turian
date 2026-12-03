@@ -237,11 +237,93 @@ public sealed class OutputConsoleTests
             Frame();
             Assert.Equal(string.Join(Environment.NewLine, "one\n  at Game.A()", "two", traced), clipboard);
 
-            var links = (IReadOnlyList<LogLink>)typeof(OutputPanel).GetField("detailLinks", instanceFields)!
-                .GetValue(panel)!;
-            Assert.Equal($"{source}:line 4", traced.Substring(Assert.Single(links).Start, links[0].Length));
+            var rich = (RichText)typeof(OutputPanel).GetField("detailRich", instanceFields)!.GetValue(panel)!;
+            var content = typeof(RichText).GetProperty("Content", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(rich)!;
+            var links = (TextLink[])content.GetType().GetProperty("Links",
+                BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(content)!;
+            Assert.Contains(links, link => rich.Text[link.Start..link.End] == $"{source}:line 4");
             File.Delete(source);
         }
         finally { LogBuffer.Clear(); }
     }
+
+    /// <summary>Output Details owns Ctrl+A/C after a click, while the entries list keeps its row shortcuts.</summary>
+    [Fact]
+    public void DetailAndEntriesKeepSeparateClipboardShortcuts()
+    {
+        LogBuffer.Clear();
+        try
+        {
+            using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
+            using var services = new ServiceCollection().BuildServiceProvider();
+            var play = new PlayModeService(Substitute.For<IPlaySceneHost>(), new AssetDatabase(),
+                services, NullLogger.Instance);
+            var settings = new OutputPanelSettings { ClearOnRecompile = false };
+            var bridge = new OutputLogBridge(settings, play, build);
+            var focus = Substitute.For<IFocusTracker>();
+            focus.ActivePanelId.Returns(GayaPlugin.OutputPanelId);
+            var panel = new OutputPanel(NullLogger.Instance, settings, bridge, new SettingsService(),
+                focus, new StudioLocalization());
+            var input = Substitute.For<IInputHandler>();
+            input.MousePosition.Returns(new Vector2(-1));
+            var clipboard = "";
+            input.When(handler => handler.SetClipboardText(Arg.Any<string>()))
+                .Do(call => clipboard = call.Arg<string>());
+            var gui = new Gui { Input = input };
+            using var surface = SKSurface.Create(new SKImageInfo(1200, 600));
+            var font = Font.FromFamilyName("sans-serif", 14);
+            void Frame() => InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+            void Click(Vector2 at)
+            {
+                input.MousePosition.Returns(at);
+                input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+                input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+                Frame();
+                input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+                input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
+                Frame();
+            }
+
+            var logger = LogBuffer.Provider.CreateLogger("Game");
+            logger.LogInformation("first detail text");
+            logger.LogWarning("second event");
+            Frame();
+            LayoutNode Node(string id) => Nodes(gui.RootNode!).Single(node => node.Id == id);
+            Click(Node("gaya.turian.output/row/" + LogBuffer.Snapshot()[0].Id).Center);
+            Click(Node("gaya.turian.output/detail").Center);
+
+            input.IsKeyDown(GKey.LeftControl).Returns(true);
+            input.IsKeyPressed(GKey.A).Returns(true);
+            Frame();
+            input.IsKeyPressed(GKey.A).Returns(false);
+            input.IsKeyPressed(GKey.C).Returns(true);
+            Frame();
+            Assert.Contains("first detail text", clipboard);
+            Assert.Contains("Timestamp:", clipboard);
+            Assert.DoesNotContain("second event", clipboard);
+
+            input.IsKeyPressed(GKey.C).Returns(false);
+            Click(Node("gaya.turian.output/detail").Center);
+            input.IsKeyPressed(GKey.C).Returns(true);
+            Frame();
+            var detailText = (string)typeof(OutputPanel).GetField("detailVisibleText", instanceFields)!
+                .GetValue(panel)!;
+            Assert.Equal(detailText, clipboard);
+
+            input.IsKeyDown(GKey.LeftControl).Returns(false);
+            input.IsKeyPressed(GKey.C).Returns(false);
+            Click(Node("gaya.turian.output/row/" + LogBuffer.Snapshot()[1].Id).Center);
+            input.IsKeyDown(GKey.LeftControl).Returns(true);
+            input.IsKeyPressed(GKey.A).Returns(true);
+            Frame();
+            input.IsKeyPressed(GKey.A).Returns(false);
+            input.IsKeyPressed(GKey.C).Returns(true);
+            Frame();
+            Assert.Equal("first detail text" + Environment.NewLine + "second event", clipboard);
+        }
+        finally { LogBuffer.Clear(); }
+    }
+    static IEnumerable<LayoutNode> Nodes(LayoutNode node) =>
+        new[] { node }.Concat(node.Children.SelectMany(Nodes));
 }

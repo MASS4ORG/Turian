@@ -50,7 +50,8 @@ public static class LogSource
             }
 
             var start = group.Index + group.Value.Length - group.Value.TrimStart().Length;
-            return new LogLocation(path, line, start, match.Index + match.Length - start);
+            var column = int.TryParse(match.Groups["col"].Value, out var parsedColumn) ? parsedColumn : (int?)null;
+            return new LogLocation(path, line, column, start, match.Index + match.Length - start);
         }
 
         return null;
@@ -92,28 +93,36 @@ public static class LogSource
     /// <returns>The file path, or null when the message names no existing source file.</returns>
     public static string? ResolvePath(string message, string? projectDirectory)
     {
-        var hit = TryParse(message);
-        if (hit is not { } source)
+        try
+        {
+            var hit = TryParse(message);
+            if (hit is not { } source)
+            {
+                return null;
+            }
+
+            if (Path.IsPathRooted(source.Path))
+            {
+                return File.Exists(source.Path) ? source.Path : null;
+            }
+
+            if (!string.IsNullOrEmpty(projectDirectory))
+            {
+                var inProject = Path.GetFullPath(Path.Combine(projectDirectory, source.Path));
+                if (File.Exists(inProject))
+                {
+                    return inProject;
+                }
+            }
+
+            var inProcess = Path.GetFullPath(source.Path);
+            return File.Exists(inProcess) ? inProcess : null;
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
+                                         or PathTooLongException or UnauthorizedAccessException)
         {
             return null;
         }
-
-        if (Path.IsPathRooted(source.Path))
-        {
-            return File.Exists(source.Path) ? source.Path : null;
-        }
-
-        if (!string.IsNullOrEmpty(projectDirectory))
-        {
-            var inProject = Path.GetFullPath(Path.Combine(projectDirectory, source.Path));
-            if (File.Exists(inProject))
-            {
-                return inProject;
-            }
-        }
-
-        var inProcess = Path.GetFullPath(source.Path);
-        return File.Exists(inProcess) ? inProcess : null;
     }
 
     /// <summary>
@@ -164,9 +173,10 @@ public static class LogSource
 /// <summary>A source reference found in a message: the file and line, and the character range that names them.</summary>
 /// <param name="Path">The referenced file as written in the message.</param>
 /// <param name="Line">The referenced line number.</param>
+/// <param name="Column">The referenced column number, when present.</param>
 /// <param name="Start">Offset of the reference's first character in the message.</param>
 /// <param name="Length">Length of the reference in characters.</param>
-public readonly record struct LogLocation(string Path, int Line, int Start, int Length);
+public readonly record struct LogLocation(string Path, int Line, int? Column, int Start, int Length);
 
 /// <summary>A clickable file reference inside a message's text.</summary>
 /// <param name="Start">Offset of the link's first character in the message.</param>

@@ -47,14 +47,12 @@ sealed partial class OutputPanel
         var index = -1;
         for (var row = rows.Count - 1; row >= 0 && index < 0; row--)
         {
-            if (rows[row].Line == wanted)
+            if (rows[row].Id <= wanted.Id && wanted.Id <= rows[row].EndId)
             {
                 index = row;
             }
         }
 
-        // A collapsed row stands for its run of duplicates, so the entry may sit inside one; the newest row is the best guess.
-        index = index < 0 ? rows.Count - 1 : index;
         if (index < 0)
         {
             return;
