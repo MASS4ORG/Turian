@@ -130,7 +130,7 @@ public sealed class StudioSettingsStore(ILogger log, string path)
             {
                 SetValue(member, page.Target, value.Deserialize(MemberType(member), JsonOptions));
             }
-            catch (Exception ex) when (ex is JsonException or ArgumentException or TargetInvocationException)
+            catch (Exception ex)
             {
                 log.LogWarning(ex, "Settings: {Page}.{Member} could not be restored", page.Id, name);
             }
@@ -173,8 +173,9 @@ public sealed class StudioSettingsStore(ILogger log, string path)
     JsonNode? SerializePage(SettingsPageDescriptor page)
     {
         try { return JsonSerializer.SerializeToNode(page.Target, page.Target.GetType(), JsonOptions); }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        catch (Exception ex)
         {
+            // A user page's getter may throw anything; one such page must not abort registering or saving the rest.
             log.LogWarning(ex, "Settings: page {Page} could not be serialized", page.Id);
             return null;
         }

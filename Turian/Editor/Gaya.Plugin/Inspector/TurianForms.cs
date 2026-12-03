@@ -32,6 +32,15 @@ static class TurianForms
     public static bool CanInline(Type type) =>
         !typeof(IdObject).IsAssignableFrom(type) && !typeof(Asset).IsAssignableFrom(type);
 
+    /// <summary>The Inspector's drawers, plus the layer editor over the project's layers, for the Settings panel.</summary>
+    /// <param name="layers">The project's named layer slots.</param>
+    public static FormDrawers ForSettings(LayerFilter layers)
+    {
+        var drawers = new FormDrawers(Drawers);
+        _ = drawers.Add(typeof(LayerMask), new LayerDrawer(layers)); // by type: a settings row draws only the editor
+        return drawers;
+    }
+
     static FormDrawers CreateDrawers()
     {
         var drawers = new FormDrawers();

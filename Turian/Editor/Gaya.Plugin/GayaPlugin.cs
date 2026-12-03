@@ -462,6 +462,10 @@ public sealed class GayaPlugin : IPlugin
         services.GetRequiredService<PlatformSettingsBridge>().Sync();
         services.GetRequiredService<UserPanelBridge>().Sync();
         services.GetRequiredService<ExternalEditorBridge>().Start();
+        if (services.GetService<ISettingsFieldEditors>() is { } fieldEditors)
+        {
+            fieldEditors.Drawers = TurianForms.ForSettings(services.GetRequiredService<LayerFilter>());
+        }
 
         // Resolving the bridge is what starts it: it applies the stored theme and follows the menu.
         services.GetRequiredService<LocalizationBridge>();

@@ -114,6 +114,27 @@ public class DrawerRegistryTests
         Assert.Contains("Plain/a3", ids);
     }
 
+    /// <summary>The Settings panel's drawers show layer masks as a layer picker and the sky as a color, like the Inspector.</summary>
+    [Fact]
+    public void SettingsFormsGetTheInspectorDrawers()
+    {
+        var model = FormBuilder.Build(new SceneViewSettings());
+        var context = new FormRenderContext { Drawers = TurianForms.ForSettings(new LayerFilter()) };
+
+        var ids = RenderBothPasses(gui =>
+        {
+            foreach (var field in model.Sections.SelectMany(section => section.BodyFields))
+            {
+                gui.FormFieldEditor(field, field.Name, context);
+            }
+        });
+
+        Assert.Contains($"{nameof(SceneViewSettings.VisibleLayers)}/layer-mask/button", ids);
+        Assert.Contains($"{nameof(SceneViewSettings.LockedLayers)}/layer-mask/button", ids);
+        Assert.Contains($"{nameof(SceneViewSettings.EmptySkyColor)}/color", ids);
+        Assert.DoesNotContain($"{nameof(SceneViewSettings.EmptySkyColor)}/a3", ids);
+    }
+
     /// <summary>A color-marked vector shows its 0..1 channels as bytes and writes them back unchanged.</summary>
     [Fact]
     public void ColorVectorsRoundTripThroughThePicker()

@@ -1,8 +1,8 @@
 namespace Gaya.Tests;
 
 /// <summary>
-/// The scope menu beside each option of a layered settings page — Move, Copy, Store and Reset — is the only way a
-/// user changes which scope holds a value, so these tests drive it through the real panel.
+/// Every tab lists every setting; right-clicking a row the selected scope overrides offers Revert, which removes
+/// only that scope's value. These tests drive it through the real panel.
 /// </summary>
 [Collection(SerialTests.Name)]
 public sealed class SettingsScopeMenuTests : IDisposable
@@ -11,8 +11,7 @@ public sealed class SettingsScopeMenuTests : IDisposable
 
     readonly string root = Path.Combine(Path.GetTempPath(), $"gaya-scope-menu-{Guid.NewGuid():N}");
 
-    [EditorSetting("Tools", Id = PageId, Scope = SettingsScope.User,
-        Scopes = SettingsScope.Workspace | SettingsScope.Personal)]
+    [EditorSetting("Tools", Id = PageId)]
     sealed class ToolsPage
     {
         public string Editor { get; [UsedImplicitly] set; } = "builtin";
@@ -48,102 +47,55 @@ public sealed class SettingsScopeMenuTests : IDisposable
         return (frame, page);
     }
 
-    static IEnumerable<LayoutNode> Nodes(WorkbenchFrame frame) => WorkbenchFrame.Descendants(frame.Gui.RootNode!);
+    static LayoutNode Node(WorkbenchFrame frame, string id) =>
+        WorkbenchFrame.Descendants(frame.Gui.RootNode!).Single(node => node.Id == id);
 
-    static void Click(WorkbenchFrame frame, Vector2 pointer)
+    static void Click(WorkbenchFrame frame, Vector2 pointer, GMouseButton button = GMouseButton.Left)
     {
         frame.Input.MousePosition.Returns(pointer);
-        frame.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+        frame.Input.IsMouseButtonPressed(button).Returns(true);
         frame.Draw();
-        frame.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+        frame.Input.IsMouseButtonPressed(button).Returns(false);
         frame.Draw();
         frame.Draw();
     }
 
-    /// <summary>The labels the menu offers, read from its open list.</summary>
-    static string[] Choose(WorkbenchFrame frame, int index)
-    {
-        var title = Nodes(frame).Single(static node => node.Id == $"settings/{PageId}/field0/title");
-        var button = WorkbenchFrame.Descendants(title).Single(static node => node.Id.EndsWith("/button", StringComparison.Ordinal));
-        var prefix = button.Id[..^"/button".Length];
-        Click(frame, button.Rect.Center);
-        var items = Nodes(frame).Where(node => node.Id.StartsWith($"{prefix}/list/", StringComparison.Ordinal)
-            && int.TryParse(node.Id[$"{prefix}/list/".Length..], out _)).ToList();
-        Assert.NotEmpty(items);
-        var labels = items.Select(static item => item.Id).ToArray();
-        Click(frame, Nodes(frame).Single(node => node.Id == $"{prefix}/list/{index}").Rect.Center);
-        return labels;
-    }
-
-    /// <summary>Store, Copy, Move and Reset each change which scopes hold the value, in that order of availability.</summary>
+    /// <summary>Reverting in one tab removes that tab's override and leaves the lower scopes' values.</summary>
     [Fact]
-    public void MenuStoresCopiesMovesAndResets()
+    public void RevertRemovesOnlyTheSelectedScopesOverride()
     {
         var (frame, page) = Open();
         using (frame)
         {
             var settings = frame.Settings;
-            Assert.Empty(settings.ScopesHolding(PageId, "Editor"));
+            settings.Write(PageId, "Editor", SettingsScope.User, "global");
+            settings.Write(PageId, "Editor", SettingsScope.Workspace, "shared");
+            Assert.Equal("shared", page.Editor);
 
-            // Nothing holds the value: it can be stored in any scope, and there is nothing to reset.
-            var offered = Choose(frame, 2);
-            Assert.Equal(3, offered.Length);
-            Assert.Equal([SettingsScope.Personal], settings.ScopesHolding(PageId, "Editor"));
+            Click(frame, Node(frame, "settings/scope/Workspace").Rect.Center);
+            var row = Node(frame, $"settings/{PageId}/field0").Rect;
+            var position = new Vector2(row.X + 20, row.Y + row.H / 2);
+            Click(frame, position, GMouseButton.Right);
+            Click(frame, position + new Vector2(14, 12));
 
-            // Held by Personal: Move/Copy to User and Workspace, then Reset in Personal.
-            offered = Choose(frame, 2);
-            Assert.Equal(5, offered.Length);
-            Assert.Equal([SettingsScope.Workspace], settings.ScopesHolding(PageId, "Editor"));
-
-            // Held by Workspace: Move/Copy to User and Personal; Copy to Personal (index 3) keeps both.
-            Choose(frame, 3);
-            Assert.Equal([SettingsScope.Workspace, SettingsScope.Personal], settings.ScopesHolding(PageId, "Editor"));
-            Assert.Equal(SettingsScope.Personal, settings.EffectiveScope(PageId, "Editor"));
-
-            // Held by two scopes: Reset in Personal is the last entry, and lets Workspace show through.
-            offered = Choose(frame, 5);
-            Assert.Equal(6, offered.Length);
-            Assert.Equal([SettingsScope.Workspace], settings.ScopesHolding(PageId, "Editor"));
-            Assert.Equal("builtin", page.Editor);
+            Assert.Equal([SettingsScope.User], settings.ScopesHolding(PageId, "Editor"));
+            Assert.Equal("global", page.Editor);
         }
     }
 
-    /// <summary>The list matches its button's width, so the button is wide enough to show the longest entry unclipped.</summary>
+    /// <summary>A tab whose scope holds nothing still lists the setting, which it inherits from a lower scope.</summary>
     [Fact]
-    public void MenuListIsWideEnoughForItsEntries()
+    public void EveryTabListsInheritedSettings()
     {
         var (frame, _) = Open();
         using (frame)
         {
-            var title = Nodes(frame).Single(static node => node.Id == $"settings/{PageId}/field0/title");
-            var button = WorkbenchFrame.Descendants(title)
-                .Single(static node => node.Id.EndsWith("/button", StringComparison.Ordinal));
-            Assert.True(button.Rect.W >= 140f, $"scope button is {button.Rect.W}px wide");
-        }
-    }
-
-    /// <summary>
-    /// A Move whose destination file cannot be read leaves the value where it was, and the panel keeps drawing.
-    /// </summary>
-    [Fact]
-    public void MenuMoveToAnUnwritableScopeLeavesTheValueInPlace()
-    {
-        var (frame, page) = Open();
-        using (frame)
-        {
-            frame.Settings.Write(PageId, "Editor", SettingsScope.Workspace, "shared");
-            var personal = frame.Settings.PathFor(SettingsScope.Personal);
-            Directory.CreateDirectory(Path.GetDirectoryName(personal)!);
-            File.WriteAllText(personal, "{broken");
-            frame.Draw();
-
-            // Held by Workspace: Move to User (0), Copy to User (1), Move to Personal (2).
-            Choose(frame, 2);
-            frame.Draw();
-
-            Assert.Equal([SettingsScope.Workspace], frame.Settings.ScopesHolding(PageId, "Editor"));
-            Assert.Equal("shared", page.Editor);
-            Assert.Equal("{broken", File.ReadAllText(personal));
+            frame.Settings.Write(PageId, "Editor", SettingsScope.User, "global");
+            foreach (var tab in new[] { "User", "Workspace", "Personal" })
+            {
+                Click(frame, Node(frame, $"settings/scope/{tab}").Rect.Center);
+                Assert.NotNull(Node(frame, $"settings/{PageId}/field0"));
+            }
         }
     }
 }

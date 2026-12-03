@@ -228,6 +228,21 @@ public sealed class GayaChromeTests
         frame.Draw();
     }
 
+    /// <summary>A chrome item that throws while rendering is skipped in every region instead of ending the frame.</summary>
+    [Theory]
+    [InlineData(ChromeSlot.Overlay)]
+    [InlineData(ChromeSlot.MenuBar)]
+    [InlineData(ChromeSlot.StatusBar)]
+    public void ThrowingChromeRenderDoesNotEndTheFrame(ChromeSlot slot)
+    {
+        using var frame = new WorkbenchFrame();
+        var item = new Item(_ => throw new InvalidOperationException("Render failed"));
+        frame.Chrome.Register(new ChromeDescriptor("broken", slot, _ => item));
+        frame.Draw();
+        frame.Draw();
+        Assert.Equal(4, item.Renders);
+    }
+
     /// <summary>Small themes respect AppBar's minimum height and headless rendering needs no window capability.</summary>
     [Fact]
     public void CompactMenuAndOverlaysDoNotReserveExtraBarWidth()

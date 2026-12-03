@@ -1,61 +1,17 @@
 namespace Gaya.Host;
 
-/// <summary>The scope controls of a page that cascades: where each value comes from, and the menu that relocates it.</summary>
+/// <summary>The scope labels and the per-scope form projection of a page that cascades.</summary>
 sealed partial class SettingsPanel
 {
-    readonly Dictionary<string, int> frameScopeActions = [];
+    sealed record FormState(object Target, SettingsScope Scope, object Projection,
+        Dictionary<string, object?> Baseline, FormModel Model);
 
-    /// <summary>
-    /// For a page that cascades: the scope the shown value comes from, and a menu to move, copy, store
-    /// or reset it. The menu lists only what the member's current state allows.
-    /// </summary>
-    void ScopeControls(Gui gui, SettingsPageDescriptor page, FormField field, string id)
+    static string ScopeLabel(SettingsScope value) => value switch
     {
-        var effective = settings.EffectiveScope(page.Id, field.Name);
-        gui.DrawText(T(effective?.ToString() ?? "Default"), Theme.Text(10f),
-            effective is null ? Theme.InkDim : Theme.Accent, centerInRect: false);
-
-        var actions = ScopeActions(page, field.Name, effective);
-        if (actions.Count > 0)
-        {
-            ScopeMenu(gui, page, field.Name, id, actions);
-        }
-    }
-
-    /// <summary>The scope menu's width: the list matches its button, so this fits the longest entry ("Reset in Workspace").</summary>
-    static float ScopeMenuWidth => Theme.Scale(152f);
-
-    void ScopeMenu(Gui gui, SettingsPageDescriptor page, string member, string id,
-        List<(string Label, Func<SettingsChange> Run)> actions)
-    {
-        var next = -1;
-        gui.Dropdown([.. actions.Select(static action => action.Label)], ref next,
-            placeholder: T("Scope…"), maxVisibleItems: 8, id: $"{id}/scope")
-            .Width(ScopeMenuWidth).Height(Theme.Scale(Theme.RowHeight));
-
-        // A choice is made in the build pass and applied in the render pass, so the settings never change mid-layout.
-        if (gui.Pass == Pass.Pass1Build)
-        {
-            frameScopeActions.Remove(id);
-            if (next >= 0)
-            {
-                frameScopeActions[id] = next;
-            }
-        }
-        else if (frameScopeActions.Remove(id, out var chosen) && chosen < actions.Count)
-        {
-            Run(actions[chosen].Run, page, member);
-        }
-    }
-
-    void Run(Func<SettingsChange> action, SettingsPageDescriptor page, string member)
-    {
-        var change = action();
-        if (!change.Succeeded)
-        {
-            log.LogWarning("Settings: {Page}.{Member}: {Error}", page.Id, member, change.Error);
-        }
-    }
+        SettingsScope.User => "Global",
+        SettingsScope.Personal => "Personal Workspace",
+        _ => value.ToString(),
+    };
 
     /// <summary>A member a plugin draws itself: a column as tall as its editor needs, in the same form style.</summary>
     void CustomEditor(Gui gui, SettingsPageDescriptor page, FormField field, string id, ISettingsFieldEditor editor)
@@ -68,49 +24,67 @@ sealed partial class SettingsPanel
         }
     }
 
-    /// <summary>What a member can do from where it stands: the scopes it could go to, and the ones it could leave.</summary>
-    List<(string Label, Func<SettingsChange> Run)> ScopeActions(SettingsPageDescriptor page, string member,
-        SettingsScope? effective)
+    object Projection(SettingsPageDescriptor page)
     {
-        var actions = new List<(string, Func<SettingsChange>)>();
-        var available = page.Layers.Where(scope => !string.IsNullOrEmpty(settings.PathFor(scope))).ToList();
+        var type = page.Target.GetType();
+        var constructor = type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            binder: null, Type.EmptyTypes, modifiers: null);
+        var projection = constructor is null
+            ? type.GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page.Target, null)!
+            : Activator.CreateInstance(type, nonPublic: true)!;
+        RefreshProjection(page, projection, []);
+        return projection;
+    }
 
-        foreach (var to in available.Where(scope => scope != effective))
+    void RefreshProjection(SettingsPageDescriptor page, object projection, Dictionary<string, object?> baseline)
+    {
+        var values = page.Defaults.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        foreach (var layer in page.Layers.TakeWhile(layer => layer != scope).Append(scope))
         {
-            if (effective is { } from)
+            foreach (var member in page.Defaults.Keys)
             {
-                actions.Add((T($"Move to {to}"), () => settings.Move(page.Id, member, from, to)));
-                actions.Add((T($"Copy to {to}"), () => settings.Copy(page.Id, member, from, to)));
+                if (settings.TryRead(page.Id, member, layer, out var value))
+                {
+                    values[member] = value;
+                }
+            }
+        }
+
+        SettingsDefaults.Restore(projection, values);
+        baseline.Clear();
+        foreach (var pair in SettingsDefaults.Capture(projection))
+        {
+            baseline[pair.Key] = pair.Value;
+        }
+    }
+
+    void WriteProjection(SettingsPageDescriptor page, object projection, Dictionary<string, object?> baseline,
+        FormModel model)
+    {
+        var values = SettingsDefaults.Capture(projection);
+        foreach (var member in model.Sections.SelectMany(section => section.BodyFields)
+                     .Select(field => field.Name).Distinct(StringComparer.Ordinal))
+        {
+            if (!values.TryGetValue(member, out var value))
+            {
+                continue;
+            }
+
+            if (baseline.TryGetValue(member, out var previous) && Equals(previous, value))
+            {
+                continue;
+            }
+
+            var change = settings.Write(page.Id, member, scope, value);
+            if (change.Succeeded)
+            {
+                baseline[member] = value;
             }
             else
             {
-                actions.Add((T($"Store in {to}"),
-                    () => settings.Write(page.Id, member, to, CurrentValue(page, member))));
-            }
-        }
-
-        foreach (var held in settings.ScopesHolding(page.Id, member))
-        {
-            actions.Add((T($"Reset in {held}"), () => settings.Reset(page.Id, member, held)));
-        }
-
-        return actions;
-    }
-
-    static object? CurrentValue(SettingsPageDescriptor page, string member) =>
-        page.Target.GetType().GetProperty(member)?.GetValue(page.Target)
-        ?? page.Target.GetType().GetField(member)?.GetValue(page.Target);
-
-    /// <summary>Lower scopes' values that a higher scope hides, greyed so they read as inactive.</summary>
-    void Overridden(Gui gui, SettingsPageDescriptor page, string member)
-    {
-        var held = settings.ScopesHolding(page.Id, member);
-        for (var i = 0; i < held.Count - 1; i++)
-        {
-            if (settings.TryRead(page.Id, member, held[i], out var value))
-            {
-                gui.DrawText($"{T(held[i].ToString())}: {value}", Theme.Text(10f), Theme.InkDim, centerInRect: false);
+                log.LogWarning("Settings: {Page}.{Member}: {Error}", page.Id, member, change.Error);
             }
         }
     }
+
 }

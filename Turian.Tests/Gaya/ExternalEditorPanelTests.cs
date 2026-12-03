@@ -60,7 +60,7 @@ public sealed class ExternalEditorPanelTests : IDisposable
         }
     }
 
-    /// <summary>Opens the Settings panel on the Personal tab, where the page lives, with only this page registered.</summary>
+    /// <summary>Opens the Settings panel on the Global tab, where the page lives, with only this page registered.</summary>
     public ExternalEditorPanelTests()
     {
         var executable = Path.Combine(root, "Mi Editor é", "fake é");
@@ -89,8 +89,6 @@ public sealed class ExternalEditorPanelTests : IDisposable
         frame.Workbench.ShowPanel(ShellPanels.Settings);
         frame.Draw();
         frame.Draw();
-        Click(Nodes().Single(static node => node.Id == "settings/scope/Personal").Rect.Center);
-        frame.Draw();
     }
 
     /// <inheritdoc/>
@@ -104,6 +102,10 @@ public sealed class ExternalEditorPanelTests : IDisposable
     string Executable => fake.Discover()[0].Executable;
 
     IEnumerable<LayoutNode> Nodes() => WorkbenchFrame.Descendants(frame.Gui.RootNode!);
+
+    /// <summary>Stores the choice in the Global scope, which the panel's Global tab then shows.</summary>
+    void Choose(ExternalEditorChoice choice) =>
+        frame.Settings.Write(ExternalEditorSettings.PageId, ExternalEditorSettings.Member, SettingsScope.User, choice);
 
     LayoutNode Node(string fragment) => Nodes().First(node => node.Id.Contains(fragment, StringComparison.Ordinal));
 
@@ -173,16 +175,16 @@ public sealed class ExternalEditorPanelTests : IDisposable
     [Fact]
     public void MissingExecutableAndMissingEditorAreWarnedAbout()
     {
-        page.Editor = new ExternalEditorChoice("fake", Path.Combine(root, "gone", "fake"));
+        Choose(new ExternalEditorChoice("fake", Path.Combine(root, "gone", "fake")));
         frame.Draw();
         Assert.True(Has($"{Field}/warning"));
 
-        page.Editor = new ExternalEditorChoice("fake", Executable);
+        Choose(new ExternalEditorChoice("fake", Executable));
         frame.Draw();
         frame.Draw();
         Assert.False(Has($"{Field}/warning"));
 
-        page.Editor = new ExternalEditorChoice("removed-brick", Executable);
+        Choose(new ExternalEditorChoice("removed-brick", Executable));
         frame.Draw();
         Click(Node($"{Field}/fix").Rect.Center);
         Assert.True(page.Editor.UsesSystemDefault);
@@ -192,7 +194,7 @@ public sealed class ExternalEditorPanelTests : IDisposable
     [Fact]
     public void EditorOptionsAreStoredWithTheChoice()
     {
-        page.Editor = new ExternalEditorChoice("fake", Executable);
+        Choose(new ExternalEditorChoice("fake", Executable));
         frame.Draw();
         frame.Draw();
 
@@ -206,7 +208,7 @@ public sealed class ExternalEditorPanelTests : IDisposable
     [Fact]
     public void ChoiceOptionStoresThePickedValue()
     {
-        page.Editor = new ExternalEditorChoice("fake", Executable);
+        Choose(new ExternalEditorChoice("fake", Executable));
         frame.Draw();
         frame.Draw();
 
@@ -225,7 +227,7 @@ public sealed class ExternalEditorPanelTests : IDisposable
     public async Task TestOpensTheProject()
     {
         project.Set(new AppSettings { ProjectAbsoluteDir = root });
-        page.Editor = new ExternalEditorChoice("fake", Executable);
+        Choose(new ExternalEditorChoice("fake", Executable));
         frame.Settings.NotifyChanged(ExternalEditorSettings.PageId);
         frame.Draw();
         frame.Draw();
@@ -262,7 +264,7 @@ public sealed class ExternalEditorPanelTests : IDisposable
     public void CustomBrowseAndQuickFixReplaceOnlyTheProgram()
     {
         var gone = Path.Combine(root, new string('x', 160), "ed");
-        page.Editor = new ExternalEditorChoice(CustomEditor.EditorId, gone, "{file}");
+        Choose(new ExternalEditorChoice(CustomEditor.EditorId, gone, "{file}"));
         frame.Draw();
         frame.Draw();
         Assert.True(Has($"{Field}/warning"));
@@ -272,7 +274,7 @@ public sealed class ExternalEditorPanelTests : IDisposable
         picker.Pending!(Executable);
         Assert.Equal(new ExternalEditorChoice(CustomEditor.EditorId, Executable, "{file}"), page.Editor);
 
-        page.Editor = new ExternalEditorChoice(CustomEditor.EditorId, gone, "{file}");
+        Choose(new ExternalEditorChoice(CustomEditor.EditorId, gone, "{file}"));
         frame.Draw();
         frame.Draw();
         Click(Node($"{Field}/fix").Rect.Center);
@@ -288,7 +290,7 @@ public sealed class ExternalEditorPanelTests : IDisposable
     [Fact]
     public void TextOptionsShowTheirDefaultAndRegistryChangesRefreshTheList()
     {
-        page.Editor = new ExternalEditorChoice("fake", Executable);
+        Choose(new ExternalEditorChoice("fake", Executable));
         frame.Draw();
         frame.Draw();
 

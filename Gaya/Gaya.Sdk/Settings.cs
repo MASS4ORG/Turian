@@ -29,6 +29,10 @@ public sealed class SettingsPageDescriptor
         Scope = attribute.Scope != SettingsScope.None ? HomeOf(attribute.Scope)
             : attribute.Workspace ? SettingsScope.Workspace : SettingsScope.User;
         Scopes = Scope | attribute.Scopes;
+        if (!attribute.Hidden)
+        {
+            Scopes |= SettingsScope.User | SettingsScope.Workspace | SettingsScope.Personal;
+        }
         Order = attribute.Order;
         Description = attribute.Description;
         Hidden = attribute.Hidden;
@@ -45,8 +49,7 @@ public sealed class SettingsPageDescriptor
     public object Target { get; }
 
     /// <summary>
-    /// The page's home scope: the tab that lists it, and where a value that no scope holds yet is
-    /// written when it is first edited.
+    /// The page's home scope, where a value that no scope holds yet is written by a direct edit.
     /// </summary>
     public SettingsScope Scope { get; }
 

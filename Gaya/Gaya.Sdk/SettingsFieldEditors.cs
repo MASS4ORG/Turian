@@ -49,4 +49,10 @@ public interface ISettingsFieldEditors
     /// <param name="member">The member's name.</param>
     /// <returns>The editor, or <c>null</c> when the member uses the generic control.</returns>
     ISettingsFieldEditor? Find(string pageId, string member);
+
+    /// <summary>
+    /// The drawers the Settings panel's forms use, set by a plugin so settings render like its Inspector;
+    /// <c>null</c> keeps Autoformers' defaults.
+    /// </summary>
+    Autoformers.FormDrawers? Drawers { get; set; }
 }

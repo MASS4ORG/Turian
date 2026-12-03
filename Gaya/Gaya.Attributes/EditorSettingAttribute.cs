@@ -24,14 +24,12 @@ public sealed class EditorSettingAttribute(string path = "") : Attribute
     public bool Workspace { get; set; }
 
     /// <summary>
-    /// The scope the page lives in, which is where it is listed and where a value nobody has set yet is
-    /// written. <see cref="SettingsScope.None"/> derives it from <see cref="Workspace"/>.
+    /// The default scope for direct edits. <see cref="SettingsScope.None"/> derives it from <see cref="Workspace"/>.
     /// </summary>
     public SettingsScope Scope { get; set; }
 
     /// <summary>
-    /// The scopes besides <see cref="Scope"/> that may hold this page's values. Left empty, the page is
-    /// stored in its own scope only.
+    /// Additional scopes that may hold this page's values. Visible pages also allow User, Workspace and Personal.
     /// </summary>
     public SettingsScope Scopes { get; set; }
 

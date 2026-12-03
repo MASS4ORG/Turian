@@ -175,7 +175,7 @@ public sealed class ExternalEditorPreferenceTests : IDisposable
 
         var (resolved, scope) = Open(project).Resolve();
         Assert.Equal(choice, resolved);
-        Assert.Equal(SettingsScope.Personal, scope);
+        Assert.Equal(SettingsScope.User, scope);
     }
 
     /// <summary>A running Studio picks up a value the command line writes, without a restart.</summary>

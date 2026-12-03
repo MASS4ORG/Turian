@@ -57,33 +57,24 @@ ctx.Services.AddSingleton(preferences);
 ctx.Settings.Register(preferences);
 ```
 
-An omitted `Id` derives the storage key from the type's full name. Keep an explicit id stable when renaming a settings type; changing its category does not change that key. `Workspace = true` stores values with the project, and `Hidden = true` persists a page without listing it in Settings. Turian discovers annotated user classes with public parameterless constructors after compilation and registers them through this same API.
+An omitted `Id` derives the storage key from the type's full name. Keep an explicit id stable when renaming a settings type; changing its category does not change that key. `Workspace = true` sets the default scope for direct edits, and `Hidden = true` persists a page without listing it in Settings. Turian discovers annotated user classes with public parameterless constructors after compilation and registers them through this same API.
 
 ### Scopes
 
-A setting can be stored in four scopes. They are layers: each member is resolved on its own from the highest scope that holds it, and anything a scope does not mention falls through to the next one down, ending at the default the class declares.
+Every visible setting is available in Global, Workspace and Personal Workspace. Each member resolves independently from the highest scope that holds it; otherwise it inherits from the next lower scope, ending at the default declared by the class. Pages that explicitly declare the legacy Studio scope also read it below Global.
 
 | Scope (low → high) | File | Shared |
 | --- | --- | --- |
-| `Studio` | `~/.gaya/studio.json` | Defaults for every project of this user on this machine |
-| `User` | `~/.gaya/settings.json` | Follows the user across projects |
-| `Workspace` | `<project>/.gaya/settings.json` | Committed with the project |
-| `Personal` | `~/.gaya/projects/<project id>/settings.json` | This user's values for one project; never inside the project, so never committed and unaffected by `git clean` |
+| Studio (`SettingsScope.Studio`, legacy) | `~/.gaya/studio.json` | Defaults for every project of this user on this machine |
+| Global (`SettingsScope.User`) | `~/.gaya/settings.json` | Follows the user across projects |
+| Workspace (`SettingsScope.Workspace`) | `<project>/.gaya/settings.json` | Committed with the project |
+| Personal Workspace (`SettingsScope.Personal`) | `~/.gaya/projects/<project id>/settings.json` | This user's values for one project; never inside the project, so never committed and unaffected by `git clean` |
 
 `~` is the user's profile folder on every OS (`%USERPROFILE%` on Windows), and `GAYA_CONFIG_HOME` relocates `~/.gaya`. The personal files are keyed by the project's identity, a GUID the host is given through `IEditorSettings.BindPersonal`, not by its path, so renaming or moving the project folder keeps them. Turian passes the `Id` of `Assets/Project.dataasset`; a project without one has no personal scope, and `HasPersonal` is false. A copied or template-made project keeps the original's identity, and so its personal values, until `turian-cli new-identity <project>` gives it its own; nothing detects a copy by itself, because a git worktree or second clone of the same repository is legitimately the same project. Only a GUID is accepted as an identity, so it cannot name a directory outside the personal root. A missing file in any scope simply holds nothing.
 
-A page declares where it lives and where else it may be stored. `Scope` is its home: the Settings tab that lists it and the scope a value is first written to. `Scopes` adds the others it allows. A page that names no `Scopes` keeps its previous behaviour and lives wholly in one file.
+Every visible page appears at each level. The selected level displays its own override or the value inherited from the levels below it. Editing writes an override at the selected level; reverting removes only that override. The live settings instance uses the highest available override.
 
-```csharp
-[Gaya.EditorSetting("External Tools", Id = "example.tools",
-    Scope = SettingsScope.User, Scopes = SettingsScope.Workspace | SettingsScope.Personal)]
-public sealed class ExternalToolsSettings
-{
-    public string Editor { get; set; } = "";
-}
-```
-
-Editing a value in the panel, or in code, writes it to the scope that already holds it, or to the page's home scope when none does, and writes only that member. For explicit control, `IEditorSettings` offers `Write`, `Copy`, `Move` and `Reset`, each taking a scope and returning a `SettingsChange` that reports whether it worked and which scope the member now resolves from. `ScopesHolding` and `TryRead` expose the layers beneath the winner.
+`Scope` sets the home scope for direct changes to the live instance when no scope already holds the changed member. `Scopes` can additionally enable the legacy Studio layer. Hidden pages keep their declared scopes and do not appear in Settings. For explicit control, `IEditorSettings` offers `Write`, `Copy`, `Move` and `Reset`, each taking a scope and returning a `SettingsChange` that reports whether it worked and which scope the member now resolves from. `ScopesHolding` and `TryRead` expose the layers beneath the winner.
 
 A running host notices when another process, such as a command-line tool, changes a scope's file: `EditorSettings.Flush`, called once a frame, checks the files about once a second (`ExternalChangeInterval`), writes pending edits first, and then applies the new values with no restart. Headless tools use the same file engine through `Gaya.Storage.SettingsFile` and `SettingsPaths`, a neutral assembly with no dependencies beyond the framework, which carry the atomic write, backup, case-insensitive members and delete-when-empty rules, so a scope's file behaves the same whoever writes it.
 

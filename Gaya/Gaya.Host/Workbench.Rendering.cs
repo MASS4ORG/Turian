@@ -50,7 +50,7 @@ public sealed partial class Workbench
             {
                 using (gui.Node(-1, height, $"chrome/{slot}/{item.Id}").Expand().Enter())
                 {
-                    ResolveChrome(item).Render(gui);
+                    RenderChrome(gui, item);
                 }
             }
         }
@@ -236,7 +236,7 @@ public sealed partial class Workbench
                 using (gui.Node(-1, height, $"chrome/MenuBar/{item.Id}")
                            .Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
                 {
-                    ResolveChrome(item).Render(gui);
+                    RenderChrome(gui, item);
                 }
             }
         }
