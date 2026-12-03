@@ -11,7 +11,7 @@ sealed partial class AssetBrowserPanel
     public void RenderHeader(Gui gui, PanelHeaderContext context)
     {
         var theme = ThemeTokens.Current;
-        var contentHeight = theme.Scale(theme.RowHeight * 5f + 16f);
+        var contentHeight = theme.Scale(theme.RowHeight * 4f + 16f);
         var titleBar = theme.Scale(24f);
 
         using (gui.Node(theme.Scale(theme.HeaderHeight), -1, $"{context.PanelId}/tabMenu")
@@ -38,19 +38,12 @@ sealed partial class AssetBrowserPanel
         }
 
         // The popup needs the panel's layout scope so it can extend beyond the tab button.
-        gui.Popup(ref headerMenuOpen, () =>
-        {
-            HeaderPreferences(gui, browserSettings, editorSettings);
-            if (StudioControls.SmallTextButton(gui, "Settings…", "assets/settings", theme.Scale(150)))
-            {
-                context.Services.GetService<IShellHost>()?.ShowPanel(ShellPanels.Settings);
-            }
-        }, title: "Assets", position: headerMenuPosition)
+        gui.Popup(ref headerMenuOpen, () => HeaderPreferences(gui, browserSettings, editorSettings), title: "Assets", position: headerMenuPosition)
             .Width(theme.Scale(headerMenuWidth)).Height(contentHeight + titleBar);
     }
 
     /// <summary>
-    /// Edits the registered settings page so layout, zoom and label presentation persist together.
+    /// Edits the registered settings page so layout and label presentation persist together.
     /// </summary>
     static void HeaderPreferences(Gui gui, AssetBrowserSettings settings, IEditorSettings editorSettings)
     {
@@ -67,10 +60,8 @@ sealed partial class AssetBrowserPanel
         gui.Checkbox(ref favorites, "Favorites in tree");
         var mode = settings.ViewMode;
         gui.EnumDropdown(ref mode).Width(theme.Scale(150)).Height(height);
-        var zoom = (float)Math.Clamp(settings.GridZoom, 32, 256);
-        gui.Slider(ref zoom, 32, 256, step: 16, showValue: true).Width(theme.Scale(150)).Height(height);
         if (value == settings.ShowFileExtensions && favorites == settings.ShowFavoritesInTree
-            && mode == settings.ViewMode && (int)zoom == settings.GridZoom)
+            && mode == settings.ViewMode)
         {
             return;
         }
@@ -78,7 +69,6 @@ sealed partial class AssetBrowserPanel
         settings.ShowFileExtensions = value;
         settings.ShowFavoritesInTree = favorites;
         settings.ViewMode = mode;
-        settings.GridZoom = (int)zoom;
         editorSettings.NotifyChanged(AssetBrowserSettings.PageId);
     }
 }

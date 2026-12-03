@@ -59,6 +59,31 @@ public sealed class AssetBrowserQueryTests
             new HashSet<string>()).Count);
     }
 
+    /// <summary>Typed search terms combine with filename words and explicit dropdown filters.</summary>
+    [Fact]
+    public void TypedSearchComposesTypeLabelFavoriteAndNameTerms()
+    {
+        var wanted = Entry("/Assets/Deep/hero portrait.txt", false, "character", "portrait");
+        var entries = new[] { wanted, Entry("/Assets/Deep/hero portrait.txt.backup", false, "character"),
+            Entry("/Assets/hero portrait.txt", false, "character", "portrait") };
+        var filter = new AssetFilter { Name = "hero type:text type:text label:character is:favorite" };
+        var favorites = new HashSet<string> { wanted.AbsolutePath };
+        Assert.Equal([wanted], AssetQuery.Apply(entries, "/Assets", filter, catalog, favorites));
+        Assert.Empty(AssetQuery.Apply(entries, "/Assets", filter with { Types = new HashSet<string> { "other" } },
+            catalog, favorites));
+        Assert.Empty(AssetQuery.Apply(entries, "/Assets", filter with { Name = "type:unknown" }, catalog, favorites));
+        Assert.Empty(AssetQuery.Apply(entries, "/Assets", filter with { Name = "hero fav" }, catalog, favorites));
+    }
+
+    /// <summary>Quoted type and label values keep spaces inside one search term.</summary>
+    [Fact]
+    public void TypedSearchAcceptsQuotedValues()
+    {
+        var wanted = Entry("/Assets/photo.txt", false, "well known");
+        Assert.Equal([wanted], AssetQuery.Apply([wanted], "/Assets",
+            new AssetFilter { Name = "type:\"Text\" label:\"well known\"" }, catalog, new HashSet<string>()));
+    }
+
     /// <summary>Navigation truncates forward history, caps visits and remaps only matching descendants.</summary>
     [Fact]
     public void HistoryIsBoundedAndRemapped()

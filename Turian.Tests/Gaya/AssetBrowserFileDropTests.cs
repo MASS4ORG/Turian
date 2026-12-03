@@ -52,9 +52,19 @@ public sealed class AssetBrowserFileDropTests
         using var browser = new AssetBrowserHarness(width: width);
         browser.Frame();
         var navigation = browser.Find("assets/navigation").Rect;
-        var search = browser.Find("assets/searchField").Rect;
-        Assert.Equal(navigation.Y, search.Y, precision: 2);
-        Assert.True(search.X >= navigation.X + navigation.W);
+        var search = browser.Find("assets/searchField");
+        var filters = browser.Find(compact ? "assets/filters" : "assets/tools");
+        Assert.Same(filters, search.Parent);
+        Assert.Equal(5, filters.Children.Count);
+        if (compact)
+        {
+            Assert.True(search.Rect.Y >= navigation.Y + navigation.H);
+        }
+        else
+        {
+            Assert.Equal(navigation.Y, search.Rect.Y, precision: 2);
+            Assert.True(search.Rect.X >= navigation.X + navigation.W);
+        }
         Assert.Equal(compact, browser.Nodes().Any(static node => node.Id == "assets/filters"));
         Assert.InRange(browser.Find("assets/grid").Rect.Y, 0, compact ? 52 : 26);
     }

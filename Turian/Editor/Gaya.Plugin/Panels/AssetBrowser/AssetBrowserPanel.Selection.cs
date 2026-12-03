@@ -99,8 +99,13 @@ sealed partial class AssetBrowserPanel
     /// <summary>Selects every asset currently displayed by the focused view.</summary>
     public void SelectAll()
     {
-        var visible = frameMode == AssetBrowserViewMode.Tree && !AssetQuery.IsActive(frameFilter)
-            ? rows.Where(static row => row.Tag is AssetEntry).Select(static row => row.Id) : gridIds;
+        var visible = frameMode switch
+        {
+            AssetBrowserViewMode.Tree when !AssetQuery.IsActive(frameFilter) =>
+                rows.Where(static row => row.Tag is AssetEntry).Select(static row => row.Id),
+            AssetBrowserViewMode.Details => detailsRows.Select(static row => row.Entry.AbsolutePath),
+            _ => gridIds,
+        };
         state.SetSelection(visible);
     }
 
@@ -134,6 +139,11 @@ sealed partial class AssetBrowserPanel
         }
 
         state.BeginRename(entry.AbsolutePath, DisplayName(entry.AbsolutePath));
+        if (frameMode == AssetBrowserViewMode.Details && !detailsState.Columns.IsVisible(detailsColumns[0]))
+        {
+            detailsState.Columns.SetVisible(detailsColumns[0], true);
+        }
+
         renameFocusRequested = true;
     }
 

@@ -29,7 +29,7 @@ sealed partial class AssetBrowserPanel
             }
 
             NavigationToolbar(gui);
-            ToolsToolbar(gui);
+            if (!compactToolbar) { ToolsToolbar(gui); }
         }
         if (compactToolbar)
         {
@@ -58,8 +58,8 @@ sealed partial class AssetBrowserPanel
     void NavigationToolbar(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        var width = Math.Min(toolbarWidth * (compactToolbar ? 0.4f : 0.3f), theme.Scale(400));
-        using (gui.Node(width, theme.Scale(24), "assets/navigation").Direction(Axis.Horizontal)
+        var width = compactToolbar ? Size.Expand() : Size.Pixels(Math.Min(toolbarWidth * 0.3f, theme.Scale(400)));
+        using (gui.Node(-1, theme.Scale(24), "assets/navigation").Width(width).Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Gap(2).Enter())
         {
             NavButton(gui, "←", "back", navigation.CanBack, () => { navigation.Back(); NavigationChanged(); });
@@ -69,7 +69,7 @@ sealed partial class AssetBrowserPanel
             using (gui.Node().Expand().Enter())
             {
                 gui.ClipContent();
-                gui.Breadcrumb(breadcrumbs, id: "assets/breadcrumb").Height(theme.Scale(24));
+                gui.Breadcrumb(breadcrumbs, id: "assets/breadcrumb").ExpandWidth().Height(theme.Scale(24));
             }
         }
     }
@@ -80,16 +80,7 @@ sealed partial class AssetBrowserPanel
         using (gui.Node(-1, theme.Scale(26), "assets/tools").ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Gap(4).Enter())
         {
-            SearchControl(gui);
-            if (StudioControls.SmallTextButton(gui, "×", "assets/clearFilters", theme.Scale(22), "Clear filters"))
-            {
-                ClearFilters();
-            }
-
-            if (!compactToolbar)
-            {
-                FilterGroup(gui);
-            }
+            ToolsContents(gui);
         }
     }
 
@@ -99,15 +90,26 @@ sealed partial class AssetBrowserPanel
         using (gui.Node(-1, theme.Scale(26), "assets/filters").ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Gap(4).Enter())
         {
-            FilterGroup(gui);
+            ToolsContents(gui);
         }
+    }
+
+    void ToolsContents(Gui gui)
+    {
+        SearchControl(gui);
+        if (StudioControls.SmallTextButton(gui, "×", "assets/clearFilters", ThemeTokens.Current.Scale(22),
+                "Clear filters"))
+        {
+            ClearFilters(gui);
+        }
+
+        FilterGroup(gui);
     }
 
     void FilterGroup(Gui gui)
     {
         FilterControls(gui);
         FavoriteControl(gui);
-        ZoomControl(gui);
     }
 
     void SnapshotFilters(Gui gui)
@@ -130,16 +132,16 @@ sealed partial class AssetBrowserPanel
         using (gui.Node(0, theme.Scale(24), "assets/searchField").ExpandWidth().Enter())
         {
             var next = search;
-            gui.TextInput(ref next, placeholder: "Search assets",
+            gui.TextInput(ref next, placeholder: "Search (type:, label:, is:favorite)",
                 id: searchId, grabFocus: searchFocusRequested).ExpandWidth().Height(theme.Scale(24));
-            if (next != search) { search = next; QueryChanged(); }
+            if (next != search) { search = next; QueryChanged(gui); }
             if (gui.Pass == Pass.Pass2Render && searchFocusRequested)
             {
                 searchFocusRequested = false;
             }
             if (gui.Pass == Pass.Pass2Render && gui.HasFocusWithin("assets/searchField") && gui.Input.IsKeyPressed(KeyboardKey.Escape))
             {
-                ClearFilters();
+                ClearFilters(gui);
                 gui.ClearFocus();
             }
         }
@@ -150,7 +152,7 @@ sealed partial class AssetBrowserPanel
         var theme = ThemeTokens.Current;
         var value = favoritesOnly;
         gui.Checkbox(ref value, "Fav");
-        if (value != favoritesOnly) { favoritesOnly = value; QueryChanged(); }
+        if (value != favoritesOnly) { favoritesOnly = value; QueryChanged(gui); }
     }
 
     void FilterControls(Gui gui)
@@ -160,10 +162,10 @@ sealed partial class AssetBrowserPanel
             theme.Scale(90)) : theme.Scale(90);
         gui.MultiDropdown(typeOptions, filterTypes,
             out var kinds, display: id => TypeName(id), placeholder: "Type").Width(width).Height(theme.Scale(24));
-        if (kinds.Changed) { filterTypes = kinds.Selected; QueryChanged(); }
+        if (kinds.Changed) { filterTypes = kinds.Selected; QueryChanged(gui); }
         gui.MultiDropdown(labelOptions, filterLabels,
             out var labels, placeholder: "Labels").Width(width).Height(theme.Scale(24));
-        if (labels.Changed) { filterLabels = labels.Selected; QueryChanged(); }
+        if (labels.Changed) { filterLabels = labels.Selected; QueryChanged(gui); }
     }
 
     string TypeName(string id) => id switch
@@ -172,17 +174,6 @@ sealed partial class AssetBrowserPanel
         AssetQuery.OtherType => "Other",
         _ => types.Types.FirstOrDefault(type => type.Id == id)?.DisplayName ?? id,
     };
-
-    void ZoomControl(Gui gui)
-    {
-        var zoom = (float)Math.Clamp(browserSettings.GridZoom, 32, 256);
-        gui.Slider(ref zoom, 32, 256, step: 16)
-            .Width(ThemeTokens.Current.Scale(compactToolbar ? 64 : 80)).Height(ThemeTokens.Current.Scale(24));
-        if (gui.Pass == Pass.Pass2Render && (int)zoom != browserSettings.GridZoom)
-        {
-            SetZoom((int)zoom);
-        }
-    }
 
     void SetZoom(int zoom)
     {
@@ -226,6 +217,7 @@ sealed partial class AssetBrowserPanel
     {
         breadcrumbsDirty = true;
         queryDirty = true;
+        detailsDirty = true;
         gridReset = true;
         if (navigation.Current is not { } current)
         {
@@ -238,20 +230,22 @@ sealed partial class AssetBrowserPanel
         }
     }
 
-    void QueryChanged()
+    void QueryChanged(Gui? gui = null)
     {
         queryDirty = true;
+        detailsDirty = true;
         gridReset = true;
+        gui?.RequestFrame();
     }
 
     /// <summary>Clears all browser filters and returns to the current folder.</summary>
-    public void ClearFilters()
+    public void ClearFilters(Gui? gui = null)
     {
         search = "";
         filterTypes = [];
         filterLabels = [];
         favoritesOnly = false;
-        QueryChanged();
+        QueryChanged(gui);
     }
 
     /// <summary>Focuses the search box on the next render pass.</summary>

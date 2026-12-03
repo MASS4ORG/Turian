@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: Asset Browser details view #461
 - Added: Output panel with modern widgets #307
 - Fixed: Game viewport owns the keyboard.
 - Fixed: reopening a project reuses the cache #469

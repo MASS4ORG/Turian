@@ -188,7 +188,8 @@ sealed partial class AssetBrowserPanel
 
     void TileLabel(Gui gui, AssetEntry entry)
     {
-        using (gui.Node(-1, ThemeTokens.Current.Scale(24), "assets/label/" + entry.AbsolutePath).ExpandWidth().Enter())
+        using (gui.Node(-1, ThemeTokens.Current.Scale(24), "assets/label/" + entry.AbsolutePath)
+                   .ExpandWidth().AlignContentX(0.5f).Enter())
         {
             if (state.EditingId == entry.AbsolutePath)
             {
@@ -310,7 +311,7 @@ sealed partial class AssetBrowserPanel
     static void SetGridOffset(Gui gui, Vector2 offset) =>
         gui.ScrollBy(gridId, offset - (gui.GetScrollState(gridId)?.ScrollOffset ?? Vector2.Zero));
 
-    void Activate(AssetEntry entry)
+    internal void Activate(AssetEntry entry)
     {
         if (entry.IsDirectory) { NavigateTo(entry.AbsolutePath); ClearFilters(); }
         else

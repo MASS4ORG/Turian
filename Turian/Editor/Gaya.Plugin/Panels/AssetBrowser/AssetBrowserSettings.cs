@@ -9,6 +9,8 @@ public enum AssetBrowserViewMode
     Split,
     /// <summary>A folder grid navigated through breadcrumbs.</summary>
     Grid,
+    /// <summary>A folder tree beside sortable asset details.</summary>
+    Details,
 }
 
 /// <summary>Persistent display options for the Asset Browser.</summary>
@@ -33,4 +35,23 @@ public sealed class AssetBrowserSettings
     /// <summary>Whether the tree includes a shortcut section for favorites.</summary>
     [EditorSetting("Favorites in tree")]
     public bool ShowFavoritesInTree { get; set; }
+
+    /// <summary>The sortable details view's persisted columns and sort keys.</summary>
+    public AssetBrowserTableSnapshot? DetailsTable { get; set; }
 }
+
+/// <summary>Serializable table column and sort choices for the Asset Browser.</summary>
+public sealed class AssetBrowserTableSnapshot
+{
+    /// <summary>The saved columns, in display order.</summary>
+    public AssetBrowserTableColumn[] Columns { get; set; } = [];
+
+    /// <summary>The saved sort keys, primary first.</summary>
+    public AssetBrowserTableSort[] Sort { get; set; } = [];
+}
+
+/// <summary>One persisted column choice.</summary>
+public sealed record AssetBrowserTableColumn(string Id, bool Visible, TableLengthKind? WidthKind, float WidthValue);
+
+/// <summary>One persisted sort key.</summary>
+public sealed record AssetBrowserTableSort(string Id, TableSortDirection Direction);
