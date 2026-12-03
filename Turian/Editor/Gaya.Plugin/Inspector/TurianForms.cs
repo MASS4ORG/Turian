@@ -47,6 +47,7 @@ static class TurianForms
         drawers.AddCustomEditors(typeof(TurianForms).Assembly);
         _ = drawers.Add(WrappedTextDrawer.Takes, WrappedTextDrawer.Instance);
         _ = drawers.Add(BrickVersionDrawer.Takes, BrickVersionDrawer.Instance);
+        _ = drawers.Add(BrickPresentationDrawer.Takes, BrickPresentationDrawer.Instance);
         _ = drawers.Add(EngineColorDrawer.Takes, EngineColorDrawer.Instance);
         _ = drawers.Add(SchemaRangeDrawer.Takes, SchemaRangeDrawer.Instance);
         _ = drawers.Add(SchemaTextAreaDrawer.Takes, SchemaTextAreaDrawer.Instance);

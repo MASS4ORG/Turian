@@ -19,6 +19,37 @@ public sealed class BrickArchiveTests : IDisposable
         Directory.Delete(root, recursive: true);
     }
 
+    /// <summary>
+    /// A brick with a presentation and no folder README presents its root README: it is size-checked and packed as the
+    /// presentation README; a declared readme keeps its own file.
+    /// </summary>
+    [Fact]
+    public void PackingUsesTheRootReadmeAsThePresentationReadme()
+    {
+        var brick = Brick("rules", "com.acme.rules", "1.0.0");
+        var manifest = PackageManifest.Load(brick);
+        manifest.Presentation = new PackagePresentation { Videos = [new PresentationVideo("https://video.test/demo")] };
+        manifest.Save(brick);
+        var entry = $"{BrickLayout.RelativePathOf(manifest, BrickLayout.Presentation).TrimEnd('/')}/README.md";
+        File.WriteAllText(Path.Combine(brick, "README.md"), "# Root");
+
+        var packed = BrickArchive.Pack(brick, Path.Combine(root, "packed"));
+        using (var zip = ZipFile.OpenRead(packed.Path))
+        {
+            using var reader = new StreamReader(zip.GetEntry(entry)!.Open());
+            Assert.Equal("# Root", reader.ReadToEnd());
+        }
+
+        File.WriteAllText(Path.Combine(brick, "README.md"), new string('x', (int)BrickPresentation.MaxReadmeBytes + 1));
+        var error = Assert.Throws<PackageException>(() => BrickArchive.Pack(brick, Path.Combine(root, "big")));
+        Assert.Contains("Presentation readme", error.Message, StringComparison.Ordinal);
+
+        manifest.Presentation = new PackagePresentation { Readme = "About.md" };
+        manifest.Save(brick);
+        error = Assert.Throws<PackageException>(() => BrickArchive.Pack(brick, Path.Combine(root, "declared")));
+        Assert.Contains("About.md", error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Packing the same folder twice yields the same bytes, and writes the hash beside the file.</summary>
     [Fact]
     public void PackingIsReproducible()

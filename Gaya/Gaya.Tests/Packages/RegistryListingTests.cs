@@ -53,8 +53,14 @@ public sealed class RegistryListingTests : IDisposable
         Assert.Equal(["source", "turian5.0"], rules.Versions[1].Variants);
         Assert.Equal(1234, rules.Versions[1].Size);
         Assert.Contains("Rules Engine", rules.ManifestJson, StringComparison.Ordinal);
+        Assert.Equal("# Rules", rules.Presentation!.Readme);
+        var cover = Assert.Single(rules.Presentation.Media);
+        Assert.Equal("https://store.test/api/v1/media/1", cover.Url);
+        Assert.True(cover.IsCover);
+        Assert.Equal("cover.png", cover.ArchivePath);
         var plain = catalog.Bricks.Single(static b => b.Id == "user.mateo.plain");
         Assert.Null(plain.ManifestJson);
+        Assert.Null(plain.Presentation);
         Assert.Equal("2.0.0", plain.Latest);
     }
 
@@ -104,6 +110,19 @@ public sealed class RegistryListingTests : IDisposable
             ["versions"] = new JsonArray(
                 new JsonObject { ["version"] = "1.0.0", ["sizeBytes"] = 1234, ["manifestJson"] = rules.ToJson() },
                 new JsonObject { ["version"] = "1.1.0", ["sizeBytes"] = 99, ["yanked"] = true }),
+            ["presentation"] = new JsonObject
+            {
+                ["readme"] = new JsonObject { ["markdown"] = "# Rules", ["source"] = "release" },
+                ["media"] = new JsonArray(new JsonObject
+                {
+                    ["kind"] = "image",
+                    ["url"] = "/api/v1/media/1",
+                    ["caption"] = "Cover",
+                    ["isCover"] = true,
+                    ["position"] = 1,
+                    ["archivePath"] = "cover.png",
+                }),
+            },
         }.ToJsonString();
         return new HttpClient(new StoreHandler(page));
     }

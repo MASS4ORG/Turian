@@ -18,6 +18,21 @@ public sealed record ListedVersion(string Version, bool Yanked)
     public string? Deprecation { get; init; }
 }
 
+/// <summary>One image, video or link a store presents for a brick.</summary>
+/// <param name="Kind">One of <c>image</c>, <c>video</c>, <c>youtube</c> or <c>link</c>.</param>
+/// <param name="Url">The absolute address: the image bytes, or the page of a video or link.</param>
+/// <param name="Caption">The caption, or null.</param>
+/// <param name="PosterUrl">The absolute address of a poster image, or null.</param>
+/// <param name="IsCover">Whether it is the listing's cover.</param>
+/// <param name="ArchivePath">The path of a packed image in the presentation folder, which the README may refer to.</param>
+/// <param name="Position">The display position.</param>
+public sealed record StoreMedia(string Kind, string? Url, string? Caption, string? PosterUrl, bool IsCover, string? ArchivePath, int Position);
+
+/// <summary>A store's presentation of a brick's newest version: its README Markdown and media.</summary>
+/// <param name="Readme">The README Markdown, or null.</param>
+/// <param name="Media">The media items.</param>
+public sealed record StorePresentation(string? Readme, IReadOnlyList<StoreMedia> Media);
+
 /// <summary>What a registry offers of one brick: every version, and how a store presents its newest one.</summary>
 /// <param name="Registry">The registry's name.</param>
 /// <param name="Id">The brick id.</param>
@@ -29,6 +44,9 @@ public sealed record RegistryListing(string Registry, string Id, IReadOnlyList<L
     /// scopes; null for a plain registry. Unsigned, so it informs and never authorizes.
     /// </summary>
     public string? ManifestJson { get; init; }
+
+    /// <summary>How a store presents the newest version, with the README inline; null for a plain registry.</summary>
+    public StorePresentation? Presentation { get; init; }
 
     /// <summary>The newest version that is not withdrawn, or null when every version is.</summary>
     public string? Latest => Versions.FirstOrDefault(static v => !v.Yanked)?.Version;
@@ -102,6 +120,7 @@ public static partial class BrickRegistries
         return new RegistryListing(registry, id, versions)
         {
             ManifestJson = newest is null ? null : detail?.Versions.GetValueOrDefault(newest)?.ManifestJson,
+            Presentation = detail?.Presentation,
         };
     }
 }

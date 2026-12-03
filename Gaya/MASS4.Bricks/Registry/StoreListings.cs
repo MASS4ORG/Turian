@@ -16,7 +16,8 @@ static class StoreListings
 
     /// <summary>What a store says about one brick, by version.</summary>
     /// <param name="Versions">Version → its detail.</param>
-    internal sealed record Detail(IReadOnlyDictionary<string, VersionDetail> Versions);
+    /// <param name="Presentation">How the store presents the brick's newest version, or null.</param>
+    internal sealed record Detail(IReadOnlyDictionary<string, VersionDetail> Versions, StorePresentation? Presentation = null);
 
     /// <summary>Reads the store's page of each brick; a registry that is not a store answers nothing.</summary>
     /// <param name="registry">The registry, whose address names the store.</param>
@@ -45,7 +46,7 @@ static class StoreListings
             async (id, ct) =>
             {
                 if (await GetAsync(http, origin, token, $"api/v1/packages/{Uri.EscapeDataString(id)}", ct).ConfigureAwait(false) is { } text
-                    && Parse(text) is { } detail)
+                    && Parse(text, origin) is { } detail)
                 {
                     found[id] = detail;
                 }
@@ -90,8 +91,9 @@ static class StoreListings
 
     /// <summary>Reads a store's package page; null when the text is not one.</summary>
     /// <param name="json">The page's text.</param>
+    /// <param name="origin">The store's address, which relative media URLs resolve against.</param>
     /// <returns>The detail, or null.</returns>
-    static Detail? Parse(string json)
+    static Detail? Parse(string json, Uri origin)
     {
         try
         {
@@ -111,12 +113,30 @@ static class StoreListings
                 }
             }
 
-            return new Detail(details);
+            return new Detail(details, ParsePresentation(page["presentation"] as JsonObject, origin));
         }
         catch (JsonException)
         {
             return null;
         }
+    }
+
+    // The README and media the store serves for the newest version; URLs are made absolute against the store.
+    static StorePresentation? ParsePresentation(JsonObject? presentation, Uri origin)
+    {
+        if (presentation is null)
+        {
+            return null;
+        }
+
+        string? Absolute(string? url) => url is not null && Uri.TryCreate(origin, url, out var uri) ? uri.AbsoluteUri : null;
+        var media = (presentation["media"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(m => new StoreMedia(Text(m, "kind") ?? "", Absolute(Text(m, "url")), Text(m, "caption"),
+                Absolute(Text(m, "posterUrl")), m["isCover"] is JsonValue c && c.TryGetValue<bool>(out var cover) && cover,
+                Text(m, "archivePath"), m["position"] is JsonValue p && p.TryGetValue<int>(out var position) ? position : 0))
+            .ToList();
+        var readme = presentation["readme"] is JsonObject r ? Text(r, "markdown") : null;
+        return readme is null && media.Count == 0 ? null : new StorePresentation(readme, media);
     }
 
     static string? Text(JsonObject entry, string name) =>
