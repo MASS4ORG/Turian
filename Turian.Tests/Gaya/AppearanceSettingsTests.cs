@@ -97,6 +97,9 @@ public sealed class AppearanceSettingsTests
         Assert.Equal("gaya.light", next.Appearance.Theme);
         Assert.Equal(16, next.Appearance.TextSize);
         Assert.True(next.NativeTitlebar);
+        Assert.True(restored.Reset(AppearanceSettings.PageId, nameof(AppearanceSettings.TextSize), SettingsScope.User).Succeeded);
+        var afterReset = new EditorSettings(NullLogger.Instance, path);
+        Assert.Equal(12, AppearanceSettings.Register(afterReset, "gaya.turian.appearance").TextSize);
         next.Appearance.TextSize = 2;
         Assert.Equal(12, next.Appearance.TextSize);
         Assert.Throws<ArgumentNullException>(static () => AppearanceSettings.Register(null!));

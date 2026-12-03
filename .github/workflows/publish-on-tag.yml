@@ -57,7 +57,7 @@ jobs:
           retention-days: 30
 
   build:
-    if: ${{ vars.RELEASE_REPOSITORY != '' }}
+    if: ${{ vars.RELEASE_REPOSITORY != '' && startsWith(github.ref, 'refs/tags/v') }}
     strategy:
       fail-fast: false
       matrix:
@@ -66,7 +66,7 @@ jobs:
             rid: win-x64
           - os: ubuntu-latest
             rid: linux-x64
-          - os: macos-latest
+          - os: macos-15-intel
             rid: osx-x64
     runs-on: ${{ matrix.os }}
     steps:
@@ -85,9 +85,9 @@ jobs:
 
       # Shaders ship from the .spv committed in the tag (--skip-shaders), but glslc must still be
       # reachable so an un-skipped shader build fails on the shader rather than on exit 127.
-      - name: Install glslc (Linux)
+      - name: Install native dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -yqq && sudo apt-get install -yqq glslc
+        run: sudo apt-get update -yqq && sudo apt-get install -yqq glslc libfontconfig1 fontconfig fonts-dejavu-core
 
       # Homebrew's shaderc formula is the one that provides the glslc binary.
       - name: Install glslc (macOS)
@@ -97,17 +97,18 @@ jobs:
       # Windows artifacts are built on Windows so the installer is installed, used and uninstalled before release.
       - name: Pack and test ${{ matrix.rid }}
         if: runner.os == 'Windows'
-        run: ./build.ps1 Pack WindowsInstallerTest --configuration Release --runtime-identifier "${{ matrix.rid }}" --skip-shaders --publish-self-contained "$env:PUBLISH_SELF_CONTAINED" --publish-single-file "$env:PUBLISH_SINGLE_FILE" --publish-trimmed "$env:PUBLISH_TRIMMED" --verbosity minimal
+        run: ./build.ps1 PackageSmokeTest WindowsInstallerTest --configuration Release --runtime-identifier "${{ matrix.rid }}" --skip-shaders --no-local-packages --publish-self-contained "$env:PUBLISH_SELF_CONTAINED" --publish-single-file "$env:PUBLISH_SINGLE_FILE" --publish-trimmed "$env:PUBLISH_TRIMMED" --verbosity minimal
 
       - name: Pack ${{ matrix.rid }}
         if: runner.os != 'Windows'
         shell: bash
         run: |
           chmod +x ./build.sh
-          ./build.sh Pack DebianPackage \
+          ./build.sh PackageSmokeTest \
             --configuration "Release" \
             --runtime-identifier "${{ matrix.rid }}" \
             --skip-shaders \
+            --no-local-packages \
             --publish-self-contained "$PUBLISH_SELF_CONTAINED" \
             --publish-single-file "$PUBLISH_SINGLE_FILE" \
             --publish-trimmed "$PUBLISH_TRIMMED" \
@@ -118,14 +119,12 @@ jobs:
           name: artifacts-${{ matrix.rid }}
           path: .artifacts/dist/*
           include-hidden-files: true
+          if-no-files-found: error
           retention-days: 30
 
   release:
     needs: build
-    if: ${{ vars.RELEASE_REPOSITORY != '' && !cancelled() }}
     runs-on: ubuntu-latest
-    env:
-      TURIAN_BUILD_RESULT: ${{ needs.build.result }}
     steps:
       - uses: actions/checkout@v7
         with:

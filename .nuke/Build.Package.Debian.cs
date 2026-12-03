@@ -19,12 +19,18 @@ sealed partial class Build
         .OnlyWhenStatic(() => DebianArchitectures.ContainsKey(RuntimeIdentifier))
         .Executes(() =>
         {
-            var stagingRoot = (AbsolutePath)Path.Combine(Path.GetTempPath(), $"turian-debian-{RuntimeIdentifier}");
-            stagingRoot.DeleteDirectory();
-            BuildCommonPackage(stagingRoot / "common");
-            BuildApplicationPackage(stagingRoot / "cli", "turian-cli", "Turian command-line tools");
-            AddStudioDesktopEntry(stagingRoot / "studio");
-            BuildApplicationPackage(stagingRoot / "studio", "turian-studio", "Turian graphical editor");
+            var stagingRoot = (AbsolutePath)Directory.CreateTempSubdirectory("turian-debian-").FullName;
+            try
+            {
+                BuildCommonPackage(stagingRoot / "common");
+                BuildApplicationPackage(stagingRoot / "cli", "turian-cli", "Turian command-line tools");
+                AddStudioDesktopEntry(stagingRoot / "studio");
+                BuildApplicationPackage(stagingRoot / "studio", "turian-studio", "Turian graphical editor");
+            }
+            finally
+            {
+                stagingRoot.DeleteDirectory();
+            }
         });
 
     void BuildCommonPackage(AbsolutePath packageRoot)
@@ -33,7 +39,7 @@ sealed partial class Build
         applicationDirectory.CreateDirectory();
         ProcessTasks.StartProcess("cp", $"-a \"{PublishDir / "lib"}\" \"{applicationDirectory / "lib"}\"")
             .AssertZeroExitCode();
-        WriteDebianMetadata(packageRoot, "turian-common", "dotnet-runtime-10.0, libfontconfig1, libvulkan1",
+        WriteDebianMetadata(packageRoot, "turian-common", "dotnet-runtime-11.0, libfontconfig1, libvulkan1",
             "Turian shared libraries", "Shared managed and native libraries used by Turian tools.");
         BuildDebianArchive(packageRoot, "turian-common");
     }
@@ -54,7 +60,7 @@ sealed partial class Build
             """ + "\n");
         ProcessTasks.StartProcess("chmod", $"0755 \"{launcher}\" \"{applicationDirectory / packageName}\"")
             .AssertZeroExitCode();
-        WriteDebianMetadata(packageRoot, packageName, $"turian-common (= {Version}), dotnet-sdk-10.0",
+        WriteDebianMetadata(packageRoot, packageName, $"turian-common (= {Version}), dotnet-sdk-11.0",
             summary, "Turian is a .NET game engine and editor built on Gaya.");
         BuildDebianArchive(packageRoot, packageName);
     }
@@ -93,9 +99,12 @@ sealed partial class Build
     void BuildDebianArchive(AbsolutePath packageRoot, string packageName)
     {
         ArtifactsDirectory.CreateDirectory();
-        var packageFile = ArtifactsDirectory / $"{packageName}_{Version}_{DebianArchitecture}.deb";
+        var packageFile = DebianArchive(packageName);
         packageFile.DeleteFile();
         ProcessTasks.StartProcess("dpkg-deb", $"--build --root-owner-group \"{packageRoot}\" \"{packageFile}\"")
             .AssertZeroExitCode();
     }
+
+    AbsolutePath DebianArchive(string packageName) =>
+        ArtifactsDirectory / $"{packageName}_{Version}_{DebianArchitecture}.deb";
 }

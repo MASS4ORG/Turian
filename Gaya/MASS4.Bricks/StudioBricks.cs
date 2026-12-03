@@ -62,6 +62,18 @@ public sealed class StudioBricks(string root, IReadOnlyDictionary<string, Semant
     /// <exception cref="PackageException">A brick cannot be fetched or does not fit.</exception>
     public PackageResolution ResolveAll(bool locked = false)
     {
+        try
+        {
+            return ResolveWorkspace(locked);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            throw new PackageException($"Could not read or resolve studio brick settings in {Root}: {ex.Message}", ex);
+        }
+    }
+
+    PackageResolution ResolveWorkspace(bool locked)
+    {
         ProjectManifest.MigrateLegacyLayout(Root);
         if (!HasManifest)
         {

@@ -3,7 +3,8 @@
     <!-- Built-in bricks ship as a packages folder beside the engine assemblies (ProjectPackages.BuiltinDirectory). The
          sources stay behind; the Precast~ folders are what the solution builds, so the files are listed only once the
          build is done. Imported by the applications that publish. -->
-    <Target Name="IncludeBuiltinBricks" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <!-- Add precasts after the SDK resolves assembly conflicts so the host copy also ships at its own path. -->
+    <Target Name="IncludeBuiltinBricks" AfterTargets="ComputeResolvedFilesToPublishList">
         <PropertyGroup>
             <BricksDirectory>$([MSBuild]::EnsureTrailingSlash('$(SolutionDir)'))Turian/Packages/</BricksDirectory>
         </PropertyGroup>

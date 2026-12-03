@@ -246,6 +246,12 @@ public class ProjectManifest
 
     void ValidateIds(string path)
     {
+        if (Dependencies is null || Sources is null || ScopedRegistries is null
+            || ScopedRegistries.Any(static registry => registry is null))
+        {
+            throw new PackageException($"{path}: dependencies must be an object and sources and scopedRegistries must be arrays.");
+        }
+
         foreach (var id in Dependencies.Keys.Concat(Sources).Concat(Links.Keys).Where(static id => !PackageId.IsValid(id)))
         {
             throw new PackageException($"{path}: '{id}' is not a valid package id.");

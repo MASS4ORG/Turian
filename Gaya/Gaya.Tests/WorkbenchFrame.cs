@@ -108,7 +108,10 @@ sealed class WorkbenchFrame : IDisposable
         Workbench.Dispose();
         application.Dispose();
         surface.Dispose();
-        Directory.Delete(directory, true);
+        if (Directory.Exists(directory))
+        {
+            Directory.Delete(directory, true);
+        }
     }
 
     /// <summary>Runs one complete two-pass frame of a standalone <paramref name="render"/> callback.</summary>

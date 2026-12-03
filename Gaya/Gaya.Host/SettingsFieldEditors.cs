@@ -16,6 +16,9 @@ public sealed class SettingsFieldEditors : ISettingsFieldEditors
     }
 
     /// <inheritdoc />
+    public FormDrawers? Drawers { get; set; }
+
+    /// <inheritdoc />
     public ISettingsFieldEditor? Find(string pageId, string member) =>
         editors.GetValueOrDefault((pageId, member.ToUpperInvariant()));
 }

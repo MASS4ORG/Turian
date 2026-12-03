@@ -5,6 +5,7 @@ public sealed partial class Workbench
 {
     Dictionary<string, int> chromeVersions = [];
     readonly Dictionary<ChromeSlot, IReadOnlyList<ChromeDescriptor>> chromeSlots = [];
+    readonly HashSet<string> chromeFailures = [];
     int chromeRevision = -1;
 
     /// <summary>Snapshots contributions before building so both GUI passes use the same instances and order.</summary>
@@ -39,6 +40,7 @@ public sealed partial class Workbench
 
     void ReleaseChrome(string id)
     {
+        chromeFailures.Remove(id);
         if (chromeInstances.Remove(id, out var item) && item is IDisposable disposable)
         {
             disposable.Dispose();
@@ -53,7 +55,23 @@ public sealed partial class Workbench
         {
             using (gui.Node(0, 0, $"chrome/Overlay/{item.Id}").AbsoluteScreen(0, 0).Enter())
             {
-                ResolveChrome(item).Render(gui);
+                RenderChrome(gui, item);
+            }
+        }
+    }
+
+    /// <summary>Renders one chrome item; a throwing item is logged once per instance and skipped, not fatal.</summary>
+    void RenderChrome(Gui gui, ChromeDescriptor item)
+    {
+        try
+        {
+            ResolveChrome(item).Render(gui);
+        }
+        catch (Exception ex)
+        {
+            if (chromeFailures.Add(item.Id))
+            {
+                log.LogError(ex, "Chrome {ChromeId} threw while rendering", item.Id);
             }
         }
     }

@@ -307,7 +307,7 @@ public sealed class BricksControllerTests : IDisposable
         var inspection = Assert.IsType<FormInspection>(controller.InspectSelection());
         Assert.Same(controller.SelectedBrick!.Manifest, inspection.Target);
         var model = inspection.Model;
-        Assert.Equal(["Brick 'Vulkan Renderer'", "Details"], model.Sections.Select(static s => s.Title));
+        Assert.Equal(["Brick 'Vulkan Renderer'", "Presentation", "Details"], model.Sections.Select(static s => s.Title));
         var summary = model.Sections[0];
         Assert.Equal(["Status", "Version", "Id"], summary.BodyFields.Select(static f => f.Label));
         Assert.Equal(controller.SelectedBrick.Version.ToString(), summary.BodyFields[1].GetValue());

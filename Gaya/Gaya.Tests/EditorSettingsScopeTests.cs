@@ -543,17 +543,24 @@ public class EditorSettingsScopeTests : IDisposable
         Assert.Equal([SettingsScope.Workspace, SettingsScope.Personal], settings.ScopesHolding(PageId, "Editor"));
     }
 
-    /// <summary>A page can only be stored in the scopes it declares.</summary>
+    /// <summary>Every page supports the user, workspace and personal scopes by default.</summary>
     [Fact]
-    public void PagesRefuseScopesTheyDoNotAllow()
+    public void PagesAllowStandardScopesByDefault()
     {
         var settings = Create();
-        settings.Register(new SinglePage());
+        var page = new SinglePage();
+        settings.Register(page);
 
         var change = settings.Write("test.single", "Value", SettingsScope.Personal, 5);
 
-        Assert.False(change.Succeeded);
-        Assert.False(File.Exists(PersonalFile));
+        Assert.True(change.Succeeded);
+        Assert.True(settings.Write("test.single", "Value", SettingsScope.Workspace, 3).Succeeded);
+        Assert.True(settings.Write("test.single", "Value", SettingsScope.User, 1).Succeeded);
+        Assert.Equal(5, page.Value);
+        Assert.True(settings.Reset("test.single", "Value", SettingsScope.Personal).Succeeded);
+        Assert.Equal(3, page.Value);
+        Assert.True(settings.Reset("test.single", "Value", SettingsScope.Workspace).Succeeded);
+        Assert.Equal(1, page.Value);
     }
 
     /// <summary>Personal values live outside the project and survive the project folder being renamed or cleaned.</summary>

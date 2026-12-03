@@ -62,7 +62,7 @@
       "type": "object",
       "description": "Optional. How the brick presents itself. Files are paths relative to the presentation role folder. Limits, checked by brick pack and brick verify: README at most 256 KB; images PNG, JPEG or WebP, at most 2 MB each and 8 in total (posters count); all files of the presentation folder at most 10 MB. Videos are https links and are never packed.",
       "properties": {
-        "readme": { "type": "string", "default": "README.md", "description": "A Markdown file." },
+        "readme": { "type": "string", "default": "README.md", "description": "A Markdown file relative to the presentation folder. When omitted and the folder has no README.md, the brick's root README.md is used (its image links are brick-root-relative, such as Brick~/Presentation/shot.png)." },
         "images": {
           "type": "array",
           "maxItems": 8,

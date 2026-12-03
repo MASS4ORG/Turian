@@ -39,6 +39,43 @@ public sealed class BrickNuGetRestoreTests : IDisposable
         }
     }
 
+    /// <summary>A package pinned below what another package requires is raised to it, from NuGet's NU1605 text.</summary>
+    [Fact]
+    public void DowngradedPackagesAreRaisedToTheRequiredVersion()
+    {
+        var map = new Dictionary<string, string>
+        {
+            ["SkiaSharp"] = "4.158.0",
+            ["SkiaSharp.NativeAssets.macOS"] = "4.155.0",
+            ["SkiaSharp.NativeAssets.Win32"] = "4.155.0",
+            ["Other"] = "1.0.0",
+        };
+        const string output = """
+            BrickPackages.csproj : error NU1605: Warning As Error: Detected package downgrade: SkiaSharp.NativeAssets.macOS from 4.158.0 to 4.155.0. Reference the package directly from the project to select a different version.
+              BrickPackages -> SkiaSharp 4.158.0 -> SkiaSharp.NativeAssets.macOS (>= 4.158.0)
+              BrickPackages -> SkiaSharp.NativeAssets.macOS (>= 4.155.0)
+            BrickPackages.csproj : error NU1605: Warning As Error: Detected package downgrade: SkiaSharp.NativeAssets.Win32 from 4.158.0 to 4.155.0. Reference the package directly from the project to select a different version.
+            """;
+
+        var raised = BrickNuGetRestore.RaiseDowngrades(map, output);
+
+        Assert.NotNull(raised);
+        Assert.Equal("4.158.0", raised["SkiaSharp.NativeAssets.macOS"]);
+        Assert.Equal("4.158.0", raised["SkiaSharp.NativeAssets.Win32"]);
+        Assert.Equal("1.0.0", raised["Other"]);
+        Assert.Equal("4.155.0", map["SkiaSharp.NativeAssets.macOS"]);
+    }
+
+    /// <summary>Output without a raisable downgrade leaves the original failure to surface.</summary>
+    [Fact]
+    public void OtherFailuresRaiseNothing()
+    {
+        var map = new Dictionary<string, string> { ["X"] = "1.4.0" };
+
+        Assert.Null(BrickNuGetRestore.RaiseDowngrades(map, "error NU1101: Unable to find package X."));
+        Assert.Null(BrickNuGetRestore.RaiseDowngrades(map, "Detected package downgrade: X from 1.0.0 to 1.4.0."));
+    }
+
     /// <summary>Only restored package folders are returned, by lowercase id and version.</summary>
     [Fact]
     public void PackageDirectoriesListRestoredFolders()
@@ -193,6 +230,36 @@ public sealed class BrickNuGetRestoreTests : IDisposable
             """{ "version": 1, "dependencies": { "net8.0": { "X": { "type": "Direct", "resolved": "1.4.0" } } } }""");
 
         Assert.True(BrickNuGetRestore.DropStaleLockFile(directory, new Dictionary<string, string> { ["X"] = "1.4.0" }));
+    }
+
+    /// <summary>Versions a raised restore locked above the map are used, others stay, and none is ever lowered.</summary>
+    [Fact]
+    public void EffectiveVersionsRaiseToTheLockedVersionsAndNeverLower()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"brick-eff-{Guid.NewGuid():N}")).FullName;
+        var stub = Directory.CreateDirectory(Path.Combine(root, "Bricks", BrickNuGetRestore.RestoreDirectoryName)).FullName;
+        File.WriteAllText(Path.Combine(stub, BrickNuGetRestore.LockFileName), Lock("""
+            { "version": 1, "dependencies": { "net10.0": {
+              "Raised": { "type": "Direct", "resolved": "4.158.0" },
+              "Lower": { "type": "Direct", "resolved": "1.0.0" } } } }
+            """));
+        try
+        {
+            var effective = BrickNuGetRestore.EffectiveVersions(root, new Dictionary<string, string>
+            {
+                ["Raised"] = "4.157.0",
+                ["Lower"] = "2.0.0",
+                ["Other"] = "3.0.0",
+            });
+
+            Assert.Equal("4.158.0", effective["Raised"]);
+            Assert.Equal("2.0.0", effective["Lower"]);
+            Assert.Equal("3.0.0", effective["Other"]);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
     static string WriteLock(string json)

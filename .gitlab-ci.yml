@@ -10,7 +10,7 @@ variables:
     NUKE_TELEMETRY_OPTOUT: "1" # Disable telemetry
     IGNORE_NORMALISATION_GIT_HEAD_MOVE: "1"
     # To overwrite them, just set them in the CI/CD settings (or change here)
-    DOTNET_VERSION: "10.0"
+    DOTNET_VERSION: "11.0"
     PUBLISH_SELF_CONTAINED: "false"
     PUBLISH_SINGLE_FILE: "false"
     PUBLISH_TRIMMED: "false"
@@ -104,11 +104,12 @@ package-check:
         CONTAINERS_STORAGE_DRIVER: vfs
     before_script:
         - !reference [.build_glsl, before_script]
+        - !reference [.build_fontconfig, before_script]
         - apt-get install -yqq podman
         - !reference [.dotnet_nuke_template, before_script]
     script:
         - |
-            ./build.sh Pack DebianPackage PackNuGet ContainerBuild \
+            ./build.sh PackageSmokeTest PackNuGet ContainerBuild \
               --configuration "Release" \
               --runtime-identifier "linux-x64" \
               --no-local-packages \
@@ -130,7 +131,7 @@ package-check-windows:
           when: never
         - if: '$CI_PIPELINE_SOURCE != "schedule" && $CI_PIPELINE_SOURCE != "web"'
     script:
-        - ./build.ps1 Pack WingetManifest WindowsInstallerTest WingetValidate --configuration Release --runtime-identifier win-x64 --skip-shaders --no-local-packages --packaging-dry-run --verbosity minimal
+        - ./build.ps1 PackageSmokeTest WindowsInstallerTest WingetManifest WingetValidate --configuration Release --runtime-identifier win-x64 --skip-shaders --no-local-packages --packaging-dry-run --verbosity minimal
     artifacts:
         paths:
             - .artifacts/dist/*
@@ -185,9 +186,10 @@ build:
         - !reference [.dotnet_nuke_template, before_script]
     script:
         - |
-            ./build.sh Pack DebianPackage \
+            ./build.sh PackageSmokeTest \
               --configuration "Release" \
               --runtime-identifier "$RID" \
+              --no-local-packages \
               --publish-self-contained "${PUBLISH_SELF_CONTAINED:-true}" \
               --publish-single-file "${PUBLISH_SINGLE_FILE:-true}" \
               --publish-trimmed "${PUBLISH_TRIMMED:-false}" \
@@ -204,7 +206,7 @@ build-windows:
         - if: '$CI_COMMIT_TAG'
           allow_failure: false
     script:
-        - ./build.ps1 Pack WindowsInstallerTest --configuration Release --runtime-identifier win-x64 --skip-shaders --publish-self-contained "$env:PUBLISH_SELF_CONTAINED" --publish-single-file "$env:PUBLISH_SINGLE_FILE" --publish-trimmed "$env:PUBLISH_TRIMMED" --verbosity minimal
+        - ./build.ps1 PackageSmokeTest WindowsInstallerTest --configuration Release --runtime-identifier win-x64 --skip-shaders --no-local-packages --publish-self-contained "$env:PUBLISH_SELF_CONTAINED" --publish-single-file "$env:PUBLISH_SINGLE_FILE" --publish-trimmed "$env:PUBLISH_TRIMMED" --verbosity minimal
     artifacts:
         paths:
             - .artifacts/dist/*
@@ -225,9 +227,10 @@ build-macos:
         - !reference [.dotnet_nuke_template, before_script]
     script:
         - |
-            ./build.sh Pack \
+            ./build.sh PackageSmokeTest \
               --configuration "Release" \
               --runtime-identifier "osx-x64" \
+              --no-local-packages \
               --publish-self-contained "${PUBLISH_SELF_CONTAINED:-true}" \
               --publish-single-file "${PUBLISH_SINGLE_FILE:-true}" \
               --publish-trimmed "${PUBLISH_TRIMMED:-false}" \

@@ -503,7 +503,8 @@ public static partial class BrickService
         packageRoot = Path.GetFullPath(packageRoot);
         var manifest = PackageManifest.Load(packageRoot, ["gaya", ProjectPackages.HostName]);
         DeclarePrecastRole(packageRoot, manifest);
-        if (PrecastProjects(packageRoot, manifest) is { Count: > 0 } projects)
+        // Definitions compile against the engine this CLI ships; a brick's own projects may need a Turian checkout.
+        if (!AssemblyGraph.HasDefinitions(packageRoot) && PrecastProjects(packageRoot, manifest) is { Count: > 0 } projects)
         {
             return await PrecastProjectsAsync(packageRoot, projects, logger).ConfigureAwait(false);
         }

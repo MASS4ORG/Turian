@@ -311,6 +311,9 @@ public sealed class AssemblyGraph
         return (definitions, references);
     }
 
+    /// <summary>Whether a folder declares an assembly definition outside its <c>~</c> folders.</summary>
+    internal static bool HasDefinitions(string directory) => ReadSources(directory).Definitions.Count > 0;
+
     static void ClaimDirectory(Dictionary<string, string> directories, string path)
     {
         var directory = Path.GetDirectoryName(path)!;

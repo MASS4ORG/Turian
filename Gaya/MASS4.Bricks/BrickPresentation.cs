@@ -44,7 +44,8 @@ public static class BrickPresentation
 
         var issues = new List<string>();
         var folder = BrickLayout.PathOf(packageRoot, manifest, BrickLayout.Presentation);
-        CheckReadme(folder, presentation, issues);
+        CheckReadme(RootReadme(packageRoot, manifest) ?? Path.Combine(folder, PackagePresentation.DefaultReadme),
+            folder, presentation, issues);
 
         var images = Images(presentation);
         if (images.Count > MaxImages)
@@ -123,6 +124,24 @@ public static class BrickPresentation
         }
     }
 
+    /// <summary>
+    /// The brick's root <c>README.md</c> when it stands in for the presentation README: the manifest has a
+    /// presentation, declares no <c>readme</c> and the presentation folder holds none.
+    /// </summary>
+    /// <param name="packageRoot">The brick folder.</param>
+    /// <param name="manifest">The brick's manifest.</param>
+    /// <returns>The file's path, or null when the fallback does not apply or the file is absent.</returns>
+    public static string? RootReadme(string packageRoot, PackageManifest manifest)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        var root = Path.Combine(packageRoot, PackagePresentation.DefaultReadme);
+        return manifest.Presentation is { Readme: null } && File.Exists(root)
+               && !File.Exists(Path.Combine(BrickLayout.PathOf(packageRoot, manifest, BrickLayout.Presentation),
+                   PackagePresentation.DefaultReadme))
+            ? root
+            : null;
+    }
+
     static List<string> Images(PackagePresentation presentation) =>
     [
         .. (presentation.Images ?? []).Select(static i => i.Path),
@@ -153,7 +172,7 @@ public static class BrickPresentation
         return buffer.ToArray();
     }
 
-    static void CheckReadme(string folder, PackagePresentation presentation, List<string> issues)
+    static void CheckReadme(string fallback, string folder, PackagePresentation presentation, List<string> issues)
     {
         var name = presentation.Readme ?? PackagePresentation.DefaultReadme;
         if (!IsSafe(name))
@@ -162,7 +181,9 @@ public static class BrickPresentation
             return;
         }
 
-        var file = Path.Combine(folder, name.Replace('/', Path.DirectorySeparatorChar));
+        var file = presentation.Readme is null
+            ? fallback
+            : Path.Combine(folder, name.Replace('/', Path.DirectorySeparatorChar));
         if (!File.Exists(file))
         {
             if (presentation.Readme is not null)

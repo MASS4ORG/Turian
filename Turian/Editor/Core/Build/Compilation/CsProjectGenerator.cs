@@ -476,7 +476,8 @@ public static partial class CsProjectGenerator
                 }
             }
 
-            AddBrickPackages(references, packages ?? settings.PackageReferences, bricks, shipping, platform);
+            AddBrickPackages(references, packages ?? settings.PackageReferences, bricks, shipping, platform,
+                settings.ProjectAbsoluteDir);
             return projectRoot;
         }
 
@@ -538,13 +539,15 @@ public static partial class CsProjectGenerator
 
     // The engine's own packages are already referenced; a script project keeps brick packages to itself.
     static void AddBrickPackages(ProjectItemGroupElement references, IReadOnlyList<(string, string)> declaredPackages,
-        IReadOnlyList<MASS4.Bricks.ResolvedPackage> bricks, bool shipping, string platform)
+        IReadOnlyList<MASS4.Bricks.ResolvedPackage> bricks, bool shipping, string platform,
+        string projectDir)
     {
         var declared = declaredPackages.Select(static p => p.Item1)
             .Concat(references.ContainingProject.Items.Where(static item => item.ItemType == "PackageReference")
                 .Select(static item => item.Include))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var (id, version) in BrickNuGet.UnifyVersions(bricks, platform))
+        foreach (var (id, version) in BrickNuGetRestore.EffectiveVersions(projectDir,
+            BrickNuGet.UnifyVersions(bricks, platform)))
         {
             if (!declared.Add(id))
             {

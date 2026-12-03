@@ -18,7 +18,7 @@ It warns, without blocking, when the .NET 10 SDK is missing. Uninstalling remove
      --publish-single-file false
    ```
 
-   `WindowsInstallerTest` installs into a temporary folder with a user `PATH` longer than 1024 characters, runs the installed `turian-cli`, uninstalls it and restores the original `PATH`. It refuses to run while Turian is installed, because it shares the Start menu and uninstall entries. Use `WindowsInstaller` alone to only build the installer, on any host. A framework-dependent build requires the .NET 10 runtime/SDK on the target computer.
+   `WindowsInstallerTest` installs into a temporary folder with a user `PATH` longer than 1024 characters, runs the installed CLI and Studio launchers, uninstalls Turian and restores the original `PATH`. Studio must render a headless frame. The test refuses to run while Turian is installed because it shares the Start menu and uninstall entries. Use `WindowsInstaller` to build the installer on any host. A framework-dependent build requires the .NET 11 SDK on the target computer.
 3. Code-sign the final installer before release.
 4. Upload that exact, signed installer to a stable HTTPS release URL. Signing or modifying it changes its hash.
 5. Generate Winget manifests using the final URL, and validate them on Windows with `WingetValidate`:

@@ -108,6 +108,18 @@ public static class BrickArchive
                 using var source = File.OpenRead(file);
                 source.CopyTo(target);
             }
+
+            if (BrickPresentation.RootReadme(packageRoot, manifest) is { } rootReadme)
+            {
+                var entry = zip.CreateEntry(
+                    $"{BrickLayout.RelativePathOf(manifest, BrickLayout.Presentation).TrimEnd('/')}/{PackagePresentation.DefaultReadme}",
+                    CompressionLevel.Optimal);
+                entry.LastWriteTime = FixedTime;
+                entry.ExternalAttributes = 0b110_100_100 << 16;
+                using var target = entry.Open();
+                using var source = File.OpenRead(rootReadme);
+                source.CopyTo(target);
+            }
         }
 
         var integrity = ComputeIntegrity(path);

@@ -37,7 +37,7 @@ sealed class LivePluginHost : IDisposable
         }
         catch (PackageException ex)
         {
-            logger.LogError("Live editor bricks could not be resolved: {Problem}", ex.Message);
+            logger.LogWarning("Live editor bricks could not be resolved: {Problem}", ex.Message);
         }
     }
 

@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Gaya.Host;
 
 /// <summary>
@@ -25,15 +27,15 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 {
     const float categoryWidth = 210f;
     const float editorWidth = 280f;
-    const float markerWidth = 3f;
 
     readonly TreeViewState categories = new();
-    readonly Dictionary<string, (object Target, FormModel Model)> forms = [];
+    readonly Dictionary<string, FormState> forms = [];
 
     string filter = "";
     string? selectedId;
     string? frameSelectedId;
     SettingsScope scope = SettingsScope.User;
+    SettingsScope? pendingScope;
     float contentWidth = 360f;
     float measuredWidth;
     readonly Dictionary<string, string> frameThemeSelections = [];
@@ -43,7 +45,15 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     FormRenderContext? formContext;
 
     /// <summary>The panel's form context, translating enum labels into the studio's language.</summary>
-    FormRenderContext FormContext => formContext ??= new FormRenderContext { Translate = T };
+    FormRenderContext FormContext => formContext ??= new FormRenderContext
+    {
+        Translate = T,
+        Drawers = fieldEditors?.Drawers ?? FormDrawers.Default,
+    };
+
+    bool revertMenuOpen;
+    Vector2 revertMenuAt;
+    Action? revertMenu;
 
     string T(string source) => localization?.T(source) ?? source;
 
@@ -52,14 +62,18 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     {
         ArgumentNullException.ThrowIfNull(gui);
 
-        // Descriptions wrap to the page's width, which is only resolved in the render pass. Both
-        // passes have to agree on it, so what this frame wraps to is what the last one measured.
+        // The empty-scope message uses the content width measured in the previous render pass.
         if (gui.Pass == Pass.Pass1Build)
         {
             contentWidth = measuredWidth;
         }
 
-        var pages = Visible();
+        if (!Tabs().Contains(scope))
+        {
+            scope = SettingsScope.User;
+        }
+
+        var pages = Visible(gui.Pass);
         if (selectedId is null || pages.All(page => !SameCategory(page, selectedId)))
         {
             Select(pages.FirstOrDefault() is { } first ? TopLevel(first) : null);
@@ -89,6 +103,14 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
                     Category(gui, pages);
                 }
             }
+
+            gui.CascadeMenu(ref revertMenuOpen, revertMenuAt, menu => menu.Item(T("Revert"), () => revertMenu?.Invoke()));
+        }
+
+        if (pendingScope is { } nextScope)
+        {
+            scope = nextScope;
+            pendingScope = null;
         }
     }
 
@@ -107,21 +129,21 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
             foreach (var tab in Tabs())
             {
-                ScopeTab(gui, tab, T(tab.ToString()), height);
+                ScopeTab(gui, tab, T(ScopeLabel(tab)), height);
             }
         }
     }
 
-    /// <summary>User and Workspace always; Studio and Personal only when some page lives there.</summary>
-    IEnumerable<SettingsScope> Tabs() => SettingsScopes.Ascending.Where(tab =>
-        tab is SettingsScope.User or SettingsScope.Workspace
-        || settings.Pages.Any(page => !page.Hidden && page.Scope == tab));
+    /// <summary>Global always; Workspace and Personal Workspace once the open project has a file for them.</summary>
+    IEnumerable<SettingsScope> Tabs() =>
+        new[] { SettingsScope.User, SettingsScope.Workspace, SettingsScope.Personal }
+            .Where(tab => tab == SettingsScope.User || settings.PathFor(tab).Length > 0);
 
     void ScopeTab(Gui gui, SettingsScope target, string label, float height)
     {
         var selected = scope == target;
 
-        using (gui.Node(Theme.Scale(96f), height, $"settings/scope/{target}")
+        using (gui.Node(Theme.Scale(136f), height, $"settings/scope/{target}")
                    .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -142,8 +164,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
                 if (hot && interactable.OnClick() && !selected)
                 {
-                    scope = target;
-                    Select(null);
+                    pendingScope = target;
                 }
             }
 
@@ -221,7 +242,9 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
             return;
         }
 
-        Heading(gui, frameSelectedId, frameSelectedId, 0);
+        var rootDescription = pages.FirstOrDefault(page =>
+            string.Equals(TopLevel(page), frameSelectedId, StringComparison.OrdinalIgnoreCase))?.Description;
+        Heading(gui, frameSelectedId, frameSelectedId, 0, rootDescription);
         var headings = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var page in pages.Where(page => SameCategory(page, frameSelectedId))
                      .OrderBy(page => page.Path, StringComparer.OrdinalIgnoreCase))
@@ -232,32 +255,31 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
                 var path = string.Join('/', segments[..(depth + 1)]);
                 if (headings.Add(path))
                 {
-                    Heading(gui, path, segments[depth], depth);
+                    Heading(gui, path, segments[depth], depth,
+                        depth == segments.Length - 1 ? page.Description : null);
                 }
             }
             Page(gui, page);
         }
     }
 
-    void Heading(Gui gui, string path, string title, int depth)
+    void Heading(Gui gui, string path, string title, int depth, string? description = null)
     {
         using (gui.Node(-1, Theme.Scale(depth == 0 ? 32f : 28f), "settings/heading/" + path)
                    .ExpandWidth().Margin(0, depth == 0 ? 0 : 8f).AlignContentY(0.5f).Enter())
         {
             gui.DrawText(T(title), Theme.Text(Math.Max(13f, 20f - depth * 3f)), Theme.Ink, centerInRect: false);
+            if (description is { Length: > 0 })
+            {
+                gui.Tooltip(gui.CurrentNode, T(description), maxWidth: 320);
+            }
         }
     }
 
     /// <summary>Renders a contributed page's description and options beneath its section heading.</summary>
     void Page(Gui gui, SettingsPageDescriptor page)
     {
-        if (page.Description.Length > 0)
-        {
-            gui.DrawText(T(page.Description), Theme.Text(12), Theme.InkDim, wrapWidth: contentWidth,
-                centerInRect: false);
-        }
-
-        var fields = Form(page).Sections.SelectMany(section => section.BodyFields).ToList();
+        var fields = Form(page, gui.Pass).Sections.SelectMany(section => section.BodyFields).ToList();
         var shown = fields.Where(field => MatchesFilter(page, field)).ToList();
 
         for (var i = 0; i < shown.Count; i++)
@@ -266,126 +288,68 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
         }
     }
 
-    /// <summary>Why the right-hand side is empty, which is not the same question in every scope.</summary>
-    string EmptyMessage()
-    {
-        if (scope == SettingsScope.Workspace && !settings.HasWorkspace)
-        {
-            return T("Open a project to edit the settings stored with it.");
-        }
-
-        if (scope == SettingsScope.Personal && !settings.HasPersonal)
-        {
-            return T("Open a project that has a project asset to edit your own settings for it.");
-        }
-
-        return T(filter.Length > 0 ? "No setting matches the filter." : "Nothing is registered in this scope.");
-    }
+    /// <summary>Why the right-hand side is empty.</summary>
+    string EmptyMessage() =>
+        T(filter.Length > 0 ? "No setting matches the filter." : "Nothing is registered in this scope.");
 
     /// <summary>
-    /// A title, the sentence under it, and the editor its type asks for. A value that differs from
-    /// what the page declares is marked down its left edge and offered a way back.
+    /// A title and the editor its type asks for, as an Inspector row. A value the selected scope overrides is
+    /// marked and offers Revert on right-click; hovering shows the description and where the value comes from.
     /// </summary>
     void Option(Gui gui, SettingsPageDescriptor page, FormField field, string id)
     {
-        var modified = IsModified(page, field);
-
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Horizontal).Gap(8f).Margin(0, 6f).Enter())
-        {
-            using (gui.Node(markerWidth, -1, $"{id}/marker").ExpandHeight().Enter())
-            {
-                if (gui.Pass == Pass.Pass2Render && modified)
-                {
-                    gui.DrawBackgroundRect(Theme.Accent, 1.5f);
-                }
-            }
-
-            using (gui.Node().Expand().Direction(Axis.Vertical).Gap(3f).Enter())
-            {
-                OptionContent(gui, page, field, id, modified);
-            }
-        }
-    }
-
-    void OptionContent(Gui gui, SettingsPageDescriptor page, FormField field, string id, bool modified)
-    {
+        var source = SourceOf(page, field);
+        var modified = source == scope;
         var setting = field.Attribute<EditorSettingAttribute>();
         var title = setting is { Path.Length: > 0 } ? setting.Path : field.Label;
         var description = setting?.Description ?? "";
-        OptionHeading(gui, page, field, id, title, modified);
+        var custom = fieldEditors?.Find(page.Id, field.Name);
+        float? rowHeight = custom is null ? null : Theme.Scale(Theme.RowHeight * 8f);
 
-        if (description.Length > 0)
+        using (gui.Node().ExpandWidth().Margin(0, 6f).Enter())
         {
-            gui.DrawText(T(description), Theme.Text(11f), Theme.InkDim, wrapWidth: contentWidth,
-                centerInRect: false);
-        }
-
-        if (fieldEditors?.Find(page.Id, field.Name) is { } custom)
-        {
-            CustomEditor(gui, page, field, id, custom);
-        }
-        else
-        {
-            using (gui.Node(Theme.Scale(editorWidth), Theme.Scale(Theme.RowHeight), $"{id}/editor")
-                       .Direction(Axis.Horizontal).Gap(4f).Enter())
+            if (gui.Pass == Pass.Pass2Render && modified && gui.GetInteractable().OnClick(MouseButton.Right))
             {
-                SettingsStyle.ApplyFormStyle(gui);
-                FieldEditor(gui, field, id);
+                revertMenu = () => Revert(page, field);
+                revertMenuAt = gui.Input.MousePosition;
+                revertMenuOpen = true;
             }
-        }
 
-        if (page.IsLayered)
-        {
-            Overridden(gui, page, field.Name);
+            gui.Tooltip(gui.CurrentNode, $"{(description.Length > 0 ? T(description) + "\n" : "")}{SourceLabel(source)}",
+                maxWidth: 320);
+            SettingsStyle.ApplyFormStyle(gui);
+            FormControls.Row(gui, T(title), id, () =>
+            {
+                if (custom is not null)
+                {
+                    CustomEditor(gui, page, field, id, custom);
+                }
+                else if (field.Target is AppearanceSettings appearance && ThemeChoice(field.Name) is { } choice)
+                {
+                    ThemeEditor(gui, field, id, appearance, choice.Available, choice.Category);
+                }
+                else
+                {
+                    gui.FormFieldEditor(field, id, FormContext);
+                }
+            }, modified, height: rowHeight);
         }
     }
 
-    void OptionHeading(Gui gui, SettingsPageDescriptor page, FormField field, string id, string title, bool modified)
+    /// <summary>The sheets and brick category of an appearance field that picks a theme sheet.</summary>
+    (IReadOnlyList<ThemeInfo> Available, string Category)? ThemeChoice(string name) => name switch
     {
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight), $"{id}/title").ExpandWidth()
-                   .Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
-        {
-            gui.DrawText(T(title), Theme.Text(13f), Theme.Ink, centerInRect: false);
-            if (modified && RevertButton(gui, $"{id}/revert"))
-            {
-                Revert(page, field);
-            }
-
-            if (page.IsLayered)
-            {
-                ScopeControls(gui, page, field, id);
-            }
-
-            using (gui.Node().Expand().Enter()) { }
-        }
-    }
-
-    void FieldEditor(Gui gui, FormField field, string id)
-    {
-        if (field.Target is AppearanceSettings appearance && ThemeChoice(field.Name) is { } choice)
-        {
-            ThemeEditor(gui, field, id, appearance, choice.Available, choice.Committed, choice.Category);
-        }
-        else
-        {
-            gui.FormFieldEditor(field, id, FormContext);
-        }
-    }
-
-    /// <summary>The sheets, committed id and brick category of an appearance field that picks a theme sheet.</summary>
-    (IReadOnlyList<ThemeInfo> Available, string Committed, string Category)? ThemeChoice(string name) => name switch
-    {
-        nameof(AppearanceSettings.Theme) => (themes.ColorThemes, themes.CommittedColorTheme, ThemeCategories.ColorTheme),
-        nameof(AppearanceSettings.Look) => (themes.Looks, themes.CommittedLook, ThemeCategories.Look),
-        nameof(AppearanceSettings.IconTheme) => (themes.IconThemes, themes.CommittedIconTheme, ThemeCategories.IconTheme),
+        nameof(AppearanceSettings.Theme) => (themes.ColorThemes, ThemeCategories.ColorTheme),
+        nameof(AppearanceSettings.Look) => (themes.Looks, ThemeCategories.Look),
+        nameof(AppearanceSettings.IconTheme) => (themes.IconThemes, ThemeCategories.IconTheme),
         _ => null,
     };
 
     void ThemeEditor(Gui gui, FormField field, string id, AppearanceSettings appearance,
-        IReadOnlyList<ThemeInfo> available, string committed, string category)
+        IReadOnlyList<ThemeInfo> available, string category)
     {
         var names = available.Select(theme => theme.Name).ToArray();
-        var current = available.ToList().FindIndex(theme => string.Equals(theme.Id, committed,
+        var current = available.ToList().FindIndex(theme => string.Equals(theme.Id, field.GetValue() as string,
             StringComparison.OrdinalIgnoreCase));
         var next = current;
         gui.Dropdown([.. names], ref next,
@@ -438,33 +402,65 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
         }
     }
 
-    /// <summary>The button that puts a setting back the way the page declares it.</summary>
-    static bool RevertButton(Gui gui, string id)
+    /// <summary>
+    /// The scope that decides a member's value as seen from the selected one, or <see cref="SettingsScope.None"/>
+    /// for the declared default. A page without layers has only its own value, so it is modified when it differs.
+    /// </summary>
+    SettingsScope SourceOf(SettingsPageDescriptor page, FormField field)
     {
-        var size = Theme.Scale(Theme.RowHeight);
-
-        using (gui.Node(size, size, id).BlockInput().AlignContentX(0.5f).AlignContentY(0.5f).Enter())
+        if (!page.IsLayered)
         {
-            var interactable = gui.GetInteractable();
-            var hot = interactable.OnHover();
+            return page.Defaults.TryGetValue(field.Name, out var original) && !Equals(field.GetValue(), original)
+                ? scope : SettingsScope.None;
+        }
 
-            if (gui.Pass == Pass.Pass2Render && hot)
+        var inherited = page.Defaults.GetValueOrDefault(field.Name);
+        var source = SettingsScope.None;
+        foreach (var layer in page.Layers.TakeWhile(layer => layer != scope))
+        {
+            if (settings.TryRead(page.Id, field.Name, layer, out var value))
             {
-                gui.DrawBackgroundRect(Theme.Hover, 3f);
+                inherited = value;
+                source = layer;
             }
+        }
 
-            gui.Icon(gui.ResolveIcon(Icons.Revert), Theme.Text(13), opacity: hot ? 1f : 0.7f);
+        // A file may hold a member at the value the levels below already give it; that overrides nothing.
+        return settings.TryRead(page.Id, field.Name, scope, out var own) && !SameJson(page, field.Name, own, inherited)
+            ? scope : source;
+    }
 
-            return gui.Pass == Pass.Pass2Render && hot && interactable.OnClick();
+    static bool SameJson(SettingsPageDescriptor page, string member, object? first, object? second)
+    {
+        try
+        {
+            var type = page.Target.GetType();
+            return JsonNode.DeepEquals(StudioSettingsStore.ToNode(type, member, first),
+                StudioSettingsStore.ToNode(type, member, second));
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 
-    /// <summary>Whether a value differs from what its page declares.</summary>
-    static bool IsModified(SettingsPageDescriptor page, FormField field) =>
-        page.Defaults.TryGetValue(field.Name, out var original) && !Equals(field.GetValue(), original);
+    string SourceLabel(SettingsScope source) => source == scope ? $"{T("Overridden in")} {T(ScopeLabel(scope))}"
+        : source == SettingsScope.None ? T("Default") : $"{T("Inherited from")} {T(ScopeLabel(source))}";
 
     void Revert(SettingsPageDescriptor page, FormField field)
     {
+        if (page.IsLayered)
+        {
+            var change = settings.Reset(page.Id, field.Name, scope);
+            if (!change.Succeeded)
+            {
+                log.LogWarning("Settings: {Page}.{Member}: {Error}", page.Id, field.Name, change.Error);
+            }
+
+            forms.Remove(page.Id);
+            return;
+        }
+
         if (!page.Defaults.TryGetValue(field.Name, out var original))
         {
             return;
@@ -478,20 +474,41 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// The form for a page, rebuilt when the page's object is replaced — which is what a recompile
     /// does to every user-code page at once.
     /// </summary>
-    FormModel Form(SettingsPageDescriptor page)
+    FormModel Form(SettingsPageDescriptor page, Pass pass)
     {
-        if (forms.TryGetValue(page.Id, out var cached) && ReferenceEquals(cached.Target, page.Target))
+        if (forms.TryGetValue(page.Id, out var cached) && ReferenceEquals(cached.Target, page.Target)
+            && cached.Scope == scope)
         {
+            if (page.IsLayered && pass == Pass.Pass1Build)
+            {
+                RefreshProjection(page, cached.Projection, cached.Baseline);
+            }
+
             return cached.Model;
         }
 
         var pageId = page.Id;
-        var model = FormBuilder.Build(page.Target, new FormOptions
+        var projected = page.IsLayered;
+        var target = projected ? Projection(page) : page.Target;
+        var baseline = SettingsDefaults.Capture(target).ToDictionary(pair => pair.Key, pair => pair.Value,
+            StringComparer.Ordinal);
+        FormModel? model = null;
+        model = FormBuilder.Build(target, new FormOptions
         {
-            MutationNotifier = _ => settings.NotifyChanged(pageId),
+            MutationNotifier = _ =>
+            {
+                if (projected)
+                {
+                    WriteProjection(page, target, baseline, model!);
+                }
+                else
+                {
+                    settings.NotifyChanged(pageId);
+                }
+            },
             FailureReporter = ReportFailure,
         });
-        forms[page.Id] = (page.Target, model);
+        forms[page.Id] = new FormState(page.Target, scope, target, baseline, model);
         return model;
     }
 
@@ -515,16 +532,17 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// on any option whose title or description mentions the text — searching for "speed" has to find
     /// the page holding it.
     /// </summary>
-    IReadOnlyList<SettingsPageDescriptor> Visible()
+    IReadOnlyList<SettingsPageDescriptor> Visible(Pass pass)
     {
-        var inScope = settings.Pages.Where(page => !page.Hidden).Where(page => page.Scope == scope).ToList();
+        var inScope = settings.Pages.Where(page => !page.Hidden)
+            .Where(page => page.IsLayered ? page.Allows(scope) : page.Scope == scope).ToList();
         if (filter.Length == 0)
         {
             return inScope;
         }
 
         return [.. inScope.Where(page => Contains(page.Path) || Contains(page.Description)
-            || Form(page).Sections.SelectMany(section => section.BodyFields).Any(Matches))];
+            || Form(page, pass).Sections.SelectMany(section => section.BodyFields).Any(Matches))];
     }
 
     /// <summary>Whether one option survives the filter: a page matched by name shows all of them.</summary>

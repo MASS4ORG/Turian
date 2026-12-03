@@ -1,11 +1,10 @@
 namespace Turian.Editor.Core;
 
 /// <summary>
-/// The preference naming the editor code opens in. It lives per project and per user by default, so the choice is never
-/// committed, and may also be stored for the user, the project or the whole studio.
+/// The preference naming the editor code opens in, with global and project-specific overrides.
 /// </summary>
-[Gaya.EditorSetting("External Tools/External Editor", Id = PageId, Scope = Gaya.Sdk.SettingsScope.Personal,
-    Scopes = Gaya.Sdk.SettingsScope.Studio | Gaya.Sdk.SettingsScope.User | Gaya.Sdk.SettingsScope.Workspace,
+[Gaya.EditorSetting("External Tools/External Editor", Id = PageId, Scope = Gaya.Sdk.SettingsScope.User,
+    Scopes = Gaya.Sdk.SettingsScope.Studio,
     Description = "The editor Studio opens scripts and the project in.")]
 public sealed class ExternalEditorSettings
 {

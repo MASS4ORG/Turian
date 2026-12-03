@@ -22,6 +22,7 @@ static class HeadlessPlay
     /// <param name="realtime">
     /// Advance each frame by the wall-clock time it took instead of exactly one fixed step; see <see cref="TickFrame"/>.
     /// </param>
+    /// <param name="outEvery">With <paramref name="outputPath"/>, also writes every n-th frame as <c>name-00042.png</c>; 0 is off.</param>
     /// <returns><c>true</c> when the session started, ticked and stopped without throwing.</returns>
     public static bool Run(
         HeadlessProject project,
@@ -33,7 +34,8 @@ static class HeadlessPlay
         string? locale,
         ILogger logger,
         string? statisticsPath = null,
-        bool realtime = false)
+        bool realtime = false,
+        int outEvery = 0)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(root);
@@ -55,7 +57,7 @@ static class HeadlessPlay
         try
         {
             renderer = CreateRenderer(project, play, options, outputPath is not null || statisticsPath is not null);
-            var stats = RunFrames(play, renderer, frames, realtime, logger);
+            var stats = RunFrames(play, renderer, frames, realtime, logger, outputPath, outEvery);
             stats.Report(logger);
             SaveOutputs(project, root, renderer, stats, outputPath, statisticsPath, logger);
             return true;
@@ -112,9 +114,10 @@ static class HeadlessPlay
     }
 
     static RenderStats RunFrames(PlayModeService play, ISceneCapture? renderer, int frames, bool realtime,
-        ILogger logger)
+        ILogger logger, string? sequencePath = null, int outEvery = 0)
     {
         var stats = new RenderStats();
+        CameraComponent? sized = null;
         for (var frame = 0; frame < frames; frame++)
         {
             var started = Stopwatch.GetTimestamp();
@@ -122,11 +125,18 @@ static class HeadlessPlay
             var deltaTime = TickFrame(play, realtime);
             if (renderer is not null && play.PlayRoot is { } playRoot)
             {
-                renderer.Render(playRoot, deltaTime, play.ActiveCamera);
+                var camera = play.ActiveCamera;
+                sized = FitCamera(camera, sized, renderer.Width, renderer.Height);
+                renderer.Render(playRoot, deltaTime, camera);
                 RenderStatisticsTargets.Record(RenderStatisticsTargets.Find(playRoot), renderer.FrameStats);
             }
 
             var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            if (renderer is not null && sequencePath is not null && outEvery > 0 && (frame + 1) % outEvery == 0)
+            {
+                PngEncoder.Save(SequenceFramePath(sequencePath, frame + 1), renderer.ReadPixels(), alpha: false);
+            }
+
             stats.AddFrame(elapsed, GC.GetAllocatedBytesForCurrentThread() - allocatedBefore, renderer?.FrameStats);
             if (frame == 0 || frame == frames - 1)
             {
@@ -135,6 +145,27 @@ static class HeadlessPlay
         }
         return stats;
     }
+
+    /// <summary>
+    /// Gives a camera that just became active the output's aspect ratio, as the Game panel does; the capture only
+    /// sizes its own editor camera.
+    /// </summary>
+    /// <returns>The camera now sized, to pass back as <paramref name="sized"/> next frame.</returns>
+    internal static CameraComponent? FitCamera(ICamera? camera, CameraComponent? sized, uint width, uint height)
+    {
+        if (camera is not CameraComponent component || ReferenceEquals(component, sized))
+        {
+            return sized;
+        }
+
+        component.Resize(width, height);
+        return component;
+    }
+
+    /// <summary>Maps <c>a/b.png</c> and frame 42 to <c>a/b-00042.png</c>.</summary>
+    internal static string SequenceFramePath(string outputPath, int frame) =>
+        Path.Combine(Path.GetDirectoryName(outputPath) ?? "",
+            $"{Path.GetFileNameWithoutExtension(outputPath)}-{frame:D5}{Path.GetExtension(outputPath)}");
 
     static void SaveOutputs(HeadlessProject project, Node root, ISceneCapture? renderer, RenderStats stats,
         string? outputPath, string? statisticsPath, ILogger logger)

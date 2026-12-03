@@ -29,6 +29,11 @@ public static partial class Program
         var loadUserCodeOption = LoadUserCodeOption();
         var framesOption = new Option<int>("--frames") { Description = "Frames to tick", DefaultValueFactory = _ => 60 };
         var outputOption = new Option<string?>("--out") { Description = "Write the last rendered frame as PNG" };
+        var outEveryOption = new Option<int>("--out-every")
+        {
+            Description = "With --out, also write every n-th frame as <name>-<frame>.png; 0 is off",
+            DefaultValueFactory = _ => 0,
+        };
         var statisticsOption = new Option<string?>("--stats")
         {
             Description = "Write frame/load statistics as JSON; enables offscreen rendering",
@@ -44,7 +49,7 @@ public static partial class Program
         var cmd = new Command("playmode", "Run a play session headlessly, as the Studio's Play button does")
         {
             projectArg, sceneOption, reimportOption, loadUserCodeOption, framesOption, outputOption, widthOption, heightOption,
-            localeOption, statisticsOption, realtimeOption
+            localeOption, statisticsOption, realtimeOption, outEveryOption
         };
 
         cmd.SetAction(async (result, _) =>
@@ -80,7 +85,7 @@ public static partial class Program
                 options,
                 report.Bounds,
                 result.GetValue(localeOption),
-                Log.Logger, statistics, result.GetValue(realtimeOption));
+                Log.Logger, statistics, result.GetValue(realtimeOption), result.GetValue(outEveryOption));
 
             return ok ? 0 : 1;
         });

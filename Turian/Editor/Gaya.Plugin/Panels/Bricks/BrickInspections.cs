@@ -106,8 +106,19 @@ static class BrickInspections
             .. Text("Origin", manifest, brick.Origin),
             .. Text("Installed At", manifest, resolved?.RootPath),
         ]);
-        FormSection[] sections = Versions(controller, brick, manifest) is { } versions ? [summary, versions, details] : [summary, details];
-        return new FormInspection(manifest, model with { Sections = sections }, $"brick:{brick.Id}", controller.WorkspaceRoot);
+        List<FormSection> sections = [summary];
+        if (controller.PresentationFor(brick, resolved) is { } presentation)
+        {
+            sections.Add(new FormSection("Presentation", manifest, [FormField.Display("Presentation", manifest, () => presentation)]));
+        }
+
+        if (Versions(controller, brick, manifest) is { } versions)
+        {
+            sections.Add(versions);
+        }
+
+        sections.Add(details);
+        return new FormInspection(manifest, model with { Sections = [.. sections] }, $"brick:{brick.Id}", controller.WorkspaceRoot);
     }
 
     // The staged version transition, with the brick it follows from when it was not chosen directly.

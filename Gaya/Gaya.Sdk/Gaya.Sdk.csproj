@@ -20,10 +20,12 @@
 
     <ItemGroup>
         <ProjectReference Include="$(GuinevereLocalPath)/Guinevere/Guinevere.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+        <ProjectReference Include="$(GuinevereLocalPath)/Autoformers.Excalibur/Autoformers.Excalibur.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="MASS4.Guinevere" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''"/>
+        <PackageReference Include="MASS4.Autoformers.Excalibur" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''"/>
     </ItemGroup>
 
     <!-- External libraries -->

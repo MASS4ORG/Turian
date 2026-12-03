@@ -13,7 +13,7 @@ public sealed record SyncedPackage(string Version, IReadOnlyList<string> Files);
 /// brick's prebuilt assemblies reference. One generated stub project merges every loaded brick's <c>nuget</c> map,
 /// which keeps a single lock file and one place for the version policy.
 /// </summary>
-public static class BrickNuGetRestore
+public static partial class BrickNuGetRestore
 {
     /// <summary>The folder, inside the project's <c>Bricks</c> directory, holding the merged stub project.</summary>
     public const string RestoreDirectoryName = "NuGet";
@@ -83,22 +83,108 @@ public static class BrickNuGetRestore
 
         var stub = Path.Combine(projectRoot, ProjectManifest.DirectoryName, RestoreDirectoryName);
         var packages = Path.Combine(projectRoot, ProjectCacheDirectoryName, CacheDirectoryName, PackagesDirectoryName);
-        if (IsRestoreCurrent(stub, packages, unified, sources))
+        // A restore that had to raise versions left them in the lock file; they still count as current.
+        var effective = EffectiveVersions(projectRoot, unified);
+        if (IsRestoreCurrent(stub, packages, effective, sources))
         {
             logger.LogDebug("The bricks' NuGet packages are already restored for their current maps");
-            return PackageDirectories(packages, unified);
+            return PackageDirectories(packages, effective);
         }
 
         Directory.CreateDirectory(stub);
         Directory.CreateDirectory(packages);
-        WriteStub(stub, unified, sources);
-        if (DropStaleLockFile(stub, unified))
+        var map = unified;
+        for (var attempt = 0; ; attempt++)
         {
-            logger.LogInformation("The bricks' lock file no longer matches their maps, so it was rewritten");
+            WriteStub(stub, map, sources);
+            if (DropStaleLockFile(stub, map))
+            {
+                logger.LogInformation("The bricks' lock file no longer matches their maps, so it was rewritten");
+            }
+
+            try
+            {
+                RunRestore(stub, packages, logger);
+                return PackageDirectories(packages, map);
+            }
+            catch (PackageException ex)
+            {
+                var raised = RaiseDowngrades(map, ex.Message);
+                if (raised is null || attempt >= MaxRaiseRetries)
+                {
+                    throw;
+                }
+
+                logger.LogInformation("Raising {Packages} to the versions other packages require and restoring again",
+                    string.Join(", ", raised.Where(p => map[p.Key] != p.Value).Select(static p => $"{p.Key} {p.Value}")));
+                map = raised;
+            }
+        }
+    }
+
+    const int MaxRaiseRetries = 3;
+
+    [GeneratedRegex(@"Detected package downgrade: (?<id>\S+) from (?<higher>\S+) to ")]
+    private static partial Regex DowngradeLine();
+
+    /// <summary>
+    /// Raises each package a restore reported as downgraded (NU1605) to the version a dependency requires, so a brick
+    /// pinning one package of a family below what another pulls in does not fail the restore.
+    /// </summary>
+    /// <param name="map">Package id -> version the stub pinned.</param>
+    /// <param name="output">The failed restore's output.</param>
+    /// <returns>A copy of <paramref name="map"/> with the raised versions; null when nothing could be raised.</returns>
+    internal static IReadOnlyDictionary<string, string>? RaiseDowngrades(IReadOnlyDictionary<string, string> map,
+        string output)
+    {
+        var raised = new Dictionary<string, string>(map, StringComparer.OrdinalIgnoreCase);
+        var changed = false;
+        foreach (Match line in DowngradeLine().Matches(output))
+        {
+            var id = line.Groups["id"].Value;
+            var higher = line.Groups["higher"].Value;
+            if (raised.TryGetValue(id, out var current) && NuGetVersion.TryParse(higher, out var target)
+                && NuGetVersion.TryParse(current, out var pinned) && target > pinned)
+            {
+                raised[id] = higher;
+                changed = true;
+            }
         }
 
-        RunRestore(stub, packages, logger);
-        return PackageDirectories(packages, unified);
+        return changed ? raised : null;
+    }
+
+    /// <summary>
+    /// The unified map with the versions the project's stub lock file pins above it, which is what an earlier restore
+    /// that raised versions wrote. Generated projects use these so they agree with the restored packages.
+    /// </summary>
+    /// <param name="projectRoot">The project folder, holding <c>Bricks</c>.</param>
+    /// <param name="unified">Package id -> unified version.</param>
+    /// <returns>A map with each package at the higher of its unified and locked version.</returns>
+    public static IReadOnlyDictionary<string, string> EffectiveVersions(string projectRoot,
+        IReadOnlyDictionary<string, string> unified)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectRoot);
+        ArgumentNullException.ThrowIfNull(unified);
+
+        var lockFile = Path.Combine(projectRoot, ProjectManifest.DirectoryName, RestoreDirectoryName, LockFileName);
+        var pinned = File.Exists(lockFile) ? ReadPinned(lockFile) : null;
+        if (pinned is null)
+        {
+            return unified;
+        }
+
+        var effective = new Dictionary<string, string>(unified, StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, version) in unified)
+        {
+            if (pinned.TryGetValue(id, out var locked) && NuGetVersion.TryParse(locked, out var high)
+                && NuGetVersion.TryParse(version, out var low) && high > low)
+            {
+                effective[id] = locked;
+            }
+        }
+
+        return effective;
     }
 
     /// <summary>
@@ -352,6 +438,14 @@ public static class BrickNuGetRestore
     // entries come from those. A lock written for another framework, such as by an editor on an older .NET, is stale.
     static bool DescribesMap(string lockFile, IReadOnlyDictionary<string, string> unified)
     {
+        var pinned = ReadPinned(lockFile);
+        return pinned is not null && pinned.Count == unified.Count && unified.All(package =>
+            pinned.TryGetValue(package.Key, out var version) && SameVersion(version, package.Value));
+    }
+
+    // The lock file's direct packages and their versions; null when it is unreadable or not for this framework.
+    static Dictionary<string, string>? ReadPinned(string lockFile)
+    {
         JsonNode? locked;
         try
         {
@@ -359,12 +453,12 @@ public static class BrickNuGetRestore
         }
         catch (JsonException)
         {
-            return false;
+            return null;
         }
 
         if (locked is not JsonObject frameworks || !frameworks.ContainsKey(StubTargetFramework))
         {
-            return false;
+            return null;
         }
 
         var pinned = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -383,8 +477,7 @@ public static class BrickNuGetRestore
             }
         }
 
-        return pinned.Count == unified.Count && unified.All(package =>
-            pinned.TryGetValue(package.Key, out var version) && SameVersion(version, package.Value));
+        return pinned;
     }
 
     /// <summary>The machine's shared packages folder: <c>NUGET_PACKAGES</c>, else <c>~/.nuget/packages</c>.</summary>

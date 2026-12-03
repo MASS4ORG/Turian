@@ -74,7 +74,24 @@ public sealed class EditorSettings : IEditorSettings
     /// <inheritdoc />
     public string PathFor(SettingsScope scope) => Store(scope)?.Path ?? string.Empty;
 
-    internal void RestoreUserPage(SettingsPageDescriptor page, string previousId) => user.Restore(page, previousId);
+    internal void RestoreUserPage(SettingsPageDescriptor page, string previousId)
+    {
+        if (string.Equals(page.Id, previousId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var members = page.Defaults.Keys.Where(name => user.Has(previousId, name)).ToList();
+        var migrated = members.Where(name => !user.Has(page.Id, name))
+            .ToDictionary(name => name, name => user.Get(previousId, name)?.DeepClone());
+        if (migrated.Count == 0 || user.Update(page.Id, migrated, []))
+        {
+            if (members.Count > 0)
+            {
+                user.Update(previousId, new Dictionary<string, JsonNode?>(), members);
+            }
+        }
+    }
 
     /// <inheritdoc />
     public void Register(object target) => RegisterPage(new SettingsPageDescriptor(target));

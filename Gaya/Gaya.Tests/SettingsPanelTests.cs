@@ -119,6 +119,74 @@ public sealed class SettingsPanelTests
         Assert.NotNull(Find(gui.RootNode!, "settings/root/field0/editor"));
     }
 
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    [EditorSetting("Game", Id = "throwing", Order = -20)]
+    sealed class ThrowingGetterPage
+    {
+        public int Fine { get; set; } = 1;
+        public int Broken { get => throw new InvalidOperationException("engine state is not there"); set { } }
+    }
+
+    /// <summary>
+    /// A user page whose getter throws must not abort registering the pages after it, nor any later save: a recompile
+    /// re-registers every user page in one pass.
+    /// </summary>
+    [Fact]
+    public void ReplacedPagesStayListedAndEditable()
+    {
+        using var app = PluginHost.Load([], NullLogger.Instance);
+        app.Settings.Register(new RootPage());
+        app.Settings.Register(new SamplePage());
+        app.Settings.Register(new ThrowingGetterPage());
+        app.Settings.Save();
+        var panel = app.Panels.All.Single(p => p.Id == ShellPanels.Settings).Factory(app.Services);
+        var input = Substitute.For<IInputHandler>();
+        input.MousePosition.Returns(new Vector2(-1));
+        var gui = new Gui { Input = input };
+        using var surface = SKSurface.Create(new SKImageInfo(1000, 1600));
+        var font = Font.FromFamilyName("sans-serif", 14);
+        void Frame() => WorkbenchFrame.Render(gui, surface, font, panel.Render);
+        Frame();
+        Frame();
+
+        foreach (var id in new[] { "root", "sample" })
+        {
+            app.Settings.Remove(id);
+        }
+
+        var replacement = new RootPage();
+        app.Settings.Register(replacement);
+        app.Settings.Register(new SamplePage());
+        Frame();
+        Frame();
+
+        var rows = (IReadOnlyList<TreeItem>)panel.GetType().GetMethod("Rows", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(panel, [app.Settings.Pages])!;
+        Assert.Contains(rows, row => row.Id == "Scene Viewer");
+        Assert.Contains(rows, row => row.Id == "Audio");
+        Assert.Contains(rows, row => row.Id == "Game");
+        Assert.NotNull(Find(gui.RootNode!, "settings/throwing/field0/editor"));
+    }
+
+    /// <summary>A value stored at what the levels below already give is not an override; one that differs is.</summary>
+    [Fact]
+    public void StoredValueEqualToInheritedIsNotModified()
+    {
+        using var app = PluginHost.Load([], NullLogger.Instance);
+        app.Settings.Register(new PersonalPage());
+        var panel = app.Panels.All.Single(static p => p.Id == ShellPanels.Settings).Factory(app.Services);
+        var page = app.Settings.Pages.Single(static p => p.Id == "layered");
+        var field = Autoformers.FormBuilder.Build(new PersonalPage()).Sections
+            .SelectMany(static s => s.BodyFields).Single();
+        var sourceOf = panel.GetType().GetMethod("SourceOf", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+        Assert.True(app.Settings.Write("layered", "Value", SettingsScope.User, 1).Succeeded);
+        Assert.Equal(SettingsScope.None, sourceOf.Invoke(panel, [page, field]));
+
+        Assert.True(app.Settings.Write("layered", "Value", SettingsScope.User, 7).Succeeded);
+        Assert.Equal(SettingsScope.User, sourceOf.Invoke(panel, [page, field]));
+    }
+
     /// <summary>An empty registry renders without choosing a category or inventing a section.</summary>
     [Fact]
     public void EmptyRegistryHasNoCategoryHeading()
@@ -171,20 +239,22 @@ public sealed class SettingsPanelTests
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
-    [EditorSetting("Own", Id = "layered", Scope = SettingsScope.Personal, Scopes = SettingsScope.User)]
+    [EditorSetting("Own", Id = "layered", Order = -100, Scope = SettingsScope.Personal, Scopes = SettingsScope.User)]
     sealed class PersonalPage
     {
         public int Value { get; set; } = 1;
     }
 
     /// <summary>
-    /// Personal and Studio tabs appear once a page lives there; a page that cascades draws its options and
-    /// the scope controls beside them.
+    /// Global is always a tab; Workspace and Personal Workspace appear once the project has files for them, and
+    /// every tab lists every setting.
     /// </summary>
     [Fact]
-    public void ScopeTabsAppearWhenPagesLiveThere()
+    public void ScopeTabsAppearWhenTheProjectHasThem()
     {
         using var app = PluginHost.Load([], NullLogger.Instance);
+        var project = Path.Combine(Path.GetTempPath(), $"gaya-{Guid.NewGuid():N}");
+        app.Settings.Register(new PersonalPage());
         var panel = app.Panels.All.Single(static p => p.Id == ShellPanels.Settings).Factory(app.Services);
         var input = Substitute.For<IInputHandler>();
         input.MousePosition.Returns(new Vector2(-1));
@@ -194,11 +264,14 @@ public sealed class SettingsPanelTests
 
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
         Assert.NotNull(Find(gui.RootNode!, "settings/scope/User"));
+        Assert.Null(Find(gui.RootNode!, "settings/scope/Workspace"));
         Assert.Null(Find(gui.RootNode!, "settings/scope/Personal"));
         Assert.Null(Find(gui.RootNode!, "settings/scope/Studio"));
 
-        app.Settings.Register(new PersonalPage());
+        app.Settings.BindWorkspace(project);
+        app.Settings.BindPersonal(Guid.NewGuid().ToString("D"));
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
+        Assert.NotNull(Find(gui.RootNode!, "settings/scope/Workspace"));
         Assert.NotNull(Find(gui.RootNode!, "settings/scope/Personal"));
 
         panel.GetType().GetField("scope", BindingFlags.NonPublic | BindingFlags.Instance)!

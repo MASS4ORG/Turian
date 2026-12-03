@@ -231,7 +231,7 @@ public sealed partial class Workbench
             {
                 using (gui.Node(-1, height, $"chrome/StatusBar/{item.Id}").ExpandWidth(item.Weight).ExpandHeight().Enter())
                 {
-                    ResolveChrome(item).Render(gui);
+                    RenderChrome(gui, item);
                 }
             }
 
