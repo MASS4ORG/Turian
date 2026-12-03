@@ -155,7 +155,9 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<IFocusTracker>(),
                 sp.GetRequiredService<StudioLocalization>(),
-                sp.GetRequiredService<OutputRevealService>())));
+                sp.GetRequiredService<OutputRevealService>(),
+                sp.GetRequiredService<FileDialogChrome>(),
+                sp.GetRequiredService<CodeOpener>())));
 
         context.Panels.Register(new PanelDescriptor(
             TasksPanelId, "Background Tasks", PanelPlacement.Bottom,

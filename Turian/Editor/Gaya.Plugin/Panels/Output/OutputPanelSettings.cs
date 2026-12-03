@@ -21,6 +21,9 @@ public sealed class OutputPanelSettings
     /// <summary>Whether messages from Studio and engine services are listed beside the project's own.</summary>
     public bool ShowStudio { get; set; } = true;
 
+    /// <summary>Whether the list follows new entries while it is at the bottom.</summary>
+    public bool AutoFollow { get; set; } = true;
+
     /// <summary>Whether the console clears when a play session starts.</summary>
     public bool ClearOnPlay { get; set; } = true;
 

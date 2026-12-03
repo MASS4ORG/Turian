@@ -1,14 +1,14 @@
 namespace Gaya.Plugin.Turian;
 
 /// <summary>
-/// The set of Output entries the user has selected, keyed by each row's raw buffer index so it survives filter,
+/// The set of Output entries the user has selected, keyed by each row's stable event id so it survives filter,
 /// collapse and tail changes. Click, Ctrl+click and Shift+click gestures map onto <see cref="Set"/>,
 /// <see cref="Toggle"/> and <see cref="Extend"/>; <see cref="Text"/> is what Copy puts on the clipboard.
 /// </summary>
 public sealed class LogSelection
 {
-    readonly HashSet<int> selected = [];
-    int anchor = -1;
+    readonly HashSet<long> selected = [];
+    long anchor;
 
     /// <summary>How many entries are selected.</summary>
     public int Count => selected.Count;
@@ -16,13 +16,28 @@ public sealed class LogSelection
     /// <summary>Whether a row's entry is selected.</summary>
     /// <param name="row">The row to test.</param>
     /// <returns>True when the row is part of the selection.</returns>
-    public bool Contains(LogRow row) => selected.Contains(row.RawIndex);
+    public bool Contains(LogRow row) => selected.Contains(row.Id);
 
     /// <summary>Empties the selection.</summary>
     public void Clear()
     {
         selected.Clear();
-        anchor = -1;
+        anchor = 0;
+    }
+
+    /// <summary>Removes selected ids and the range anchor that have fallen out of bounded retention.</summary>
+    /// <param name="firstRetainedId">The id of the oldest retained event.</param>
+    public void Prune(long firstRetainedId)
+    {
+        if (selected.Count > 0)
+        {
+            selected.RemoveWhere(id => id < firstRetainedId);
+        }
+
+        if (anchor != 0 && anchor < firstRetainedId)
+        {
+            anchor = 0;
+        }
     }
 
     /// <summary>Selects only the row at <paramref name="index"/> and makes it the range anchor.</summary>
@@ -39,12 +54,12 @@ public sealed class LogSelection
     /// <param name="index">The Ctrl+clicked row.</param>
     public void Toggle(IReadOnlyList<LogRow> rows, int index)
     {
-        if (!selected.Remove(rows[index].RawIndex))
+        if (!selected.Remove(rows[index].Id))
         {
-            _ = selected.Add(rows[index].RawIndex);
+            _ = selected.Add(rows[index].Id);
         }
 
-        anchor = index;
+        anchor = rows[index].Id;
     }
 
     /// <summary>Selects every row between the anchor and <paramref name="index"/>, inclusive.</summary>
@@ -53,7 +68,7 @@ public sealed class LogSelection
     /// <param name="additive">Whether the existing selection stays; otherwise the range replaces it.</param>
     public void Extend(IReadOnlyList<LogRow> rows, int index, bool additive)
     {
-        var from = anchor < 0 ? index : Math.Min(anchor, rows.Count - 1);
+        var from = AnchorIndex(rows, index);
         if (!additive)
         {
             selected.Clear();
@@ -61,12 +76,12 @@ public sealed class LogSelection
 
         for (var row = Math.Min(from, index); row <= Math.Max(from, index); row++)
         {
-            _ = selected.Add(rows[row].RawIndex);
+            _ = selected.Add(rows[row].Id);
         }
 
-        if (anchor < 0)
+        if (anchor == 0)
         {
-            anchor = index;
+            anchor = rows[index].Id;
         }
     }
 
@@ -77,10 +92,10 @@ public sealed class LogSelection
         selected.Clear();
         foreach (var row in rows)
         {
-            _ = selected.Add(row.RawIndex);
+            _ = selected.Add(row.Id);
         }
 
-        anchor = rows.Count > 0 ? 0 : -1;
+        anchor = rows.Count > 0 ? rows[0].Id : 0;
     }
 
     /// <summary>The index of the last selected row, or -1 when none of the visible rows is selected.</summary>
@@ -88,9 +103,14 @@ public sealed class LogSelection
     /// <returns>The row index.</returns>
     public int LastIndex(IReadOnlyList<LogRow> rows)
     {
+        if (selected.Count == 0)
+        {
+            return -1;
+        }
+
         for (var index = rows.Count - 1; index >= 0; index--)
         {
-            if (selected.Contains(rows[index].RawIndex))
+            if (selected.Contains(rows[index].Id))
             {
                 return index;
             }
@@ -107,7 +127,30 @@ public sealed class LogSelection
 
     void Add(IReadOnlyList<LogRow> rows, int index)
     {
-        _ = selected.Add(rows[index].RawIndex);
-        anchor = index;
+        _ = selected.Add(rows[index].Id);
+        anchor = rows[index].Id;
+    }
+
+    int AnchorIndex(IReadOnlyList<LogRow> rows, int fallback)
+    {
+        if (anchor == 0)
+        {
+            return fallback;
+        }
+
+        for (var index = 0; index < rows.Count; index++)
+        {
+            if (rows[index].Id == anchor)
+            {
+                return index;
+            }
+
+            if (rows[index].Id > anchor)
+            {
+                return index;
+            }
+        }
+
+        return rows.Count > 0 ? rows.Count - 1 : fallback;
     }
 }

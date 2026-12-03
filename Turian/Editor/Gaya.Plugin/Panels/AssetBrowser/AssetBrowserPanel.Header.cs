@@ -25,7 +25,7 @@ sealed partial class AssetBrowserPanel
                 gui.DrawBackgroundRect(theme.Hover);
             }
 
-            gui.DrawText("…", ThemeTokens.Current.Scale(11f), hot || headerMenuOpen ? theme.Ink : theme.InkDim);
+            TabMenu.DrawMenuIcon(gui, theme);
 
             var anchor = gui.CurrentNode.Rect;
             if (gui.Pass == Pass.Pass2Render && interactable.OnClick())

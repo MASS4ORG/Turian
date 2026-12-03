@@ -11,12 +11,13 @@ sealed partial class OutputPanel
     public void RenderHeader(Gui gui, PanelHeaderContext context)
     {
         var theme = ThemeTokens.Current;
-        var contentHeight = theme.Scale(8 * theme.RowHeight + 6f + 16f);
+        var contentHeight = theme.Scale(10 * theme.RowHeight + 6f + 16f);
         var titleBar = theme.Scale(24f);
 
         using (gui.Node(theme.Scale(theme.HeaderHeight), -1, $"{context.PanelId}/tabMenu")
                    .ExpandHeight().AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
+            gui.RegisterFocusable();
             var interactable = gui.GetInteractable();
             var hot = interactable.OnHover();
 
@@ -25,10 +26,18 @@ sealed partial class OutputPanel
                 gui.DrawBackgroundRect(theme.Hover);
             }
 
-            gui.DrawText("…", ThemeTokens.Current.Scale(11f), hot || headerMenuOpen ? theme.Ink : theme.InkDim);
+            TabMenu.DrawMenuIcon(gui, theme);
 
             var anchor = gui.CurrentNode.Rect;
-            if (gui.Pass == Pass.Pass2Render && interactable.OnClick())
+            var focused = gui.HasFocus();
+            if (gui.Pass == Pass.Pass2Render && focused)
+            {
+                gui.DrawRectBorder(anchor, theme.AccentFill, 1f);
+            }
+
+            var keyboardOpen = focused && (gui.Input.IsKeyPressed(KeyboardKey.Enter)
+                || gui.Input.IsKeyPressed(KeyboardKey.Space));
+            if (gui.Pass == Pass.Pass2Render && (interactable.OnClick() || keyboardOpen))
             {
                 headerMenuPosition = TabMenu.Clamp(
                     new Vector2(anchor.X, anchor.Y + anchor.H),
@@ -37,10 +46,16 @@ sealed partial class OutputPanel
             }
         }
 
+        Action? export = null;
         gui.Popup(ref headerMenuOpen,
-            () => HeaderPreferences(gui, settings, context.Services.GetRequiredService<IEditorSettings>(), localization),
+            () => export = HeaderPreferences(gui, context.Services.GetRequiredService<IEditorSettings>()),
             title: localization.T("Output"), position: headerMenuPosition)
             .Width(theme.Scale(headerMenuWidth)).Height(contentHeight + titleBar);
+        if (export is not null)
+        {
+            headerMenuOpen = false;
+            export();
+        }
     }
 
     /// <summary>
@@ -48,13 +63,13 @@ sealed partial class OutputPanel
     /// lines stepper. An edit writes into the settings object and reports the page so the value settles
     /// into the user's settings file — the same page the panel reads back.
     /// </summary>
-    static void HeaderPreferences(Gui gui, OutputPanelSettings settings, IEditorSettings editorSettings,
-        StudioLocalization localization)
+    Action? HeaderPreferences(Gui gui, IEditorSettings editorSettings)
     {
         var theme = ThemeTokens.Current;
         var entryHeight = theme.Scale(theme.RowHeight);
         var size = theme.Text(11f);
         var changed = false;
+        Action? export = null;
 
         using (gui.Node().Direction(Axis.Vertical).Gap(theme.Scale(2f)).Enter())
         {
@@ -64,6 +79,13 @@ sealed partial class OutputPanel
                 () => settings.Monospace, value => settings.Monospace = value);
             changed |= Toggle(gui, "showStudio", localization.T("Studio"), entryHeight,
                 () => settings.ShowStudio, value => settings.ShowStudio = value);
+            var autoFollow = settings.AutoFollow;
+            if (gui.Toggle(ref autoFollow, localization.T("Follow"), id: "output/preferences/autoFollow").Changed)
+            {
+                settings.AutoFollow = autoFollow;
+                changed = true;
+                followTail = settings.AutoFollow;
+            }
             changed |= Toggle(gui, "clearOnPlay", localization.T("Clear on Play"), entryHeight,
                 () => settings.ClearOnPlay, value => settings.ClearOnPlay = value);
             changed |= Toggle(gui, "clearOnBuild", localization.T("Clear on Build"), entryHeight,
@@ -86,12 +108,28 @@ sealed partial class OutputPanel
                     changed |= StepEntryLines(settings, settings.EntryLines + 1);
                 }
             }
+
+            using (gui.Node().Direction(Axis.Horizontal).Gap(theme.Scale(4f)).Enter())
+            {
+                var enabled = fileDialogs is not null && rows.Count > 0;
+                if (gui.Button(localization.T("Export text"), enabled: enabled).Clicked)
+                {
+                    export = ExportText;
+                }
+
+                if (gui.Button(localization.T("Export JSON"), enabled: enabled).Clicked)
+                {
+                    export = ExportStructured;
+                }
+            }
         }
 
         if (changed)
         {
             editorSettings.NotifyChanged(OutputPanelSettings.PageId);
         }
+
+        return export;
     }
 
     /// <summary>Draws one checkbox for a settings member and reports whether the click changed it.</summary>

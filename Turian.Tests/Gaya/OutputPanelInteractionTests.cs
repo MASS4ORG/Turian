@@ -1,6 +1,6 @@
 namespace Turian.Tests;
 
-/// <summary>Drives Output selection, severity toggles and copy actions through headless frames.</summary>
+/// <summary>Drives Output selection, grouped severity filters and copy actions through headless frames.</summary>
 [Collection(SerialTests.Name)]
 public sealed class OutputPanelInteractionTests
 {
@@ -57,13 +57,20 @@ public sealed class OutputPanelInteractionTests
 
             logger.LogDebug("/missing/Game.cs(8): debug");
             Frame();
-            var row = Nodes(gui.RootNode!).Single(node => node.Id == "gaya.turian.output/row/0");
+            var nodes = Nodes(gui.RootNode!).ToArray();
+            Assert.Contains(nodes, node => node.Id == "gaya.turian.output/header/filters");
+            Assert.Contains(nodes, node => node.Id == "gaya.turian.output/toggle");
+            Assert.DoesNotContain(nodes, node => node.Id is "gaya.turian.output/header/scopes"
+                or "gaya.turian.output/header/severity");
+            var firstId = LogBuffer.Snapshot()[0].Id;
+            var row = Nodes(gui.RootNode!).Single(node => node.Id == $"gaya.turian.output/row/{firstId}");
             Click(row.Center, GMouseButton.Right);
             Assert.Equal(0, typeof(OutputPanel).GetField("selectedIndex", instanceFields)!.GetValue(panel));
             var menu = new FlyoutBuilder();
             typeof(OutputPanel).GetMethod("BuildContextMenu", instanceFields)!.Invoke(panel, [menu, gui]);
             var items = (List<FlyoutItem>)typeof(FlyoutBuilder).GetField("Items", instanceFields)!.GetValue(menu)!;
-            Assert.Equal(["Open", "Copy", "Copy Line", "Copy All"], items.Select(item => item.Content.Label));
+            Assert.Equal(["Open", "Copy", "Copy Line", "Copy All"],
+                items.Select(item => item.Content.Label));
             Assert.False(items[0].Enabled);
             items[1].Action!();
             Assert.Equal("/missing/Game.cs(7): first\nsecond line", input.GetClipboardText());
@@ -86,11 +93,77 @@ public sealed class OutputPanelInteractionTests
             var rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
             Assert.Equal(LogLevel.Debug, Assert.Single(rows).Line.Level);
             Click(Part("gaya.turian.output/toggle/information").Center);
-            Click(Part("gaya.turian.output/header").Children[0].Center);
+            Click(Part("gaya.turian.output/header/filters").Children[0].Center);
             Frame();
             rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
             Assert.Equal(2, rows.Count);
             Assert.Equal(2, rows[0].Count);
+        }
+        finally { LogBuffer.Clear(); }
+    }
+
+    /// <summary>The list limits its nodes, follows the tail on return to the bottom, and clear resets it.</summary>
+    [Fact]
+    public void ViewportFollowsTailAndTracksTheBuffer()
+    {
+        LogBuffer.Clear();
+        try
+        {
+            using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
+            using var services = new ServiceCollection().BuildServiceProvider();
+            var play = new PlayModeService(Substitute.For<IPlaySceneHost>(), new AssetDatabase(),
+                services, NullLogger.Instance);
+            var settings = new OutputPanelSettings { ClearOnRecompile = false };
+            var bridge = new OutputLogBridge(settings, play, build);
+            var focus = Substitute.For<IFocusTracker>();
+            focus.ActivePanelId.Returns(GayaPlugin.OutputPanelId);
+            var panel = new OutputPanel(NullLogger.Instance, settings, bridge, new SettingsService(),
+                focus, new StudioLocalization());
+            var input = Substitute.For<IInputHandler>();
+            input.MousePosition.Returns(new Vector2(-1));
+            var gui = new Gui { Input = input };
+            using var surface = SKSurface.Create(new SKImageInfo(1200, 600));
+            var font = Font.FromFamilyName("sans-serif", 14);
+            void Frame()
+            {
+                gui.Time.Update(0.016);
+                InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+            }
+
+            var logger = LogBuffer.Provider.CreateLogger("Game");
+            for (var index = 0; index < 500; index++)
+            {
+                logger.LogInformation("Event {Index}", index);
+            }
+
+            Frame();
+            Frame();
+            const string rowPrefix = "gaya.turian.output/row/";
+            var nodes = Nodes(gui.RootNode!).Count(node => node.Id?.StartsWith(rowPrefix,
+                StringComparison.Ordinal) == true && !node.Id[rowPrefix.Length..].Contains('/'));
+            Assert.InRange(nodes, 1, 100);
+            var state = gui.GetScrollState("gaya.turian.output/log")!;
+            Assert.True(state.MaxScroll.Y > 0);
+            Assert.True((bool)typeof(OutputPanel).GetField("followTail", instanceFields)!.GetValue(panel)!);
+            gui.ScrollToTop("gaya.turian.output/log");
+            Frame();
+            Frame();
+            Assert.False((bool)typeof(OutputPanel).GetField("followTail", instanceFields)!.GetValue(panel)!);
+            logger.LogInformation("While scrolled away");
+            Frame();
+            var rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
+            Assert.Equal(501, rows.Count);
+            gui.ScrollToBottom("gaya.turian.output/log");
+            Frame();
+            Assert.True((bool)typeof(OutputPanel).GetField("followTail", instanceFields)!.GetValue(panel)!);
+            logger.LogInformation("At the tail");
+            Frame();
+            rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
+            Assert.Equal(502, rows.Count);
+            LogBuffer.Clear();
+            Frame();
+            rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
+            Assert.Empty(rows);
         }
         finally { LogBuffer.Clear(); }
     }
