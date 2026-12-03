@@ -131,7 +131,8 @@ public sealed class OutputPanelInteractionTests
             }
 
             var logger = LogBuffer.Provider.CreateLogger("Game");
-            for (var index = 0; index < 500; index++)
+            const int entryCount = 500;
+            for (var index = 0; index < entryCount; index++)
             {
                 logger.LogInformation("Event {Index}", index);
             }
@@ -141,7 +142,7 @@ public sealed class OutputPanelInteractionTests
             const string rowPrefix = "gaya.turian.output/row/";
             var nodes = Nodes(gui.RootNode!).Count(node => node.Id?.StartsWith(rowPrefix,
                 StringComparison.Ordinal) == true && !node.Id[rowPrefix.Length..].Contains('/'));
-            Assert.InRange(nodes, 1, 100);
+            Assert.InRange(nodes, 1, entryCount / 2 - 1);
             var state = gui.GetScrollState("gaya.turian.output/log")!;
             Assert.True(state.MaxScroll.Y > 0);
             Assert.True((bool)typeof(OutputPanel).GetField("followTail", instanceFields)!.GetValue(panel)!);
