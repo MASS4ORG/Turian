@@ -48,7 +48,7 @@ sealed partial class Build
                 Scope: user
                 Dependencies:
                   PackageDependencies:
-                    - PackageIdentifier: Microsoft.DotNet.SDK.10
+                    - PackageIdentifier: Microsoft.DotNet.SDK.11
                 Installers:
                   - Architecture: x64
                     InstallerUrl: {installerUrl}

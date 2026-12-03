@@ -135,12 +135,12 @@ jobs:
       - name: Install packaging tools
         run: |
           sudo apt-get update -yqq
-          sudo apt-get install -yqq glslc
+          sudo apt-get install -yqq glslc libfontconfig1 fontconfig fonts-dejavu-core
 
       - name: Build Linux packages
         run: |
           chmod +x ./build.sh
-          ./build.sh Pack DebianPackage \
+          ./build.sh PackageSmokeTest \
             --configuration "Release" \
             --runtime-identifier "linux-x64" \
             --no-local-packages \
@@ -214,7 +214,7 @@ jobs:
           test -s "$work/screenshot.png"
 
   package-macos:
-    runs-on: ubuntu-latest
+    runs-on: macos-15-intel
     permissions:
       contents: read
     steps:
@@ -227,10 +227,10 @@ jobs:
           dotnet-version: 10.0.x
           global-json-file: global.json
 
-      - name: Build macOS archive
+      - name: Build and launch macOS archive
         run: |
           chmod +x ./build.sh
-          ./build.sh Pack \
+          ./build.sh PackageSmokeTest \
             --configuration "Release" \
             --runtime-identifier "osx-x64" \
             --skip-shaders \
@@ -257,7 +257,7 @@ jobs:
         run: ./ci/install-nsis.ps1
 
       - name: Pack, test the installer and validate the Winget manifests
-        run: ./build.ps1 Pack WingetManifest WindowsInstallerTest WingetValidate --configuration Release --runtime-identifier win-x64 --skip-shaders --no-local-packages --packaging-dry-run --verbosity minimal
+        run: ./build.ps1 PackageSmokeTest WindowsInstallerTest WingetManifest WingetValidate --configuration Release --runtime-identifier win-x64 --skip-shaders --no-local-packages --packaging-dry-run --verbosity minimal
 
       - uses: actions/upload-artifact@v7
         with:

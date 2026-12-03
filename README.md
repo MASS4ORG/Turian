@@ -48,7 +48,7 @@
 
 ## Install
 
-Turian Studio and the CLI compile your game's C# scripts, so they need the **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)**. ownload from the [latest release](https://github.com/MASS4ORG/Turian/releases/latest):
+Turian Studio and the CLI compile your game's C# scripts, so they need the **[.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)**. Download from the [latest release](https://github.com/MASS4ORG/Turian/releases/latest).
 
 | Platform | Package | Notes |
 | --- | --- | --- |
