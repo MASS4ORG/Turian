@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.8.0] - 2026-12-03
+
 - Added: Scene Tree search #69
 - Added: Asset Browser details view #461
 - Added: Output panel with modern widgets #307
@@ -281,7 +283,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.7.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.8.0...HEAD
+[5.8.0]: https://github.com/MASS4ORG/Turian/compare/v5.7.0...v5.8.0
 [5.7.0]: https://github.com/MASS4ORG/Turian/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/MASS4ORG/Turian/compare/v5.5.0...v5.6.0
 [5.5.0]: https://github.com/MASS4ORG/Turian/compare/v5.4.0...v5.5.0
