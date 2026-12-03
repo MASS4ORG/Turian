@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Fixed: headless playmode camera aspect
+- Added: playmode --out-every frame sequence
 - Fixed: brick NuGet restore tolerates package version skew
 - Changed: Settings scopes: Global, Workspace and Personal Workspace
 
