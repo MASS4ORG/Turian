@@ -30,7 +30,7 @@ public sealed class SettingsFileTests : IDisposable
         Assert.False(Directory.Exists(Path.GetDirectoryName(FilePath)));
     }
 
-    /// <summary>Members are matched without regard to case, and a changed file is noticed by timestamp.</summary>
+    /// <summary>Members are matched without regard to case, and same-size changes are noticed even with the same timestamp.</summary>
     [Fact]
     public void MembersMatchIgnoringCaseAndExternalChangesAreNoticed()
     {
@@ -39,7 +39,9 @@ public sealed class SettingsFileTests : IDisposable
         Assert.True(file.Has("page", "editor"));
         Assert.False(file.ChangedOnDisk());
 
-        new SettingsFile(FilePath).Update("page", Set("Editor", "b"), []);
+        var timestamp = File.GetLastWriteTimeUtc(FilePath);
+        Assert.True(new SettingsFile(FilePath).Update("page", Set("Editor", "b"), []));
+        File.SetLastWriteTimeUtc(FilePath, timestamp);
 
         Assert.True(file.ChangedOnDisk());
         file.Invalidate();
