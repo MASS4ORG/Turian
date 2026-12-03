@@ -66,6 +66,20 @@ public sealed class PrecastSafetyTests : IDisposable
         Assert.True(File.Exists(Path.Combine(brick, "Brick~", "Precast", "lib", "Mateo.Fresh.dll")));
     }
 
+    /// <summary>A brick with an assembly definition compiles from it, even when its project cannot build here.</summary>
+    [Fact]
+    public async Task DefinitionBrickIgnoresItsProjects()
+    {
+        Directory.CreateDirectory(root);
+        var brick = BrickService.New(root, "user.mateo.audio");
+        AddProject(brick, "Mateo.Audio", "this does not compile");
+
+        var (exitCode, output) = await Pack(brick);
+
+        Assert.True(exitCode == 0, output);
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(brick, "Brick~", "Precast", "lib"), "*.dll"));
+    }
+
     Task<(int ExitCode, string Output)> Pack(string brick) =>
         PrecastBrickFixture.RunCli(root, "brick", "pack", brick, "--precast", "--out", Path.Combine(root, "out"));
 
@@ -94,6 +108,12 @@ public sealed class PrecastSafetyTests : IDisposable
     string CreateProjectBrick(string id, string assembly, string code)
     {
         var brick = CreateBrick(id);
+        AddProject(brick, assembly, code);
+        return brick;
+    }
+
+    static void AddProject(string brick, string assembly, string code)
+    {
         var manifest = Path.Combine(brick, "package.json");
         File.WriteAllText(manifest, File.ReadAllText(manifest)
             .Replace("\"precast\"", "\"source\": \"Brick~/Source\",\n    \"precast\"", StringComparison.Ordinal));
@@ -108,6 +128,5 @@ public sealed class PrecastSafetyTests : IDisposable
               </Target>
             </Project>
             """);
-        return brick;
     }
 }

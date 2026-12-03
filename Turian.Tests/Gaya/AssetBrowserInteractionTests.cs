@@ -265,6 +265,10 @@ public sealed class AssetBrowserInteractionTests
     public void FavoritesAndViewPreferencesArePersisted()
     {
         using var browser = new AssetBrowserHarness();
+        // Registered first: the store writes only the members that change afterwards.
+        var settingsPath = Path.Combine(browser.Project, "preferences.json");
+        var store = new EditorSettings(NullLogger.Instance, settingsPath);
+        store.Register(browser.Preferences);
         browser.Invoke("SetFavorites", new[] { browser.Entry("a.txt") }, true);
         browser.Preferences.ShowFavoritesInTree = true;
         browser.Preferences.ViewMode = AssetBrowserViewMode.Tree;
@@ -279,9 +283,6 @@ public sealed class AssetBrowserInteractionTests
         browser.Frame();
         Assert.DoesNotContain(browser.Nodes(), static node => node.Id == "assets/view");
         Assert.Equal(AssetBrowserViewMode.Split, browser.Preferences.ViewMode);
-        var settingsPath = Path.Combine(browser.Project, "preferences.json");
-        var store = new EditorSettings(NullLogger.Instance, settingsPath);
-        store.Register(browser.Preferences);
         browser.Preferences.GridZoom = 160;
         store.NotifyChanged(AssetBrowserSettings.PageId);
         store.Save();

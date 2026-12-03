@@ -289,6 +289,7 @@ public sealed class AssemblyGraphTests : IDisposable
     {
         var settings = Substitute.For<IBuildAppSettings>();
         settings.TitleToPathFriendly.Returns(defaultName);
+        settings.ProjectAbsoluteDir.Returns(projectDirectory);
         settings.AssetsAbsoluteDir.Returns(assetsDirectory);
         settings.CacheAbsoluteDir.Returns(Path.Combine(projectDirectory, ".Cache"));
         settings.CacheSourceRelativeDir.Returns("../../Assets");
