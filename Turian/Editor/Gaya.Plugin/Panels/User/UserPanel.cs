@@ -27,23 +27,31 @@ sealed class UserPanel(UserPanelPage page) : IPanel
             gui.ScrollY();
 
             model ??= InspectorForms.Build(page.Target);
-            var fields = model.Sections.SelectMany(section => section.BodyFields).ToList();
-
-            for (var i = 0; i < fields.Count; i++)
-            {
-                gui.FormField(fields[i], $"userpanel/{page.Id}/field{i}", context);
-            }
-
+            DrawFields(gui, model);
             foreach (var section in model.Sections)
             {
-                for (var b = 0; b < section.Buttons.Count; b++)
-                {
-                    var button = section.Buttons[b];
-                    if (FormControls.TextButton(gui, button.Label, $"userpanel/{page.Id}/button{b}"))
-                    {
-                        button.Invoke();
-                    }
-                }
+                DrawButtons(gui, section);
+            }
+        }
+    }
+
+    void DrawFields(Gui gui, FormModel form)
+    {
+        var fields = form.Sections.SelectMany(section => section.BodyFields).ToList();
+        for (var i = 0; i < fields.Count; i++)
+        {
+            gui.FormField(fields[i], $"userpanel/{page.Id}/field{i}", context);
+        }
+    }
+
+    void DrawButtons(Gui gui, FormSection section)
+    {
+        for (var b = 0; b < section.Buttons.Count; b++)
+        {
+            var button = section.Buttons[b];
+            if (FormControls.TextButton(gui, button.Label, $"userpanel/{page.Id}/button{b}"))
+            {
+                button.Invoke();
             }
         }
     }

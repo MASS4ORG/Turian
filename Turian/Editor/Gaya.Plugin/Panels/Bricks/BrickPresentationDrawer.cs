@@ -202,7 +202,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
     // Only web addresses leave the studio; a README cannot start a program or open a file.
     static void OpenLink(string link)
     {
-        if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
+        if (WebUri(link) is not { } uri)
         {
             return;
         }
@@ -216,4 +216,8 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
             // No browser is registered; the link stays unopened.
         }
     }
+
+    // The link as an absolute http or https address, or null for anything else.
+    static Uri? WebUri(string link) =>
+        Uri.TryCreate(link, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" ? uri : null;
 }

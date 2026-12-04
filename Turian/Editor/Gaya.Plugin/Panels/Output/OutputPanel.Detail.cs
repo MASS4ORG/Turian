@@ -103,23 +103,7 @@ sealed partial class OutputPanel
     {
         var raw = line.Text;
         List<string> metadata = [];
-        if (!string.IsNullOrWhiteSpace(line.Category))
-        {
-            metadata.Add($"Category: {line.Category}");
-        }
-
-        if (line.EventId.Id != 0 || !string.IsNullOrWhiteSpace(line.EventId.Name))
-        {
-            metadata.Add($"Event: {line.EventId}");
-        }
-
-        metadata.Add($"Timestamp: {line.Timestamp:O}");
-        metadata.Add($"Level: {line.Level}");
-        foreach (var property in line.Properties)
-        {
-            metadata.Add($"{property.Name}: {property.Value}");
-        }
-
+        AddLineFields(metadata, line);
         AddIfMissing(metadata, raw, line.ExceptionType);
         AddIfMissing(metadata, raw, line.ExceptionMessage);
         foreach (var frame in line.ExceptionFrames)
@@ -136,6 +120,27 @@ sealed partial class OutputPanel
         }
 
         return metadata.Count == 0 ? raw : $"{raw}\n\n{string.Join("\n", metadata)}";
+    }
+
+    // The category, event, timestamp, level and properties of a log line, each on its own metadata line.
+    static void AddLineFields(List<string> metadata, LogLine line)
+    {
+        if (!string.IsNullOrWhiteSpace(line.Category))
+        {
+            metadata.Add($"Category: {line.Category}");
+        }
+
+        if (line.EventId.Id != 0 || !string.IsNullOrWhiteSpace(line.EventId.Name))
+        {
+            metadata.Add($"Event: {line.EventId}");
+        }
+
+        metadata.Add($"Timestamp: {line.Timestamp:O}");
+        metadata.Add($"Level: {line.Level}");
+        foreach (var property in line.Properties)
+        {
+            metadata.Add($"{property.Name}: {property.Value}");
+        }
     }
 
     static void AddIfMissing(List<string> metadata, string raw, string? value)

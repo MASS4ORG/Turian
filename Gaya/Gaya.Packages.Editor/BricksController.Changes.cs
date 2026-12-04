@@ -263,60 +263,10 @@ public sealed partial class BricksController
     // Applies each change, then the plain updates in one resolution; throws only when nothing applied.
     static void ApplyBatch(IBrickWorkspace workspace, IReadOnlyList<BrickChange> changes, List<string> failures)
     {
-        var applied = 0;
-        void Attempt(Action change)
-        {
-            try
-            {
-                change();
-                applied++;
-            }
-            catch (PackageException ex)
-            {
-                failures.Add(ex.Message);
-            }
-        }
-
         var updating = changes.Any(static c => c.Kind is BrickChangeKind.Update or BrickChangeKind.UseVersion);
         var before = updating ? Versions(workspace) : null;
-        // Bricks that need a disabled brick go first, the furthest first: it cannot leave while they still need it.
-        var direct = changes.Where(static c => c is not { Kind: BrickChangeKind.Update, Source: null }).ToList();
-        foreach (var change in direct.Where(static c => c.Because is not null).Reverse().Concat(direct.Where(static c => c.Because is null)))
-        {
-            // A brick that only arrives with another has no declaration of its own to drop: it leaves with the others.
-            if (change.Because is not null)
-            {
-                try
-                {
-                    workspace.Disable(change.Id);
-                }
-                catch (PackageException)
-                {
-                }
-
-                applied++;
-                continue;
-            }
-
-            Attempt(() =>
-            {
-                if (change.Kind == BrickChangeKind.Disable)
-                {
-                    workspace.Disable(change.Id);
-                }
-                else
-                {
-                    workspace.Add(change.Id, change.Source);
-                }
-            });
-        }
-
-        var updates = changes.Where(static c => c is { Kind: BrickChangeKind.Update, Source: null }).Select(static c => c.Id).ToList();
-        if (updates.Count > 0)
-        {
-            Attempt(() => workspace.Update(updates));
-        }
-
+        var applied = ApplyDirectChanges(workspace, changes, failures);
+        applied += ApplyUpdates(workspace, changes, failures) ? 1 : 0;
         if (before is not null)
         {
             failures.AddRange(Unchanged(workspace, changes, before));
@@ -325,6 +275,75 @@ public sealed partial class BricksController
         if (applied == 0)
         {
             throw new PackageException(string.Join('\n', failures));
+        }
+    }
+
+    // Applies the direct changes and returns how many were applied. Bricks that need a disabled brick go first, the
+    // furthest first: it cannot leave while they still need it.
+    static int ApplyDirectChanges(IBrickWorkspace workspace, IReadOnlyList<BrickChange> changes, List<string> failures)
+    {
+        var applied = 0;
+        var direct = changes.Where(static c => c is not { Kind: BrickChangeKind.Update, Source: null }).ToList();
+        foreach (var change in direct.Where(static c => c.Because is not null).Reverse().Concat(direct.Where(static c => c.Because is null)))
+        {
+            if (ApplyDirect(workspace, change, failures))
+            {
+                applied++;
+            }
+        }
+
+        return applied;
+    }
+
+    // Applies the plain updates in one resolution; true when that resolution ran.
+    static bool ApplyUpdates(IBrickWorkspace workspace, IReadOnlyList<BrickChange> changes, List<string> failures)
+    {
+        var updates = changes.Where(static c => c is { Kind: BrickChangeKind.Update, Source: null }).Select(static c => c.Id).ToList();
+        return updates.Count > 0 && Attempt(failures, () => workspace.Update(updates));
+    }
+
+    // Applies one direct change; false when it failed and its message went to failures.
+    static bool ApplyDirect(IBrickWorkspace workspace, BrickChange change, List<string> failures)
+    {
+        // A brick that only arrives with another has no declaration of its own to drop: it leaves with the others.
+        if (change.Because is not null)
+        {
+            try
+            {
+                workspace.Disable(change.Id);
+            }
+            catch (PackageException)
+            {
+            }
+
+            return true;
+        }
+
+        return Attempt(failures, () =>
+        {
+            if (change.Kind == BrickChangeKind.Disable)
+            {
+                workspace.Disable(change.Id);
+            }
+            else
+            {
+                workspace.Add(change.Id, change.Source);
+            }
+        });
+    }
+
+    // Runs one workspace step; a package failure is recorded in failures and reported as false.
+    static bool Attempt(List<string> failures, Action step)
+    {
+        try
+        {
+            step();
+            return true;
+        }
+        catch (PackageException ex)
+        {
+            failures.Add(ex.Message);
+            return false;
         }
     }
 

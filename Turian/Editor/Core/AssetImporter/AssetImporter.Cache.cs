@@ -59,12 +59,8 @@ public sealed partial class AssetImporter
 
             var fullPath = Path.GetFullPath(absolutePath);
             var metaFilePath = GetMetaFilePath(fullPath);
-            if (!File.Exists(metaFilePath) || Asset.Load(metaFilePath) is not TextureAsset texture)
-            {
-                return;
-            }
-
-            if (texture.IsSrgb == isSrgb && texture.FlipGreenChannel == flipGreenChannel)
+            if (!File.Exists(metaFilePath) || Asset.Load(metaFilePath) is not TextureAsset texture
+                || IsConfigured(texture, isSrgb, flipGreenChannel))
             {
                 return;
             }
@@ -72,13 +68,21 @@ public sealed partial class AssetImporter
             texture.IsSrgb = isSrgb;
             texture.FlipGreenChannel = flipGreenChannel;
             texture.RelativePath = fullPath;
-            // A store package's meta is read-only; the import still applies the model's choice.
+            WriteTextureMeta(texture, fullPath, metaFilePath);
+            importer.ImportAssetToCache(texture, fullPath, out _);
+        }
+
+        // True when the texture already has these settings, so there is nothing to change.
+        static bool IsConfigured(TextureAsset texture, bool isSrgb, bool flipGreenChannel) =>
+            texture.IsSrgb == isSrgb && texture.FlipGreenChannel == flipGreenChannel;
+
+        // A store package's meta is read-only; the import still applies the model's choice.
+        void WriteTextureMeta(TextureAsset texture, string fullPath, string metaFilePath)
+        {
             if (importer.PackageRootOf(fullPath) is not { ReadOnly: true })
             {
                 File.WriteAllText(metaFilePath, importer.SerializeMetaFile(texture, fullPath));
             }
-
-            importer.ImportAssetToCache(texture, fullPath, out _);
         }
     }
 

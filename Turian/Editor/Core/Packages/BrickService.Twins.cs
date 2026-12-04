@@ -173,21 +173,28 @@ public static partial class BrickService
         }
         catch
         {
-            if (created)
-            {
-                Directory.Delete(embedded, recursive: true);
-            }
-
-            if (trash is not null)
-            {
-                Directory.Move(trash, embedded);
-            }
-
-            File.WriteAllText(manifestPath, before);
-            ProjectPackages.Invalidate(projectRoot);
-            _ = ProjectPackages.Resolve(projectRoot);
+            UndoSwap(projectRoot, manifestPath, before, embedded, created, trash);
             throw;
         }
+    }
+
+    // Puts a failed swap back: removes the embed it made, restores the one it moved aside, and rewrites the manifest.
+    static void UndoSwap(string projectRoot, string manifestPath, string before, string embedded, bool created,
+        string? trash)
+    {
+        if (created)
+        {
+            Directory.Delete(embedded, recursive: true);
+        }
+
+        if (trash is not null)
+        {
+            Directory.Move(trash, embedded);
+        }
+
+        File.WriteAllText(manifestPath, before);
+        ProjectPackages.Invalidate(projectRoot);
+        _ = ProjectPackages.Resolve(projectRoot);
     }
 
     /// <summary>Turns taking bake twins of registry bricks on or off, and resolves.</summary>

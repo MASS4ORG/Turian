@@ -261,20 +261,27 @@ sealed partial class SceneTreePanel
             return;
         }
 
-        var parent = asChild ? reference : reference.Parent ?? reference;
+        var parent = ParentFor(reference, asChild);
         var node = sceneTree.CreateNode(SiblingNames(parent));
 
         undo.RecordObject(parent, "Create Node");
         sceneTree.AttachNode(node, parent, parent.Children.Count);
         sceneTree.MarkAssetModified();
         Invalidate();
+        ExpandCreated(parent, asChild);
+        Select(node);
+    }
 
+    // The node a new node goes under: the reference itself when it is a child, else its parent (or itself at the root).
+    static Node ParentFor(Node reference, bool asChild) => asChild ? reference : reference.Parent ?? reference;
+
+    // A new child only shows when its parent's row is expanded, so expand it.
+    void ExpandCreated(Node parent, bool asChild)
+    {
         if (asChild && keysByNode.GetValueOrDefault(parent) is { } key)
         {
             ActiveState.SetExpanded(key, true);
         }
-
-        Select(node);
     }
 
     static IEnumerable<string> SiblingNames(Node? parent, Node? except = null) =>
