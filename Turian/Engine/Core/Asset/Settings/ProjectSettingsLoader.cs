@@ -250,26 +250,7 @@ public static class ProjectSettingsLoader
         try
         {
             var reader = new Utf8JsonReader(File.ReadAllBytes(sourcePath));
-            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
-            {
-                return null;
-            }
-
-            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
-            {
-                if (!reader.ValueTextEquals(ObjectJsonSerializer<DataAsset>.TypeIdProperty))
-                {
-                    reader.Read();
-                    reader.Skip();
-                    continue;
-                }
-
-                return reader.Read() && reader.TryGetGuid(out var id)
-                       && TypeRegistry.TryGetType(id, out var type)
-                       && type is not null && typeof(ProjectSettingsAsset).IsAssignableFrom(type)
-                    ? type
-                    : null;
-            }
+            return TypeIdKind(ref reader);
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
@@ -278,6 +259,34 @@ public static class ProjectSettingsLoader
 
         return null;
     }
+
+    // Walks the top-level object's properties, skipping each value, until the type id is found.
+    static Type? TypeIdKind(ref Utf8JsonReader reader)
+    {
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
+        {
+            return null;
+        }
+
+        while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+        {
+            if (!reader.ValueTextEquals(ObjectJsonSerializer<DataAsset>.TypeIdProperty))
+            {
+                reader.Read();
+                reader.Skip();
+                continue;
+            }
+
+            return reader.Read() && reader.TryGetGuid(out var id) ? SettingsKind(id) : null;
+        }
+
+        return null;
+    }
+
+    static Type? SettingsKind(Guid typeId) =>
+        TypeRegistry.TryGetType(typeId, out var type) && type is not null && typeof(ProjectSettingsAsset).IsAssignableFrom(type)
+            ? type
+            : null;
 
     static IEnumerable<Guid> ReadIndex(string indexJson)
     {

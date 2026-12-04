@@ -284,17 +284,25 @@ public static class PrefabInstances
 
         foreach (var addition in added.OfType<JsonObject>())
         {
-            if (addition[nameof(PrefabAddition.Component)] is JsonObject component)
+            foreach (var owned in AdditionObjects(addition))
             {
-                yield return component;
+                yield return owned;
             }
+        }
+    }
 
-            if (addition[nameof(PrefabAddition.Child)] is JsonObject child)
+    static IEnumerable<JsonObject> AdditionObjects(JsonObject addition)
+    {
+        if (addition[nameof(PrefabAddition.Component)] is JsonObject component)
+        {
+            yield return component;
+        }
+
+        if (addition[nameof(PrefabAddition.Child)] is JsonObject child)
+        {
+            foreach (var owned in OwnObjects(child))
             {
-                foreach (var owned in OwnObjects(child))
-                {
-                    yield return owned;
-                }
+                yield return owned;
             }
         }
     }

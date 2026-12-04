@@ -29,7 +29,11 @@ sealed class DataAssetEventChannel<T>(DataAssetEventBus bus, Guid id, int capaci
         var sequence = bus.NextSequence();
         var sink = observer;
         if (sink is not null) { Trace(sink, sequence); }
-        var snapshot = Volatile.Read(ref listeners);
+        Invoke(Volatile.Read(ref listeners), payload);
+    }
+
+    static void Invoke(Entry[] snapshot, T payload)
+    {
         for (var i = 0; i < snapshot.Length; i++)
         {
             var callback = Volatile.Read(ref snapshot[i].Callback);

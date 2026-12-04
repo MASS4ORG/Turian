@@ -106,20 +106,9 @@ public sealed class UserCodeCompileCache(ILogger logger)
             return false;
         }
 
-        UserCodeCompileCacheManifest? persisted;
-        try
-        {
-            persisted = Serializer.Load<UserCodeCompileCacheManifest>(manifestPath);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to read compile cache manifest at {ManifestPath}", manifestPath);
-            return false;
-        }
-
+        var persisted = ReadManifest(manifestPath);
         if (persisted is null)
         {
-            logger.LogDebug("Compile cache miss: manifest deserialized as null at {ManifestPath}", manifestPath);
             return false;
         }
 
@@ -140,56 +129,76 @@ public sealed class UserCodeCompileCache(ILogger logger)
 
         var current = CreateManifest(settings, normalizedAssemblyPath, csprojFilePath, configuration);
 
-        if (!string.Equals(persisted.TargetFramework, current.TargetFramework, StringComparison.OrdinalIgnoreCase))
+        var changed = ChangedSince(persisted, current);
+        if (changed is not null)
         {
-            logger.LogDebug("Compile cache miss: target framework changed ({Old} → {New})", persisted.TargetFramework, current.TargetFramework);
-            return false;
-        }
-
-        if (!string.Equals(persisted.TargetSdk, current.TargetSdk, StringComparison.OrdinalIgnoreCase))
-        {
-            logger.LogDebug("Compile cache miss: target SDK changed ({Old} → {New})", persisted.TargetSdk, current.TargetSdk);
-            return false;
-        }
-
-        if (persisted.EngineModuleVersionId != current.EngineModuleVersionId)
-        {
-            logger.LogDebug("Compile cache miss: engine assembly changed");
-            return false;
-        }
-
-        if (!string.Equals(persisted.SettingsFingerprint, current.SettingsFingerprint, StringComparison.Ordinal))
-        {
-            logger.LogDebug("Compile cache miss: project settings changed");
-            return false;
-        }
-
-        if (!string.Equals(persisted.SourceFingerprint, current.SourceFingerprint, StringComparison.Ordinal))
-        {
-            logger.LogDebug("Compile cache miss: source file fingerprint changed");
-            return false;
-        }
-
-        if (!PackageReferencesEqual(persisted.PackageReferences, current.PackageReferences))
-        {
-            logger.LogDebug("Compile cache miss: package references changed");
-            return false;
-        }
-
-        if (!InternalPackagesEqual(persisted.TurianPackages, current.TurianPackages))
-        {
-            logger.LogDebug("Compile cache miss: internal package references changed");
-            return false;
-        }
-
-        if (!SourceEntriesEqual(persisted.SourceFiles, current.SourceFiles))
-        {
-            logger.LogDebug("Compile cache miss: source file set or hashes changed");
+            logger.LogDebug("Compile cache miss: {Change}", changed);
             return false;
         }
 
         logger.LogDebug("Compile cache hit: assembly is still valid at {AssemblyOutputPath}", normalizedAssemblyPath);
         return true;
+    }
+
+    // A manifest that is missing, unreadable or empty is a cache miss, never an error.
+    UserCodeCompileCacheManifest? ReadManifest(string manifestPath)
+    {
+        try
+        {
+            var persisted = Serializer.Load<UserCodeCompileCacheManifest>(manifestPath);
+            if (persisted is null)
+            {
+                logger.LogDebug("Compile cache miss: manifest deserialized as null at {ManifestPath}", manifestPath);
+            }
+
+            return persisted;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to read compile cache manifest at {ManifestPath}", manifestPath);
+            return null;
+        }
+    }
+
+    /// <summary>What changed between the persisted manifest and the current inputs, or null when nothing did.</summary>
+    static string? ChangedSince(UserCodeCompileCacheManifest persisted, UserCodeCompileCacheManifest current)
+    {
+        if (!string.Equals(persisted.TargetFramework, current.TargetFramework, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"target framework changed ({persisted.TargetFramework} → {current.TargetFramework})";
+        }
+
+        if (!string.Equals(persisted.TargetSdk, current.TargetSdk, StringComparison.OrdinalIgnoreCase))
+        {
+            return $"target SDK changed ({persisted.TargetSdk} → {current.TargetSdk})";
+        }
+
+        if (persisted.EngineModuleVersionId != current.EngineModuleVersionId)
+        {
+            return "engine assembly changed";
+        }
+
+        if (!string.Equals(persisted.SettingsFingerprint, current.SettingsFingerprint, StringComparison.Ordinal))
+        {
+            return "project settings changed";
+        }
+
+        if (!string.Equals(persisted.SourceFingerprint, current.SourceFingerprint, StringComparison.Ordinal))
+        {
+            return "source file fingerprint changed";
+        }
+
+        if (!PackageReferencesEqual(persisted.PackageReferences, current.PackageReferences))
+        {
+            return "package references changed";
+        }
+
+        if (!InternalPackagesEqual(persisted.TurianPackages, current.TurianPackages))
+        {
+            return "internal package references changed";
+        }
+
+        return SourceEntriesEqual(persisted.SourceFiles, current.SourceFiles) ? null : "source file set or hashes changed";
     }
 
     /// <summary>
@@ -317,8 +326,22 @@ public sealed class UserCodeCompileCache(ILogger logger)
     static string ComputeSettingsFingerprint(IBuildAppSettings settings)
     {
         var builder = new StringBuilder();
-        var player = settings.Get<PlayerSettings>();
+        AppendIdentity(builder, settings);
+        AppendPackages(builder, settings.PackageReferences);
+        AppendPackages(builder, settings.TurianPackages);
 
+        // Switching or editing the active build profile changes what the scripts compile with.
+        foreach (var symbol in BuildProfiles.ActiveSymbols(settings))
+        {
+            builder.Append("define|").AppendLine(symbol);
+        }
+
+        return ComputeStringHash(builder.ToString());
+    }
+
+    static void AppendIdentity(StringBuilder builder, IBuildAppSettings settings)
+    {
+        var player = settings.Get<PlayerSettings>();
         builder.AppendLine(settings.ProjectAbsoluteDir);
         builder.AppendLine(settings.AssetsAbsoluteDir);
         builder.AppendLine(settings.TargetFramework);
@@ -329,28 +352,16 @@ public sealed class UserCodeCompileCache(ILogger logger)
         builder.AppendLine(player.ApplicationIdentifier ?? string.Empty);
         builder.AppendLine(player.Version ?? string.Empty);
         builder.AppendLine(player.StartupScene?.AssetId.ToString() ?? string.Empty);
+    }
 
-        foreach (var package in settings.PackageReferences
+    static void AppendPackages(StringBuilder builder, IEnumerable<(string, string)> packages)
+    {
+        foreach (var package in packages
                      .OrderBy(static x => x.Item1, StringComparer.OrdinalIgnoreCase)
                      .ThenBy(static x => x.Item2, StringComparer.OrdinalIgnoreCase))
         {
             builder.Append(package.Item1).Append('|').Append(package.Item2).AppendLine();
         }
-
-        foreach (var package in settings.TurianPackages
-                     .OrderBy(static x => x.Item1, StringComparer.OrdinalIgnoreCase)
-                     .ThenBy(static x => x.Item2, StringComparer.OrdinalIgnoreCase))
-        {
-            builder.Append(package.Item1).Append('|').Append(package.Item2).AppendLine();
-        }
-
-        // Switching or editing the active build profile changes what the scripts compile with.
-        foreach (var symbol in BuildProfiles.ActiveSymbols(settings))
-        {
-            builder.Append("define|").AppendLine(symbol);
-        }
-
-        return ComputeStringHash(builder.ToString());
     }
 
     static bool SourceEntriesEqual(

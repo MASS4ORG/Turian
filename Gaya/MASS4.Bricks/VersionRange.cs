@@ -89,9 +89,7 @@ public sealed class VersionRange
             return true;
         }
 
-        var op = token.StartsWith(">=") || token.StartsWith("<=") ? token[..2]
-            : token[0] is '>' or '<' or '=' or '^' or '~' ? token[..1]
-            : string.Empty;
+        var op = OperatorOf(token);
         if (!TryParsePartial(token[op.Length..], out var version, out var given))
         {
             return false;
@@ -101,25 +99,37 @@ public sealed class VersionRange
         {
             case "^":
                 comparators.Add((">=", version));
-                comparators.Add(("<", version.Major > 0 || given == 1 ? new(version.Major + 1, 0, 0, "0")
-                    : version.Minor > 0 || given == 2 ? new(0, version.Minor + 1, 0, "0")
-                    : new(0, 0, version.Patch + 1, "0")));
+                comparators.Add(("<", CaretBound(version, given)));
                 return true;
             case "~":
                 comparators.Add((">=", version));
-                comparators.Add(("<", given == 1 ? new(version.Major + 1, 0, 0, "0")
-                    : new(version.Major, version.Minor + 1, 0, "0")));
+                comparators.Add(("<", TildeBound(version, given)));
                 return true;
             case "" or "=" when given < 3:
                 comparators.Add((">=", version));
-                comparators.Add(("<", given == 1 ? new(version.Major + 1, 0, 0, "0")
-                    : new(version.Major, version.Minor + 1, 0, "0")));
+                comparators.Add(("<", TildeBound(version, given)));
                 return true;
             default:
                 comparators.Add((op.Length == 0 ? "=" : op, version));
                 return true;
         }
     }
+
+    // Two-character operators first, so ">=" is never read as ">" followed by "=".
+    static string OperatorOf(string token) =>
+        token.StartsWith(">=") || token.StartsWith("<=") ? token[..2]
+        : token[0] is '>' or '<' or '=' or '^' or '~' ? token[..1]
+        : string.Empty;
+
+    // ^1.2.3 allows changes that keep the first non-zero component; a partial version keeps the ones it names.
+    static SemanticVersion CaretBound(SemanticVersion version, int given) =>
+        version.Major > 0 || given == 1 ? new(version.Major + 1, 0, 0, "0")
+        : version.Minor > 0 || given == 2 ? new(0, version.Minor + 1, 0, "0")
+        : new(0, 0, version.Patch + 1, "0");
+
+    // ~1.2.3 allows patch changes; ~1 allows any minor or patch change.
+    static SemanticVersion TildeBound(SemanticVersion version, int given) =>
+        given == 1 ? new(version.Major + 1, 0, 0, "0") : new(version.Major, version.Minor + 1, 0, "0");
 
     /// <summary>Reads a version that may leave out minor and patch (<c>1</c>, <c>1.2</c>, <c>1.2.x</c>).</summary>
     static bool TryParsePartial(string text, [NotNullWhen(true)] out SemanticVersion? version, out int given)

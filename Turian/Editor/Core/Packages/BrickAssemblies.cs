@@ -108,27 +108,7 @@ public static partial class BrickAssemblies
             }
             foreach (var path in installed.SelectMany(static b => RuntimeAssemblies(b).Concat(EditorAssemblies(b))))
             {
-                try
-                {
-                    if (!loaded.Add(AssemblyName.GetAssemblyName(path).Name))
-                    {
-                        continue;
-                    }
-
-                    VerifyLoadedDependencies(path);
-                    var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
-                    if (!BrokenAssemblies.Initialize(assembly, logger))
-                    {
-                        continue;
-                    }
-
-                    TypeRegistry.ScanAssembly(assembly);
-                    loadedAny = true;
-                }
-                catch (Exception ex) when (BrokenAssemblies.IsLoadFailure(ex))
-                {
-                    logger.LogWarning(ex, "Could not load brick assembly {Path}", path);
-                }
+                loadedAny |= LoadAssembly(path, loaded, logger);
             }
 
             foreach (var brick in installed)
@@ -144,6 +124,33 @@ public static partial class BrickAssemblies
         }
 
         return loadedAny;
+    }
+
+    // An assembly already loaded, or one that fails its checks, is skipped; a failure to load is logged, not thrown.
+    static bool LoadAssembly(string path, HashSet<string?> loaded, ILogger logger)
+    {
+        try
+        {
+            if (!loaded.Add(AssemblyName.GetAssemblyName(path).Name))
+            {
+                return false;
+            }
+
+            VerifyLoadedDependencies(path);
+            var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+            if (!BrokenAssemblies.Initialize(assembly, logger))
+            {
+                return false;
+            }
+
+            TypeRegistry.ScanAssembly(assembly);
+            return true;
+        }
+        catch (Exception ex) when (BrokenAssemblies.IsLoadFailure(ex))
+        {
+            logger.LogWarning(ex, "Could not load brick assembly {Path}", path);
+            return false;
+        }
     }
 
     /// <summary>The type entries of a brick's prebuilt assemblies, which name their classes and type ids.</summary>

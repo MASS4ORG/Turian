@@ -58,13 +58,9 @@ public static class AssetQuery
             return true;
         }
 
-        var name = Path.GetFileName(entry.AbsolutePath);
-        foreach (var term in terms.Names)
+        if (!NameMatches(Path.GetFileName(entry.AbsolutePath), terms.Names))
         {
-            if (!name.Contains(term, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
+            return false;
         }
 
         if ((filter.FavoritesOnly || terms.FavoritesOnly) && !favorites.Contains(entry.AbsolutePath))
@@ -76,6 +72,10 @@ public static class AssetQuery
             && (terms.Types.Count == 0 || MatchesType(entry, terms.Types, catalog))
             && MatchesLabels(entry, filter.Labels) && MatchesLabels(entry, terms.Labels);
     }
+
+    // Every name term must appear in the file name, ignoring case.
+    static bool NameMatches(string name, IEnumerable<string> terms) =>
+        terms.All(term => name.Contains(term, StringComparison.OrdinalIgnoreCase));
 
     static SearchTerms ParseSearch(string search, AssetTypeCatalog catalog)
     {

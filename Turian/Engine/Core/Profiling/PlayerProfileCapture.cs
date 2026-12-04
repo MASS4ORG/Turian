@@ -77,7 +77,7 @@ sealed class PlayerProfileCapture : IDisposable
 
     internal PlayerProfileResponse Read(PlayerProfileRequest request)
     {
-        if (request.Version != PlayerProfileProtocol.Version || request.AfterFrame < 0)
+        if (!IsReadable(request))
         {
             return new(PlayerProfileProtocol.Version, null, "Unsupported version or invalid cursor.", 0, []);
         }
@@ -86,6 +86,9 @@ sealed class PlayerProfileCapture : IDisposable
         var dropped = frames.Length > 0 ? frames[0].Number - after - 1 : 0;
         return new(PlayerProfileProtocol.Version, session, null, dropped, frames);
     }
+
+    static bool IsReadable(PlayerProfileRequest request) =>
+        request.Version == PlayerProfileProtocol.Version && request.AfterFrame >= 0;
 
     /// <inheritdoc />
     public void Dispose() => server.Dispose();
