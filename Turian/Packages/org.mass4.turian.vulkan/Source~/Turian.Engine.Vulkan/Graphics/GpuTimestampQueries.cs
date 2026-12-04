@@ -100,25 +100,44 @@ sealed unsafe class GpuTimestampQueries(Vk vk, Device device) : IDisposable
         initialized = true;
         failure = GpuSubmissionStatus.TimestampUnsupported;
         period = device.GetProperties().Limits.TimestampPeriod;
+        var families = QueueFamilies();
+        if (!TryGetTimestampValidBits(families, out validBits))
+        {
+            return;
+        }
+        CreatePool();
+    }
+
+    QueueFamilyProperties[] QueueFamilies()
+    {
         uint count = 0;
-        var physicalDevice = device.VkPhysicalDevice;
-        vk.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, ref count, null);
+        vk.GetPhysicalDeviceQueueFamilyProperties(device.VkPhysicalDevice, ref count, null);
         var families = new QueueFamilyProperties[count];
         fixed (QueueFamilyProperties* pointer = families)
         {
-            vk.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, ref count, pointer);
+            vk.GetPhysicalDeviceQueueFamilyProperties(device.VkPhysicalDevice, ref count, pointer);
         }
-        var family = device.GraphicsQueueFamilyIndex;
-        if (family >= count || !double.IsFinite(period) || period <= 0)
-        {
-            return;
-        }
-        validBits = families[family].TimestampValidBits;
-        if (validBits is 0 or > 64)
-        {
-            return;
-        }
+        return families;
+    }
 
+    bool TryGetTimestampValidBits(QueueFamilyProperties[] families, out uint bits)
+    {
+        bits = 0;
+        var family = device.GraphicsQueueFamilyIndex;
+        if (!ValidPeriod() || family >= families.Length)
+        {
+            return false;
+        }
+        bits = families[family].TimestampValidBits;
+        return ValidBits(bits);
+    }
+
+    bool ValidPeriod() => double.IsFinite(period) && period > 0;
+
+    static bool ValidBits(uint bits) => bits is > 0 and <= 64;
+
+    void CreatePool()
+    {
         QueryPoolCreateInfo info = new()
         {
             SType = StructureType.QueryPoolCreateInfo,

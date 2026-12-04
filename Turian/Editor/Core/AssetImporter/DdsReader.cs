@@ -184,20 +184,23 @@ public static class DdsReader
         throw new InvalidDataException($"Unsupported DDS fourCC '{code}'");
     }
 
-    static Ktx2VkFormat FromDxgiFormat(uint dxgiFormat) => dxgiFormat switch
+    static readonly IReadOnlyDictionary<uint, Ktx2VkFormat> DxgiFormats = new Dictionary<uint, Ktx2VkFormat>
     {
-        71 => Ktx2VkFormat.Bc1RgbaUnormBlock,
-        72 => Ktx2VkFormat.Bc1RgbaSrgbBlock,
-        74 => Ktx2VkFormat.Bc2UnormBlock,
-        75 => Ktx2VkFormat.Bc2SrgbBlock,
-        77 => Ktx2VkFormat.Bc3UnormBlock,
-        78 => Ktx2VkFormat.Bc3SrgbBlock,
-        80 => Ktx2VkFormat.Bc4UnormBlock,
-        81 => Ktx2VkFormat.Bc4SnormBlock,
-        83 => Ktx2VkFormat.Bc5UnormBlock,
-        84 => Ktx2VkFormat.Bc5SnormBlock,
-        98 => Ktx2VkFormat.Bc7UnormBlock,
-        99 => Ktx2VkFormat.Bc7SrgbBlock,
-        _ => throw new InvalidDataException($"Unsupported DDS DXGI format {dxgiFormat}"),
+        [71] = Ktx2VkFormat.Bc1RgbaUnormBlock,
+        [72] = Ktx2VkFormat.Bc1RgbaSrgbBlock,
+        [74] = Ktx2VkFormat.Bc2UnormBlock,
+        [75] = Ktx2VkFormat.Bc2SrgbBlock,
+        [77] = Ktx2VkFormat.Bc3UnormBlock,
+        [78] = Ktx2VkFormat.Bc3SrgbBlock,
+        [80] = Ktx2VkFormat.Bc4UnormBlock,
+        [81] = Ktx2VkFormat.Bc4SnormBlock,
+        [83] = Ktx2VkFormat.Bc5UnormBlock,
+        [84] = Ktx2VkFormat.Bc5SnormBlock,
+        [98] = Ktx2VkFormat.Bc7UnormBlock,
+        [99] = Ktx2VkFormat.Bc7SrgbBlock,
     };
+
+    static Ktx2VkFormat FromDxgiFormat(uint dxgiFormat) => DxgiFormats.TryGetValue(dxgiFormat, out var format)
+        ? format
+        : throw new InvalidDataException($"Unsupported DDS DXGI format {dxgiFormat}");
 }

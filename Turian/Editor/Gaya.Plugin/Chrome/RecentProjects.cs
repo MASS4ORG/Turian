@@ -281,21 +281,26 @@ sealed class ProjectSwitcherChrome(
         }
 
         var startInfo = new ProcessStartInfo(executable) { UseShellExecute = false };
-        var arguments = Environment.GetCommandLineArgs();
-        for (var index = 1; index < arguments.Length; index++)
-        {
-            var argument = arguments[index];
-            if (argument is "--project" or "--scene" or "--dump" or "--script")
-            {
-                index++;
-                continue;
-            }
-
-            startInfo.ArgumentList.Add(argument);
-        }
+        AddRetainedArguments(startInfo.ArgumentList, Environment.GetCommandLineArgs());
 
         startInfo.ArgumentList.Add("--project");
         startInfo.ArgumentList.Add(projectDirectory);
         Process.Start(startInfo)?.Dispose();
     }
+
+    static void AddRetainedArguments(IList<string> target, string[] arguments)
+    {
+        for (var index = 1; index < arguments.Length; index++)
+        {
+            if (ArgumentsWithValues.Contains(arguments[index]))
+            {
+                index++;
+                continue;
+            }
+
+            target.Add(arguments[index]);
+        }
+    }
+
+    static readonly HashSet<string> ArgumentsWithValues = ["--project", "--scene", "--dump", "--script"];
 }

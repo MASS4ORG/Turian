@@ -76,13 +76,19 @@ public sealed class VulkanRuntimeHost : IClientRuntimeHost
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (disposed) { return; }
+        if (disposed)
+        {
+            return;
+        }
         disposed = true;
-        frames?.Dispose();
-        renderer?.Dispose();
-        inputSource?.Dispose();
-        input?.Dispose();
-        vulkan?.Device?.Dispose();
-        window?.Dispose();
+        DisposeResources(frames, renderer, inputSource, input, vulkan?.Device, window);
+    }
+
+    static void DisposeResources(params IDisposable?[] resources)
+    {
+        foreach (var resource in resources)
+        {
+            resource?.Dispose();
+        }
     }
 }

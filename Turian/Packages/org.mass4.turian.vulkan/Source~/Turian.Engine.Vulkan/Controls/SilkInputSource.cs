@@ -139,24 +139,25 @@ public sealed class SilkInputSource(InputManager inputManager) : IInputSource, I
     static float Deaden(float value) => Math.Abs(value) < deadZone ? 0f : value;
 
     /// <summary>Maps Silk's button names onto the engine's, which are named by position rather than letter.</summary>
-    static GamepadButton? Map(ButtonName button) => button switch
+    static readonly IReadOnlyDictionary<ButtonName, GamepadButton> GamepadButtons = new Dictionary<ButtonName, GamepadButton>
     {
-        ButtonName.A => GamepadButton.South,
-        ButtonName.B => GamepadButton.East,
-        ButtonName.X => GamepadButton.West,
-        ButtonName.Y => GamepadButton.North,
-        ButtonName.LeftBumper => GamepadButton.LeftShoulder,
-        ButtonName.RightBumper => GamepadButton.RightShoulder,
-        ButtonName.Back => GamepadButton.Back,
-        ButtonName.Start => GamepadButton.Start,
-        ButtonName.LeftStick => GamepadButton.LeftStick,
-        ButtonName.RightStick => GamepadButton.RightStick,
-        ButtonName.DPadUp => GamepadButton.DPadUp,
-        ButtonName.DPadDown => GamepadButton.DPadDown,
-        ButtonName.DPadLeft => GamepadButton.DPadLeft,
-        ButtonName.DPadRight => GamepadButton.DPadRight,
-        _ => null,
+        [ButtonName.A] = GamepadButton.South,
+        [ButtonName.B] = GamepadButton.East,
+        [ButtonName.X] = GamepadButton.West,
+        [ButtonName.Y] = GamepadButton.North,
+        [ButtonName.LeftBumper] = GamepadButton.LeftShoulder,
+        [ButtonName.RightBumper] = GamepadButton.RightShoulder,
+        [ButtonName.Back] = GamepadButton.Back,
+        [ButtonName.Start] = GamepadButton.Start,
+        [ButtonName.LeftStick] = GamepadButton.LeftStick,
+        [ButtonName.RightStick] = GamepadButton.RightStick,
+        [ButtonName.DPadUp] = GamepadButton.DPadUp,
+        [ButtonName.DPadDown] = GamepadButton.DPadDown,
+        [ButtonName.DPadLeft] = GamepadButton.DPadLeft,
+        [ButtonName.DPadRight] = GamepadButton.DPadRight,
     };
+
+    static GamepadButton? Map(ButtonName button) => GamepadButtons.TryGetValue(button, out var mapped) ? mapped : null;
 
     void OnConnectionChanged(IInputDevice device, bool connected)
     {

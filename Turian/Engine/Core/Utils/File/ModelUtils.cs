@@ -193,24 +193,21 @@ public static class ModelUtils
 
         foreach (var buf in buffersElem.EnumerateArray())
         {
-            if (buf.TryGetProperty("uri", out var uriElem))
-            {
-                var uri = uriElem.GetString() ?? string.Empty;
-                if (uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                {
-                    buffers.Add(DecodeDataUri(uri));
-                }
-                else
-                {
-                    buffers.Add(File.ReadAllBytes(Path.Combine(basePath ?? string.Empty, uri)));
-                }
-            }
-            else
-            {
-                buffers.Add(embeddedBinary ?? []);
-            }
+            buffers.Add(LoadGltfBuffer(buf, embeddedBinary, basePath));
         }
 
         return buffers;
+    }
+
+    static byte[] LoadGltfBuffer(JsonElement buffer, byte[]? embeddedBinary, string? basePath)
+    {
+        if (!buffer.TryGetProperty("uri", out var uriElement))
+        {
+            return embeddedBinary ?? [];
+        }
+        var uri = uriElement.GetString() ?? string.Empty;
+        return uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+            ? DecodeDataUri(uri)
+            : File.ReadAllBytes(Path.Combine(basePath ?? string.Empty, uri));
     }
 }

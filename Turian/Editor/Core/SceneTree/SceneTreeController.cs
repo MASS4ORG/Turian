@@ -161,32 +161,36 @@ public sealed class SceneTreeController(
         var assetIds = loadedSceneRoots.Keys.ToArray();
         foreach (var assetId in assetIds)
         {
-            var oldRoot = loadedSceneRoots[assetId];
-            try
-            {
-                var newRoot = NodeCloner.DeepClone(oldRoot, loader: assetLoader);
-                if (newRoot is null)
-                {
-                    Log.Logger.LogWarning("RebindLoadedScenes: serializer returned null for asset {AssetId}", assetId);
-                    continue;
-                }
-
-                loadedSceneRoots[assetId] = newRoot;
-                SceneRebuilt?.Invoke(assetId, oldRoot, newRoot);
-
-                if (CurrentAsset?.Id == assetId)
-                {
-                    sceneRoot = newRoot;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Logger.LogError(ex, "RebindLoadedScenes: failed to rebind scene for asset {AssetId}", assetId);
-            }
+            RebindScene(assetId);
         }
 
         SceneLoaded?.Invoke(CurrentSceneRoot);
         SelectionRestoreRequested?.Invoke(RememberedSelection());
+    }
+
+    void RebindScene(Guid assetId)
+    {
+        var oldRoot = loadedSceneRoots[assetId];
+        try
+        {
+            var newRoot = NodeCloner.DeepClone(oldRoot, loader: assetLoader);
+            if (newRoot is null)
+            {
+                Log.Logger.LogWarning("RebindLoadedScenes: serializer returned null for asset {AssetId}", assetId);
+                return;
+            }
+
+            loadedSceneRoots[assetId] = newRoot;
+            SceneRebuilt?.Invoke(assetId, oldRoot, newRoot);
+            if (CurrentAsset?.Id == assetId)
+            {
+                sceneRoot = newRoot;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.LogError(ex, "RebindLoadedScenes: failed to rebind scene for asset {AssetId}", assetId);
+        }
     }
 
     /// <summary>Activates <paramref name="asset"/>, loading its scene root if it is a <see cref="Prefab"/>.</summary>

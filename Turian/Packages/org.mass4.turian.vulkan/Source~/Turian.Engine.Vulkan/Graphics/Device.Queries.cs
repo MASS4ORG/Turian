@@ -70,62 +70,65 @@ public unsafe partial class Device
             return new SwapChainSupportDetails { Formats = [], PresentModes = [] };
         }
 
-        var details = new SwapChainSupportDetails();
-
         _ = khrSurface.GetPhysicalDeviceSurfaceCapabilities(
             candidatePhysicalDevice,
             surface,
-            out details.Capabilities
+            out var capabilities
         );
 
-        uint formatCount = 0;
-        _ = khrSurface.GetPhysicalDeviceSurfaceFormats(candidatePhysicalDevice, surface, ref formatCount, null);
-
-        if (formatCount != 0)
+        return new SwapChainSupportDetails
         {
-            details.Formats = new SurfaceFormatKHR[formatCount];
-            fixed (SurfaceFormatKHR* formatsPtr = details.Formats)
+            Capabilities = capabilities,
+            Formats = QuerySurfaceFormats(candidatePhysicalDevice),
+            PresentModes = QueryPresentModes(candidatePhysicalDevice),
+        };
+    }
+
+    SurfaceFormatKHR[] QuerySurfaceFormats(PhysicalDevice candidateDevice)
+    {
+        uint formatCount = 0;
+        _ = khrSurface.GetPhysicalDeviceSurfaceFormats(candidateDevice, surface, ref formatCount, null);
+
+        var formats = new SurfaceFormatKHR[formatCount];
+        if (formats.Length > 0)
+        {
+            fixed (SurfaceFormatKHR* formatsPtr = formats)
             {
                 _ = khrSurface.GetPhysicalDeviceSurfaceFormats(
-                    candidatePhysicalDevice,
+                    candidateDevice,
                     surface,
                     ref formatCount,
                     formatsPtr
                 );
             }
         }
-        else
-        {
-            details.Formats = [];
-        }
+        return formats;
+    }
 
+    PresentModeKHR[] QueryPresentModes(PhysicalDevice candidateDevice)
+    {
         uint presentModeCount = 0;
         _ = khrSurface.GetPhysicalDeviceSurfacePresentModes(
-            candidatePhysicalDevice,
+            candidateDevice,
             surface,
             ref presentModeCount,
             null
         );
 
-        if (presentModeCount != 0)
+        var modes = new PresentModeKHR[presentModeCount];
+        if (modes.Length > 0)
         {
-            details.PresentModes = new PresentModeKHR[presentModeCount];
-            fixed (PresentModeKHR* formatsPtr = details.PresentModes)
+            fixed (PresentModeKHR* modesPtr = modes)
             {
                 _ = khrSurface.GetPhysicalDeviceSurfacePresentModes(
-                    candidatePhysicalDevice,
+                    candidateDevice,
                     surface,
                     ref presentModeCount,
-                    formatsPtr
+                    modesPtr
                 );
             }
         }
-        else
-        {
-            details.PresentModes = [];
-        }
-
-        return details;
+        return modes;
     }
 
     QueueFamilyIndices FindQueueFamiliesInternal(PhysicalDevice candidateDevice)

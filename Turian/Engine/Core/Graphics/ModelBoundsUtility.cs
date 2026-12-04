@@ -24,14 +24,21 @@ public static class ModelBoundsUtility
     public static Bounds ComputeLocalBounds(ModelComponent component, bool loadModels, out bool isResolved)
     {
         ArgumentNullException.ThrowIfNull(component);
+        return component.Mesh is { IsEmpty: false } mesh
+            ? MeshBounds(component, mesh, loadModels, out isResolved)
+            : ModelBounds(component, loadModels, out isResolved);
+    }
 
-        if (component.Mesh is { IsEmpty: false } meshReference)
-        {
-            var mesh = component.Assets is { } assets ? MeshAsset.Resolve(assets, meshReference.AssetId) : null;
-            isResolved = mesh is not null && (!loadModels || component.ModelInstance is not null);
-            return mesh?.Bounds ?? Bounds.Empty;
-        }
+    static Bounds MeshBounds(ModelComponent component, AssetReference<MeshAsset> meshReference, bool loadModels,
+        out bool isResolved)
+    {
+        var mesh = component.Assets is { } assets ? MeshAsset.Resolve(assets, meshReference.AssetId) : null;
+        isResolved = mesh is not null && (!loadModels || component.ModelInstance is not null);
+        return mesh?.Bounds ?? Bounds.Empty;
+    }
 
+    static Bounds ModelBounds(ModelComponent component, bool loadModels, out bool isResolved)
+    {
         if (component.Model is not { IsEmpty: false })
         {
             isResolved = false;
@@ -40,16 +47,13 @@ public static class ModelBoundsUtility
 
         if (!loadModels)
         {
-            // Whole-model bounds live in the baked blob, which is only read when it is uploaded.
             isResolved = true;
             return Bounds.Empty;
         }
 
         var loaded = component.ModelInstance;
         isResolved = loaded is not null;
-
-        return loaded is null
-            ? Bounds.Empty
+        return loaded is null ? Bounds.Empty
             : loaded.SubMeshes.Aggregate(Bounds.Empty, static (acc, sub) => acc.Encapsulate(sub.Bounds));
     }
 

@@ -43,6 +43,12 @@ public static class UserSettingsFile
             return page;
         }
 
+        ApplySection(page, type, section);
+        return page;
+    }
+
+    static void ApplySection<T>(T page, Type type, JsonObject section) where T : class
+    {
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
                      .Where(static property => property is { CanRead: true, CanWrite: true }))
         {
@@ -61,7 +67,5 @@ public static class UserSettingsFile
                 // A value of the wrong kind keeps the page's own, as Studio does.
             }
         }
-
-        return page;
     }
 }
