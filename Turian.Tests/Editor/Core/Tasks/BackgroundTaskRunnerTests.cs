@@ -64,11 +64,11 @@ public sealed class BackgroundTaskRunnerTests
         var tasks = new BackgroundTaskManager();
         var runner = new BackgroundTaskRunner(tasks, NullLogger.Instance);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var attempts = 0;
+        var attempts = new StrongBox<int>();
         var spec = new BackgroundTaskSpec { Label = "Compile scripts", Policy = DuplicatePolicy.Coalesce };
         var id = runner.RunWithResult(spec, async (_, _) =>
         {
-            Interlocked.Increment(ref attempts);
+            Interlocked.Increment(ref attempts.Value);
             await release.Task;
             return new BackgroundTaskResult(false, "missing brick");
         });
@@ -77,12 +77,12 @@ public sealed class BackgroundTaskRunnerTests
         release.SetResult();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        while (Volatile.Read(ref attempts) < 2 || tasks.Get(id) is { IsActive: true })
+        while (Volatile.Read(ref attempts.Value) < 2 || tasks.Get(id) is { IsActive: true })
         {
             await Task.Delay(10, timeout.Token);
         }
 
-        Assert.Equal(2, attempts);
+        Assert.Equal(2, attempts.Value);
         Assert.Equal(BackgroundTaskStatus.Failed, tasks.Get(id)!.Status);
         Assert.Equal("missing brick", tasks.Get(id)!.Note);
     }
@@ -115,15 +115,15 @@ public sealed class BackgroundTaskRunnerTests
     public async Task RunAsyncWorkLeavesTheCallersThread()
     {
         var runner = new BackgroundTaskRunner(new BackgroundTaskManager(), NullLogger.Instance);
-        using var gate = new ManualResetEventSlim();
+        var gate = new TaskCompletionSource();
 
         var pending = runner.RunAsync(new BackgroundTaskSpec { Label = "Install brick" }, (_, _) =>
         {
-            _ = gate.Wait(TimeSpan.FromSeconds(10));
+            _ = gate.Task.Wait(TimeSpan.FromSeconds(10));
             return Task.CompletedTask;
         });
         var returnedWhileRunning = !pending.IsCompleted;
-        gate.Set();
+        gate.SetResult();
 
         Assert.Equal(BackgroundTaskStatus.Completed, await pending);
         Assert.True(returnedWhileRunning);

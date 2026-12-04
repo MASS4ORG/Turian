@@ -86,7 +86,7 @@ public sealed class PlayModeClockTests
         {
             Directory.CreateDirectory(Path.Combine(directory, "Assets"));
             var settings = new BuildAppSettings { ProjectAbsoluteDir = directory };
-            using var build = new BuildManager(settings, NullLogger.Instance);
+            var build = new BuildManager(settings, NullLogger.Instance);
             var slots = (AssemblySlotManager)typeof(BuildManager)
                 .GetField("slotManager", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(build)!;
             var assemblyFile = Path.Combine(slots.InactiveSlotDirectory, "ClockGame.dll");

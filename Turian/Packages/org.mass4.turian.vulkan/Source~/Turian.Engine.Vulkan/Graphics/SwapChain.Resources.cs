@@ -24,14 +24,7 @@ public partial class SwapChain
         var presentMode = ChoosePresentMode(swapChainSupport.PresentModes);
         var extent = ChooseSwapExtent(swapChainSupport.Capabilities);
 
-        var imageCount = swapChainSupport.Capabilities.MinImageCount + 1;
-        if (
-            swapChainSupport.Capabilities.MaxImageCount > 0
-            && imageCount > swapChainSupport.Capabilities.MaxImageCount
-        )
-        {
-            imageCount = swapChainSupport.Capabilities.MaxImageCount;
-        }
+        var imageCount = ImageCount(swapChainSupport.Capabilities);
 
         SwapchainCreateInfoKHR creatInfo =
             new()
@@ -53,19 +46,7 @@ public partial class SwapChain
             indices.PresentFamily!.Value
         };
 
-        if (indices.GraphicsFamily != indices.PresentFamily)
-        {
-            creatInfo = creatInfo with
-            {
-                ImageSharingMode = SharingMode.Concurrent,
-                QueueFamilyIndexCount = 2,
-                PQueueFamilyIndices = queueFamilyIndices,
-            };
-        }
-        else
-        {
-            creatInfo.ImageSharingMode = SharingMode.Exclusive;
-        }
+        creatInfo = ConfigureSharing(creatInfo, indices, queueFamilyIndices);
 
         var preTransform = ChoosePreTransform(swapChainSupport.Capabilities);
         compositorRotates = preTransform != swapChainSupport.Capabilities.CurrentTransform;
@@ -77,18 +58,8 @@ public partial class SwapChain
             Clipped = true,
         };
 
-        if (!vk.TryGetDeviceExtension(device.Instance, vkDevice, out khrSwapChain))
-        {
-            throw new NotSupportedException("VK_KHR_swapchain extension not found.");
-        }
-
         creatInfo.OldSwapchain = oldSwapChain == default ? default : oldSwapChain.VkSwapChain;
-
-        var resultVulkan = khrSwapChain.CreateSwapchain(vkDevice, in creatInfo, null, out swapChain);
-        if (resultVulkan != Result.Success)
-        {
-            throw new VulkanException("Vulkan: failed to create swap chain: {0}", resultVulkan);
-        }
+        CreateNativeSwapChain(creatInfo);
 
         _ = khrSwapChain.GetSwapchainImages(vkDevice, swapChain, ref imageCount, null);
         swapChainImages = new Image[imageCount];
@@ -104,6 +75,38 @@ public partial class SwapChain
 
         swapChainImageFormat = surfaceFormat.Format;
         swapChainExtent = extent;
+    }
+
+    static uint ImageCount(SurfaceCapabilitiesKHR capabilities)
+    {
+        var count = capabilities.MinImageCount + 1;
+        return capabilities.MaxImageCount > 0 && count > capabilities.MaxImageCount
+            ? capabilities.MaxImageCount
+            : count;
+    }
+
+    static unsafe SwapchainCreateInfoKHR ConfigureSharing(SwapchainCreateInfoKHR info,
+        QueueFamilyIndices indices, uint* queueFamilyIndices) => indices.GraphicsFamily != indices.PresentFamily
+        ? info with
+        {
+            ImageSharingMode = SharingMode.Concurrent,
+            QueueFamilyIndexCount = 2,
+            PQueueFamilyIndices = queueFamilyIndices,
+        }
+        : info with { ImageSharingMode = SharingMode.Exclusive };
+
+    unsafe void CreateNativeSwapChain(SwapchainCreateInfoKHR info)
+    {
+        if (!vk.TryGetDeviceExtension(device.Instance, vkDevice, out khrSwapChain))
+        {
+            throw new NotSupportedException("VK_KHR_swapchain extension not found.");
+        }
+
+        var result = khrSwapChain.CreateSwapchain(vkDevice, in info, null, out swapChain);
+        if (result != Result.Success)
+        {
+            throw new VulkanException("Vulkan: failed to create swap chain: {0}", result);
+        }
     }
 
     unsafe void CreateImageViews()

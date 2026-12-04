@@ -239,7 +239,7 @@ public sealed class BrickPresentationTests : IDisposable
     [Fact]
     public void RejectsWrongFormatMissingAndEscapingImages()
     {
-        WriteImage("fake.png", "GIF89a-not-an-image"u8.ToArray());
+        WriteImage("fake.png", [.. "GIF89a-not-an-image"u8]);
         Save(new PackagePresentation
         {
             Images =

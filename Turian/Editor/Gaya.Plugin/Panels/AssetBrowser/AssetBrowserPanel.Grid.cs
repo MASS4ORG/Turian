@@ -296,7 +296,8 @@ sealed partial class AssetBrowserPanel
         }
 
         // Integer division selects the row on purpose.
-        var top = index / gridWindow.Columns * cellHeight;
+        var row = index / gridWindow.Columns;
+        var top = row * cellHeight;
         var offset = gui.GetScrollState(gridId)?.ScrollOffset.Y ?? 0;
         if (top < offset)
         {

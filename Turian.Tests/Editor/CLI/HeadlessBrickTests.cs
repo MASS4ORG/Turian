@@ -39,7 +39,7 @@ public sealed class HeadlessBrickTests : IDisposable
         ProjectSettingsLoader.LoadFromSources(settings);
         Assert.Null(await global::Turian.Editor.CLI.Program.PrepareProjectAsync(settings,
             reimport: false, loadUserCode: false));
-        using var preparation = await global::Turian.Editor.CLI.Program.PrepareProjectAsync(settings,
+        var preparation = await global::Turian.Editor.CLI.Program.PrepareProjectAsync(settings,
             reimport: true, loadUserCode: true);
         Assert.NotNull(preparation);
         Assert.True(preparation.IsAssemblyLoaded);

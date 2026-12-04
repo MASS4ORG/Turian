@@ -176,27 +176,24 @@ public class ComponentJsonConverter : JsonConverter<Component>
 
         if (property?.CanWrite == true)
         {
-            if (ObjectReferences.IsSavedAsReference(property, property.PropertyType, allowSceneObjects: true)
-                && ObjectReferences.TryRead(instance, prop.Name, property.PropertyType, prop.Value, true,
-                    out var reference))
-            {
-                property.SetValue(instance, reference);
-                return;
-            }
-
-            property.SetValue(instance, JsonSerializer.Deserialize(prop.Value.GetRawText(), property.PropertyType, options));
+            property.SetValue(instance, ReadMember(instance, prop, property, property.PropertyType, options));
             return;
         }
+
         var field = type.GetField(prop.Name, BindingFlags.Public | BindingFlags.Instance);
         if (field is null || field.GetCustomAttribute<JsonIgnoreAttribute>() is not null)
         {
             return;
         }
 
-        field.SetValue(instance,
-            ObjectReferences.IsSavedAsReference(field, field.FieldType, allowSceneObjects: true)
-            && ObjectReferences.TryRead(instance, prop.Name, field.FieldType, prop.Value, true, out var fieldReference)
-                ? fieldReference
-                : JsonSerializer.Deserialize(prop.Value.GetRawText(), field.FieldType, options));
+        field.SetValue(instance, ReadMember(instance, prop, field, field.FieldType, options));
     }
+
+    // A member saved as a reference reads back the object it names; any other value deserializes as its type.
+    static object? ReadMember(Component instance, JsonProperty prop, MemberInfo member, Type memberType,
+        JsonSerializerOptions options) =>
+        ObjectReferences.IsSavedAsReference(member, memberType, allowSceneObjects: true)
+        && ObjectReferences.TryRead(instance, prop.Name, memberType, prop.Value, true, out var reference)
+            ? reference
+            : JsonSerializer.Deserialize(prop.Value.GetRawText(), memberType, options);
 }

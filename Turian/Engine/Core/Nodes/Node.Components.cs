@@ -174,31 +174,8 @@ public partial class Node
                 $"Node '{Name}' already contains a component of type '{componentType.Name}'.");
         }
 
-        foreach (var requiredType in Component.GetRequiredComponents(componentType))
-        {
-            if (GetComponent(requiredType) is null)
-            {
-                if (Activator.CreateInstance(requiredType) is not Component requiredComponent)
-                {
-                    throw new InvalidOperationException(
-                        $"Could not create required component '{requiredType.FullName}' for '{componentType.FullName}'.");
-                }
-
-                AddComponent(requiredComponent);
-            }
-        }
-
-        var currentNode = component.IsAttached ? component.Node : null;
-        if (currentNode is not null && !ReferenceEquals(currentNode, this))
-        {
-            if (!currentNode.RemoveComponent(component))
-            {
-                throw new InvalidOperationException(
-                    $"Could not detach component '{componentType.FullName}' from its current node.");
-            }
-        }
-
-        //component.Setup(this);
+        AddRequiredComponents(componentType);
+        DetachFromCurrentNode(component);
 
         if (!Components.Contains(component))
         {
@@ -207,15 +184,45 @@ public partial class Node
 
         component.Setup(this); // Awake + Enable
 
-        // Initialize if the scene is already running
-        if (Parent is not null || Components.Contains(component))
-        {
-            // OnInitialize needs vulkan — only call EnsureStarted here;
-            // callers that have vulkan should call OnInitialize manually if needed
-            component.EnsureStarted();
-        }
+        // OnInitialize needs vulkan — only call EnsureStarted here;
+        // callers that have vulkan should call OnInitialize manually if needed
+        component.EnsureStarted();
 
         return component;
+    }
+
+    void AddRequiredComponents(Type componentType)
+    {
+        foreach (var requiredType in Component.GetRequiredComponents(componentType))
+        {
+            if (GetComponent(requiredType) is not null)
+            {
+                continue;
+            }
+
+            if (Activator.CreateInstance(requiredType) is not Component requiredComponent)
+            {
+                throw new InvalidOperationException(
+                    $"Could not create required component '{requiredType.FullName}' for '{componentType.FullName}'.");
+            }
+
+            AddComponent(requiredComponent);
+        }
+    }
+
+    void DetachFromCurrentNode(Component component)
+    {
+        var currentNode = component.IsAttached ? component.Node : null;
+        if (currentNode is null || ReferenceEquals(currentNode, this))
+        {
+            return;
+        }
+
+        if (!currentNode.RemoveComponent(component))
+        {
+            throw new InvalidOperationException(
+                $"Could not detach component '{component.GetType().FullName}' from its current node.");
+        }
     }
 
     /// <summary>
@@ -259,7 +266,7 @@ public partial class Node
         return component is not null && RemoveComponent(component);
     }
 
-    static long transformStamps;
+    static long _transformStamps;
     long transformStamp;
 
     /// <summary>
@@ -289,7 +296,7 @@ public partial class Node
     public void InvalidateGlobalTransformCache()
     {
         isGlobalTransformDirty = true;
-        transformStamp = Interlocked.Increment(ref transformStamps);
+        transformStamp = Interlocked.Increment(ref _transformStamps);
         // Indexing avoids the boxed enumerator Collection<T> allocates per foreach.
         for (var i = 0; i < Children.Count; i++)
         {

@@ -2,16 +2,15 @@ namespace Turian.Editor.Core;
 
 static class SoundAssetFormatExtensions
 {
-    public static SoundAssetFormat FromFilePath(string filePath)
+    static readonly Dictionary<string, SoundAssetFormat> Formats = new(StringComparer.OrdinalIgnoreCase)
     {
-        return Path.GetExtension(filePath).ToUpperInvariant() switch
-        {
-            ".WAV" => SoundAssetFormat.Wav,
-            ".MP3" => SoundAssetFormat.Mp3,
-            ".OGG" => SoundAssetFormat.Ogg,
-            ".FLAC" => SoundAssetFormat.Flac,
-            ".AAC" => SoundAssetFormat.Aac,
-            _ => SoundAssetFormat.Unknown
-        };
-    }
+        [".wav"] = SoundAssetFormat.Wav,
+        [".mp3"] = SoundAssetFormat.Mp3,
+        [".ogg"] = SoundAssetFormat.Ogg,
+        [".flac"] = SoundAssetFormat.Flac,
+        [".aac"] = SoundAssetFormat.Aac
+    };
+
+    public static SoundAssetFormat FromFilePath(string filePath) =>
+        Formats.GetValueOrDefault(Path.GetExtension(filePath), SoundAssetFormat.Unknown);
 }

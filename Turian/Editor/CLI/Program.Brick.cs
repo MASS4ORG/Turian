@@ -357,50 +357,50 @@ public static partial class Program
         };
 
         var command = new Command("rebase", "Merge a new release of an embedded fork's original into the fork") { idArg, toOption, projectOption };
-        command.SetAction(result =>
-        {
-            try
-            {
-                var merged = BrickService.Rebase(result.GetValue(projectOption)!.FullName, result.GetValue(idArg)!, result.GetValue(toOption));
-                foreach (var path in merged.Updated)
-                {
-                    Console.WriteLine($"updated  {path}");
-                }
-
-                foreach (var path in merged.Added)
-                {
-                    Console.WriteLine($"added    {path}");
-                }
-
-                foreach (var path in merged.Removed)
-                {
-                    Console.WriteLine($"removed  {path}");
-                }
-
-                foreach (var path in merged.Merged)
-                {
-                    Console.WriteLine($"merged   {path}");
-                }
-
-                foreach (var path in merged.Conflicts)
-                {
-                    Console.Error.WriteLine($"conflict {path}");
-                }
-
-                if (merged.HasConflicts)
-                {
-                    Console.Error.WriteLine("Resolve the conflicts in the fork; the markers are <<<<<<< fork / ======= / >>>>>>> upstream.");
-                }
-
-                return merged.HasConflicts ? 1 : 0;
-            }
-            catch (PackageException ex)
-            {
-                Console.Error.WriteLine(ex.Message);
-                return 1;
-            }
-        });
+        command.SetAction(result => RunRebase(result, projectOption, idArg, toOption));
         return command;
+    }
+
+    static int RunRebase(ParseResult result, Option<DirectoryInfo> projectOption, Argument<string> idArg,
+        Option<string?> toOption)
+    {
+        try
+        {
+            var merged = BrickService.Rebase(result.GetValue(projectOption)!.FullName, result.GetValue(idArg)!, result.GetValue(toOption));
+            PrintRebaseResult(merged.Updated, merged.Added, merged.Removed, merged.Merged, merged.Conflicts,
+                merged.HasConflicts);
+            return merged.HasConflicts ? 1 : 0;
+        }
+        catch (PackageException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    static void PrintRebaseResult(IEnumerable<string> updated, IEnumerable<string> added, IEnumerable<string> removed,
+        IEnumerable<string> merged, IEnumerable<string> conflicts, bool hasConflicts)
+    {
+        PrintPaths(updated, "updated ");
+        PrintPaths(added, "added   ");
+        PrintPaths(removed, "removed ");
+        PrintPaths(merged, "merged  ");
+        foreach (var path in conflicts)
+        {
+            Console.Error.WriteLine($"conflict {path}");
+        }
+        if (hasConflicts)
+        {
+            Console.Error.WriteLine("Resolve the conflicts in the fork; the markers are <<<<<<< fork / ======= / >>>>>>> upstream.");
+        }
+    }
+
+    static void PrintPaths(IEnumerable<string> paths, string prefix)
+    {
+        foreach (var path in paths)
+        {
+            Console.WriteLine($"{prefix}{path}");
+        }
     }
 
     static Command BrickStubCommand()
@@ -430,35 +430,60 @@ public static partial class Program
         {
             pathArg, storeOption, registryOption, keyOption, publisherOption, claimOption, privateOption, precastOption, twinOption,
         };
-        command.SetAction(async (result, cancellationToken) => await RunBrickAsync(async () =>
-        {
-            var (store, registry) = (result.GetValue(storeOption), result.GetValue(registryOption));
-            if (store is null == registry is null)
-            {
-                throw new PackageException("Give either --store or --registry.");
-            }
-
-            var path = result.GetValue(pathArg)!.FullName;
-            var precast = result.GetValue(precastOption) ? await BrickService.PrecastAsync(path, Log.Logger).ConfigureAwait(false) : null;
-            if (result.GetValue(twinOption))
-            {
-                await BakeForTwinAsync(path).ConfigureAwait(false);
-            }
-
-            if (store is not null)
-            {
-                await PublishToStoreAsync(path, store, result.GetValue(keyOption)!.FullName, result.GetValue(publisherOption)?.FullName,
-                    result.GetValue(privateOption), precast, result.GetValue(twinOption), cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            foreach (var published in BrickService.Publish(path, registry!.FullName, result.GetValue(keyOption)!.FullName,
-                         result.GetValue(publisherOption)?.FullName, result.GetValue(claimOption), precast, result.GetValue(twinOption)))
-            {
-                Console.WriteLine($"Published {published.Id} {published.Version} as {published.Url}");
-            }
-        }).ConfigureAwait(false));
+        command.SetAction(async (result, cancellationToken) => await RunBrickAsync(() => PublishAsync(result,
+            pathArg, storeOption, registryOption, keyOption, publisherOption, claimOption, privateOption,
+            precastOption, twinOption, cancellationToken)).ConfigureAwait(false));
         return command;
+    }
+
+    static async Task PublishAsync(ParseResult result, Argument<DirectoryInfo> pathArg, Option<string?> storeOption,
+        Option<DirectoryInfo?> registryOption, Option<FileInfo> keyOption, Option<FileInfo?> publisherOption,
+        Option<string?> claimOption, Option<bool> privateOption, Option<bool> precastOption, Option<bool> twinOption,
+        System.Threading.CancellationToken cancellationToken)
+    {
+        var (store, registry) = (result.GetValue(storeOption), result.GetValue(registryOption));
+        ValidatePublishTarget(store, registry);
+        var path = result.GetValue(pathArg)!.FullName;
+        var precast = await PreparePublishAsync(path, result.GetValue(precastOption), result.GetValue(twinOption))
+            .ConfigureAwait(false);
+        var key = result.GetValue(keyOption)!.FullName;
+        var publisherKey = result.GetValue(publisherOption)?.FullName;
+        if (store is not null)
+        {
+            await PublishToStoreAsync(path, store, key, publisherKey, result.GetValue(privateOption), precast,
+                result.GetValue(twinOption), cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        PublishToRegistry(path, registry!, key, publisherKey, result.GetValue(claimOption), precast,
+            result.GetValue(twinOption));
+    }
+
+    static void ValidatePublishTarget(string? store, DirectoryInfo? registry)
+    {
+        if (store is null == registry is null)
+        {
+            throw new PackageException("Give either --store or --registry.");
+        }
+    }
+
+    static async Task<PackagePrecast?> PreparePublishAsync(string path, bool precast, bool twin)
+    {
+        var result = precast ? await BrickService.PrecastAsync(path, Log.Logger).ConfigureAwait(false) : null;
+        if (twin)
+        {
+            await BakeForTwinAsync(path).ConfigureAwait(false);
+        }
+        return result;
+    }
+
+    static void PublishToRegistry(string path, DirectoryInfo registry, string key, string? publisherKey,
+        string? claim, PackagePrecast? precast, bool twin)
+    {
+        foreach (var published in BrickService.Publish(path, registry.FullName, key, publisherKey, claim, precast, twin))
+        {
+            Console.WriteLine($"Published {published.Id} {published.Version} as {published.Url}");
+        }
     }
 
     static Command BrickYankCommand()

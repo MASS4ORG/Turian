@@ -18,7 +18,7 @@ public sealed class GroundGridTests
         {
             Assert.Equal(0, line.A.Y);
             Assert.Equal(0, line.B.Y);
-            var index = line.A.X == line.B.X ? line.A.X : line.A.Z;
+            var index = MathF.Abs(line.A.X - line.B.X) < 0.001f ? line.A.X : line.A.Z;
             Assert.Equal(MathF.Round(index), index);
             var expected = index == 0 || index % 10 == 0 ? 2f : index % 5 == 0 ? 1.5f : 1f;
             Assert.Equal(expected, line.Thickness);
@@ -55,7 +55,7 @@ public sealed class GroundGridTests
         Assert.Equal(Vector4.One, drawing.Color);
         Assert.False(drawing.DepthTest);
         Assert.Equal(7f, drawing.Thickness);
-        Assert.Equal(3, drawing.WorldLines.Count(static line => line.Color.X != line.Color.Y));
+        Assert.Equal(3, drawing.WorldLines.Count(static line => MathF.Abs(line.Color.X - line.Color.Y) > 0.001f));
         settings.ShowPlaneAxes = settings.ShowNormalAxis = false;
         drawing.Clear();
         GroundGrid.Draw(drawing, Vector3.Zero, settings);

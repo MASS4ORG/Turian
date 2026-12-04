@@ -33,7 +33,7 @@ public sealed class VulkanEditorRenderBackend : IEditorRenderBackend
     public IAssetThumbnailRenderer CreateThumbnailRenderer(IRenderDevice device, AssetDatabase assets,
         AssetPreviewCatalog catalog) => new VulkanThumbnailRenderer(Device(device), assets, catalog);
 
-    static Vulkan Device(IRenderDevice device) => device as Vulkan
+    static Vulkan Device(IRenderDevice? device) => device as Vulkan
         ?? throw new ArgumentException($"The Vulkan backend cannot render with a {device?.GetType().Name ?? "missing"} device.",
             nameof(device));
 }

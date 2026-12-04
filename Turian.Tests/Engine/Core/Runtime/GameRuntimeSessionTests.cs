@@ -43,7 +43,7 @@ public sealed class GameRuntimeSessionTests : IDisposable
     [TypeId("5d3c1c43-7f4e-4f0b-9a55-3a0d7d6b2f11")]
     sealed class Coins : DataAsset
     {
-        public int Value { get; set; } = 3;
+        [UsedImplicitly] public int Value { get; set; } = 3;
     }
 
     /// <summary>A loaded DataAsset joins the running session, and joins the next one when loaded again after a restart.</summary>

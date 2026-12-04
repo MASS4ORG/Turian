@@ -37,7 +37,7 @@ sealed class LivePluginHost : IDisposable
         }
         catch (PackageException ex)
         {
-            logger.LogWarning("Live editor bricks could not be resolved: {Problem}", ex.Message);
+            logger.LogWarning(ex, "Live editor bricks could not be resolved");
         }
     }
 
@@ -74,19 +74,40 @@ sealed class LivePluginHost : IDisposable
         }
     }
 
+    static string[] LibraryAssemblies(ResolvedPackage brick) =>
+        StudioBricks.LibraryDirectories(brick).Where(Directory.Exists)
+            .SelectMany(static directory => Directory.EnumerateFiles(directory, "*.dll"))
+            .Order(StringComparer.Ordinal).ToArray();
+
+    static string Fingerprint(IEnumerable<string> paths) => string.Join('\n', paths.Select(static path =>
+    {
+        var file = new FileInfo(path);
+        return $"{file.FullName}|{file.Length}|{file.LastWriteTimeUtc.Ticks}";
+    }));
+
+    void ActivatePlugins(PluginLoadContext loadContext, IEnumerable<string> paths, Activation activation)
+    {
+        foreach (var path in paths)
+        {
+            var assembly = loadContext.LoadFromAssemblyName(AssemblyName.GetAssemblyName(path));
+            foreach (var type in assembly.GetTypes())
+            {
+                if (type is { IsClass: true, IsAbstract: false } && typeof(ILivePlugin).IsAssignableFrom(type))
+                {
+                    var plugin = (ILivePlugin)Activator.CreateInstance(type)!;
+                    activation.Lifetimes.Add(plugin.Activate(context));
+                }
+            }
+        }
+    }
+
     void ActivateIfChanged(ResolvedPackage brick)
     {
         Activation? activation = null;
         try
         {
-            var paths = StudioBricks.LibraryDirectories(brick).Where(Directory.Exists)
-                .SelectMany(static directory => Directory.EnumerateFiles(directory, "*.dll"))
-                .Order(StringComparer.Ordinal).ToArray();
-            var fingerprint = string.Join('\n', paths.Select(static path =>
-            {
-                var file = new FileInfo(path);
-                return $"{file.FullName}|{file.Length}|{file.LastWriteTimeUtc.Ticks}";
-            }));
+            var paths = LibraryAssemblies(brick);
+            var fingerprint = Fingerprint(paths);
             if (active.TryGetValue(brick.Id, out var previous))
             {
                 if (previous.Fingerprint == fingerprint)
@@ -98,18 +119,7 @@ sealed class LivePluginHost : IDisposable
             }
             var loadContext = new PluginLoadContext(paths);
             activation = new Activation(brick, fingerprint, loadContext);
-            foreach (var path in paths)
-            {
-                var assembly = loadContext.LoadFromAssemblyName(AssemblyName.GetAssemblyName(path));
-                foreach (var type in assembly.GetTypes())
-                {
-                    if (type is { IsClass: true, IsAbstract: false } && typeof(ILivePlugin).IsAssignableFrom(type))
-                    {
-                        var plugin = (ILivePlugin)Activator.CreateInstance(type)!;
-                        activation.Lifetimes.Add(plugin.Activate(context));
-                    }
-                }
-            }
+            ActivatePlugins(loadContext, paths, activation);
             if (activation.Lifetimes.Count == 0)
             {
                 logger.LogWarning("Editor brick {Brick} has no compiled live plugin", brick.Id);

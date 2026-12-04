@@ -22,6 +22,7 @@ public sealed class UserPanelCatalogTests
         public UnusableFixture(int requiredParameter) => RequiredParameter = requiredParameter;
 
         /// <summary>The value required by this fixture's non-default constructor.</summary>
+        [UsedImplicitly]
         public int RequiredParameter { get; }
     }
 

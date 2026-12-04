@@ -135,10 +135,10 @@ public partial class Node
     public T? GetComponent<T>()
         where T : Component
     {
-        var components = Components;
-        for (var i = 0; i < components.Count; i++)
+        var attached = Components;
+        for (var i = 0; i < attached.Count; i++)
         {
-            if (components[i] is T componentT)
+            if (attached[i] is T componentT)
             {
                 return componentT;
             }
@@ -172,12 +172,12 @@ public partial class Node
             throw new ArgumentException("Type must derive from Component.", nameof(componentType));
         }
 
-        var components = Components;
-        for (var i = 0; i < components.Count; i++)
+        var attached = Components;
+        for (var i = 0; i < attached.Count; i++)
         {
-            if (componentType.IsInstanceOfType(components[i]))
+            if (componentType.IsInstanceOfType(attached[i]))
             {
-                return components[i];
+                return attached[i];
             }
         }
 

@@ -11,14 +11,13 @@ public sealed class UndoLifecycleTests
         readonly IAssetLoader loader = Substitute.For<IAssetLoader>();
         readonly ISceneManager scenes = Substitute.For<ISceneManager>();
         readonly SceneDocumentBinder binder;
-        readonly SceneTreeController tree;
         readonly NodeInspectorController inspector;
         readonly DocumentWorkspaceBridge bridge;
 
         public WorkspaceHarness()
         {
             scenes.LoadNodeAsync(Arg.Any<Guid>()).Returns(call => Task.FromResult(roots[call.Arg<Guid>()]));
-            tree = new SceneTreeController(Project.Assets, Project.Settings, null!, loader, scenes, new AssetDatabase());
+            var tree = new SceneTreeController(Project.Assets, Project.Settings, null!, loader, scenes, new AssetDatabase());
             inspector = new NodeInspectorController(Project.Assets);
             Project.Undo = new UndoService(tree, inspector, Project.Assets, loader);
             binder = new SceneDocumentBinder(Project.Assets, tree, inspector);
@@ -264,8 +263,8 @@ public sealed class UndoLifecycleTests
         var project = harness.Project;
         var uiTab = project.OpenFake("menu").Tab;
         var scene = harness.OpenScene("scene");
-        var ui = 0;
-        var sceneValue = 0;
+        int ui;
+        int sceneValue;
         using (uiTab.History.BeginGroup("UI gesture"))
         {
             ui = 1;
@@ -395,14 +394,14 @@ public sealed class UndoLifecycleTests
     {
         using var harness = new WorkspaceHarness();
         var tab = harness.Project.OpenFake("menu").Tab;
-        var value = 0;
-        var failFirstUndo = true;
+        int value;
+        var failFirstUndo = new StrongBox<bool>(true);
         using (tab.History.BeginGroup("Two edits"))
         {
             value = 1;
             tab.History.Record("First", () =>
             {
-                if (failFirstUndo)
+                if (failFirstUndo.Value)
                 {
                     throw new InvalidOperationException("retry this step");
                 }
@@ -419,7 +418,7 @@ public sealed class UndoLifecycleTests
         Assert.True(harness.Undo.CanUndo);
         Assert.False(harness.Undo.CanRedo);
 
-        failFirstUndo = false;
+        failFirstUndo.Value = false;
         tab.History.Undo();
         Assert.Equal(0, value);
         Assert.False(harness.Undo.CanUndo);

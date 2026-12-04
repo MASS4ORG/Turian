@@ -100,8 +100,12 @@ public sealed class AssetReferenceJsonConverterFactory : JsonConverterFactory
             }
 
             using var document = JsonDocument.ParseValue(ref reader);
-            var root = document.RootElement;
+            return IdOf(document.RootElement);
+        }
 
+        // The id a saved reference holds: a bare GUID string, or the AssetId of an object, which may be null.
+        static Guid IdOf(JsonElement root)
+        {
             if (root.ValueKind == JsonValueKind.String)
             {
                 return Guid.TryParse(root.GetString(), out var parsedId) ? parsedId : Guid.Empty;
@@ -113,19 +117,16 @@ public sealed class AssetReferenceJsonConverterFactory : JsonConverterFactory
                     $"Expected an object, string, or null when reading AssetReference<{typeof(TAsset).Name}>.");
             }
 
-            if (!root.TryGetProperty("AssetId", out var idElement))
-            {
-                return Guid.Empty;
-            }
-
-            return idElement.ValueKind switch
-            {
-                JsonValueKind.Null => Guid.Empty,
-                JsonValueKind.String when Guid.TryParse(idElement.GetString(), out var parsedId) => parsedId,
-                JsonValueKind.String => Guid.Empty,
-                _ => throw new JsonException("AssetId must be a GUID string or null.")
-            };
+            return root.TryGetProperty("AssetId", out var idElement) ? IdValue(idElement) : Guid.Empty;
         }
+
+        static Guid IdValue(JsonElement idElement) => idElement.ValueKind switch
+        {
+            JsonValueKind.Null => Guid.Empty,
+            JsonValueKind.String when Guid.TryParse(idElement.GetString(), out var parsedId) => parsedId,
+            JsonValueKind.String => Guid.Empty,
+            _ => throw new JsonException("AssetId must be a GUID string or null.")
+        };
 
         static TReference CreateReference(Type typeToConvert, Guid assetId)
         {

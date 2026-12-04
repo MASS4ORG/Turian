@@ -101,7 +101,6 @@ public sealed class BrickAssemblyLoadTests : IDisposable
     {
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Select(static path => MetadataReference.CreateFromFile(path))
-            .Cast<MetadataReference>()
             .Concat(extraReferences);
         var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(source)], references,
             new CSharpCompilationOptions(outputKind));

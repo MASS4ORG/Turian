@@ -460,49 +460,40 @@ public sealed class BuildManager : IDisposable
 
     void StopPlayProcessInternal(bool notify)
     {
-        Process? target = null;
-
-        lock (playProcessLock)
-        {
-            if (playProcess is { HasExited: false })
-            {
-                target = playProcess;
-            }
-            else
-            {
-                playProcess = null;
-            }
-        }
-
+        var target = TakeRunningPlayProcess();
         if (target is null)
         {
-            if (notify)
-            {
-                OnPlayStopped?.Invoke("Play is not running.");
-            }
-
+            NotifyPlayStopped(notify, "Play is not running.");
             return;
         }
 
+        StopProcess(target, notify);
+    }
+
+    Process? TakeRunningPlayProcess()
+    {
+        lock (playProcessLock)
+        {
+            if (playProcess is { HasExited: false } target)
+            {
+                return target;
+            }
+
+            playProcess = null;
+            return null;
+        }
+    }
+
+    void StopProcess(Process target, bool notify)
+    {
         try
         {
             target.Exited -= OnPlayProcessExited;
             target.Kill(entireProcessTree: true);
             target.WaitForExit();
-
-            lock (playProcessLock)
-            {
-                if (ReferenceEquals(playProcess, target))
-                {
-                    playProcess = null;
-                }
-            }
-
+            ClearPlayProcessIfCurrent(target);
             logger.LogInformation("Play process stopped");
-            if (notify)
-            {
-                OnPlayStopped?.Invoke("Play stopped.");
-            }
+            NotifyPlayStopped(notify, "Play stopped.");
         }
         catch (Exception ex)
         {
@@ -512,6 +503,25 @@ public sealed class BuildManager : IDisposable
         finally
         {
             target.Dispose();
+        }
+    }
+
+    void ClearPlayProcessIfCurrent(Process target)
+    {
+        lock (playProcessLock)
+        {
+            if (ReferenceEquals(playProcess, target))
+            {
+                playProcess = null;
+            }
+        }
+    }
+
+    void NotifyPlayStopped(bool notify, string message)
+    {
+        if (notify)
+        {
+            OnPlayStopped?.Invoke(message);
         }
     }
 

@@ -50,17 +50,17 @@ public static partial class BrickAssemblies
 
     static readonly Lock LoadLock = new();
 
-    static int generation;
+    static int _generation;
 
     /// <summary>
     /// Counts the loads that brought new assemblies into the editor, so a host can notice them, for example to show the
     /// settings of a build platform an installed brick provides.
     /// </summary>
-    public static int Generation => Volatile.Read(ref generation);
+    public static int Generation => Volatile.Read(ref _generation);
     static readonly Lock ProbeLock = new();
     static readonly HashSet<string> ProbeDirectories = new(StringComparer.Ordinal);
     static readonly Dictionary<string, AssemblyDependencyResolver> Resolvers = new(StringComparer.Ordinal);
-    static bool ResolvingRegistered;
+    static bool _resolvingRegistered;
 
     /// <summary>
     /// Whether the brick has a usable prebuilt payload: assemblies in <c>Precast~</c> that were not compiled against
@@ -108,27 +108,7 @@ public static partial class BrickAssemblies
             }
             foreach (var path in installed.SelectMany(static b => RuntimeAssemblies(b).Concat(EditorAssemblies(b))))
             {
-                try
-                {
-                    if (!loaded.Add(AssemblyName.GetAssemblyName(path).Name))
-                    {
-                        continue;
-                    }
-
-                    VerifyLoadedDependencies(path);
-                    var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
-                    if (!BrokenAssemblies.Initialize(assembly, logger))
-                    {
-                        continue;
-                    }
-
-                    TypeRegistry.ScanAssembly(assembly);
-                    loadedAny = true;
-                }
-                catch (Exception ex) when (BrokenAssemblies.IsLoadFailure(ex))
-                {
-                    logger.LogWarning(ex, "Could not load brick assembly {Path}", path);
-                }
+                loadedAny |= LoadAssembly(path, loaded, logger);
             }
 
             foreach (var brick in installed)
@@ -140,10 +120,37 @@ public static partial class BrickAssemblies
 
         if (loadedAny)
         {
-            Interlocked.Increment(ref generation);
+            Interlocked.Increment(ref _generation);
         }
 
         return loadedAny;
+    }
+
+    // An assembly already loaded, or one that fails its checks, is skipped; a failure to load is logged, not thrown.
+    static bool LoadAssembly(string path, HashSet<string?> loaded, ILogger logger)
+    {
+        try
+        {
+            if (!loaded.Add(AssemblyName.GetAssemblyName(path).Name))
+            {
+                return false;
+            }
+
+            VerifyLoadedDependencies(path);
+            var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+            if (!BrokenAssemblies.Initialize(assembly, logger))
+            {
+                return false;
+            }
+
+            TypeRegistry.ScanAssembly(assembly);
+            return true;
+        }
+        catch (Exception ex) when (BrokenAssemblies.IsLoadFailure(ex))
+        {
+            logger.LogWarning(ex, "Could not load brick assembly {Path}", path);
+            return false;
+        }
     }
 
     /// <summary>The type entries of a brick's prebuilt assemblies, which name their classes and type ids.</summary>
@@ -248,11 +255,11 @@ public static partial class BrickAssemblies
     {
         lock (ProbeLock)
         {
-            if (!ResolvingRegistered)
+            if (!_resolvingRegistered)
             {
                 AssemblyLoadContext.Default.Resolving += static (_, args) =>
                     args.Name is { } name && ResolveDependency(new AssemblyName(name)) is { } path ? LoadFromProbedPath(path) : null;
-                ResolvingRegistered = true;
+                _resolvingRegistered = true;
             }
 
             foreach (var brick in bricks)

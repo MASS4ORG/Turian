@@ -16,7 +16,9 @@ static class SdfTextRasterizer
     {
         using var face = LoadTypeface(fontReference, assets);
         using var font = new SKFont(face, em);
-        using var paint = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        using var paint = new SKPaint();
+        paint.Color = SKColors.White;
+        paint.IsAntialias = true;
         var lines = text.Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n');
         var metrics = font.Metrics;
         var lineHeight = metrics.Descent - metrics.Ascent + metrics.Leading;

@@ -82,20 +82,29 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         var theme = ThemeTokens.Current;
         using (gui.Node(-1, -1, $"{id}/strip").ExpandWidth().Direction(Axis.Horizontal).Wrap(0).Gap(theme.Scale(6f)).Enter())
         {
-            foreach (var image in handle.Images)
-            {
-                if (Thumbnail(gui, handle, image.Path, $"{id}/shot/{image.Path}", image.Caption, play: false))
-                {
-                    handle.Enlarged = image.Path;
-                }
-            }
+            DrawImages(gui, handle, id);
+            DrawVideos(gui, handle, id);
+        }
+    }
 
-            foreach (var video in handle.Videos)
+    static void DrawImages(Gui gui, BrickPresentationHandle handle, string id)
+    {
+        foreach (var image in handle.Images)
+        {
+            if (Thumbnail(gui, handle, image.Path, $"{id}/shot/{image.Path}", image.Caption, play: false))
             {
-                if (Thumbnail(gui, handle, video.Poster, $"{id}/video/{video.Url}", video.Caption ?? video.Url, play: true))
-                {
-                    OpenLink(video.Url);
-                }
+                handle.Enlarged = image.Path;
+            }
+        }
+    }
+
+    static void DrawVideos(Gui gui, BrickPresentationHandle handle, string id)
+    {
+        foreach (var video in handle.Videos)
+        {
+            if (Thumbnail(gui, handle, video.Poster, $"{id}/video/{video.Url}", video.Caption ?? video.Url, play: true))
+            {
+                OpenLink(video.Url);
             }
         }
     }
@@ -110,30 +119,43 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
             var interactable = gui.GetInteractable();
             var hot = interactable.OnHover();
             var bitmap = path is null ? null : handle.ImageAt(path);
-            if (gui.Pass == Pass.Pass2Render)
-            {
-                gui.DrawBackgroundRect(hot ? theme.Hover : theme.Chrome, 3f);
-                if (bitmap is not null)
-                {
-                    gui.DrawImage(bitmap.Image, gui.CurrentNode.Rect);
-                }
-            }
-
-            if (bitmap is null)
-            {
-                gui.DrawText(play ? "Video" : "No image", theme.Text(10f), theme.InkDim);
-            }
-            else if (play)
-            {
-                gui.DrawText("▶", theme.Text(20f), theme.Ink);
-            }
-
-            if (caption is not null)
-            {
-                gui.Tooltip(gui.CurrentNode, caption, maxWidth: 320);
-            }
-
+            DrawThumbnailImage(gui, theme, bitmap, hot);
+            DrawThumbnailLabel(gui, theme, bitmap, play);
+            DrawThumbnailCaption(gui, caption);
             return gui.Pass == Pass.Pass2Render && hot && interactable.OnClick();
+        }
+    }
+
+    static void DrawThumbnailImage(Gui gui, ThemeTokens theme, Bitmap? bitmap, bool hot)
+    {
+        if (gui.Pass != Pass.Pass2Render)
+        {
+            return;
+        }
+        gui.DrawBackgroundRect(hot ? theme.Hover : theme.Chrome, 3f);
+        if (bitmap is not null)
+        {
+            gui.DrawImage(bitmap.Image, gui.CurrentNode.Rect);
+        }
+    }
+
+    static void DrawThumbnailLabel(Gui gui, ThemeTokens theme, Bitmap? bitmap, bool play)
+    {
+        if (bitmap is null)
+        {
+            gui.DrawText(play ? "Video" : "No image", theme.Text(10f), theme.InkDim);
+        }
+        else if (play)
+        {
+            gui.DrawText("▶", theme.Text(20f), theme.Ink);
+        }
+    }
+
+    static void DrawThumbnailCaption(Gui gui, string? caption)
+    {
+        if (caption is not null)
+        {
+            gui.Tooltip(gui.CurrentNode, caption, maxWidth: 320);
         }
     }
 
@@ -180,7 +202,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
     // Only web addresses leave the studio; a README cannot start a program or open a file.
     static void OpenLink(string link)
     {
-        if (!Uri.TryCreate(link, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
+        if (WebUri(link) is not { } uri)
         {
             return;
         }
@@ -194,4 +216,8 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
             // No browser is registered; the link stays unopened.
         }
     }
+
+    // The link as an absolute http or https address, or null for anything else.
+    static Uri? WebUri(string link) =>
+        Uri.TryCreate(link, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http" ? uri : null;
 }

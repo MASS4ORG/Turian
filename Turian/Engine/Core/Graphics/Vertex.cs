@@ -8,6 +8,7 @@ namespace Turian.Engine.Core;
 /// </remarks>
 /// <param name="Pos">The position of the vertex.</param>
 /// <param name="Color">The color of the vertex.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public record struct Vertex(Vector3 Pos, Vector3 Color)
 {
     /// <summary>

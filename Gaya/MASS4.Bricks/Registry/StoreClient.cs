@@ -15,6 +15,7 @@ namespace MASS4.Bricks;
 /// <param name="SourceRevision">The source revision the store first recorded; later uploads never replace it.</param>
 /// <param name="Build">What the store first recorded built the archive; later uploads never replace it.</param>
 /// <param name="Warnings">What the store accepted but the publisher should know, such as metadata differing from the first upload.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record StoreRelease(Guid Id, string PackageId, string Version, bool Approved, bool Yanked = false,
     bool Quarantined = false, bool IsPrivate = false, string? Integrity = null, string? DeprecationReason = null,
     string? Variant = null, string? Status = null, string? SourceRevision = null, RegistryBuild? Build = null,
@@ -34,6 +35,7 @@ public sealed record StoreAccount(string Email, IReadOnlyList<string> Prefixes);
 /// <param name="Id">The store's id for the token, which its owner revokes it by.</param>
 /// <param name="Secret">The bearer secret; the store keeps only its hash, so it is shown once.</param>
 /// <param name="ExpiresUtc">When the store stops accepting it.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record StoreToken(Guid Id, string Secret, DateTime ExpiresUtc);
 
 /// <summary>
@@ -271,11 +273,9 @@ public sealed class StoreClient
         CancellationToken cancellationToken)
     {
         await using var archive = File.OpenRead(brickFile);
-        using var form = new MultipartFormDataContent
-        {
-            { new StringContent(release.ToJsonString(PackageJson.Options), Encoding.UTF8, "application/json"), "release" },
-            { new StreamContent(archive), "archive", Path.GetFileName(brickFile) },
-        };
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(release.ToJsonString(PackageJson.Options), Encoding.UTF8, "application/json"), "release");
+        form.Add(new StreamContent(archive), "archive", Path.GetFileName(brickFile));
         using var request = Request(HttpMethod.Post, "api/v1/publish", form);
         var published = await SendAsync<StoreRelease>(request, $"publish {id} {version}", cancellationToken).ConfigureAwait(false);
         return published ?? throw new PackageException($"{Origin.Host} did not describe the release it received.");

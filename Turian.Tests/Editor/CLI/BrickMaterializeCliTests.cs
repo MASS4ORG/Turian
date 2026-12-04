@@ -31,11 +31,11 @@ public sealed class BrickMaterializeCliTests : IDisposable
         var signer = new SshKeygenSigner(key);
         var index = new RegistryIndex
         {
-            Bricks = new()
+            Bricks = new(StringComparer.Ordinal)
             {
                 ["com.example.producer"] = new RegistryBrick
                 {
-                    Versions = new()
+                    Versions = new(StringComparer.Ordinal)
                     {
                         ["1.0.0"] = new RegistryVersion
                         {

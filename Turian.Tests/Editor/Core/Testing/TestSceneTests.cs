@@ -42,7 +42,7 @@ public sealed class TestSceneTests
     public void DrivesSceneSubsystemsAndSessionRestart()
     {
         var loop = new SceneLoop();
-        using var scene = new TestScene(services => services.AddSubsystem(LifetimeScope.Scene, _ => loop));
+        var scene = new TestScene(services => services.AddSubsystem(LifetimeScope.Scene, _ => loop));
         var lifetime = scene.Services.GetRequiredService<ISessionLifetime>();
         Assert.NotNull(lifetime.SceneOf(scene.Root));
         Assert.True(loop.Started);

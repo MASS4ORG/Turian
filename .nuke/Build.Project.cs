@@ -29,6 +29,12 @@ sealed partial class Build
         {
             settings = settings.AddProcessAdditionalArguments("--filter-not-trait", "Category=E2E");
         }
+
+        // Minimal drops the per-test "skipped" lines; failures and the summary still print. Needs SDK 11.
+        if (Verbosity is Verbosity.Quiet or Verbosity.Minimal)
+        {
+            settings = settings.AddProcessAdditionalArguments("--output", "Minimal");
+        }
     }
 
     const string PackageAuthors = "Bruno Massa";
@@ -75,7 +81,7 @@ sealed partial class Build
     string CliLauncherName => CliProject.Name.Replace(".Editor.", "-", StringComparison.Ordinal).ToLowerInvariant();
     string StudioLauncherName => StudioProject.Name.Replace(".Editor.", "-", StringComparison.Ordinal).ToLowerInvariant();
 
-    partial void ConfigurePublish(Project project, ref DotNetPublishSettings settings) =>
+    partial void ConfigurePublish(ref DotNetPublishSettings settings) =>
         settings = settings
             .SetProperty("UseAppHost", "false")
             .SetProperty("SatelliteResourceLanguages", "en")
@@ -89,7 +95,7 @@ sealed partial class Build
 
     bool HasPackageManifest(Project project)
     {
-        for (var directory = project.Directory; directory.ToString().StartsWith(RootDirectory, StringComparison.Ordinal); directory = directory.Parent)
+        for (var directory = project.Directory; directory is not null && directory.ToString().StartsWith(RootDirectory, StringComparison.Ordinal); directory = directory.Parent)
         {
             if ((directory / "package.json").FileExists())
             {

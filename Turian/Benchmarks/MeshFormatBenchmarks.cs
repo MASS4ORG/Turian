@@ -14,7 +14,7 @@ static class MeshFormatBenchmarks
         foreach (var count in new[] { 300, 30_000, 300_000 })
         {
             var vertices = Enumerable.Range(0, count).Select(i => new Vertex(
-                new Vector3(i % 100, i / 100, i % 7), Vector3.One)
+                new Vector3(i % 100, MathF.Floor(i / 100f), i % 7), Vector3.One)
             {
                 Normal = Vector3.UnitY,
                 Uv = new Vector2(i % 2, 0),

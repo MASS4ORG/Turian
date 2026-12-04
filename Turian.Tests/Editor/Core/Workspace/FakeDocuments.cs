@@ -90,7 +90,7 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
     public string Title => Path.GetFileNameWithoutExtension(context.SourcePath);
 
     /// <inheritdoc />
-    public string? SourcePath => context.SourcePath;
+    public string SourcePath => context.SourcePath;
 
     /// <inheritdoc />
     public bool IsDirty

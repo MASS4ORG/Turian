@@ -72,9 +72,9 @@ public sealed class ViewportPickerCatalogTests
     [Fact]
     public void APickerMayRemoveItselfWhileHandlingAClick()
     {
-        IDisposable? registration = null;
-        var picker = new StubPicker(false) { OnAsked = () => registration!.Dispose() };
-        registration = catalog.Add(picker);
+        var registration = new StrongBox<IDisposable?>();
+        var picker = new StubPicker(false) { OnAsked = () => registration.Value!.Dispose() };
+        registration.Value = catalog.Add(picker);
         var later = new StubPicker(true);
         catalog.Add(later);
 

@@ -319,7 +319,7 @@ public sealed partial class Workbench
         app.Commands.Register(new CommandDescriptor(ShellCommands.ResetAllLayouts, "View: Reset All Layouts",
             _ => ResetAllLayouts())
         { MenuLabel = "Reset All Layouts" });
-        app.Menus.Add(new MenuItemDescriptor(MenuIds.View, ShellCommands.ResetLayout, "zz-layout", 0));
+        app.Menus.Add(new MenuItemDescriptor(MenuIds.View, ShellCommands.ResetLayout, "zz-layout"));
         app.Menus.Add(new MenuItemDescriptor(MenuIds.View, ShellCommands.ResetAllLayouts, "zz-layout", 1));
     }
 

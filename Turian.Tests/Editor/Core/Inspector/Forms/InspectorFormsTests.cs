@@ -21,7 +21,7 @@ public class InspectorFormsTests
             set { }
         }
 
-        [Button] public void Explode() => throw new InvalidOperationException("action");
+        [Button, UsedImplicitly] public void Explode() => throw new InvalidOperationException("action");
     }
 
     /// <summary>Null clears only node, component and DataAsset references; other members keep their value.</summary>

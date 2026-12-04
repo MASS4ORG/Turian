@@ -53,11 +53,9 @@ public class SceneIndexTests
         return new SceneTicker(manager);
     }
 
-    static Recorder Record(Node node, List<string> log, string label)
+    static void Record(Node node, List<string> log, string label)
     {
-        var recorder = new Recorder { Log = log, Label = label };
-        node.Components.Add(recorder);
-        return recorder;
+        node.Components.Add(new Recorder { Log = log, Label = label });
     }
 
     /// <summary>

@@ -192,27 +192,17 @@ public static class PrefabInstances
     static void ApplyMember(Guid prefabId, Guid objectId, string member, JsonNode? value,
         Func<Guid, string?> loadPrefab, Dictionary<Guid, string> changes, HashSet<Guid> chain)
     {
-        if (!chain.Add(prefabId)
-            || (changes.TryGetValue(prefabId, out var pending) ? pending : loadPrefab(prefabId)) is not { } json
-            || JsonNode.Parse(json) is not JsonObject prefab)
+        if (!chain.Add(prefabId) || !TryPrefabContent(prefabId, changes, loadPrefab, out var prefab))
         {
             return;
         }
 
-        foreach (var owned in OwnObjects(prefab))
+        if (SetOwnMember(prefab, prefabId, objectId, member, value, changes))
         {
-            var isInstanceRoot = owned[instanceMember] is JsonObject;
-            if (ReadId(owned) != objectId || (isInstanceRoot && !RootMembers.Contains(member)))
-            {
-                continue;
-            }
-
-            owned[member] = value?.DeepClone();
-            changes[prefabId] = prefab.ToJsonString(WriteOptions);
             return;
         }
 
-        foreach (var nested in OwnObjects(prefab).Where(node => node[instanceMember] is JsonObject))
+        foreach (var nested in OwnObjects(prefab).Where(static node => node[instanceMember] is JsonObject))
         {
             if (ReadId(nested) is not { } nestedId)
             {
@@ -227,32 +217,15 @@ public static class PrefabInstances
                 continue;
             }
 
-            var derivedToSource = sourceToDerived.ToDictionary(pair => pair.Value, pair => pair.Key);
+            var derivedToSource = sourceToDerived.ToDictionary(static pair => pair.Value, static pair => pair.Key);
             if (!derivedToSource.TryGetValue(objectId, out var sourceId))
             {
                 continue;
             }
 
-            if (link[nameof(PrefabInstance.Overrides)] is JsonArray overrides)
+            if (RemoveOverrides(link, sourceId, member))
             {
-                var stale = overrides.OfType<JsonObject>()
-                    .Where(entry => entry[nameof(PrefabOverride.Target)]?.GetValue<string>() == sourceId.ToString()
-                        && entry[nameof(PrefabOverride.Member)]?.GetValue<string>() == member)
-                    .ToList();
-                foreach (var entry in stale)
-                {
-                    overrides.Remove(entry);
-                }
-
-                if (overrides.Count == 0)
-                {
-                    link.Remove(nameof(PrefabInstance.Overrides));
-                }
-
-                if (stale.Count > 0)
-                {
-                    changes[prefabId] = prefab.ToJsonString(WriteOptions);
-                }
+                changes[prefabId] = prefab.ToJsonString(WriteOptions);
             }
 
             var inner = value?.DeepClone();
@@ -260,6 +233,60 @@ public static class PrefabInstances
             ApplyMember(nestedPrefabId, sourceId, member, inner, loadPrefab, changes, chain);
             return;
         }
+    }
+
+    // The prefab's content as edited earlier in this apply, else as saved; false when it is missing or unreadable.
+    static bool TryPrefabContent(Guid prefabId, Dictionary<Guid, string> changes, Func<Guid, string?> loadPrefab,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JsonObject? prefab)
+    {
+        var content = changes.TryGetValue(prefabId, out var pending) ? pending : loadPrefab(prefabId);
+        prefab = content is null ? null : JsonNode.Parse(content) as JsonObject;
+        return prefab is not null;
+    }
+
+    // Writes the member on the prefab's own object with that id; false when the prefab does not own that object.
+    static bool SetOwnMember(JsonObject prefab, Guid prefabId, Guid objectId, string member, JsonNode? value,
+        Dictionary<Guid, string> changes)
+    {
+        foreach (var owned in OwnObjects(prefab))
+        {
+            var isInstanceRoot = owned[instanceMember] is JsonObject;
+            if (ReadId(owned) != objectId || (isInstanceRoot && !RootMembers.Contains(member)))
+            {
+                continue;
+            }
+
+            owned[member] = value?.DeepClone();
+            changes[prefabId] = prefab.ToJsonString(WriteOptions);
+            return true;
+        }
+
+        return false;
+    }
+
+    // Drops an instance's overrides of one member of one object; true when any were dropped.
+    static bool RemoveOverrides(JsonObject link, Guid sourceId, string member)
+    {
+        if (link[nameof(PrefabInstance.Overrides)] is not JsonArray overrides)
+        {
+            return false;
+        }
+
+        var stale = overrides.OfType<JsonObject>()
+            .Where(entry => entry[nameof(PrefabOverride.Target)]?.GetValue<string>() == sourceId.ToString()
+                && entry[nameof(PrefabOverride.Member)]?.GetValue<string>() == member)
+            .ToList();
+        foreach (var entry in stale)
+        {
+            overrides.Remove(entry);
+        }
+
+        if (overrides.Count == 0)
+        {
+            link.Remove(nameof(PrefabInstance.Overrides));
+        }
+
+        return stale.Count > 0;
     }
 
     // A compact prefab's own nodes and components: its tree, and what its instances add, but not their prefab content.
@@ -284,17 +311,25 @@ public static class PrefabInstances
 
         foreach (var addition in added.OfType<JsonObject>())
         {
-            if (addition[nameof(PrefabAddition.Component)] is JsonObject component)
+            foreach (var owned in AdditionObjects(addition))
             {
-                yield return component;
+                yield return owned;
             }
+        }
+    }
 
-            if (addition[nameof(PrefabAddition.Child)] is JsonObject child)
+    static IEnumerable<JsonObject> AdditionObjects(JsonObject addition)
+    {
+        if (addition[nameof(PrefabAddition.Component)] is JsonObject component)
+        {
+            yield return component;
+        }
+
+        if (addition[nameof(PrefabAddition.Child)] is JsonObject child)
+        {
+            foreach (var owned in OwnObjects(child))
             {
-                foreach (var owned in OwnObjects(child))
-                {
-                    yield return owned;
-                }
+                yield return owned;
             }
         }
     }
@@ -380,26 +415,62 @@ public static class PrefabInstances
                 .GetTypeInfo(typeof(PrefabInstance))) ?? new PrefabInstance();
         var index = Index(source);
 
-        foreach (var removed in data.Removed)
+        RemoveSourced(data.Removed, sourceToDerived, index);
+        ApplyOverrides(data.Overrides, sourceToDerived, index);
+        AddInstanceAdditions(data.Added, sourceToDerived, index, loadPrefab, chain);
+
+        foreach (var member in RootMembers)
         {
-            if (sourceToDerived.TryGetValue(removed, out var id) && index.TryGetValue(id, out var entry))
+            if (instance[member] is { } value)
+            {
+                source[member] = value.DeepClone();
+            }
+        }
+
+        source[instanceMember] = new JsonObject { [sourceMember] = link[sourceMember]?.DeepClone() };
+        ReplaceContent(instance, source);
+    }
+
+    // Removes the expanded objects that the instance removed from its prefab.
+    static void RemoveSourced(List<Guid> removed, Dictionary<Guid, Guid> sourceToDerived, Dictionary<Guid, Entry> index)
+    {
+        foreach (var sourceId in removed)
+        {
+            if (sourceToDerived.TryGetValue(sourceId, out var id) && index.TryGetValue(id, out var entry))
             {
                 entry.Owner?.Remove(entry.Object);
             }
         }
+    }
 
-        foreach (var change in data.Overrides)
+    // Sets each overridden member of the expanded objects to the instance's value.
+    static void ApplyOverrides(List<PrefabOverride> overrides, Dictionary<Guid, Guid> sourceToDerived,
+        Dictionary<Guid, Entry> index)
+    {
+        foreach (var change in overrides)
         {
             if (sourceToDerived.TryGetValue(change.Target, out var id) && index.TryGetValue(id, out var entry))
             {
                 entry.Object[change.Member] = change.Value?.DeepClone();
             }
         }
+    }
 
-        foreach (var addition in data.Added)
+    // Finds the expanded node an addition belongs under; false when the parent is gone or is not a node.
+    static bool TryFindParent(Guid sourceParent, Dictionary<Guid, Guid> sourceToDerived, Dictionary<Guid, Entry> index,
+        out Entry parent)
+    {
+        parent = default;
+        return sourceToDerived.TryGetValue(sourceParent, out var id) && index.TryGetValue(id, out parent) && parent.IsNode;
+    }
+
+    // Adds the children and components the instance added under their parents, expanding nested prefabs.
+    static void AddInstanceAdditions(List<PrefabAddition> added, Dictionary<Guid, Guid> sourceToDerived,
+        Dictionary<Guid, Entry> index, Func<Guid, string?> loadPrefab, HashSet<Guid> chain)
+    {
+        foreach (var addition in added)
         {
-            if (!sourceToDerived.TryGetValue(addition.Parent, out var id)
-                || !index.TryGetValue(id, out var parent) || !parent.IsNode)
+            if (!TryFindParent(addition.Parent, sourceToDerived, index, out var parent))
             {
                 continue;
             }
@@ -416,17 +487,6 @@ public static class PrefabInstances
                 ArrayOf(parent.Object, componentsMember).Add(addition.Component.DeepClone());
             }
         }
-
-        foreach (var member in RootMembers)
-        {
-            if (instance[member] is { } value)
-            {
-                source[member] = value.DeepClone();
-            }
-        }
-
-        source[instanceMember] = new JsonObject { [sourceMember] = link[sourceMember]?.DeepClone() };
-        ReplaceContent(instance, source);
     }
 
     static JsonObject? Instantiate(
@@ -504,24 +564,16 @@ public static class PrefabInstances
         if (Instantiate(ReadSourceId(link), instanceId, loadPrefab, [], sourceToDerived) is not { } instantiated
             || JsonNode.Parse(normalize(instantiated.ToJsonString())) is not JsonObject expected)
         {
-            // Still-unexpanded content of a missing prefab stays in saved form, so it expands once the prefab is back.
-            if (!Items(actual, childrenMember).Any() && !Items(actual, componentsMember).Any())
-            {
-                actual.Remove(childrenMember);
-                actual.Remove(componentsMember);
-            }
-
+            StripUnexpandedContent(actual);
             return;
         }
 
-        var derivedToSource = sourceToDerived.ToDictionary(pair => pair.Value, pair => pair.Key);
+        var derivedToSource = sourceToDerived.ToDictionary(static pair => pair.Value, static pair => pair.Key);
         var expectedIndex = Index(expected);
         var actualIndex = Index(actual);
         var detached = Detached(actualIndex, expectedIndex, instanceId);
         var overrides = new JsonArray();
         var added = new JsonArray();
-        var removed = new JsonArray();
-
         foreach (var (id, entry) in actualIndex)
         {
             if (detached.Contains(id))
@@ -531,23 +583,51 @@ public static class PrefabInstances
 
             var target = derivedToSource[id].ToString();
             AddOverrides(overrides, target, entry.Object, expectedIndex[id].Object, isRoot: id == instanceId);
-            if (!entry.IsNode)
+            if (entry.IsNode)
             {
-                continue;
-            }
-
-            foreach (var child in Items(entry.Object, childrenMember).Where(child => IsIn(child, detached)))
-            {
-                CompactTree(child, loadPrefab, normalize);
-                added.Add(new JsonObject { ["Parent"] = target, ["Child"] = child.DeepClone() });
-            }
-
-            foreach (var component in Items(entry.Object, componentsMember).Where(item => IsIn(item, detached)))
-            {
-                added.Add(new JsonObject { ["Parent"] = target, ["Component"] = component.DeepClone() });
+                AddAdded(added, target, entry.Object, detached, loadPrefab, normalize);
             }
         }
 
+        var compactLink = new JsonObject { [sourceMember] = link[sourceMember]?.DeepClone() };
+        AddIfAny(compactLink, nameof(PrefabInstance.Overrides), overrides);
+        AddIfAny(compactLink, nameof(PrefabInstance.Added), added);
+        AddIfAny(compactLink, nameof(PrefabInstance.Removed),
+            RemovedSources(actualIndex, expectedIndex, detached, derivedToSource));
+        ReplaceContent(actual, CompactMembers(actual, compactLink));
+    }
+
+    // Still-unexpanded content of a missing prefab stays in saved form, so it expands once the prefab is back.
+    static void StripUnexpandedContent(JsonObject actual)
+    {
+        if (!Items(actual, childrenMember).Any() && !Items(actual, componentsMember).Any())
+        {
+            actual.Remove(childrenMember);
+            actual.Remove(componentsMember);
+        }
+    }
+
+    // Children and components the instance added under the node, each saved against its parent's prefab id.
+    static void AddAdded(JsonArray added, string target, JsonObject node, HashSet<Guid> detached,
+        Func<Guid, string?> loadPrefab, Func<string, string> normalize)
+    {
+        foreach (var child in Items(node, childrenMember).Where(child => IsIn(child, detached)))
+        {
+            CompactTree(child, loadPrefab, normalize);
+            added.Add(new JsonObject { ["Parent"] = target, ["Child"] = child.DeepClone() });
+        }
+
+        foreach (var component in Items(node, componentsMember).Where(item => IsIn(item, detached)))
+        {
+            added.Add(new JsonObject { ["Parent"] = target, ["Component"] = component.DeepClone() });
+        }
+    }
+
+    // Prefab ids of the objects the prefab has that the instance removed, while their parent is still present.
+    static JsonArray RemovedSources(Dictionary<Guid, Entry> actualIndex, Dictionary<Guid, Entry> expectedIndex,
+        HashSet<Guid> detached, Dictionary<Guid, Guid> derivedToSource)
+    {
+        var removed = new JsonArray();
         foreach (var (id, entry) in expectedIndex)
         {
             if ((!actualIndex.ContainsKey(id) || detached.Contains(id))
@@ -557,22 +637,20 @@ public static class PrefabInstances
             }
         }
 
-        var compactLink = new JsonObject { [sourceMember] = link[sourceMember]?.DeepClone() };
-        if (overrides.Count > 0)
-        {
-            compactLink[nameof(PrefabInstance.Overrides)] = overrides;
-        }
+        return removed;
+    }
 
-        if (added.Count > 0)
+    static void AddIfAny(JsonObject link, string member, JsonArray items)
+    {
+        if (items.Count > 0)
         {
-            compactLink[nameof(PrefabInstance.Added)] = added;
+            link[member] = items;
         }
+    }
 
-        if (removed.Count > 0)
-        {
-            compactLink[nameof(PrefabInstance.Removed)] = removed;
-        }
-
+    // Keeps the instance link and the identity members of the object, dropping its expanded content.
+    static JsonObject CompactMembers(JsonObject actual, JsonObject compactLink)
+    {
         var compact = new JsonObject();
         foreach (var (member, value) in actual)
         {
@@ -586,7 +664,7 @@ public static class PrefabInstances
             }
         }
 
-        ReplaceContent(actual, compact);
+        return compact;
     }
 
     static void DiffTree(JsonObject node, Func<Guid, string?> loadPrefab, Func<string, string> normalize,

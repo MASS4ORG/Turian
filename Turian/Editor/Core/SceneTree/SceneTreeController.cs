@@ -161,32 +161,36 @@ public sealed class SceneTreeController(
         var assetIds = loadedSceneRoots.Keys.ToArray();
         foreach (var assetId in assetIds)
         {
-            var oldRoot = loadedSceneRoots[assetId];
-            try
-            {
-                var newRoot = NodeCloner.DeepClone(oldRoot, loader: assetLoader);
-                if (newRoot is null)
-                {
-                    Log.Logger.LogWarning("RebindLoadedScenes: serializer returned null for asset {AssetId}", assetId);
-                    continue;
-                }
-
-                loadedSceneRoots[assetId] = newRoot;
-                SceneRebuilt?.Invoke(assetId, oldRoot, newRoot);
-
-                if (CurrentAsset?.Id == assetId)
-                {
-                    sceneRoot = newRoot;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Logger.LogError(ex, "RebindLoadedScenes: failed to rebind scene for asset {AssetId}", assetId);
-            }
+            RebindScene(assetId);
         }
 
         SceneLoaded?.Invoke(CurrentSceneRoot);
         SelectionRestoreRequested?.Invoke(RememberedSelection());
+    }
+
+    void RebindScene(Guid assetId)
+    {
+        var oldRoot = loadedSceneRoots[assetId];
+        try
+        {
+            var newRoot = NodeCloner.DeepClone(oldRoot, loader: assetLoader);
+            if (newRoot is null)
+            {
+                Log.Logger.LogWarning("RebindLoadedScenes: serializer returned null for asset {AssetId}", assetId);
+                return;
+            }
+
+            loadedSceneRoots[assetId] = newRoot;
+            SceneRebuilt?.Invoke(assetId, oldRoot, newRoot);
+            if (CurrentAsset?.Id == assetId)
+            {
+                sceneRoot = newRoot;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.LogError(ex, "RebindLoadedScenes: failed to rebind scene for asset {AssetId}", assetId);
+        }
     }
 
     /// <summary>Activates <paramref name="asset"/>, loading its scene root if it is a <see cref="Prefab"/>.</summary>
@@ -258,31 +262,9 @@ public sealed class SceneTreeController(
         var refreshed = false;
         foreach (var (assetId, root) in loadedSceneRoots.ToList())
         {
-            if (assetId == prefabId)
+            if (assetId != prefabId)
             {
-                continue;
-            }
-
-            try
-            {
-                if (PrefabInstanceRefresh.Rebuild(root, prefabId, previousJson,
-                        id => PrefabInstances.ReadPrefabJson(database, id), assetLoader) is not { } rebuilt)
-                {
-                    continue;
-                }
-
-                loadedSceneRoots[assetId] = rebuilt;
-                SceneRebuilt?.Invoke(assetId, root, rebuilt);
-                if (ReferenceEquals(sceneRoot, root))
-                {
-                    sceneRoot = rebuilt;
-                }
-
-                refreshed = true;
-            }
-            catch (Exception ex)
-            {
-                Log.Logger.LogError(ex, "Could not update the prefab instances in scene {AssetId}", assetId);
+                refreshed |= RefreshScene(assetId, root, prefabId, previousJson);
             }
         }
 
@@ -293,6 +275,33 @@ public sealed class SceneTreeController(
 
         SceneLoaded?.Invoke(CurrentSceneRoot);
         SelectionRestoreRequested?.Invoke(RememberedSelection());
+    }
+
+    // Rebuilds one open scene's instances of the saved prefab; true when the scene changed.
+    bool RefreshScene(Guid assetId, Node root, Guid prefabId, string? previousJson)
+    {
+        try
+        {
+            if (PrefabInstanceRefresh.Rebuild(root, prefabId, previousJson,
+                    id => PrefabInstances.ReadPrefabJson(database, id), assetLoader) is not { } rebuilt)
+            {
+                return false;
+            }
+
+            loadedSceneRoots[assetId] = rebuilt;
+            SceneRebuilt?.Invoke(assetId, root, rebuilt);
+            if (ReferenceEquals(sceneRoot, root))
+            {
+                sceneRoot = rebuilt;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.LogError(ex, "Could not update the prefab instances in scene {AssetId}", assetId);
+            return false;
+        }
     }
 
     // ── Selection ────────────────────────────────────────────────────────────

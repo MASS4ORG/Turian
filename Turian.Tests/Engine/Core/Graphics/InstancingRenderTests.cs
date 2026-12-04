@@ -49,16 +49,14 @@ public sealed class InstancingRenderTests(VulkanFixture fixture) : IClassFixture
         var root = new Node();
         for (var i = 0; i < 10_000; i++)
         {
-            var node = new Node { Position = new Vector3((i % 100) - 50, (i / 100) - 50, 60), Parent = root };
+            var node = new Node { Position = new Vector3((i % 100) - 50, MathF.Floor(i / 100f) - 50, 60), Parent = root };
             node.AddComponent(new ModelComponent { ModelOverride = quad });
             root.Children.Add(node);
         }
 
-        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size)
-        {
-            CollectStatistics = true,
-            UseFrustumCulling = false,
-        };
+        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size);
+        viewer.CollectStatistics = true;
+        viewer.UseFrustumCulling = false;
         viewer.Render(root, 0.016);
 
         Assert.Equal(1, viewer.FrameStats.DrawCalls);
@@ -79,10 +77,8 @@ public sealed class InstancingRenderTests(VulkanFixture fixture) : IClassFixture
         {
             var batched = Scene(_ => shared);
             var unbatched = Scene(i => separate[i]);
-            using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size)
-            {
-                CollectStatistics = true,
-            };
+            using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size);
+            viewer.CollectStatistics = true;
 
             var expected = Render(viewer, unbatched);
             Assert.Equal(colors.Length, viewer.FrameStats.DrawCalls);
@@ -100,14 +96,14 @@ public sealed class InstancingRenderTests(VulkanFixture fixture) : IClassFixture
             }
         }
 
-        Node Scene(Func<int, Model> model)
+        Node Scene([InstantHandle] Func<int, Model> model)
         {
             var root = new Node();
             for (var i = 0; i < colors.Length; i++)
             {
                 var node = new Node
                 {
-                    Position = new Vector3((i % 2) - 0.5f, (i / 2) - 0.5f, 4),
+                    Position = new Vector3((i % 2) - 0.5f, MathF.Floor(i / 2f) - 0.5f, 4),
                     Parent = root,
                 };
                 node.AddComponent(new ModelComponent { ModelOverride = model(i), Color = colors[i] });
@@ -148,10 +144,8 @@ public sealed class InstancingRenderTests(VulkanFixture fixture) : IClassFixture
         node.AddComponent(component);
         AddLight(root);
         root.Awake(null, services);
-        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size)
-        {
-            CollectStatistics = true,
-        };
+        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size);
+        viewer.CollectStatistics = true;
 
         var red = Render(viewer, root);
         Assert.Equal(1, viewer.FrameStats.DrawCalls);
@@ -187,10 +181,8 @@ public sealed class InstancingRenderTests(VulkanFixture fixture) : IClassFixture
         var component = new InstancedModelComponent { Model = new AssetReference<ModelAsset>(Guid.NewGuid()) };
         node.AddComponent(component);
         root.Awake(null, services);
-        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size)
-        {
-            CollectStatistics = true,
-        };
+        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size);
+        viewer.CollectStatistics = true;
 
         component.AddInstance(new MeshInstance(Transform.Identity));
         viewer.Render(root, 0.016);
@@ -232,10 +224,8 @@ public sealed class InstancingRenderTests(VulkanFixture fixture) : IClassFixture
         node.AddComponent(component);
         AddLight(root);
         root.Awake(null, services);
-        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size)
-        {
-            CollectStatistics = true,
-        };
+        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size);
+        viewer.CollectStatistics = true;
         var first = Render(viewer, root);
 
         node.IsActive = false;

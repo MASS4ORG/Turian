@@ -92,6 +92,33 @@ public static partial class BrickService
         BrickLayout.IsV2(manifest) ? manifest.RolePaths(BrickLayout.Source) : [BrickLayout.RelativePathOf(manifest, BrickLayout.Source)];
 
     /// <summary>Whether a brick folder holds C#: projects in its source folders, or scripts the project would compile.</summary>
+    // With twins on, a declared source already resolves to its twin; only a declared twin is renamed.
+    static void MoveDeclaration(ProjectManifest manifest, string from, string to, string source, string twin, bool toSource)
+    {
+        if ((!manifest.Twins || from == twin) && manifest.Dependencies.Remove(from, out var spec))
+        {
+            manifest.Dependencies[to] = spec;
+        }
+        else if (!manifest.Twins)
+        {
+            throw new PackageException(toSource
+                ? $"The project does not declare {twin}."
+                : $"The project does not declare {source}; turn twins on to take the twins of the bricks it only depends on.");
+        }
+    }
+
+    static void UpdateSources(ProjectManifest manifest, string source, bool toSource)
+    {
+        if (!toSource)
+        {
+            _ = manifest.Sources.Remove(source);
+        }
+        else if (manifest.Twins && !manifest.Sources.Contains(source))
+        {
+            manifest.Sources.Add(source);
+        }
+    }
+
     static bool HasCode(string packageRoot, PackageManifest manifest) =>
         SourcePaths(manifest).Any(path => Directory.Exists(Path.Combine(packageRoot, path)))
         || Directory.EnumerateFiles(packageRoot, "*.cs", SearchOption.AllDirectories)
@@ -122,27 +149,9 @@ public static partial class BrickService
         string? trash = null;
         var created = false;
 
-        // With twins on, a declared source already resolves to its twin; only a declared twin is renamed.
-        if ((!manifest.Twins || from == twin) && manifest.Dependencies.Remove(from, out var spec))
-        {
-            manifest.Dependencies[to] = spec;
-        }
-        else if (!manifest.Twins)
-        {
-            throw new PackageException(toSource
-                ? $"The project does not declare {twin}."
-                : $"The project does not declare {source}; turn twins on to take the twins of the bricks it only depends on.");
-        }
-
+        MoveDeclaration(manifest, from, to, source, twin, toSource);
         manifest.Dependencies[manifest.Twins ? source : to] = version.ToString();
-        if (!toSource)
-        {
-            _ = manifest.Sources.Remove(source);
-        }
-        else if (manifest.Twins && !manifest.Sources.Contains(source))
-        {
-            manifest.Sources.Add(source);
-        }
+        UpdateSources(manifest, source, toSource);
 
         if (!toSource && File.Exists(Path.Combine(embedded, PackageManifest.FileName)))
         {
@@ -164,21 +173,28 @@ public static partial class BrickService
         }
         catch
         {
-            if (created)
-            {
-                Directory.Delete(embedded, recursive: true);
-            }
-
-            if (trash is not null)
-            {
-                Directory.Move(trash, embedded);
-            }
-
-            File.WriteAllText(manifestPath, before);
-            ProjectPackages.Invalidate(projectRoot);
-            _ = ProjectPackages.Resolve(projectRoot);
+            UndoSwap(projectRoot, manifestPath, before, embedded, created, trash);
             throw;
         }
+    }
+
+    // Puts a failed swap back: removes the embed it made, restores the one it moved aside, and rewrites the manifest.
+    static void UndoSwap(string projectRoot, string manifestPath, string before, string embedded, bool created,
+        string? trash)
+    {
+        if (created)
+        {
+            Directory.Delete(embedded, recursive: true);
+        }
+
+        if (trash is not null)
+        {
+            Directory.Move(trash, embedded);
+        }
+
+        File.WriteAllText(manifestPath, before);
+        ProjectPackages.Invalidate(projectRoot);
+        _ = ProjectPackages.Resolve(projectRoot);
     }
 
     /// <summary>Turns taking bake twins of registry bricks on or off, and resolves.</summary>

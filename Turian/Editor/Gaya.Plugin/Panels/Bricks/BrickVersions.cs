@@ -29,27 +29,17 @@ sealed class BrickVersionChoice
 
     static string Label(CatalogBrick brick, ListedVersion version)
     {
-        var marks = new List<string>();
-        if (brick.IsInstalled && brick.InstalledVersion == version.Version)
-        {
-            marks.Add("in use");
-        }
-        else if (brick.Downloads.Any(d => d.Version == version.Version))
-        {
-            marks.Add("downloaded");
-        }
-
-        if (version.Yanked)
-        {
-            marks.Add("withdrawn");
-        }
-        else if (version.Deprecation is not null)
-        {
-            marks.Add("deprecated");
-        }
-
-        return marks.Count == 0 ? version.Version : $"{version.Version} · {string.Join(", ", marks)}";
+        var marks = new[] { UsageMark(brick, version), StatusMark(version) }.OfType<string>();
+        var label = string.Join(", ", marks);
+        return label.Length == 0 ? version.Version : $"{version.Version} · {label}";
     }
+
+    static string? UsageMark(CatalogBrick brick, ListedVersion version) =>
+        brick.IsInstalled && brick.InstalledVersion == version.Version ? "in use"
+        : brick.Downloads.Any(d => d.Version == version.Version) ? "downloaded" : null;
+
+    static string? StatusMark(ListedVersion version) =>
+        version.Yanked ? "withdrawn" : version.Deprecation is not null ? "deprecated" : null;
 }
 
 /// <summary>Draws a <see cref="BrickVersionChoice"/> as a labelled dropdown.</summary>

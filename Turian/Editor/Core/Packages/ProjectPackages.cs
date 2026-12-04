@@ -172,7 +172,7 @@ public static class ProjectPackages
             // The editor's callers each note what they leave out; what is missing and why is told here, once per failure.
             if (Reported.TryAdd(ex, Reported))
             {
-                Log.Logger.LogError(ResolutionFailedEvent, "The project's bricks could not be resolved: {Problem}", ex.Message);
+                Log.Logger.LogError(ResolutionFailedEvent, ex, "The project's bricks could not be resolved");
             }
 
             throw;

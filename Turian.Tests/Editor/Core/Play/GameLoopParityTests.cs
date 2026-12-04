@@ -13,14 +13,14 @@ public sealed class GameLoopParityTests : IDisposable
     const double Fixed = 1d / 60d;
 
     /// <summary>Where the components and subsystem of the running host record; one host runs at a time.</summary>
-    static List<string> trace = [];
+    static List<string> _trace = [];
 
     [TypeId("e727b2f0-5d23-417f-a8f4-ab883d906626")]
     sealed class TraceProbe : Component
     {
-        public override void OnFixedUpdate(float fixedDeltaTime) => trace.Add($"OnFixedUpdate dt{fixedDeltaTime:F6}");
-        public override void OnUpdate(float deltaTime) => trace.Add($"OnUpdate dt{deltaTime:F6}");
-        public override void OnLateUpdate(float deltaTime) => trace.Add($"OnLateUpdate dt{deltaTime:F6}");
+        public override void OnFixedUpdate(float fixedDeltaTime) => _trace.Add($"OnFixedUpdate dt{fixedDeltaTime:F6}");
+        public override void OnUpdate(float deltaTime) => _trace.Add($"OnUpdate dt{deltaTime:F6}");
+        public override void OnLateUpdate(float deltaTime) => _trace.Add($"OnLateUpdate dt{deltaTime:F6}");
     }
 
     sealed class TraceSubsystem : IGameLoopSubsystem
@@ -30,7 +30,7 @@ public sealed class GameLoopParityTests : IDisposable
         public void Stop() { }
 
         public void Run(GameLoopPhase phase, in LoopTime time) =>
-            trace.Add($"{phase} t{time.Tick} dt{time.DeltaTime:F6} unscaled{time.UnscaledDeltaTime:F6} a{time.Alpha:F3}");
+            _trace.Add($"{phase} t{time.Tick} dt{time.DeltaTime:F6} unscaled{time.UnscaledDeltaTime:F6} a{time.Alpha:F3}");
     }
 
     static void AddTrace(IServiceCollection services) =>
@@ -52,7 +52,7 @@ public sealed class GameLoopParityTests : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        trace = [];
+        _trace = [];
         Directory.Delete(project, recursive: true);
     }
 
@@ -88,10 +88,10 @@ public sealed class GameLoopParityTests : IDisposable
 
     static List<string> Record(Action run)
     {
-        trace = [];
+        _trace = [];
         run();
-        var recorded = trace;
-        trace = [];
+        var recorded = _trace;
+        _trace = [];
         return recorded;
     }
 
@@ -188,7 +188,7 @@ public sealed class GameLoopParityTests : IDisposable
         {
             using var runtime = new Runtime(project);
             runtime.Ticker.Tick(Fixed);
-            trace.Clear();
+            _trace.Clear();
             runtime.Ticker.Clock.IsPaused = true;
             runtime.Ticker.Tick(Fixed * 2);
         });

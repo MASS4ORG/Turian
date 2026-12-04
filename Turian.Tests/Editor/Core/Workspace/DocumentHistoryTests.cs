@@ -1,3 +1,5 @@
+// Closures here run only while the test drives their owner, before its using scope ends.
+
 namespace Turian.Tests.Editor;
 
 /// <summary>A document's own undo stack, and the project's undo service seen as one.</summary>
@@ -134,10 +136,10 @@ public sealed class DocumentHistoryTests
     public void AFailedStepStaysToBeTriedAgain()
     {
         var history = new DocumentHistory();
-        var locked = true;
+        var locked = new StrongBox<bool>(true);
         history.Record("a", () =>
         {
-            if (locked)
+            if (locked.Value)
             {
                 throw new IOException("locked");
             }
@@ -147,7 +149,7 @@ public sealed class DocumentHistoryTests
         Assert.Equal("a", history.UndoLabel);
         Assert.False(history.CanRedo);
 
-        locked = false;
+        locked.Value = false;
         history.Undo();
         Assert.True(history.CanRedo);
     }

@@ -21,7 +21,7 @@ public sealed class FloatCurve
                 CurveValidation.Finite(key.Value);
                 ArgumentOutOfRangeException.ThrowIfNegative(key.Value);
             }
-            field = Array.AsReadOnly(value.ToArray());
+            field = Array.AsReadOnly([.. value]);
         }
     } = Array.AsReadOnly([new CurveKey(0, 1), new CurveKey(1, 1)]);
 

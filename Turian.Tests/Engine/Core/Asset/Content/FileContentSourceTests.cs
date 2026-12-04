@@ -32,7 +32,7 @@ public sealed class FileContentSourceTests : IDisposable
     {
         var path = Write("data.bin", 100);
         using var handle = File.OpenHandle(path);
-        using var source = new FileContentSource(handle, 20, 30, new ContentIdentity("apk:data", "1"), ownsHandle: false);
+        var source = new FileContentSource(handle, 20, 30, new ContentIdentity("apk:data", "1"), ownsHandle: false);
         using var stream = source.OpenRead(0, source.Length);
         using var copy = new MemoryStream();
 
@@ -50,11 +50,12 @@ public sealed class FileContentSourceTests : IDisposable
         const int size = 64 * 1024;
         var expected = Pattern(size);
         using var source = FileContentSource.Open(Write("data.bin", size));
+        var openRead = source.OpenRead;
 
         Parallel.For(0, 32, i =>
         {
             var offset = i * 1024;
-            using var stream = source.OpenRead(offset, 4096);
+            using var stream = openRead(offset, 4096);
             var buffer = new byte[4096];
             stream.ReadExactly(buffer);
             Assert.Equal(expected.AsSpan(offset, 4096).ToArray(), buffer);

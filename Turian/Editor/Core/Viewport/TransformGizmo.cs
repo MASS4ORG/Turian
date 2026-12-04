@@ -47,7 +47,7 @@ public sealed partial class TransformGizmo
     public SceneGizmoSettings Settings { get; set; } = new();
 
     /// <summary>Gets or sets whether snapping applies, retaining the individual snap intervals.</summary>
-    public bool SnapEnabled { get; set; } = false;
+    public bool SnapEnabled { get; set; }
 
     /// <summary>Gets or sets the translation snap interval. Zero disables snapping.</summary>
     public float SnapTranslation { get; set; } = 1f;
@@ -269,7 +269,8 @@ public sealed partial class TransformGizmo
     static float ComputeGizmoScale(ICamera camera, Vector3 anchor, Vector2 viewportSize)
     {
         var projection = camera.GetProjectionMatrix();
-        var depth = projection.M44 == 1f ? 1f : MathF.Abs(Vector3.Dot(anchor - camera.Position, camera.Front));
+        var orthographic = MathF.Abs(projection.M44 - 1f) < 1e-6f;
+        var depth = orthographic ? 1f : MathF.Abs(Vector3.Dot(anchor - camera.Position, camera.Front));
         return MathF.Max(2f * depth * handleLengthPixels / (MathF.Abs(projection.M22) * MathF.Max(viewportSize.Y, 1f)),
             0.001f);
     }

@@ -108,7 +108,7 @@ public sealed class ExportUserCode(
             throw new InvalidOperationException("Export failed.");
         }
 
-        if (profile?.Profile.NativeAot == true)
+        if (profile?.Profile is { NativeAot: true })
         {
             Logger.LogInformation("NativeAOT publish: {Output}\n{Error}", output, error);
         }

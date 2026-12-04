@@ -41,6 +41,72 @@ public class PrefabOverrideOperationsTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    static (bool Found, JsonNode? Json) MemberValue(IdObject target, string member, IReadOnlyDictionary<Guid, Guid> sourceIds)
+    {
+        var args = new object?[] { target, member, sourceIds, null };
+        var found = (bool)typeof(PrefabOverrideOperations).GetMethod("TryMemberValue", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, args)!;
+        return (found, (JsonNode?)args[3]);
+    }
+
+    object? ResolveReference(JsonNode? json) =>
+        typeof(PrefabOverrideOperations).GetMethod("ResolveReference", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(operations, [json]);
+
+    /// <summary>A plain member is stored as its value, a reference to another object as that object's prefab id.</summary>
+    [Fact]
+    public void MemberValueSerializesPlainValuesAndMapsReferences()
+    {
+        var parent = new Node { Name = "Parent" };
+        var child = new Node { Name = "Child" };
+        parent.Children.Add(child);
+        var prefabParentId = Guid.NewGuid();
+        var map = new Dictionary<Guid, Guid> { [parent.Id] = prefabParentId };
+
+        Assert.Equal("Child", MemberValue(child, nameof(Node.Name), map).Json!.GetValue<string>());
+
+        var reference = MemberValue(child, nameof(Node.Parent), map);
+        Assert.True(reference.Found);
+        Assert.Equal(prefabParentId.ToString(), reference.Json![ObjectReferences.RefProperty]!.GetValue<string>());
+
+        Assert.Null(MemberValue(parent, nameof(Node.Parent), map).Json);
+        Assert.False(MemberValue(child, "Missing", map).Found);
+    }
+
+    /// <summary>A reference resolves to the scene object it names; no reference resolves to nothing.</summary>
+    [Fact]
+    public void ResolveReferenceFindsSceneObjectsById()
+    {
+        var child = new Node { Name = "Child" };
+        root.Children.Add(child);
+        var reference = new JsonObject { [ObjectReferences.RefProperty] = child.Id.ToString() };
+
+        Assert.Same(child, ResolveReference(reference));
+        Assert.Null(ResolveReference(null));
+    }
+
+    object? ResolveReferences(JsonNode? json, Type type) =>
+        typeof(PrefabOverrideOperations).GetMethod("ResolveReferences", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(operations, [json, type]);
+
+    /// <summary>A reference array fills the array or list type a member declares; a missing reference stays null.</summary>
+    [Fact]
+    public void ResolveReferencesFillsArraysAndListsFromReferences()
+    {
+        var child = new Node { Name = "Child" };
+        root.Children.Add(child);
+        var references = new JsonArray(new JsonObject { [ObjectReferences.RefProperty] = child.Id.ToString() }, null);
+
+        var array = Assert.IsType<Node[]>(ResolveReferences(references, typeof(Node[])));
+        Assert.Same(child, array[0]);
+        Assert.Null(array[1]);
+
+        var list = Assert.IsType<List<Node>>(ResolveReferences(references, typeof(List<Node>)));
+        Assert.Same(child, list[0]);
+        Assert.Null(list[1]);
+        Assert.Null(ResolveReferences(null, typeof(Node)));
+    }
+
     Guid AddPrefab(Node prefab)
     {
         var id = Guid.NewGuid();

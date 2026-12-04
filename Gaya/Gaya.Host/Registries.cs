@@ -194,7 +194,7 @@ public sealed class ChromeRegistry : IChromeRegistry
             return items;
         }
 
-        items = Array.AsReadOnly(chrome.Where(item => item.Slot == slot).OrderBy(item => item.Order).ToArray());
+        items = Array.AsReadOnly([.. chrome.Where(item => item.Slot == slot).OrderBy(item => item.Order)]);
         slots[slot] = items;
         return items;
     }

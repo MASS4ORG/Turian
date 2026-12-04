@@ -9,8 +9,8 @@ sealed class TagRegistry
     const string Untagged = "Untagged";
 
     // Shared read-only tag sets for the common cases, so registering an ordinary node allocates no set.
-    static readonly HashSet<string> NoTags = new(StringComparer.Ordinal);
-    static readonly HashSet<string> UntaggedOnly = new(StringComparer.Ordinal) { Untagged };
+    static readonly HashSet<string> NoTags = [];
+    static readonly HashSet<string> UntaggedOnly = [Untagged];
 
     readonly Dictionary<string, List<Node>> byTag = new(StringComparer.Ordinal);
     readonly Dictionary<Node, (long Order, HashSet<string> Tags)> registered = [];

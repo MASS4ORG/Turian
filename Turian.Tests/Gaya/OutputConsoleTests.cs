@@ -184,7 +184,7 @@ public sealed class OutputConsoleTests
     public void StudioMessagesAreAStoredSetting()
     {
         Assert.True(new OutputPanelSettings().ShowStudio);
-        Assert.DoesNotContain(typeof(OutputPanel).GetFields(instanceFields), static field => field.Name == "showStudio");
+        Assert.Null(typeof(OutputPanel).GetField("showStudio", instanceFields));
     }
 
     /// <summary>Ctrl+A then Ctrl+C copies every visible entry whole, and turning Studio off hides internal rows.</summary>

@@ -156,7 +156,7 @@ public sealed partial class FbxModelImporter
         if (subMeshCount > start)
         {
             meshIndex = meshes.Count;
-            meshes.Add(new FbxMeshInfo(node->MName.AsString, start, subMeshCount - start, bounds));
+            meshes.Add(new FbxMeshInfo(start, subMeshCount - start, bounds));
         }
         var children = new List<FbxNodeInfo>((int)node->MNumChildren);
         for (uint i = 0; i < node->MNumChildren; i++)
@@ -196,7 +196,7 @@ public sealed partial class FbxModelImporter
         IReadOnlySet<int> GreenFlippedTextures,
         FbxNodeInfo Root);
 
-    sealed record FbxMeshInfo(string Name, uint SubMeshStart, uint SubMeshCount, Bounds Bounds);
+    sealed record FbxMeshInfo(uint SubMeshStart, uint SubMeshCount, Bounds Bounds);
 
     sealed record FbxMaterialInfo(
         int BaseColor,

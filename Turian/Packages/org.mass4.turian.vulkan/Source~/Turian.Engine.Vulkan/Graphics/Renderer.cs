@@ -61,7 +61,7 @@ public partial class Renderer(Vk vk, Device device, ISurfaceHost surfaceHost, bo
     public float AspectRatio => SwapChain.AspectRatio;
 
     /// <summary>Gets whether the host's surface is lost, during which every frame is skipped.</summary>
-    public bool IsSurfaceLost => lifecycle?.IsSurfaceLost ?? false;
+    public bool IsSurfaceLost => lifecycle.IsSurfaceLost;
 
     /// <summary>
     /// Raised after a rebuilt swap chain changed formats, so pipelines built for the old render pass are rebuilt.
@@ -263,7 +263,7 @@ public partial class Renderer(Vk vk, Device device, ISurfaceHost surfaceHost, bo
     /// </summary>
     public void Dispose()
     {
-        lifecycle?.Dispose();
+        lifecycle.Dispose();
         ISwapChainTarget target = this;
         target.WaitIdle();
         target.DestroySwapChain();

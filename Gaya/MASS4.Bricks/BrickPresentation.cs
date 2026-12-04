@@ -58,6 +58,13 @@ public static class BrickPresentation
             CheckImage(folder, image, issues);
         }
 
+        CheckVideos(presentation, issues);
+        CheckTotalSize(packageRoot, folder, issues);
+        return issues;
+    }
+
+    static void CheckVideos(PackagePresentation presentation, List<string> issues)
+    {
         foreach (var video in presentation.Videos ?? [])
         {
             if (!Uri.TryCreate(video.Url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
@@ -65,20 +72,22 @@ public static class BrickPresentation
                 issues.Add($"Presentation video '{video.Url}' must be an https link.");
             }
         }
+    }
 
-        if (Directory.Exists(folder))
+    static void CheckTotalSize(string packageRoot, string folder, List<string> issues)
+    {
+        if (!Directory.Exists(folder))
         {
-            var total = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
-                .Sum(static f => new FileInfo(f).Length);
-            if (total > MaxTotalBytes)
-            {
-                var name = Path.GetRelativePath(packageRoot, folder).Replace('\\', '/');
-                issues.Add(
-                    $"Presentation files in {name} use {total} bytes; the limit is {MaxTotalBytes} bytes in total.");
-            }
+            return;
         }
 
-        return issues;
+        var total = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+            .Sum(static f => new FileInfo(f).Length);
+        if (total > MaxTotalBytes)
+        {
+            var name = Path.GetRelativePath(packageRoot, folder).Replace('\\', '/');
+            issues.Add($"Presentation files in {name} use {total} bytes; the limit is {MaxTotalBytes} bytes in total.");
+        }
     }
 
     /// <summary>

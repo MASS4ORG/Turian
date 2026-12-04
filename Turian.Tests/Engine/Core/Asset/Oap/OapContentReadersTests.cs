@@ -9,7 +9,7 @@ public class OapContentReadersTests
     {
         var id = Guid.NewGuid();
         var writer = new OapWriter();
-        writer.Add(id, "payload"u8.ToArray(), "a.txt", compression: OapCompressChoice.Fixed(OapCompression.Store));
+        writer.Add(id, [.. "payload"u8], "a.txt", compression: OapCompressChoice.Fixed(OapCompression.Store));
         var bytes = writer.Serialize();
 
         var borrowed = new MemoryContentSource(bytes, new ContentIdentity("a", "1"));

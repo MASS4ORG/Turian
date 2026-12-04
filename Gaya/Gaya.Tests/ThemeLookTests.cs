@@ -229,7 +229,7 @@ public sealed class ThemeLookTests : IDisposable
     /// <summary>The glyph the service's sheets give the <c>test.id</c> icon, or null when no icon theme defines it.</summary>
     static string? Glyph(ThemeService service)
     {
-        var sheets = new StyleSheetCollection();
+        StyleSheetCollection sheets = [];
         foreach (var sheet in service.Sheets)
         {
             sheets.Add(sheet);

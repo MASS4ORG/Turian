@@ -85,35 +85,50 @@ public static class LocalizationExchange
     {
         ArgumentNullException.ThrowIfNull(csv);
 
-        var rows = ParseCsv(csv).ToList();
+        var rows = ParseCsv(csv);
         if (rows.Count == 0)
         {
             throw new InvalidDataException("CSV is empty.");
         }
 
-        var header = rows[0].Select(static (value, index) => (value, index))
-            .ToDictionary(static pair => pair.value, static pair => pair.index, StringComparer.OrdinalIgnoreCase);
+        var header = CsvHeader(rows[0]);
         var table = new StringTable(locale);
 
-        foreach (var row in rows.Skip(1))
+        if (header.TryGetValue("key", out var keyIndex))
         {
-            if (!header.TryGetValue("key", out var keyIndex) || keyIndex >= row.Count)
-            {
-                continue;
-            }
-
-            var translation = Value(row, header, "translation");
-            table.Add(new StringTableEntry
-            {
-                Key = row[keyIndex],
-                Source = Value(row, header, "source"),
-                Translation = translation.Length > 0 ? translation : null,
-                Note = Value(row, header, "note"),
-                State = Value(row, header, "state") is { Length: > 0 } state ? state : "new",
-            });
+            AddCsvEntries(table, rows.Skip(1), header, keyIndex);
         }
 
         return table;
+    }
+
+    static Dictionary<string, int> CsvHeader(IReadOnlyList<string> values) => values
+        .Select(static (value, index) => (value, index))
+        .ToDictionary(static pair => pair.value, static pair => pair.index, StringComparer.OrdinalIgnoreCase);
+
+    static void AddCsvEntries(StringTable table, IEnumerable<IReadOnlyList<string>> rows,
+        IReadOnlyDictionary<string, int> header, int keyIndex)
+    {
+        foreach (var row in rows)
+        {
+            if (keyIndex < row.Count)
+            {
+                table.Add(ReadCsvEntry(row, header, keyIndex));
+            }
+        }
+    }
+
+    static StringTableEntry ReadCsvEntry(IReadOnlyList<string> row, IReadOnlyDictionary<string, int> header, int keyIndex)
+    {
+        var translation = Value(row, header, "translation");
+        return new StringTableEntry
+        {
+            Key = row[keyIndex],
+            Source = Value(row, header, "source"),
+            Translation = translation.Length > 0 ? translation : null,
+            Note = Value(row, header, "note"),
+            State = Value(row, header, "state") is { Length: > 0 } state ? state : "new",
+        };
     }
 
     /// <summary>Serializes a table as RFC-4180 CSV with a header row.</summary>
@@ -138,60 +153,96 @@ public static class LocalizationExchange
     static string Value(IReadOnlyList<string> row, IReadOnlyDictionary<string, int> header, string name) =>
         header.TryGetValue(name, out var index) && index < row.Count ? row[index] : string.Empty;
 
-    static IEnumerable<IReadOnlyList<string>> ParseCsv(string csv)
+    static List<IReadOnlyList<string>> ParseCsv(string csv)
     {
         using var reader = new StringReader(csv);
+        var rows = new List<IReadOnlyList<string>>();
         var fields = new List<string>();
         var value = new StringBuilder();
         var quoted = false;
 
-        while (reader.Read() is var code && code >= 0)
+        while (reader.Peek() >= 0)
         {
-            var ch = (char)code;
-            if (ch == '"')
+            var ch = (char)reader.Read();
+            if (ReadCsvCharacter(ch, reader, fields, value, ref quoted))
             {
-                if (quoted && reader.Peek() == '"')
-                {
-                    value.Append('"');
-                    reader.Read();
-                }
-                else
-                {
-                    quoted = !quoted;
-                }
-            }
-            else if (ch == ',' && !quoted)
-            {
-                fields.Add(value.ToString());
-                value.Clear();
-            }
-            else if ((ch == '\n' || ch == '\r') && !quoted)
-            {
-                if (ch == '\r' && reader.Peek() == '\n')
-                {
-                    reader.Read();
-                }
-
-                fields.Add(value.ToString());
-                value.Clear();
-                if (fields.Any(static field => field.Length > 0))
-                {
-                    yield return fields.ToArray();
-                }
-
-                fields.Clear();
-            }
-            else
-            {
-                value.Append(ch);
+                AppendCsvRow(rows, fields);
             }
         }
 
         if (value.Length > 0 || fields.Count > 0)
         {
             fields.Add(value.ToString());
-            yield return fields.ToArray();
+            rows.Add(fields.ToArray());
         }
+
+        return rows;
+    }
+
+    static bool ReadCsvCharacter(char ch, StringReader reader, List<string> fields, StringBuilder value, ref bool quoted)
+    {
+        if (ch == '"')
+        {
+            return ReadCsvQuote(reader, value, ref quoted);
+        }
+
+        if (ch == ',' && !quoted)
+        {
+            return AddCsvField(fields, value);
+        }
+
+        return ReadCsvLineOrValue(ch, reader, fields, value, quoted);
+    }
+
+    static bool ReadCsvLineOrValue(char ch, StringReader reader, List<string> fields, StringBuilder value, bool quoted)
+    {
+        if ((ch == '\n' || ch == '\r') && !quoted)
+        {
+            return EndCsvRow(ch, reader, fields, value);
+        }
+        value.Append(ch);
+        return false;
+    }
+
+    static void AppendCsvRow(List<IReadOnlyList<string>> rows, List<string> fields)
+    {
+        if (fields.Any(static field => field.Length > 0))
+        {
+            rows.Add(fields.ToArray());
+        }
+        fields.Clear();
+    }
+
+    static bool ReadCsvQuote(StringReader reader, StringBuilder value, ref bool quoted)
+    {
+        if (!quoted || reader.Peek() != '"')
+        {
+            quoted = !quoted;
+            return false;
+        }
+
+        value.Append('"');
+        reader.Read();
+        return false;
+    }
+
+    static bool AddCsvField(List<string> fields, StringBuilder value)
+    {
+        fields.Add(value.ToString());
+        value.Clear();
+        return false;
+    }
+
+    static bool EndCsvRow(char ch, StringReader reader, List<string> fields, StringBuilder value)
+    {
+        if (ch == '\r' && reader.Peek() == '\n')
+        {
+            reader.Read();
+        }
+
+        fields.Add(value.ToString());
+        value.Clear();
+        return true;
     }
 
     static string Escape(string value) =>

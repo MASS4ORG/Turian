@@ -90,7 +90,9 @@ sealed partial class Build
         start.Environment["GAYA_CONFIG_HOME"] = workingDirectory / "config";
         start.Environment["GAYA_BRICKS"] = workingDirectory / "bricks";
         var runtimeDirectory = (AbsolutePath)Path.GetDirectoryName(typeof(object).Assembly.Location);
-        start.Environment.TryAdd("DOTNET_ROOT", runtimeDirectory.Parent.Parent.Parent);
+        var dotnetRoot = runtimeDirectory.Parent?.Parent?.Parent
+                         ?? throw new InvalidOperationException($"{runtimeDirectory} has no dotnet root above it.");
+        start.Environment.TryAdd("DOTNET_ROOT", dotnetRoot);
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {launcher}.");
         if (!process.WaitForExit(60_000))
         {

@@ -74,7 +74,7 @@ sealed class SceneIndex(Node root)
 
     // Preorder position: an ancestor precedes its descendants, and siblings follow their storage slots, which keep
     // sibling order.
-    static int Compare(Node a, Node b)
+    static int ComparePreorder(Node a, Node b)
     {
         if (ReferenceEquals(a, b))
         {
@@ -121,7 +121,7 @@ sealed class SceneIndex(Node root)
     {
         internal static readonly HierarchyComparer Instance = new();
 
-        public int Compare(Node? x, Node? y) => SceneIndex.Compare(x!, y!);
+        public int Compare(Node? x, Node? y) => SceneIndex.ComparePreorder(x!, y!);
     }
 
     // Membership and physical entries are separate so leaving and rejoining between reads never appends twice.

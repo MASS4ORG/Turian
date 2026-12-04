@@ -1,3 +1,5 @@
+// Closures here run only while the test drives their owner, before its using scope ends.
+
 namespace Turian.Tests;
 
 /// <summary>Contributions announced before a project's documents are restored can open them.</summary>

@@ -6,7 +6,7 @@ static class LogOrigin
     internal static LogLine Capture(LogLevel level, string message, string category, object? state,
         EventId eventId, Exception? exception)
     {
-        var caller = new StackTrace(true).GetFrames()?.FirstOrDefault(IsCaller);
+        var caller = new StackTrace(true).GetFrames().FirstOrDefault(IsCaller);
         var internalMessage = IsInternal(category);
         if (category == "Turian" && caller is not null)
         {
@@ -53,9 +53,9 @@ static class LogOrigin
             return [];
         }
 
-        return new StackTrace(exception, true).GetFrames()?.Select(static frame => new LogExceptionFrame(
+        return new StackTrace(exception, true).GetFrames().Select(static frame => new LogExceptionFrame(
             frame.GetMethod()?.Name ?? "", frame.GetFileName(), frame.GetFileLineNumber(), frame.GetFileColumnNumber()))
-            .ToArray() ?? [];
+            .ToArray();
     }
 
     /// <summary>Whether this repository built the assembly: <c>Directory.Build.targets</c> stamps every non-test project.</summary>

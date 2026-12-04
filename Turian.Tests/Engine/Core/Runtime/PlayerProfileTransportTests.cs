@@ -14,13 +14,16 @@ public sealed class PlayerProfileTransportTests
         var request = new PlayerProfileRequest(1, "secret", sessionId, 12);
         var expected = new PlayerProfileResponse(1,
             new PlayerProfileSession(sessionId, 123, "test", "build", 60, []), null, 0, []);
-        using var server = new PlayerProfileServer(0, "secret", actual =>
+        var received = new List<PlayerProfileRequest>();
+        using var server = new PlayerProfileServer(0, "secret", requested =>
         {
-            Assert.Equal(request, actual);
+            received.Add(requested);
             return expected;
         });
 
         var actual = await PlayerProfileClient.ReadAsync(server.Port, request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(request, Assert.Single(received));
 
         Assert.Equal(expected.Session?.Id, actual.Session?.Id);
         Assert.Equal(expected.Session?.ProcessId, actual.Session?.ProcessId);

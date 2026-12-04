@@ -198,12 +198,21 @@ public class GltfModelReaderTests
         var (json, bytes) = Packed();
         json["buffers"]![0]!["uri"] = embedded
             ? "data:application/octet-stream;base64," + Convert.ToBase64String(bytes) : "mesh.bin";
+        var requested = new List<(int Index, string Uri)>();
         var builder = GltfModelReader.Read(Encoding.UTF8.GetBytes(json.ToJsonString()), (index, uri) =>
         {
-            Assert.Equal(0, index);
-            Assert.Equal("mesh.bin", uri);
+            requested.Add((index, uri));
             return bytes;
         });
+        if (embedded)
+        {
+            Assert.Empty(requested);
+        }
+        else
+        {
+            Assert.Equal([(0, "mesh.bin")], requested);
+        }
+
         Assert.Equal(Triangle, builder.Vertices);
     }
 

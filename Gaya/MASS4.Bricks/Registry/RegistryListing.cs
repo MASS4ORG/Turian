@@ -9,6 +9,7 @@ public sealed record ListedVersion(string Version, bool Yanked)
     public IReadOnlyList<string> Variants { get; init; } = [];
 
     /// <summary>The host versions the version works with, as its manifest declares them.</summary>
+    [PublicAPI]
     public IReadOnlyDictionary<string, VersionRange> Engines { get; init; } = new Dictionary<string, VersionRange>();
 
     /// <summary>The archive's size in bytes, when the registry is a store that says.</summary>

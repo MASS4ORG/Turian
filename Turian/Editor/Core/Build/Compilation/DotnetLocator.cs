@@ -24,20 +24,7 @@ public static class DotnetLocator
         environment ??= Environment.GetEnvironmentVariable;
         var executable = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
 
-        var roots = new List<string>();
-        if (!string.IsNullOrWhiteSpace(preferredRoot))
-        {
-            roots.Add(preferredRoot);
-        }
-
-        if (environment(RootVariable) is { Length: > 0 } dotnetRoot)
-        {
-            roots.Add(dotnetRoot);
-        }
-
-        roots.AddRange((environment("PATH") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-
+        var roots = SearchRoots(preferredRoot, environment);
         var checkedRoots = new List<string>();
         foreach (var root in roots)
         {
@@ -65,6 +52,25 @@ public static class DotnetLocator
     }
 
     // PATH usually holds a symlink; the SDKs live beside the real executable.
+    // Explicit root first, then DOTNET_ROOT, then every PATH entry, in the order they should be tried.
+    static List<string> SearchRoots(string? preferredRoot, Func<string, string?> environment)
+    {
+        var roots = new List<string>();
+        if (!string.IsNullOrWhiteSpace(preferredRoot))
+        {
+            roots.Add(preferredRoot);
+        }
+
+        if (environment(RootVariable) is { Length: > 0 } dotnetRoot)
+        {
+            roots.Add(dotnetRoot);
+        }
+
+        roots.AddRange((environment("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        return roots;
+    }
+
     static string InstallationRoot(string executable)
     {
         var real = File.ResolveLinkTarget(executable, returnFinalTarget: true)?.FullName ?? executable;

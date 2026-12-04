@@ -12,7 +12,7 @@ public sealed class ComponentMetadataGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var types = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax { BaseList: not null },
+                static (candidate, _) => candidate is ClassDeclarationSyntax { BaseList: not null },
                 static (syntax, token) => syntax.SemanticModel.GetDeclaredSymbol(syntax.Node, token) as INamedTypeSymbol)
             .Where(static type => type is not null && (DerivesFrom(type, component) || DerivesFrom(type, node)))
             .Select(static (type, _) => Describe(type!))

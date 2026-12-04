@@ -150,7 +150,7 @@ sealed class SimulationCommandQueue
         return [.. commands];
     }
 
-    void ValidatePending(SimulationCommand command, long last, Dictionary<Guid, long> cursors, long boundary)
+    void ValidatePending(SimulationCommand? command, long last, Dictionary<Guid, long> cursors, long boundary)
     {
         if (command is null || Check(command, boundary) != SimulationCommandStatus.Accepted ||
             command.AuthoritySequence > last || !cursors.TryGetValue(command.Producer, out var cursor) ||

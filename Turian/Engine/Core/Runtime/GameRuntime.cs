@@ -22,6 +22,7 @@ public sealed class GameRuntime : IDisposable
     }
 
     /// <summary>The folder the game runs from.</summary>
+    [PublicAPI]
     public string ProjectDirectory { get; }
 
     /// <summary>Where the game's packaged content is read from.</summary>

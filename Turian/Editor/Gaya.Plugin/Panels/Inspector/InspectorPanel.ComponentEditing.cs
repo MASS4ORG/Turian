@@ -102,13 +102,22 @@ sealed partial class InspectorPanel
     void BuildComponentLevel(FlyoutBuilder menu, IReadOnlyList<ComponentTypeDescriptor> candidates,
         int depth)
     {
+        AddComponentItems(menu, candidates, depth);
+        AddComponentGroups(menu, candidates, depth);
+    }
+
+    void AddComponentItems(FlyoutBuilder menu, IReadOnlyList<ComponentTypeDescriptor> candidates, int depth)
+    {
         foreach (var candidate in candidates.Where(c => Segments(c).Length == depth + 1)
                      .OrderBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase))
         {
             var type = candidate.ComponentType;
             menu.Item(candidate.DisplayName, () => AddComponent(type));
         }
+    }
 
+    void AddComponentGroups(FlyoutBuilder menu, IReadOnlyList<ComponentTypeDescriptor> candidates, int depth)
+    {
         foreach (var group in candidates.Where(c => Segments(c).Length > depth + 1)
                      .GroupBy(c => Segments(c)[depth], StringComparer.Ordinal)
                      .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))

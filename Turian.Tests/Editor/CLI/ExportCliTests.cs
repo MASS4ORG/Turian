@@ -22,14 +22,14 @@ public sealed class ExportCliTests : IDisposable
         ProjectPackages.OptOutOfDefault(project, ProjectPackages.RenderBrick);
         File.WriteAllText(Path.Combine(project, "Assets", "Game.cs"), "invalid C# source");
 
-        var (ExitCode, Output) = await PrecastBrickFixture.RunCli(root, ["deploy", project, .. release ? (string[])["--release"] : []]);
+        var (exitCode, output) = await PrecastBrickFixture.RunCli(root, ["deploy", project, .. release ? (string[])["--release"] : []]);
 
-        Assert.Equal(1, ExitCode);
-        Assert.Contains("Select a device platform", Output);
-        Assert.DoesNotContain("Unhandled exception", Output);
-        Assert.DoesNotContain("Compiling", Output);
-        Assert.DoesNotContain("Importing assets", Output);
-        Assert.DoesNotContain("dbug:", Output);
+        Assert.Equal(1, exitCode);
+        Assert.Contains("Select a device platform", output);
+        Assert.DoesNotContain("Unhandled exception", output);
+        Assert.DoesNotContain("Compiling", output);
+        Assert.DoesNotContain("Importing assets", output);
+        Assert.DoesNotContain("dbug:", output);
         Assert.False(Directory.Exists(Path.Combine(project, ".Cache", "Source")));
     }
 
@@ -40,12 +40,12 @@ public sealed class ExportCliTests : IDisposable
         var project = (await new ProjectBootstrapper().CreateAsync(Path.Combine(root, "project")))!;
         ProjectPackages.OptOutOfDefault(project, ProjectPackages.RenderBrick);
 
-        var (ExitCode, Output) = await PrecastBrickFixture.RunCli(root, "deploy", project, "--verbosity", "Debug");
+        var (exitCode, output) = await PrecastBrickFixture.RunCli(root, "deploy", project, "--verbosity", "Debug");
 
-        Assert.Equal(1, ExitCode);
-        Assert.Contains("dbug:", Output);
-        Assert.Contains("Command failed", Output);
-        Assert.DoesNotContain("Unhandled exception", Output);
+        Assert.Equal(1, exitCode);
+        Assert.Contains("dbug:", output);
+        Assert.Contains("Command failed", output);
+        Assert.DoesNotContain("Unhandled exception", output);
     }
 
     /// <summary>Preflight still permits a complete export from source, with default and named output locations.</summary>
@@ -61,16 +61,16 @@ public sealed class ExportCliTests : IDisposable
         ProjectSettingsFiles.CreateBuildProfile(settings,
             new BuildProfile { Name = "Server", Target = BuildTarget.Server }, active: true);
 
-        var (ExitCode, Output) = await PrecastBrickFixture.RunCli(root,
+        var (exitCode, output) = await PrecastBrickFixture.RunCli(root,
             ["export", project, .. named ? (string[])["--profile", "Server"] : []]);
 
-        Assert.True(ExitCode == 0, Output);
-        Assert.Contains("Export succeeded", Output);
-        Assert.DoesNotContain("dbug:", Output);
-        var output = named ? Path.Combine(project, "Output", "Server", "sample")
+        Assert.True(exitCode == 0, output);
+        Assert.Contains("Export succeeded", output);
+        Assert.DoesNotContain("dbug:", output);
+        var exportDir = named ? Path.Combine(project, "Output", "Server", "sample")
             : Path.Combine(project, "Output", "sample");
         var executable = OperatingSystem.IsWindows() ? "sample.exe" : "sample";
-        Assert.True(File.Exists(Path.Combine(output, executable)), Output);
+        Assert.True(File.Exists(Path.Combine(exportDir, executable)), output);
     }
 
     /// <summary>Only an opted-in Development export exposes profile frames, even with identical launch settings.</summary>

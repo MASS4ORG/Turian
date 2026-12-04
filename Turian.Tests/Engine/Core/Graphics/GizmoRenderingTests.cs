@@ -1,3 +1,5 @@
+// Closures here run only while the test drives their owner, before its using scope ends.
+
 namespace Turian.Tests;
 
 /// <summary>Checks gizmo visibility and filled primitives through real offscreen Vulkan rendering.</summary>
@@ -39,17 +41,17 @@ public sealed class GizmoRenderingTests(VulkanFixture fixture) : IClassFixture<V
         using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), 128, 128);
         viewer.Camera.Position = Vector3.Zero;
         var baseline = Pixels(viewer, scene);
-        var depth = true;
+        var depth = new StrongBox<bool>(true);
         viewer.OnPopulateGizmos = drawing =>
         {
-            drawing.DepthTest = depth;
+            drawing.DepthTest = depth.Value;
             drawing.Color = new Vector4(1, 0, 0, 1);
             drawing.DrawTriangle(new Vector3(-1, -1, 4), new Vector3(1, -1, 4), new Vector3(0, 1, 4));
             drawing.Thickness = 8f;
             drawing.DrawLine(new Vector3(-1, 0, 4), new Vector3(1, 0, 4));
         };
         Assert.Equal(baseline, Pixels(viewer, scene));
-        depth = false;
+        depth.Value = false;
         Assert.NotEqual(baseline, Pixels(viewer, scene));
     }
 
@@ -102,19 +104,19 @@ public sealed class GizmoRenderingTests(VulkanFixture fixture) : IClassFixture<V
         viewer.Camera.Position = Vector3.Zero;
         var scene = new Node();
         var baseline = Pixels(viewer, scene);
-        var startZ = -2f;
+        var startZ = new StrongBox<float>(-2f);
         viewer.OnPopulateGizmos = drawing =>
         {
             drawing.DepthTest = false;
             drawing.Color = new Vector4(1, 0, 0, 1);
             drawing.Thickness = 5;
-            drawing.DrawLine(new Vector3(1, 0, startZ), new Vector3(1, 0, 4));
+            drawing.DrawLine(new Vector3(1, 0, startZ.Value), new Vector3(1, 0, 4));
         };
         var crossing = Pixels(viewer, scene);
         Assert.Equal(baseline.AsSpan((128 * 256 + 128) * 4, 4).ToArray(),
             crossing.AsSpan((128 * 256 + 128) * 4, 4).ToArray());
         Assert.NotEqual(baseline, crossing);
-        startZ = viewer.Camera.NearPlane;
+        startZ.Value = viewer.Camera.NearPlane;
         Assert.Equal(crossing, Pixels(viewer, scene));
     }
 
@@ -137,7 +139,7 @@ public sealed class GizmoRenderingTests(VulkanFixture fixture) : IClassFixture<V
         var result = Pixels(viewer, scene);
         var upper = (80 * 256 + 128) * 4;
         var lower = (176 * 256 + 128) * 4;
-        Assert.NotEqual(baseline.AsSpan(upper, 4).ToArray(), result.AsSpan(upper, 4).ToArray());
+        Assert.NotEqual<byte[]>([.. baseline.AsSpan(upper, 4)], [.. result.AsSpan(upper, 4)]);
         Assert.Equal(baseline.AsSpan(lower, 4).ToArray(), result.AsSpan(lower, 4).ToArray());
         Assert.True(result[upper + 1] > result[upper] && result[upper + 1] > result[upper + 2]);
     }

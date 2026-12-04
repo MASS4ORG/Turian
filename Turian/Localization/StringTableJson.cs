@@ -48,22 +48,24 @@ public static partial class StringTableJson
         foreach (var entry in dto.Entries)
         {
             ArgumentNullException.ThrowIfNull(entry);
-            table.Add(new StringTableEntry
-            {
-                Key = entry.Key ?? throw new JsonException("A string table entry requires a key."),
-                Source = entry.Source ?? throw new JsonException("A string table entry requires source text."),
-                Translation = entry.Translation,
-                Note = entry.Note,
-                State = entry.State ?? "new",
-                Plurals = entry.Plurals is null
-                    ? []
-                    : new Dictionary<PluralCategory, string>(
-                        entry.Plurals.Where(static kv => kv.Value is not null).Select(static kv => new KeyValuePair<PluralCategory, string>(kv.Key, kv.Value))),
-            });
+            table.Add(ToEntry(entry));
         }
 
         return table;
     }
+
+    static StringTableEntry ToEntry(EntryDto entry) => new()
+    {
+        Key = entry.Key ?? throw new JsonException("A string table entry requires a key."),
+        Source = entry.Source ?? throw new JsonException("A string table entry requires source text."),
+        Translation = entry.Translation,
+        Note = entry.Note,
+        State = entry.State ?? "new",
+        Plurals = entry.Plurals is null
+            ? []
+            : new Dictionary<PluralCategory, string>(
+                entry.Plurals.Where(static kv => kv.Value is not null).Select(static kv => new KeyValuePair<PluralCategory, string>(kv.Key, kv.Value))),
+    };
 
     /// <summary>Serializes a table to JSON text.</summary>
     /// <param name="table">The table to serialize.</param>

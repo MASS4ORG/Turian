@@ -46,7 +46,7 @@ public sealed class SceneClipboardPanelTests
 
         inspector.Select(child);
         panel.CopySelected();
-        Assert.True(NodeClipboard.HoldsNodes(clipboard.Text));
+        Assert.True(NodeClipboard.HoldsNodes(clipboard.Contents));
 
         // Opening the context menu builds every clipboard item, including Paste.
         RightClickRow(panel, 1);
@@ -58,14 +58,14 @@ public sealed class SceneClipboardPanelTests
         inspector.Select(child);
         panel.CutSelected();
         Assert.Single(root.Children);
-        Assert.True(NodeClipboard.HoldsNodes(clipboard.Text));
+        Assert.True(NodeClipboard.HoldsNodes(clipboard.Contents));
 
         var paste = typeof(SceneTreePanel).GetMethod("Paste", BindingFlags.Instance | BindingFlags.NonPublic)!;
         paste.Invoke(panel, [root, true]);
         Assert.Equal(2, root.Children.Count);
         Assert.Same(root, root.Children[1].Parent);
 
-        clipboard.Text = "not a node";
+        clipboard.Contents = "not a node";
         Assert.False(panel.CanPaste);
         panel.PasteSelected();
         inspector.ClearSelection();
@@ -95,7 +95,7 @@ public sealed class SceneClipboardPanelTests
 
         var copy = typeof(InspectorPanel).GetMethod("CopyComponent", BindingFlags.Instance | BindingFlags.NonPublic)!;
         copy.Invoke(panel, [first]);
-        Assert.True(NodeClipboard.HoldsComponent(clipboard.Text));
+        Assert.True(NodeClipboard.HoldsComponent(clipboard.Contents));
 
         var pasteValues = typeof(InspectorPanel)
             .GetMethod("PasteComponentValues", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -140,7 +140,7 @@ public sealed class SceneClipboardPanelTests
         var copy = clipboardItems.Single(static item => item.Content.Label == "Copy");
         Assert.True(copy.Enabled);
         copy.Action!();
-        Assert.True(NodeClipboard.HoldsNodes(clipboard.Text));
+        Assert.True(NodeClipboard.HoldsNodes(clipboard.Contents));
 
         var moveItems = Build(panel, "BuildMoveMenu", first);
         Assert.Equal(["Move Up", "Move Down"], Text(moveItems));
@@ -180,9 +180,9 @@ public sealed class SceneClipboardPanelTests
 
     sealed class MemoryClipboard : IClipboard
     {
-        public string Text { get; set; } = string.Empty;
-        public string GetClipboardText() => Text;
-        public void SetClipboardText(string text) => Text = text;
+        public string Contents { get; set; } = string.Empty;
+        public string GetClipboardText() => Contents;
+        public void SetClipboardText(string text) => Contents = text;
     }
 
     [TypeId("c1b0f2a0-0000-4000-8000-000000000002")]

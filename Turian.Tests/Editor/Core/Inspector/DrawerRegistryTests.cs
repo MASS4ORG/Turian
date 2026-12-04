@@ -32,7 +32,7 @@ public class DrawerRegistryTests
     {
         public EngineColor Linear { get; set; } = new(1f, 0.5f, 0.25f, 0.5f);
 
-        public Color32 Packed { get; set; } = new(10, 20, 30, 255);
+        public Color32 Packed { get; set; } = new(10, 20, 30);
 
         [ColorUsage]
         public Vector4 Tint { get; set; } = new(1f, 0.5f, 0f, 1f);

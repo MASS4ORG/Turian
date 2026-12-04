@@ -307,7 +307,7 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
             harness.Inspector, new GizmoDrawerCatalog(build), harness.Play, new EditorCameraSettings(),
             NullLogger.Instance, harness.Undo, new LocaleService(),
             isActive: () => ReferenceEquals(harness.Documents.Active, tab));
-        using var viewOne = ViewOf(one);
+        var viewOne = ViewOf(one);
         using var viewTwo = ViewOf(two);
         var gui = NewGui();
 

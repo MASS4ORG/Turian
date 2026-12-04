@@ -198,7 +198,7 @@ public class UndoTests
     sealed class LinkComponent : Component
     {
         public Component? Single { get; set; }
-        public Component? Missing { get; set; }
+        public Component? Missing { get; [UsedImplicitly] set; }
         public Component[] Many { get; set; } = [];
         public List<Component> Listed { get; set; } = [];
         public int Count { get; set; }

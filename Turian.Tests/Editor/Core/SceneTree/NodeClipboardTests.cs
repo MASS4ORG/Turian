@@ -117,7 +117,7 @@ public sealed class NodeClipboardTests
         var added = inspector.PasteComponentAsNew(copied!);
 
         Assert.NotNull(added);
-        Assert.Equal(3f, ((LinkComponent)added!).Value);
+        Assert.Equal(3f, ((LinkComponent)added).Value);
         Assert.Equal(2, owner.Components.Count);
     }
 

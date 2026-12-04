@@ -61,9 +61,10 @@ public class BuildAppSetttingsTest
     [Fact]
     public void EngineListsLeaveTheUiToItsBrick()
     {
-        Assert.DoesNotContain(settings.TurianPackages,
-            static package => package.Item2 is "Guinevere" or "Turian.Engine.UI");
-        Assert.DoesNotContain(settings.PackageReferences, static package => package.Item1.StartsWith("SkiaSharp", StringComparison.Ordinal));
+        static bool IsUiPackage((string, string) package) => package.Item2 is "Guinevere" or "Turian.Engine.UI";
+        static bool IsSkiaSharp((string, string) package) => package.Item1.StartsWith("SkiaSharp", StringComparison.Ordinal);
+        Assert.DoesNotContain(settings.TurianPackages, IsUiPackage);
+        Assert.DoesNotContain(settings.PackageReferences, IsSkiaSharp);
     }
 
     /// <summary>

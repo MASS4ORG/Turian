@@ -30,7 +30,7 @@ public class BuildInfoGenerator : IIncrementalGenerator
             contributors.Add($"{name} ({email})");
         }
 
-        contributors.Sort();
+        contributors.Sort(System.StringComparer.Ordinal);
         return string.Join("\n", contributors);
     }
 
@@ -53,7 +53,8 @@ public class BuildInfoGenerator : IIncrementalGenerator
         var buildInfo = contributorsFile
             .Select(static (file, _) => ParseContributors(file.GetText()?.ToString()))
             .Combine(version)
-            .Combine(context.CompilationProvider.Select(static (_, _) => System.DateTime.UtcNow.ToString("yyyy-MM-dd")));
+            .Combine(context.CompilationProvider.Select(static (_, _) =>
+                System.DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
 
         context.RegisterSourceOutput(buildInfo, static (spc, data) =>
         {

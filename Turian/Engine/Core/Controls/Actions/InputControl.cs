@@ -203,39 +203,80 @@ public readonly record struct InputControl(InputControlKind Kind, int Code)
             return false;
         }
 
-        switch (device.ToUpperInvariant())
+        return device.ToUpperInvariant() switch
         {
-            case "KEYBOARD" when Enum.TryParse<Key>(name, ignoreCase: true, out var key):
-                control = Keyboard(key);
-                return true;
+            "KEYBOARD" => TryParseKeyboard(name, out control),
+            "MOUSE" => TryParseMouse(name, out control),
+            "GAMEPAD" => TryParseGamepad(name, out control),
+            "TOUCH" => TryParseTouch(name, out control),
+            _ => false,
+        };
+    }
 
-            case "MOUSE" when Enum.TryParse<MouseAxis>(name, ignoreCase: true, out var axis):
-                control = MouseMotion(axis);
-                return true;
-
-            case "MOUSE" when Enum.TryParse<MouseButton>(name, ignoreCase: true, out var button):
-                control = Mouse(button);
-                return true;
-
-            case "GAMEPAD" when Enum.TryParse<GamepadAxis>(name, ignoreCase: true, out var stick):
-                control = GamepadStick(stick);
-                return true;
-
-            case "GAMEPAD" when Enum.TryParse<GamepadButton>(name, ignoreCase: true, out var pad):
-                control = Gamepad(pad);
-                return true;
-
-            case "TOUCH" when Enum.TryParse<TouchAxis>(name, ignoreCase: true, out var motion):
-                control = TouchMotion(motion);
-                return true;
-
-            case "TOUCH" when Enum.TryParse<TouchButton>(name, ignoreCase: true, out var finger):
-                control = Touch(finger);
-                return true;
-
-            default:
-                return false;
+    static bool TryParseKeyboard(string name, out InputControl control)
+    {
+        if (Enum.TryParse<Key>(name, ignoreCase: true, out var key))
+        {
+            control = Keyboard(key);
+            return true;
         }
+
+        control = None;
+        return false;
+    }
+
+    static bool TryParseMouse(string name, out InputControl control)
+    {
+        if (Enum.TryParse<MouseAxis>(name, ignoreCase: true, out var axis))
+        {
+            control = MouseMotion(axis);
+            return true;
+        }
+
+        if (Enum.TryParse<MouseButton>(name, ignoreCase: true, out var button))
+        {
+            control = Mouse(button);
+            return true;
+        }
+
+        control = None;
+        return false;
+    }
+
+    static bool TryParseGamepad(string name, out InputControl control)
+    {
+        if (Enum.TryParse<GamepadAxis>(name, ignoreCase: true, out var stick))
+        {
+            control = GamepadStick(stick);
+            return true;
+        }
+
+        if (Enum.TryParse<GamepadButton>(name, ignoreCase: true, out var pad))
+        {
+            control = Gamepad(pad);
+            return true;
+        }
+
+        control = None;
+        return false;
+    }
+
+    static bool TryParseTouch(string name, out InputControl control)
+    {
+        if (Enum.TryParse<TouchAxis>(name, ignoreCase: true, out var motion))
+        {
+            control = TouchMotion(motion);
+            return true;
+        }
+
+        if (Enum.TryParse<TouchButton>(name, ignoreCase: true, out var finger))
+        {
+            control = Touch(finger);
+            return true;
+        }
+
+        control = None;
+        return false;
     }
 
     /// <summary>Reads a binding path, returning <see cref="None"/> when it names nothing.</summary>

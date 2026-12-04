@@ -27,7 +27,7 @@ sealed class PlayerProfileCapture : IDisposable
 #if TURIAN_NO_CPU_MARKERS
         return null;
 #else
-        if (!context.Development || !context.AllowPlayerProfiling)
+        if (!CanProfile(context))
         {
             return null;
         }
@@ -37,20 +37,16 @@ sealed class PlayerProfileCapture : IDisposable
         {
             return null;
         }
-        if (!int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out var port) ||
-            port is < 1 or > 65535 ||
-            token is not { Length: >= 32 and <= 128 })
+        if (!TryReadConfiguration(portText, token, out var port))
         {
             context.Logger.LogWarning("Player profiler requires a valid loopback port and a token of 32–128 characters");
             return null;
         }
 
-        TypeRegistry.TryGetType("Usercode.Game", out var game);
-        var build = $"Game {GameRuntime.BuildVersion(game?.Assembly)} / "
-            + $"Engine {GameRuntime.BuildVersion(typeof(GameRuntime).Assembly)}";
+        var build = BuildDescription();
         try
         {
-            var capture = new PlayerProfileCapture(port, token, build);
+            var capture = new PlayerProfileCapture(port, token!, build);
             context.Logger.LogInformation("Player profiler listening on loopback port {Port}", port);
             return capture;
         }
@@ -62,9 +58,26 @@ sealed class PlayerProfileCapture : IDisposable
 #endif
     }
 
+#if !TURIAN_NO_CPU_MARKERS
+    static bool CanProfile(GamePlayerContext context) => context.Development && context.AllowPlayerProfiling;
+
+    static bool TryReadConfiguration(string? portText, string? token, out int port) =>
+        int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out port) &&
+        port is >= 1 and <= 65535 && HasValidToken(token);
+
+    static bool HasValidToken(string? token) => token is { Length: >= 32 and <= 128 };
+
+    static string BuildDescription()
+    {
+        TypeRegistry.TryGetType("Usercode.Game", out var game);
+        return $"Game {GameRuntime.BuildVersion(game?.Assembly)} / "
+            + $"Engine {GameRuntime.BuildVersion(typeof(GameRuntime).Assembly)}";
+    }
+#endif
+
     internal PlayerProfileResponse Read(PlayerProfileRequest request)
     {
-        if (request.Version != PlayerProfileProtocol.Version || request.AfterFrame < 0)
+        if (!IsReadable(request))
         {
             return new(PlayerProfileProtocol.Version, null, "Unsupported version or invalid cursor.", 0, []);
         }
@@ -73,6 +86,9 @@ sealed class PlayerProfileCapture : IDisposable
         var dropped = frames.Length > 0 ? frames[0].Number - after - 1 : 0;
         return new(PlayerProfileProtocol.Version, session, null, dropped, frames);
     }
+
+    static bool IsReadable(PlayerProfileRequest request) =>
+        request.Version == PlayerProfileProtocol.Version && request.AfterFrame >= 0;
 
     /// <inheritdoc />
     public void Dispose() => server.Dispose();

@@ -343,7 +343,7 @@ public sealed class InspectorFormsRenderingTests
                                    && id.EndsWith("/ref", StringComparison.Ordinal));
     }
 
-    internal static void Frame(Gui gui, SKSurface surface, Font font, Action<Gui> render)
+    internal static void Frame(Gui gui, SKSurface surface, Font font, [InstantHandle] Action<Gui> render)
     {
         gui.SetStage(Pass.Pass1Build);
         gui.BeginFrame(surface.Canvas, font, font);

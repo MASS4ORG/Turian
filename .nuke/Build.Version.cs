@@ -155,14 +155,14 @@ sealed partial class Build
                 foreach (var project in projects)
                 {
                     var path = project.Path;
-                    var text = File.ReadAllText(path);
+                    var text = path.ReadAllText();
                     var stamped = ProjectVersionRegex().Replace(text, $"<Version>{Version}</Version>", 1);
                     if (stamped == text)
                     {
                         continue;
                     }
 
-                    var bom = File.ReadAllBytes(path) is [0xEF, 0xBB, 0xBF, ..];
+                    var bom = path.ReadAllBytes() is [0xEF, 0xBB, 0xBF, ..];
                     File.WriteAllText(path, stamped, new UTF8Encoding(bom));
                     Log.Information("{Project}: version {Version}", project.Name, Version);
                 }

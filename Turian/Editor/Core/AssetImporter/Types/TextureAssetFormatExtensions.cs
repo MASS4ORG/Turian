@@ -2,19 +2,18 @@ namespace Turian.Editor.Core;
 
 static class TextureAssetFormatExtensions
 {
-    public static TextureAssetFormat FromFilePath(string filePath)
+    static readonly Dictionary<string, TextureAssetFormat> Formats = new(StringComparer.OrdinalIgnoreCase)
     {
-        return Path.GetExtension(filePath).ToUpperInvariant() switch
-        {
-            ".PNG" => TextureAssetFormat.Png,
-            ".JPG" => TextureAssetFormat.Jpeg,
-            ".JPEG" => TextureAssetFormat.Jpeg,
-            ".TGA" => TextureAssetFormat.Tga,
-            ".BMP" => TextureAssetFormat.Bmp,
-            ".GIF" => TextureAssetFormat.Gif,
-            ".WEBP" => TextureAssetFormat.Webp,
-            ".DDS" => TextureAssetFormat.Dds,
-            _ => TextureAssetFormat.Unknown
-        };
-    }
+        [".png"] = TextureAssetFormat.Png,
+        [".jpg"] = TextureAssetFormat.Jpeg,
+        [".jpeg"] = TextureAssetFormat.Jpeg,
+        [".tga"] = TextureAssetFormat.Tga,
+        [".bmp"] = TextureAssetFormat.Bmp,
+        [".gif"] = TextureAssetFormat.Gif,
+        [".webp"] = TextureAssetFormat.Webp,
+        [".dds"] = TextureAssetFormat.Dds
+    };
+
+    public static TextureAssetFormat FromFilePath(string filePath) =>
+        Formats.GetValueOrDefault(Path.GetExtension(filePath), TextureAssetFormat.Unknown);
 }

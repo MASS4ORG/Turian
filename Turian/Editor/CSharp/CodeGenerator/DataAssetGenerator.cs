@@ -333,9 +333,9 @@ public sealed class DataAssetGenerator : IIncrementalGenerator
             code.AppendLine($"                    var o = ({t})value;");
             foreach (var member in members)
             {
-                if (member.IgnoreCondition is 2 or 3)
+                if (member.IgnoreMode is 2 or 3)
                 {
-                    var condition = member.IgnoreCondition == 3
+                    var condition = member.IgnoreMode == 3
                         ? $"o.{Identifier(member.Name)} is not null"
                         : $"!global::System.Collections.Generic.EqualityComparer<{member.Type}>.Default.Equals(o.{Identifier(member.Name)}, default)";
                     code.AppendLine($"                    if ({condition}) {{");
@@ -532,7 +532,7 @@ public sealed class DataAssetGenerator : IIncrementalGenerator
     }
 
     sealed record MemberModel(string Name, string Type, bool IsReference, string? FastPath,
-        int? IgnoreCondition, bool AllowSceneObjects, string? ReferenceElementType, bool IsEmbedded);
+        int? IgnoreMode, bool AllowSceneObjects, string? ReferenceElementType, bool IsEmbedded);
 
     sealed record ObservableModel(string Name, string Type, string Accessibility, string GetModifier, string? Setter);
 }

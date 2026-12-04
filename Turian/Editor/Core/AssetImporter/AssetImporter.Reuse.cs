@@ -99,7 +99,7 @@ public sealed partial class AssetImporter
         ClearImportDirectory(importDirectory);
         CopyBakedFiles(baked, importDirectory);
         var source = new FileInfo(sourceFilePath);
-        manifest!.SourceRelativePath = ToProjectRelativePath(sourceFilePath);
+        manifest.SourceRelativePath = ToProjectRelativePath(sourceFilePath);
         manifest.MetaRelativePath = ToProjectRelativePath(GetMetaFilePath(sourceFilePath));
         manifest.SourceLength = source.Length;
         manifest.SourceLastWriteTimeUtc = source.LastWriteTimeUtc;

@@ -152,8 +152,7 @@ public static class ModelUtils
     /// <returns>The image bytes, or <c>null</c> when the image is an external file or does not exist.</returns>
     public static byte[]? LoadGltfEmbeddedImage(string path, int imageIndex)
     {
-        var isGlb = Path.GetExtension(path).Equals(".glb", StringComparison.OrdinalIgnoreCase);
-        using var doc = JsonDocument.Parse(isGlb ? LoadJsonFromGlb(path) : File.ReadAllText(path));
+        using var doc = JsonDocument.Parse(IsGlb(path) ? LoadJsonFromGlb(path) : File.ReadAllText(path));
         var root = doc.RootElement;
 
         if (!root.TryGetProperty("images", out var images) || imageIndex < 0 || imageIndex >= images.GetArrayLength())
@@ -162,19 +161,25 @@ public static class ModelUtils
         }
 
         var image = images[imageIndex];
-        if (image.TryGetProperty("uri", out var uriElem))
-        {
-            var uri = uriElem.GetString() ?? string.Empty;
-            return uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? DecodeDataUri(uri) : null;
-        }
+        return image.TryGetProperty("uri", out var uriElem)
+            ? DataUriImage(uriElem.GetString())
+            : BufferViewImage(path, root, image);
+    }
 
+    static bool IsGlb(string path) => Path.GetExtension(path).Equals(".glb", StringComparison.OrdinalIgnoreCase);
+
+    static byte[]? DataUriImage(string? uri) =>
+        uri is not null && uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) ? DecodeDataUri(uri) : null;
+
+    static byte[]? BufferViewImage(string path, JsonElement root, JsonElement image)
+    {
         if (!image.TryGetProperty("bufferView", out var viewIndex) || !root.TryGetProperty("bufferViews", out var views))
         {
             return null;
         }
 
         var view = views[viewIndex.GetInt32()];
-        var buffers = LoadGltfBuffers(root, isGlb ? LoadBinaryChunkFromGlb(path) : null, Path.GetDirectoryName(path));
+        var buffers = LoadGltfBuffers(root, IsGlb(path) ? LoadBinaryChunkFromGlb(path) : null, Path.GetDirectoryName(path));
         var buffer = buffers[view.GetProperty("buffer").GetInt32()];
         var offset = view.TryGetProperty("byteOffset", out var offsetElem) ? offsetElem.GetInt32() : 0;
         return [.. buffer.AsSpan(offset, view.GetProperty("byteLength").GetInt32())];
@@ -193,24 +198,21 @@ public static class ModelUtils
 
         foreach (var buf in buffersElem.EnumerateArray())
         {
-            if (buf.TryGetProperty("uri", out var uriElem))
-            {
-                var uri = uriElem.GetString() ?? string.Empty;
-                if (uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                {
-                    buffers.Add(DecodeDataUri(uri));
-                }
-                else
-                {
-                    buffers.Add(File.ReadAllBytes(Path.Combine(basePath ?? string.Empty, uri)));
-                }
-            }
-            else
-            {
-                buffers.Add(embeddedBinary ?? []);
-            }
+            buffers.Add(LoadGltfBuffer(buf, embeddedBinary, basePath));
         }
 
         return buffers;
+    }
+
+    static byte[] LoadGltfBuffer(JsonElement buffer, byte[]? embeddedBinary, string? basePath)
+    {
+        if (!buffer.TryGetProperty("uri", out var uriElement))
+        {
+            return embeddedBinary ?? [];
+        }
+        var uri = uriElement.GetString() ?? string.Empty;
+        return uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
+            ? DecodeDataUri(uri)
+            : File.ReadAllBytes(Path.Combine(basePath ?? string.Empty, uri));
     }
 }

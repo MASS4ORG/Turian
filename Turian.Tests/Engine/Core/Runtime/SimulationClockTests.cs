@@ -14,17 +14,19 @@ public sealed class SimulationClockTests
     {
         var clock = new SimulationClock();
         var ticks = new List<long>();
+        var intervals = new List<double>();
         for (var frame = 0; frame < renderRate * 2; frame++)
         {
             clock.Advance(1d / renderRate, (tick, interval) =>
             {
                 Assert.Equal(tick - 1, clock.TickIndex);
-                Assert.Equal(SceneTicker.FixedTimestep, interval);
+                intervals.Add(interval);
                 ticks.Add(tick);
             });
         }
 
         Assert.Equal(Enumerable.Range(1, 120).Select(tick => (long)tick), ticks);
+        Assert.Equal(Enumerable.Repeat(SceneTicker.FixedTimestep, 120), intervals);
         Assert.Equal(120, clock.TickIndex);
         Assert.Equal(2d, clock.ElapsedSeconds);
         Assert.InRange(clock.AccumulatorSeconds, 0d, 1e-12);

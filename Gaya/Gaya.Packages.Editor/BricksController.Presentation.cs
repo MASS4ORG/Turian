@@ -22,18 +22,14 @@ public sealed partial class BricksController
         }
 
         var root = resolved?.RootPath ?? LocalRoot(brick);
-        // A store describes its newest version only, so a brick in use at an older one shows its own files, unless
-        // that copy declares no presentation, when the store's gallery is better than none.
-        var listing = registryListings.FirstOrDefault(l => l.Id == brick.Id && l.Presentation is not null
-            && (brick.InstalledVersion is null || brick.InstalledVersion == l.Latest || manifest.Presentation is null));
+        var listing = ListingFor(brick, manifest);
         var store = listing?.Presentation;
         if (!BrickPresentationLoader.Wants(manifest, root, store))
         {
             return null;
         }
 
-        var version = brick.IsInstalled ? brick.InstalledVersion : brick.LatestVersion;
-        var key = $"{brick.Id}@{version}|{root}|{store?.Media.Count}|{store?.Readme?.Length}";
+        var key = PresentationKey(brick, root, store);
         if (presentation is not null && presentationKey == key)
         {
             return presentation;
@@ -43,10 +39,30 @@ public sealed partial class BricksController
         presentation = handle;
         presentationKey = key;
         var cache = Path.Combine(Store.Root, ".registry-cache", "presentation");
-        var registry = listing is null ? null : Registries.FirstOrDefault(r => r.Name == listing.Registry);
-        var token = registry is null ? null : RegistryClient.TokenFor(registry);
+        var token = TokenFor(listing);
         handle.Start(() => BrickPresentationLoader.LoadAsync(manifest, root, store, token, cache, null, CancellationToken.None));
         return handle;
+    }
+
+    // A store describes its newest version only, so a brick in use at an older one shows its own files, unless
+    // that copy declares no presentation, when the store's gallery is better than none.
+    RegistryListing? ListingFor(CatalogBrick brick, PackageManifest manifest) =>
+        registryListings.FirstOrDefault(l => l.Id == brick.Id && l.Presentation is not null
+            && AppliesTo(brick, manifest, l));
+
+    static bool AppliesTo(CatalogBrick brick, PackageManifest manifest, RegistryListing listing) =>
+        manifest.Presentation is null || brick.InstalledVersion is null || brick.InstalledVersion == listing.Latest;
+
+    static string PresentationKey(CatalogBrick brick, string? root, StorePresentation? store)
+    {
+        var version = brick.IsInstalled ? brick.InstalledVersion : brick.LatestVersion;
+        return $"{brick.Id}@{version}|{root}|{store?.Media.Count}|{store?.Readme?.Length}";
+    }
+
+    string? TokenFor(RegistryListing? listing)
+    {
+        var registry = listing is null ? null : Registries.FirstOrDefault(r => r.Name == listing.Registry);
+        return registry is null ? null : RegistryClient.TokenFor(registry);
     }
 
     // A linked folder, else the newest copy in the shared store.

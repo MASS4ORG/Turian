@@ -29,11 +29,11 @@ public sealed partial class AssetWorkspace
         }
 
         var isReadOnly = readOnly || IsReadOnlySource(path);
-        var history = CreateHistory(assetId);
+        var documentHistory = CreateHistory(assetId);
         IWorkspaceDocument opened;
         try
         {
-            opened = kind.Open(new DocumentOpenContext(path, assetId, isReadOnly, history))
+            opened = kind.Open(new DocumentOpenContext(path, assetId, isReadOnly, documentHistory))
                      ?? throw new InvalidOperationException($"{kind.Id} returned no document.");
         }
         catch (Exception ex)
@@ -44,7 +44,7 @@ public sealed partial class AssetWorkspace
         }
 
         var origin = new ContributedOrigin(kind, path, assetId, readOnly);
-        var document = Add(new AssetWrapper(opened, history, isReadOnly, origin));
+        var document = Add(new AssetWrapper(opened, documentHistory, isReadOnly, origin));
         Activate(document);
         return document;
     }

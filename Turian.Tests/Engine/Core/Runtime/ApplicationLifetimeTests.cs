@@ -81,7 +81,7 @@ public sealed class ApplicationLifetimeTests
     [Fact]
     public void InputCanBeDisposedBeforeHostInitialization()
     {
-        using var input = new InputManager(Substitute.For<ISurfaceHost>(), NullLogger.Instance);
+        var input = new InputManager(Substitute.For<ISurfaceHost>(), NullLogger.Instance);
         input.Dispose();
     }
 }

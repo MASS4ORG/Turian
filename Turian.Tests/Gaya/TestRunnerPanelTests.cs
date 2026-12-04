@@ -5,8 +5,8 @@ namespace Turian.Tests;
 public sealed class TestRunnerPanelTests : IDisposable
 {
     readonly DocumentProject project = new();
-    string root => project.Root;
-    SettingsService settings => project.Settings;
+    string Root => project.Root;
+    SettingsService Settings => project.Settings;
     readonly AssetImporter importer;
     readonly AssetAutoSave autoSave;
     readonly BackgroundTaskManager tasks = new() { Retention = TimeSpan.Zero };
@@ -22,14 +22,14 @@ public sealed class TestRunnerPanelTests : IDisposable
     /// <summary>Creates a headless workbench with isolated project and background tasks.</summary>
     public TestRunnerPanelTests()
     {
-        Directory.CreateDirectory(Path.Combine(root, "Assets"));
-        var project = new AppSettings { Title = "PanelTests", ProjectAbsoluteDir = root };
-        settings.Set(project);
-        ProjectPackages.OptOutOfDefault(root, ProjectPackages.RenderBrick);
-        build = new BuildManager(project, NullLogger.Instance);
-        importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), settings, build);
+        Directory.CreateDirectory(Path.Combine(Root, "Assets"));
+        var appSettings = new AppSettings { Title = "PanelTests", ProjectAbsoluteDir = Root };
+        Settings.Set(appSettings);
+        ProjectPackages.OptOutOfDefault(Root, ProjectPackages.RenderBrick);
+        build = new BuildManager(appSettings, NullLogger.Instance);
+        importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), Settings, build);
         importer.StopMonitoring();
-        var inspections = new AssetInspectionService(importer, new AssetTypeCatalog(), settings,
+        var inspections = new AssetInspectionService(importer, new AssetTypeCatalog(), Settings,
             Substitute.For<IAssetLoader>(), NullLogger.Instance);
         autoSave = new AssetAutoSave(inspections, TimeSpan.FromHours(1));
         var host = Substitute.For<IPlaySceneHost>();
@@ -45,9 +45,9 @@ public sealed class TestRunnerPanelTests : IDisposable
             .Do(call => commands.Add(call.Arg<CommandDescriptor>()));
         new GayaPlugin().Configure(context);
         var shell = Substitute.For<IShellHost>();
-        using var panelServices = new ServiceCollection().AddSingleton(settings).AddSingleton(play).AddSingleton(build)
+        using var panelServices = new ServiceCollection().AddSingleton(Settings).AddSingleton(play).AddSingleton(build)
             .AddSingleton(new BackgroundTaskRunner(tasks, NullLogger.Instance)).AddSingleton(shell)
-            .AddSingleton(new UnsavedWork(this.project.Workspace, autoSave, this.project.Notifications))
+            .AddSingleton(new UnsavedWork(project.Workspace, autoSave, project.Notifications))
             .AddSingleton<ILogger>(NullLogger.Instance).BuildServiceProvider();
         var descriptor = Assert.Single(panels, static item => item.Id == GayaPlugin.TestRunnerPanelId);
         Assert.False(descriptor.OpenByDefault);
@@ -110,11 +110,11 @@ public sealed class TestRunnerPanelTests : IDisposable
     [Trait("Category", "E2E")]
     public async Task DiscoversRunsAndShowsFailingSource()
     {
-        await new ProjectBootstrapper().CreateAsync(root);
-        ProjectPackages.OptOutOfDefault(root, ProjectPackages.RenderBrick);
+        await new ProjectBootstrapper().CreateAsync(Root);
+        ProjectPackages.OptOutOfDefault(Root, ProjectPackages.RenderBrick);
         var (_, document) = project.OpenFake("menu");
         document.Edit();
-        var path = Path.Combine(root, "Assets", "stats.dataasset");
+        var path = Path.Combine(Root, "Assets", "stats.dataasset");
         var meta = new DataAssetAsset { Id = Guid.NewGuid(), RelativePath = "Assets/stats.dataasset" };
         Serializer.Save(path + ".meta", meta);
         autoSave.MarkChanged(new AssetInspection(meta, path, new ObjectReferencesTests.Stats { Health = 7 },
@@ -126,7 +126,7 @@ public sealed class TestRunnerPanelTests : IDisposable
         Frame();
         Frame();
         Assert.Equal(SceneTestStatus.NotRun, Assert.Single(Report.Tests).Status);
-        var source = Path.Combine(root, "Tests", "SceneTests.cs");
+        var source = Path.Combine(Root, "Tests", "SceneTests.cs");
         await File.WriteAllTextAsync(source, File.ReadAllText(source).Replace("Equal(3L", "Equal(4L", StringComparison.Ordinal),
             TestContext.Current.CancellationToken);
         document.Edit();
@@ -143,7 +143,7 @@ public sealed class TestRunnerPanelTests : IDisposable
         File.Delete(source);
         Click("tests/openSource");
         Click("tests/row/0");
-        settings.Set(new AppSettings { ProjectAbsoluteDir = Path.Combine(root, "other") });
+        Settings.Set(new AppSettings { ProjectAbsoluteDir = Path.Combine(Root, "other") });
         Frame();
         Assert.Empty(Report.Tests);
     }

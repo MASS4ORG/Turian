@@ -37,9 +37,9 @@ sealed partial class AssetBrowserPanel
     {
         if (detailsDirty)
         {
-            var folder = navigation.Current ?? settings.Settings!.AssetsAbsoluteDir!;
-            var entries = AssetQuery.Apply(this.entries, folder, frameFilter, types, favorites!.Paths);
-            detailsRows = [.. entries.Select(CreateDetailsRow)];
+            var folder = navigation.Current ?? settings.Settings!.AssetsAbsoluteDir;
+            var visible = AssetQuery.Apply(entries, folder, frameFilter, types, favorites!.Paths);
+            detailsRows = [.. visible.Select(CreateDetailsRow)];
             detailsPaths = detailsRows.Select(static row => row.Entry.AbsolutePath).ToHashSet(StringComparer.Ordinal);
             detailsSource.Replace(detailsRows);
             detailsProjectionDirty = true;

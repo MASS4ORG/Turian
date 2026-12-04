@@ -8,18 +8,18 @@ sealed partial class OutputPanel
     void ExportText()
     {
         var droppedSnapshot = dropped;
-        Export("txt", "Studio Output.txt", rows => string.Join(Environment.NewLine,
-            [$"Dropped log events: {droppedSnapshot}", .. rows.Select(row =>
+        Export("txt", "Studio Output.txt", logRows => string.Join(Environment.NewLine,
+            [$"Dropped log events: {droppedSnapshot}", .. logRows.Select(row =>
                 $"{row.Line.Timestamp:O} [{row.Line.Level}] {row.Line.Category}: {row.Line.Text}")]));
     }
 
     void ExportStructured()
     {
         var droppedSnapshot = dropped;
-        Export("json", "Studio Output.json", rows => JsonSerializer.Serialize(new
+        Export("json", "Studio Output.json", logRows => JsonSerializer.Serialize(new
         {
             DroppedLogEvents = droppedSnapshot,
-            Entries = rows.Select(row => new
+            Entries = logRows.Select(row => new
             {
                 row.Line.Timestamp,
                 Level = row.Line.Level.ToString(),

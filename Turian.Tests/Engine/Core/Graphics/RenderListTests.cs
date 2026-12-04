@@ -365,11 +365,13 @@ public class RenderListTests
         ubo.SetPointLightPosition(2, new Vector3(4, 5, 6));
         ubo.SetDirectionalLight(1, Vector3.UnitY, Vector4.One, 2f);
 
-        var expected = new List<byte>();
-        expected.AddRange(projection.AsBytes());
-        expected.AddRange(view.AsBytes());
-        expected.AddRange(new Vector4(0, 0, 1, 0).AsBytes());
-        expected.AddRange(new Vector4(1f, 1f, 1f, 0.02f).AsBytes());
+        List<byte> expected =
+        [
+            .. projection.AsBytes(),
+            .. view.AsBytes(),
+            .. new Vector4(0, 0, 1, 0).AsBytes(),
+            .. new Vector4(1f, 1f, 1f, 0.02f).AsBytes()
+        ];
         var points = new PointLight[10];
         var directionals = new DirectionalLight[4];
         for (var i = 0; i < points.Length; i++)

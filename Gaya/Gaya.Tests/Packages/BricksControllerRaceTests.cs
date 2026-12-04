@@ -211,7 +211,7 @@ public sealed class BricksControllerRaceTests : IDisposable
     [Fact]
     public void SwitchingBackUsesTheWorkspaceSnapshot()
     {
-        var studio = Studio("studio");
+        var studio = Studio();
         var projectWorkspace = Studio("project");
         var project = new SwitchableProject { Workspace = projectWorkspace };
         var controller = new BricksController(studio, project);

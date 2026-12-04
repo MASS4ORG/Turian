@@ -32,7 +32,7 @@ sealed partial class OutputPanel
             var focused = gui.HasFocus();
             if (gui.Pass == Pass.Pass2Render && focused)
             {
-                gui.DrawRectBorder(anchor, theme.AccentFill, 1f);
+                gui.DrawRectBorder(anchor, theme.AccentFill);
             }
 
             var keyboardOpen = focused && (gui.Input.IsKeyPressed(KeyboardKey.Enter)

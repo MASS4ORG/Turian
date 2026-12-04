@@ -59,6 +59,7 @@ public enum BrickCategoryFilter
 /// <param name="Id">The id its manifest declares; a twin published under its own id keeps it here.</param>
 /// <param name="Version">The version.</param>
 /// <param name="Variant">Its form: <c>source</c>, or the bake target of a twin.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record StoredCopy(string Folder, string Id, string Version, string Variant);
 
 /// <summary>One brick as the catalog lists it, whether or not the project installs it.</summary>

@@ -11,7 +11,7 @@ namespace Turian.Engine.Core;
 public class CameraComponent : Component, ICamera
 {
     [ThreadStatic]
-    static Stack<Node>? primaryTraversal;
+    static Stack<Node>? _primaryTraversal;
 
     /// <summary>The rendering layers included by this camera.</summary>
     public LayerMask CullingMask { get; set; } = LayerMask.Everything;
@@ -161,8 +161,8 @@ public class CameraComponent : Component, ICamera
     {
         if (root is null) { return null; }
         if (root.Parent is null) { return FindIndexed(root); }
-        var pending = primaryTraversal ?? new Stack<Node>();
-        primaryTraversal = null;
+        var pending = _primaryTraversal ?? new Stack<Node>();
+        _primaryTraversal = null;
         CameraComponent? primary = null;
         try
         {
@@ -178,7 +178,7 @@ public class CameraComponent : Component, ICamera
         finally
         {
             pending.Clear();
-            primaryTraversal = pending;
+            _primaryTraversal = pending;
         }
     }
 

@@ -16,10 +16,10 @@ public sealed class WorldGraphicsComponentTests
         Assert.Equal(3, curve.Evaluate(0.5f));
         Assert.Equal(4, curve.Evaluate(2));
         Assert.Equal(7, new FloatCurve { Keys = [new(0.5f, 7)] }.Evaluate(1));
-        var gradient = new ColorGradient { Keys = [new(0, new Color(1, 0, 0, 0)), new(1, new Color(0, 0, 1, 1))] };
+        var gradient = new ColorGradient { Keys = [new(0, new Color(1, 0, 0, 0)), new(1, new Color(0, 0, 1))] };
         Assert.Equal(new Color(0.5f, 0, 0.5f, 0.5f), gradient.Evaluate(0.5f));
         Assert.Equal(new Color(1, 0, 0, 0), gradient.Evaluate(-1));
-        Assert.Equal(new Color(0, 0, 1, 1), gradient.Evaluate(2));
+        Assert.Equal(new Color(0, 0, 1), gradient.Evaluate(2));
         Assert.Equal(Color.White, new ColorGradient().Evaluate(0));
         Assert.Throws<ArgumentException>(() => new FloatCurve { Keys = [] });
         Assert.Throws<ArgumentException>(() => new FloatCurve { Keys = [new(0, 1), new(0, 2)] });
@@ -41,7 +41,7 @@ public sealed class WorldGraphicsComponentTests
             Positions = [Vector3.Zero, new Vector3(4, 0, 0)],
             Billboard = false,
             WidthCurve = new() { Keys = [new(0, 0), new(0.5f, 2), new(1, 0)] },
-            ColorGradient = new() { Keys = [new(0, new Color(1, 0, 0, 0)), new(1, new Color(0, 0, 1, 1))] },
+            ColorGradient = new() { Keys = [new(0, new Color(1, 0, 0, 0)), new(1, new Color(0, 0, 1))] },
         };
         var geometry = line.BuildGeometry(Camera());
         Assert.Equal(6, geometry.Vertices.Length);
@@ -232,7 +232,7 @@ public sealed class WorldGraphicsComponentTests
         Assert.True(sdf[2] < 128);
         Assert.True(sdf[3] > 128);
         Assert.Equal(255, sdf[^1]);
-        Assert.Equal(new byte[] { 0, 0, 0, 0 }, SignedDistanceField.Build(new byte[4], 2, 2));
+        Assert.Equal("\0\0\0\0"u8.ToArray(), SignedDistanceField.Build(new byte[4], 2, 2));
         Assert.Equal(new byte[] { 255, 255, 255, 255 }, SignedDistanceField.Build([255, 255, 255, 255], 2, 2));
         Assert.Throws<ArgumentException>(static () => SignedDistanceField.Build([0], 2, 2));
         Assert.Throws<ArgumentOutOfRangeException>(static () => SignedDistanceField.Build([], 0, 1));

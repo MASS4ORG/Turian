@@ -12,5 +12,5 @@ public class AssemblyDefinitionReference : DataAsset
     public const string TypeIdValue = "2be9e923-39b9-5256-9a0f-88e8e0b2e6de";
 
     /// <summary>The assembly definition whose assembly the folder's scripts compile into.</summary>
-    public AssetReference<DataAssetAsset>? Definition { get; set; }
+    public AssetReference<DataAssetAsset>? Definition { get; [UsedImplicitly] set; }
 }

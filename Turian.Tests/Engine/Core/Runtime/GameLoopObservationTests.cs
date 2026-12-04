@@ -1,3 +1,5 @@
+// Closures here run only while the test drives their owner, before its using scope ends.
+
 namespace Turian.Tests;
 
 /// <summary>Checks fault observation, shutdown diagnostics and synchronization-context boundaries.</summary>
@@ -7,7 +9,7 @@ public sealed class GameLoopObservationTests
     [Fact]
     public void Forget_ObservesWorkerFailureAndUnexpectedCancellation()
     {
-        using var scheduler = new GameLoopScheduler();
+        var scheduler = new GameLoopScheduler();
         var completion = new TaskCompletionSource();
         scheduler.Forget(new ValueTask(completion.Task));
         GameLoopSchedulerTests.OnWorker(() => completion.SetException(new InvalidOperationException("worker")));
@@ -25,7 +27,7 @@ public sealed class GameLoopObservationTests
     [Fact]
     public void Shutdown_RetainsUnconsumedDiagnosticUntilConsumerUnwinds()
     {
-        using var scheduler = new GameLoopScheduler();
+        var scheduler = new GameLoopScheduler();
         using var registration = scheduler.SessionCancellationToken.Register(
             static () => throw new InvalidOperationException("cancellation callback"));
         var wait = scheduler.NextFrame(TestContext.Current.CancellationToken);
@@ -39,7 +41,7 @@ public sealed class GameLoopObservationTests
     [Fact]
     public void Context_SendAndCopyStayBoundToSession()
     {
-        using var scheduler = new GameLoopScheduler();
+        var scheduler = new GameLoopScheduler();
         SynchronizationContext context;
         using (scheduler.EnterContext())
         {
@@ -60,7 +62,7 @@ public sealed class GameLoopObservationTests
     [Fact]
     public void OwnedRoutine_RootLifetimeIncludesSessionAndRejectsStoppedStarts()
     {
-        using var scheduler = new GameLoopScheduler();
+        var scheduler = new GameLoopScheduler();
         var owner = GameLoopSchedulerTests.CreateOwner();
         var captured = default(CancellationToken);
         scheduler.RunOwned(token =>

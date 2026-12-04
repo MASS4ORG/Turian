@@ -7,7 +7,7 @@ namespace Mass4.BrickRelease;
 
 sealed record ArchiveIdentity(string PackageId, string Version, string Integrity);
 
-sealed record Qualification(string PackageId, string Version, string Integrity, string SourceRevision);
+sealed record Qualification(string PackageId, string Version, string Integrity, string? SourceRevision);
 
 /// <summary>The unsigned build provenance the store records with a release: the digest-pinned image and its Turian version.</summary>
 sealed record ReleaseBuild(string Image, string TurianVersion);

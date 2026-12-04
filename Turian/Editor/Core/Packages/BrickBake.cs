@@ -15,15 +15,19 @@ public sealed class BakeSyncEntry
     public string ContentHash { get; set; } = string.Empty;
 
     /// <summary>The importer that produced the artifacts.</summary>
+    [UsedImplicitly]
     public string ImporterId { get; set; } = string.Empty;
 
     /// <summary>The importer's own version.</summary>
+    [UsedImplicitly]
     public int ImporterVersion { get; set; }
 
     /// <summary>The import pipeline's version.</summary>
+    [UsedImplicitly]
     public int PipelineVersion { get; set; }
 
     /// <summary>The hash of the asset's import settings.</summary>
+    [UsedImplicitly]
     public string SettingsHash { get; set; } = string.Empty;
 
     /// <summary>The baked files, relative to the bake folder, with their hashes.</summary>

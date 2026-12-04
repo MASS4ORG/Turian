@@ -9,7 +9,7 @@ public class LineRenderer : Component
     public IReadOnlyList<Vector3> Positions
     {
         get;
-        set => field = Array.AsReadOnly(value.ToArray());
+        set => field = Array.AsReadOnly([.. value]);
     } = Array.Empty<Vector3>();
 
     /// <summary>Whether positions are world coordinates; otherwise the node's full transform places the ribbon.</summary>
@@ -59,7 +59,7 @@ public class LineRenderer : Component
         var widths = times.Select(WidthCurve.Evaluate).ToArray();
         var colors = times.Select(ColorGradient.Evaluate).ToArray();
         var mesh = LineRendererGeometry.Build(positions, normal, widths,
-            colors.Select(static color => color.Rgb).ToArray(), TextureMode);
+            [.. colors.Select(static color => color.Rgb)], TextureMode);
         return ConvertVertices(mesh, positions, colors, transform);
     }
 

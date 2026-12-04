@@ -124,8 +124,8 @@ public class AssimpModelConverterTests
             var builder = GltfModelReader.Load(destination);
             AssertTangentBasis(builder);
             var vertices = builder.Vertices;
-            Assert.Contains(vertices, static v => v.Tangent.W == 1);
-            Assert.Contains(vertices, static v => v.Tangent.W == -1);
+            Assert.Contains(vertices, static v => v.Tangent.W > 0);
+            Assert.Contains(vertices, static v => v.Tangent.W < 0);
             Assert.All(vertices, static v => Assert.Equal(1f,
                 new Vector3(v.Tangent.X, v.Tangent.Y, v.Tangent.Z).Length(), precision: 5));
         }

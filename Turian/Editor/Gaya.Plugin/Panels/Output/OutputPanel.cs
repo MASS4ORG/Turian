@@ -180,7 +180,7 @@ sealed partial class OutputPanel(
             gui.RegisterFocusable(claimsArrowKeys: true);
             if (gui.Focus.HasFocus(scrollId) && gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.AccentFill, 1f);
+                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.AccentFill);
             }
 
             if (gui.Pass == Pass.Pass1Build)
@@ -252,31 +252,33 @@ sealed partial class OutputPanel(
             return;
         }
 
-        var page = Math.Max(1, PageSize(gui));
-        if (gui.Input.IsKeyPressed(KeyboardKey.Up))
+        if (NavigationStep(gui, Math.Max(1, PageSize(gui))) is { } step)
         {
-            MoveSelection(-1, gui);
+            MoveSelection(step, gui);
         }
-        else if (gui.Input.IsKeyPressed(KeyboardKey.Down))
+    }
+
+    // The selection step a navigation key pressed this frame asks for; null when none was pressed.
+    static int? NavigationStep(Gui gui, int page)
+    {
+        (KeyboardKey Key, int Step)[] keys =
+        [
+            (KeyboardKey.Up, -1),
+            (KeyboardKey.Down, 1),
+            (KeyboardKey.PageUp, -page),
+            (KeyboardKey.PageDown, page),
+            (KeyboardKey.Home, int.MinValue),
+            (KeyboardKey.End, int.MaxValue),
+        ];
+        foreach (var (key, step) in keys)
         {
-            MoveSelection(1, gui);
+            if (gui.Input.IsKeyPressed(key))
+            {
+                return step;
+            }
         }
-        else if (gui.Input.IsKeyPressed(KeyboardKey.PageUp))
-        {
-            MoveSelection(-page, gui);
-        }
-        else if (gui.Input.IsKeyPressed(KeyboardKey.PageDown))
-        {
-            MoveSelection(page, gui);
-        }
-        else if (gui.Input.IsKeyPressed(KeyboardKey.Home))
-        {
-            MoveSelection(int.MinValue, gui);
-        }
-        else if (gui.Input.IsKeyPressed(KeyboardKey.End))
-        {
-            MoveSelection(int.MaxValue, gui);
-        }
+
+        return null;
     }
 
     /// <summary>
@@ -285,10 +287,7 @@ sealed partial class OutputPanel(
     /// </summary>
     void MoveSelection(int delta, Gui gui)
     {
-        var start = selectedIndex < 0 ? (delta > 0 ? -1 : 0) : selectedIndex;
-        var target = delta == int.MinValue ? 0
-            : delta == int.MaxValue ? rows.Count - 1
-            : Math.Clamp(start + delta, 0, rows.Count - 1);
+        var target = TargetRow(selectedIndex, delta, rows.Count);
         if (target == selectedIndex)
         {
             return;
@@ -306,6 +305,18 @@ sealed partial class OutputPanel(
         selectedIndex = target;
         followTail = false;
         RevealRow(gui, selectedIndex);
+    }
+
+    // The row a move lands on: the first or last row for the sentinel deltas, else the clamped step from the selection.
+    static int TargetRow(int selected, int delta, int count)
+    {
+        var start = selected < 0 ? (delta > 0 ? -1 : 0) : selected;
+        return delta switch
+        {
+            int.MinValue => 0,
+            int.MaxValue => count - 1,
+            _ => Math.Clamp(start + delta, 0, count - 1),
+        };
     }
 
     /// <summary>Scrolls the selected row into view, keeping a little breathing room at each edge.</summary>

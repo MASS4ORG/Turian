@@ -77,7 +77,6 @@ public sealed class UiPresentersTests
             .Append(typeof(IInputSource).Assembly.Location)
             .Distinct()
             .Select(static path => MetadataReference.CreateFromFile(path))
-            .Cast<MetadataReference>()
             .Concat(extraReferences);
         var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(source)], references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));

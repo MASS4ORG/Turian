@@ -16,14 +16,14 @@
 
     <!-- Internal libraries -->
     <ItemGroup>
-        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Host/Gaya.Host.csproj"/>
+        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Host/Gaya.Host.csproj" />
     </ItemGroup>
 
     <!-- External libraries -->
     <ItemGroup>
         <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0"/>
-        <PackageReference Include="NSubstitute" Version="6.2.0"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+        <PackageReference Include="NSubstitute" Version="6.2.0" />
         <PackageReference Include="xunit.v3" Version="4.0.3" />
     </ItemGroup>
 

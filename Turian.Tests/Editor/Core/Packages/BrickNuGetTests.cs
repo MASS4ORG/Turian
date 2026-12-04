@@ -51,7 +51,7 @@ public sealed class BrickNuGetTests
     {
         ResolvedPackage[] bricks = [Brick("a.one", ("Common", "1.0.0"), platformNuget: ("android", "Native", "2.0.0"))];
 
-        Assert.DoesNotContain("Native", BrickNuGet.UnifyVersions(bricks, "desktop").Keys);
+        Assert.DoesNotContain("Native", BrickNuGet.UnifyVersions(bricks).Keys);
         Assert.Equal("2.0.0", BrickNuGet.UnifyVersions(bricks, "android")["Native"]);
     }
 

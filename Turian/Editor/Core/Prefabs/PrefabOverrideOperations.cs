@@ -314,19 +314,24 @@ public sealed class PrefabOverrideOperations(
         }
         catch
         {
-            foreach (var (prefabId, path, previous) in Enumerable.Reverse(written))
-            {
-                if (previous is null)
-                {
-                    File.Delete(path);
-                }
-                else
-                {
-                    WriteFile(prefabId, path, previous, File.Exists(path) ? File.ReadAllText(path) : null);
-                }
-            }
-
+            RestoreWritten(written);
             throw;
+        }
+    }
+
+    // Puts back the content each written prefab had before this write, newest first.
+    void RestoreWritten(List<(Guid PrefabId, string Path, string? Previous)> written)
+    {
+        foreach (var (prefabId, path, previous) in Enumerable.Reverse(written))
+        {
+            if (previous is null)
+            {
+                File.Delete(path);
+            }
+            else
+            {
+                WriteFile(prefabId, path, previous, File.Exists(path) ? File.ReadAllText(path) : null);
+            }
         }
     }
 
@@ -392,33 +397,32 @@ public sealed class PrefabOverrideOperations(
         return true;
     }
 
-    object? ResolveReferences(JsonNode? json, Type type)
+    object? ResolveReferences(JsonNode? json, Type type) =>
+        json is JsonArray array ? ResolveArray(array, type) : ResolveReference(json);
+
+    // Resolves each element of a reference array into the array or list type the member declares.
+    object ResolveArray(JsonArray array, Type type)
     {
-        if (json is JsonArray array)
+        var elementType = type.IsArray ? type.GetElementType()! : type.GetGenericArguments()[0];
+        var resolved = array.Select(item => ResolveReference(item)).ToList();
+        if (type.IsArray)
         {
-            var elementType = type.IsArray ? type.GetElementType()! : type.GetGenericArguments()[0];
-            var resolved = array.Select(item => ResolveReference(item)).ToList();
-            if (type.IsArray)
+            var result = Array.CreateInstance(elementType, resolved.Count);
+            for (var i = 0; i < resolved.Count; i++)
             {
-                var result = Array.CreateInstance(elementType, resolved.Count);
-                for (var i = 0; i < resolved.Count; i++)
-                {
-                    result.SetValue(resolved[i], i);
-                }
-
-                return result;
+                result.SetValue(resolved[i], i);
             }
 
-            var list = (IList)Activator.CreateInstance(type)!;
-            foreach (var item in resolved)
-            {
-                list.Add(item);
-            }
-
-            return list;
+            return result;
         }
 
-        return ResolveReference(json);
+        var list = (IList)Activator.CreateInstance(type)!;
+        foreach (var item in resolved)
+        {
+            list.Add(item);
+        }
+
+        return list;
     }
 
     object? ResolveReference(JsonNode? json)

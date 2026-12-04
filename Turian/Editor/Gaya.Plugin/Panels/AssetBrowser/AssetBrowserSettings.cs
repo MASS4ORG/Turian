@@ -22,7 +22,7 @@ public sealed class AssetBrowserSettings
 
     /// <summary>Whether file extensions are included in asset tree labels.</summary>
     [EditorSetting("Show file extensions", Description = "Display extensions in the asset tree.")]
-    public bool ShowFileExtensions { get; set; } = false;
+    public bool ShowFileExtensions { get; set; }
 
     /// <summary>The browser layout.</summary>
     [EditorSetting("View mode")]

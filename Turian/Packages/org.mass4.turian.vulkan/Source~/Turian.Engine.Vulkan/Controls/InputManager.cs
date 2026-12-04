@@ -5,6 +5,8 @@ namespace Turian.Engine.Core;
 /// </summary>
 public class InputManager : IDisposable
 {
+    // InputManagerTests reads this field through reflection.
+    [UsedImplicitly]
     readonly List<Key> keysDown = [];
 
     /// <summary>
@@ -78,7 +80,7 @@ public class InputManager : IDisposable
     /// </summary>
     public void Dispose()
     {
-        Input?.Dispose();
+        Input.Dispose();
 
         GC.SuppressFinalize(this);
     }

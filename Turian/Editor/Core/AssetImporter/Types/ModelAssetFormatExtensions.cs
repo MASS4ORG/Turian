@@ -2,17 +2,16 @@ namespace Turian.Editor.Core;
 
 static class ModelAssetFormatExtensions
 {
-    public static ModelAssetFormat FromFilePath(string filePath)
+    static readonly IReadOnlyDictionary<string, ModelAssetFormat> Formats = new Dictionary<string, ModelAssetFormat>(StringComparer.Ordinal)
     {
-        return Path.GetExtension(filePath).ToUpperInvariant() switch
-        {
-            ".OBJ" => ModelAssetFormat.Obj,
-            ".FBX" => ModelAssetFormat.Fbx,
-            ".GLTF" => ModelAssetFormat.Gltf,
-            ".GLB" => ModelAssetFormat.Glb,
-            ".DAE" => ModelAssetFormat.Dae,
-            ".BLEND" => ModelAssetFormat.Blend,
-            _ => ModelAssetFormat.Unknown
-        };
-    }
+        [".OBJ"] = ModelAssetFormat.Obj,
+        [".FBX"] = ModelAssetFormat.Fbx,
+        [".GLTF"] = ModelAssetFormat.Gltf,
+        [".GLB"] = ModelAssetFormat.Glb,
+        [".DAE"] = ModelAssetFormat.Dae,
+        [".BLEND"] = ModelAssetFormat.Blend,
+    };
+
+    public static ModelAssetFormat FromFilePath(string filePath) =>
+        Formats.GetValueOrDefault(Path.GetExtension(filePath).ToUpperInvariant(), ModelAssetFormat.Unknown);
 }

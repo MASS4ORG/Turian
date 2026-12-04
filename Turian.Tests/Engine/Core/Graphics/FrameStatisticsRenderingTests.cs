@@ -67,10 +67,8 @@ public sealed class FrameStatisticsRenderingTests(VulkanFixture fixture) : IClas
         var node = new Node { Position = new Vector3(0, 0, 4), Parent = root };
         node.AddComponent(new ModelComponent { ModelOverride = model });
         root.Children.Add(node);
-        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), 32, 32)
-        {
-            CollectStatistics = true,
-        };
+        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), 32, 32);
+        viewer.CollectStatistics = true;
         viewer.Render(root, 0.05);
         Assert.Equal(1, viewer.FrameStats.DrawCalls);
         Assert.Equal(1, viewer.FrameStats.Triangles);

@@ -28,6 +28,7 @@ public sealed class LockEntry
     public string? Variant { get; set; }
 
     /// <summary>1 for a package the project installs itself, deeper for what those depend on.</summary>
+    [UsedImplicitly]
     public int Depth { get; set; }
 
     /// <summary>The package's own dependencies, id → value, as its <c>package.json</c> declares them.</summary>

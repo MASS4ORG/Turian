@@ -176,10 +176,10 @@ public sealed class LayerInterningService
     void IndexGroup(LayerGroupAsset group, int slot)
     {
         groupSlots.Add(group.Id, slot);
-        var ids = new List<Guid> { group.DefaultValue!.Id };
-        ids.AddRange(group.Values.Where(value => value.Id != group.DefaultValue.Id).Select(value => value.Id));
-        layerIds[slot] = [.. ids];
-        for (var index = 0; index < ids.Count; index++)
+        var defaultId = group.DefaultValue!.Id;
+        Guid[] ids = [defaultId, .. group.Values.Where(value => value.Id != defaultId).Select(value => value.Id)];
+        layerIds[slot] = ids;
+        for (var index = 0; index < ids.Length; index++)
         {
             layers.Add(ids[index], (slot, (byte)index));
         }

@@ -157,7 +157,8 @@ sealed class PlayerProfileRecorder : ICpuSampleSink
         }
     }
 
-    internal readonly struct FrameScope(PlayerProfileRecorder recorder, long frame) : IDisposable
+    // A default FrameScope has no recorder, so Dispose must tolerate it.
+    internal readonly struct FrameScope(PlayerProfileRecorder? recorder, long frame) : IDisposable
     {
         /// <inheritdoc />
         public void Dispose() => recorder?.EndFrame(frame);

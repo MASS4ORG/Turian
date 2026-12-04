@@ -7,7 +7,7 @@ namespace Turian.Engine.Core;
 public class Asset : IdObject
 {
     /// <summary>Resolved payload storage for this metadata instance, independent of file or package layout.</summary>
-    [JsonIgnore, Hide]
+    [JsonIgnore, Hide, PublicAPI]
     public IAssetFileProvider? ContentProvider { get; internal set; }
 
     string relativePath = string.Empty;

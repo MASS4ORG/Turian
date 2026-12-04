@@ -20,7 +20,7 @@ public sealed class FrameRequestBridgeTests(VulkanFixture fixture) : IClassFixtu
                 .BuildServiceProvider();
             var wakes = 0;
             var gui = new Gui { WakeHost = () => Interlocked.Increment(ref wakes) };
-            using var bridge = new FrameRequestBridge(gui, services);
+            var bridge = new FrameRequestBridge(gui, services);
             Assert.Throws<ArgumentNullException>(() => new FrameRequestBridge(null!, services));
             Assert.Throws<ArgumentNullException>(() => new FrameRequestBridge(gui, null!));
             var logger = LogBuffer.Provider.CreateLogger("FrameRequests");
@@ -47,7 +47,7 @@ public sealed class FrameRequestBridgeTests(VulkanFixture fixture) : IClassFixtu
             cameraSettings.View.SetVisible(node, false);
             Assert.True(wakes > count);
             count = wakes;
-            using var adornment = adornments.Add(new SceneTreeAdornment());
+            var adornment = adornments.Add(new SceneTreeAdornment());
             Assert.True(wakes > count);
             if (fixture.Available)
             {

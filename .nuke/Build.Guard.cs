@@ -35,7 +35,7 @@ sealed partial class Build
     List<(int Id, string Path)> FindRunningStudios()
     {
         var studios = new List<(int Id, string Path)>();
-        var root = RootDirectory.ToString() + Path.DirectorySeparatorChar;
+        var root = $"{RootDirectory}{Path.DirectorySeparatorChar}";
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         foreach (var process in Process.GetProcesses())
         {

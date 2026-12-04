@@ -7,7 +7,7 @@ public sealed class ContentContractTests : IDisposable
     sealed class Definition : DataAsset
     {
         public int Health { get; set; }
-        public DataAsset? Related { get; set; }
+        public DataAsset? Related { get; [UsedImplicitly] set; }
     }
 
     readonly string root = Path.Combine(Path.GetTempPath(), $"turian-content-{Guid.NewGuid():N}");

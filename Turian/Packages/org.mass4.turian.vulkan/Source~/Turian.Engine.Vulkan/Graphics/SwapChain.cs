@@ -239,35 +239,57 @@ public partial class SwapChain : IDisposable
     /// </summary>
     public unsafe void Dispose()
     {
+        DestroyFramebuffers();
+        DestroyImageViews();
+        DestroyDepthResources();
+        DestroyColorResources();
+        DestroyRenderPassAndSync();
+        khrSwapChain.DestroySwapchain(device.VkDevice, swapChain, null);
+        swapChain = default;
+        GC.SuppressFinalize(this);
+    }
+
+    unsafe void DestroyFramebuffers()
+    {
         foreach (var framebuffer in swapChainFramebuffers)
         {
             vk.DestroyFramebuffer(device.VkDevice, framebuffer, null);
         }
+    }
 
+    unsafe void DestroyImageViews()
+    {
         foreach (var imageView in swapChainImageViews)
         {
             vk.DestroyImageView(device.VkDevice, imageView, null);
         }
 
         Array.Clear(swapChainImageViews);
+    }
 
+    unsafe void DestroyDepthResources()
+    {
         for (var i = 0; i < depthImages.Length; i++)
         {
             vk.DestroyImageView(device.VkDevice, depthImageViews[i], null);
             vk.DestroyImage(device.VkDevice, depthImages[i], null);
             vk.FreeMemory(device.VkDevice, depthImageMemorys[i], null);
         }
+    }
 
+    unsafe void DestroyColorResources()
+    {
         for (var i = 0; i < colorImages.Length; i++)
         {
             vk.DestroyImageView(device.VkDevice, colorImageViews[i], null);
             vk.DestroyImage(device.VkDevice, colorImages[i], null);
             vk.FreeMemory(device.VkDevice, colorImageMemorys[i], null);
         }
+    }
 
+    unsafe void DestroyRenderPassAndSync()
+    {
         vk.DestroyRenderPass(device.VkDevice, renderPass, null);
-
-        // cleanup synchronization objects
         foreach (var semaphore in renderFinishedSemaphores)
         {
             vk.DestroySemaphore(device.VkDevice, semaphore, null);
@@ -278,11 +300,6 @@ public partial class SwapChain : IDisposable
             vk.DestroySemaphore(device.VkDevice, imageAvailableSemaphores[i], null);
             vk.DestroyFence(device.VkDevice, inFlightFences[i], null);
         }
-
-        khrSwapChain.DestroySwapchain(device.VkDevice, swapChain, null);
-        swapChain = default;
-
-        GC.SuppressFinalize(this);
     }
 
 }

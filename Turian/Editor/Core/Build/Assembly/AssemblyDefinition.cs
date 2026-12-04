@@ -19,6 +19,7 @@ public class AssemblyDefinition : DataAsset
     public string? RootNamespace { get; set; }
 
     /// <summary>The assembly definitions this one compiles against.</summary>
+    [UsedImplicitly]
     public List<AssetReference<DataAssetAsset>> References { get; set; } = [];
 
     /// <summary>Compiled and loaded by the editor only, never shipped in a game.</summary>
@@ -28,13 +29,13 @@ public class AssemblyDefinition : DataAsset
     public bool AutoReferenced { get; set; } = true;
 
     /// <summary>Allows <c>unsafe</c> code in the assembly.</summary>
-    public bool AllowUnsafeCode { get; set; }
+    public bool AllowUnsafeCode { get; [UsedImplicitly] set; }
 
     /// <summary>
     /// Compiles against .NET alone, without the engine, so the code can be reused outside a game (a server, a
     /// tool); it may only reference other assemblies without engine references.
     /// </summary>
-    public bool NoEngineReferences { get; set; }
+    public bool NoEngineReferences { get; [UsedImplicitly] set; }
 
     /// <summary>Files relative to this definition to embed, using the root namespace and relative path as their resource names.</summary>
     public List<string> EmbeddedResources { get; set; } = [];

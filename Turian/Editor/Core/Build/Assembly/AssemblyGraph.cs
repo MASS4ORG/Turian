@@ -110,9 +110,52 @@ public sealed class AssemblyGraph
         packages ??= [];
 
         var root = string.IsNullOrWhiteSpace(assetsDirectory) ? string.Empty : Path.GetFullPath(assetsDirectory);
-        var (found, referenceFiles) = root.Length > 0 && Directory.Exists(root) ? ReadSources(root) : ([], []);
+        var (found, referenceFiles) = ReadRoot(root);
         var names = new Dictionary<Guid, string>();
         var precastNames = new HashSet<string>(StringComparer.Ordinal);
+        var sourcePackages = AddPackages(packages, found, referenceFiles, names, precastNames);
+
+        var nodes = new Dictionary<string, (AssemblyDefinition Definition, string Path)>(StringComparer.Ordinal);
+        var directories = new Dictionary<string, string>(StringComparer.Ordinal);
+        AddDefinitions(found, defaultName, nodes, directories, names);
+        var extraDirectories = AddReferenceDirectories(referenceFiles, names, directories);
+
+        var assemblies = nodes.ToDictionary(
+            static pair => pair.Key,
+            pair => ToAssembly(pair.Key, pair.Value.Definition, pair.Value.Path, names, precastNames,
+                extraDirectories.GetValueOrDefault(pair.Key) ?? []),
+            StringComparer.Ordinal);
+        CheckReferences(assemblies);
+
+        var ordered = TopologicalOrder(assemblies);
+        var defaultAssembly = new ProjectAssembly(
+            defaultName,
+            defaultName,
+            root.Length > 0 ? [root] : [],
+            null,
+            [.. ordered.Where(a => !a.EditorOnly && nodes[a.Name].Definition.AutoReferenced).Select(static a => a.Name)],
+            EditorOnly: false,
+            AllowUnsafeCode: false,
+            NoEngineReferences: false);
+
+        var graph = new AssemblyGraph(defaultAssembly, ordered,
+            [.. defaultAssembly.Directories, .. sourcePackages.Select(static p => Path.GetFullPath(p.RootPath))]);
+
+        CheckPackageScripts(graph, sourcePackages);
+        return graph;
+    }
+
+    // The definitions under the project's Assets folder; none when the folder is missing or unnamed.
+    static (List<(AssemblyDefinition Definition, string Path, Guid Id)> Definitions,
+        List<(AssemblyDefinitionReference Reference, string Path)> References) ReadRoot(string root) =>
+        root.Length > 0 && Directory.Exists(root) ? ReadSources(root) : ([], []);
+
+    // Adds each package's definitions; a precast package only names its assemblies, a source package joins the graph.
+    static List<ResolvedPackage> AddPackages(IReadOnlyList<ResolvedPackage> packages,
+        List<(AssemblyDefinition Definition, string Path, Guid Id)> found,
+        List<(AssemblyDefinitionReference Reference, string Path)> referenceFiles,
+        Dictionary<Guid, string> names, HashSet<string> precastNames)
+    {
         var sourcePackages = new List<ResolvedPackage>();
         foreach (var package in packages)
         {
@@ -127,13 +170,7 @@ public sealed class AssemblyGraph
             // definitions still count, so an assembly of the project can name one of them.
             if (BrickAssemblies.IsPrecast(package))
             {
-                foreach (var (definition, path, id) in definitions)
-                {
-                    var name = AssemblyName(definition, path);
-                    names[id] = name;
-                    precastNames.Add(name);
-                }
-
+                AddPrecastNames(definitions, names, precastNames);
                 continue;
             }
 
@@ -142,9 +179,24 @@ public sealed class AssemblyGraph
             referenceFiles.AddRange(references);
         }
 
-        var nodes = new Dictionary<string, (AssemblyDefinition Definition, string Path)>(StringComparer.Ordinal);
-        var directories = new Dictionary<string, string>(StringComparer.Ordinal);
+        return sourcePackages;
+    }
 
+    static void AddPrecastNames(List<(AssemblyDefinition Definition, string Path, Guid Id)> definitions,
+        Dictionary<Guid, string> names, HashSet<string> precastNames)
+    {
+        foreach (var (definition, path, id) in definitions)
+        {
+            var name = AssemblyName(definition, path);
+            names[id] = name;
+            precastNames.Add(name);
+        }
+    }
+
+    static void AddDefinitions(List<(AssemblyDefinition Definition, string Path, Guid Id)> found, string defaultName,
+        Dictionary<string, (AssemblyDefinition Definition, string Path)> nodes, Dictionary<string, string> directories,
+        Dictionary<Guid, string> names)
+    {
         foreach (var (definition, path, id) in found)
         {
             var name = AssemblyName(definition, path);
@@ -163,7 +215,13 @@ public sealed class AssemblyGraph
 
             names[id] = name;
         }
+    }
 
+    // Maps each assembly to the folders of the assembly-definition references that point at it.
+    static Dictionary<string, List<string>> AddReferenceDirectories(
+        List<(AssemblyDefinitionReference Reference, string Path)> referenceFiles, Dictionary<Guid, string> names,
+        Dictionary<string, string> directories)
+    {
         var extraDirectories = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var (reference, path) in referenceFiles)
         {
@@ -177,12 +235,11 @@ public sealed class AssemblyGraph
                 Path.GetDirectoryName(path)!);
         }
 
-        var assemblies = nodes.ToDictionary(
-            static pair => pair.Key,
-            pair => ToAssembly(pair.Key, pair.Value.Definition, pair.Value.Path, names, precastNames,
-                extraDirectories.GetValueOrDefault(pair.Key) ?? []),
-            StringComparer.Ordinal);
+        return extraDirectories;
+    }
 
+    static void CheckReferences(Dictionary<string, ProjectAssembly> assemblies)
+    {
         foreach (var assembly in assemblies.Values)
         {
             foreach (var reference in assembly.References.Select(r => assemblies[r]))
@@ -198,21 +255,11 @@ public sealed class AssemblyGraph
                 }
             }
         }
+    }
 
-        var ordered = TopologicalOrder(assemblies);
-        var defaultAssembly = new ProjectAssembly(
-            defaultName,
-            defaultName,
-            root.Length > 0 ? [root] : [],
-            null,
-            [.. ordered.Where(a => !a.EditorOnly && nodes[a.Name].Definition.AutoReferenced).Select(static a => a.Name)],
-            EditorOnly: false,
-            AllowUnsafeCode: false,
-            NoEngineReferences: false);
-
-        var graph = new AssemblyGraph(defaultAssembly, ordered,
-            [.. defaultAssembly.Directories, .. sourcePackages.Select(static p => Path.GetFullPath(p.RootPath))]);
-
+    // Every script in a source package must fall under an assembly definition of the project.
+    static void CheckPackageScripts(AssemblyGraph graph, List<ResolvedPackage> sourcePackages)
+    {
         foreach (var package in sourcePackages)
         {
             if (graph.Scripts(package.RootPath).FirstOrDefault(script => graph.AssemblyFor(script).IsDefault) is { } stray)
@@ -220,8 +267,6 @@ public sealed class AssemblyGraph
                 throw Conflict($"Script {stray} in package {package.Id} is not under an assembly definition.");
             }
         }
-
-        return graph;
     }
 
     /// <summary>

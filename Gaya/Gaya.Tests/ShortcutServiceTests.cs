@@ -25,7 +25,7 @@ public class ShortcutServiceTests
         input.GetClipboardText().Returns("clipboard");
 
         using var first = shortcuts.CaptureKeyboard(gui);
-        using var second = shortcuts.CaptureKeyboard(gui);
+        var second = shortcuts.CaptureKeyboard(gui);
         Assert.False(first.IsActive);
         Assert.Same(input, second.Input);
         Assert.False(gui.Input.IsAnyKeyDown);

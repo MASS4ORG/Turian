@@ -18,6 +18,7 @@ public enum PackageScope
 /// <param name="DisplayName">The name shown to the user.</param>
 /// <param name="Path">The sample's folder, relative to the package root (usually under <c>Samples~</c>).</param>
 /// <param name="Description">What the sample shows.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record PackageSample(string DisplayName, string Path, string? Description = null);
 
 /// <summary>A screenshot of a brick. The first image of the manifest is the cover.</summary>

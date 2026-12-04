@@ -2,14 +2,14 @@ namespace Turian.Engine.Core;
 
 public static partial class Profiler
 {
-    static long nextGpuSubmissionId;
+    static long _nextGpuSubmissionId;
 
     /// <summary>Captures the current profiler frame and a submission ID before recording GPU commands.</summary>
     public static GpuCapture BeginGpuSubmission()
     {
-        if (current is IGpuProfileSink { IsRecording: true } sink && sink.GpuFrameNumber is > 0 and var frame)
+        if (_current is IGpuProfileSink { IsRecording: true } sink && sink.GpuFrameNumber is > 0 and var frame)
         {
-            return new GpuCapture(sink, frame, Interlocked.Increment(ref nextGpuSubmissionId));
+            return new GpuCapture(sink, frame, Interlocked.Increment(ref _nextGpuSubmissionId));
         }
         return default;
     }
@@ -67,11 +67,13 @@ public enum GpuSubmissionStatus
 /// <param name="Name">Render pass or command phase.</param>
 /// <param name="StartMilliseconds">Elapsed GPU time from the first submission timestamp.</param>
 /// <param name="DurationMilliseconds">Elapsed GPU time between the phase's boundaries.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct GpuPassTiming(string Name, double StartMilliseconds, double DurationMilliseconds);
 
 /// <summary>Bytes reported for one graphics allocation category.</summary>
 /// <param name="Name">Category label, including whether it is estimated.</param>
 /// <param name="Bytes">Current allocated or estimated bytes for the category.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct GpuMemoryCounter(string Name, ulong Bytes);
 
 /// <summary>Results from one GPU submission. Timestamp and memory buffers are immutable after publication.</summary>
@@ -79,5 +81,6 @@ public readonly record struct GpuMemoryCounter(string Name, ulong Bytes);
 /// <param name="Status">Timestamp availability for this submission.</param>
 /// <param name="Passes">Clock-relative timings, when available.</param>
 /// <param name="Memory">Tracked graphics allocation categories for this submission.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record GpuSubmission(long SubmissionId, GpuSubmissionStatus Status,
     ReadOnlyMemory<GpuPassTiming> Passes, ReadOnlyMemory<GpuMemoryCounter> Memory);

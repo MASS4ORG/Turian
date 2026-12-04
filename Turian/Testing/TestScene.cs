@@ -65,7 +65,7 @@ public sealed class TestScene : IDisposable
     }
 
     /// <summary>The hierarchy owned by this test.</summary>
-    public Node Root { get; private set; } = null!;
+    public Node Root { get; private set; }
 
     /// <summary>The input buffer; push key, pointer, touch or gamepad events before a frame.</summary>
     public BufferedInputSource Input { get; } = new();

@@ -30,7 +30,7 @@ public class FormBuilderTests
     sealed class WithAction
     {
         public int Count { get; set; }
-        [Button] public void Increment() => Count++;
+        [Button, UsedImplicitly] public void Increment() => Count++;
     }
 
     /// <summary>Read-only forms reject writes and suppress annotated actions and collection mutations.</summary>
@@ -63,13 +63,13 @@ public class FormBuilderTests
     [Fact]
     public void CalculatedFieldsRemainLiveAndReadOnly()
     {
-        var value = 2;
-        var field = FormField.Display("Latest", new object(), () => value);
+        var value = new StrongBox<int>(2);
+        var field = FormField.Display("Latest", new object(), () => value.Value);
         Assert.Equal(2, field.GetValue());
-        value = 3;
+        value.Value = 3;
         Assert.Equal(3, field.GetValue());
         Assert.False(field.SetValue(4));
-        Assert.Equal(3, value);
+        Assert.Equal(3, value.Value);
     }
 
     sealed class WithCollections

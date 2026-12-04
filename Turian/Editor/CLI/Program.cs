@@ -76,6 +76,7 @@ public static partial class Program
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException
                                       or MASS4.Bricks.PackageException or ArgumentException)
         {
+            // The short reason at Error; the stack trace only at Debug (ExportCliTests).
             Log.Logger.LogError("{Message}", error.Message);
             Log.Logger.LogDebug(error, "Command failed");
             return 1;
@@ -335,27 +336,33 @@ public static partial class Program
             LoadUserSettings();
             foreach (var platform in BuildPlatforms.All().Where(static platform => platform.Deploys))
             {
-                var status = platform.CheckToolchain();
-                var devices = platform.Devices ?? [];
-                Console.WriteLine($"{platform.Id}:");
-                if (!status.IsReady)
-                {
-                    Console.WriteLine($"  {status.Message}");
-                }
-
-                if (devices.Count == 0)
-                {
-                    Console.WriteLine("  no device ready");
-                }
-
-                foreach (var device in devices)
-                {
-                    Console.WriteLine($"  {device.Id}\t{device.DisplayName}");
-                }
+                WriteDevices(platform, Console.Out);
             }
         });
 
         return cmd;
+    }
+
+    // Prints a platform's toolchain status, then the devices it can install on.
+    static void WriteDevices(IBuildPlatform platform, TextWriter output)
+    {
+        var status = platform.CheckToolchain();
+        var devices = platform.Devices ?? [];
+        output.WriteLine($"{platform.Id}:");
+        if (!status.IsReady)
+        {
+            output.WriteLine($"  {status.Message}");
+        }
+
+        if (devices.Count == 0)
+        {
+            output.WriteLine("  no device ready");
+        }
+
+        foreach (var device in devices)
+        {
+            output.WriteLine($"  {device.Id}\t{device.DisplayName}");
+        }
     }
 
     // ── oap: Open Asset Package tools ──────────────────────────────────────────

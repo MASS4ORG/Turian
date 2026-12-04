@@ -318,6 +318,7 @@ public sealed record ShortcutEntry(string CommandId, KeyBinding Default, KeyBind
 /// <param name="Display">The sequence they share.</param>
 /// <param name="Context">The context the clash happens in.</param>
 /// <param name="CommandIds">The commands bound to it.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record ShortcutConflict(string Display, string Context, IReadOnlyList<string> CommandIds);
 
 /// <summary>

@@ -3,16 +3,16 @@ namespace Turian.Engine.Core;
 /// <summary>Forwards synchronous CPU markers to the collector attached to the current thread.</summary>
 public static partial class Profiler
 {
-    [ThreadStatic] static ICpuSampleSink? current;
+    [ThreadStatic] static ICpuSampleSink? _current;
 
     /// <summary>Whether the current thread accepts markers.</summary>
-    public static bool IsRecording => current?.IsRecording == true;
+    public static bool IsRecording => _current?.IsRecording == true;
 
     /// <summary>Begins a named marker. Use a constant name in frequently executed code.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SampleScope Sample(string name)
     {
-        var sink = current;
+        var sink = _current;
         if (sink is null || !sink.IsRecording)
         {
             return default;
@@ -26,7 +26,7 @@ public static partial class Profiler
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ScheduledWork ScheduleWork(string name)
     {
-        if (current is not ICpuWorkSink { IsRecording: true } sink)
+        if (_current is not ICpuWorkSink { IsRecording: true } sink)
         {
             return default;
         }
@@ -41,12 +41,12 @@ public static partial class Profiler
 #if TURIAN_NO_CPU_MARKERS
         return false;
 #else
-        if (current is not null)
+        if (_current is not null)
         {
             return false;
         }
 
-        current = sink;
+        _current = sink;
         return true;
 #endif
     }
@@ -54,12 +54,12 @@ public static partial class Profiler
     /// <summary>Detaches this collector from its recording thread and returns whether it was attached.</summary>
     public static bool TryDetach(ICpuSampleSink sink)
     {
-        if (current is null || !ReferenceEquals(current, sink))
+        if (_current is null || !ReferenceEquals(_current, sink))
         {
             return false;
         }
 
-        current = null;
+        _current = null;
         return true;
     }
 
@@ -78,7 +78,7 @@ public static partial class Profiler
         /// <summary>Finishes this marker if its collector is attached to the current thread.</summary>
         public void Dispose()
         {
-            if (sink is not null && ReferenceEquals(current, sink))
+            if (sink is not null && ReferenceEquals(_current, sink))
             {
                 sink.EndSample(token);
             }
