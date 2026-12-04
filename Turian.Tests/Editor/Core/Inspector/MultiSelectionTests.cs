@@ -5,7 +5,7 @@ public sealed class MultiSelectionTests
 {
     sealed class Holder
     {
-        public int Number { get; set; }
+        [UsedImplicitly] public int Number { get; set; }
         [Show] public int ReadOnly => 4;
         public Vector3 Vector { get; set; }
         public Node? Reference { get; set; }

@@ -307,11 +307,11 @@ public sealed class ThemeServiceTests : IDisposable
     {
         var service = Service();
         var tokens = service.Current;
-        var sheets = new StyleSheetCollection { ExcaliburStyles.DefaultSheet };
-        foreach (var sheet in service.Sheets)
-        {
-            sheets.Add(sheet);
-        }
+        StyleSheetCollection sheets =
+        [
+            ExcaliburStyles.DefaultSheet,
+            .. service.Sheets
+        ];
 
         Assert.Equal(tokens.Popup, sheets.GetTokenColor("popup"));
         Assert.Equal(tokens.Field, sheets.GetTokenColor("surface"));

@@ -58,7 +58,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
     /// <param name="adornments">Plugin contributions to hierarchy rows.</param>
     public SceneTreePanel(SceneTreeController sceneTree, NodeInspectorController inspector, AssetManager assets,
         PrefabAuthoring prefabs, PrefabStage prefabStage, SettingsService settings, UndoService undo,
-        PrefabOverrideOperations overrides, ConfirmDialogChrome confirm, StudioLocalization localization,
+        PrefabOverrideOperations overrides, ConfirmDialogChrome confirm, StudioLocalization? localization,
         AssetDatabase database, EditorCameraSettings? cameraSettings = null, SceneTreeAdornmentCatalog? adornments = null)
     {
         this.sceneTree = sceneTree;

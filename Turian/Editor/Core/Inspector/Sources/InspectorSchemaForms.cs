@@ -16,15 +16,18 @@ static class InspectorSchemaForms
             .ToLookup(static entry => entry.Category ?? "", static entry => entry.Field!);
 
         var heading = subjects.Count == 1 ? schemas[0].Title : $"{subjects.Count} Objects";
-        var sections = new List<FormSection>
-        {
+        List<FormSection> sections =
+        [
+
             new(heading, subjects[0], [.. fields[""]])
             {
                 Buttons = subjects.Count == 1 ? Actions(schemas[0], catalog) : [],
             },
-        };
-        sections.AddRange(fields.Where(static category => category.Key.Length > 0)
-            .Select(category => new FormSection(category.Key, subjects[0], [.. category])));
+
+            .. fields.Where(static category => category.Key.Length > 0)
+                .Select(category => new FormSection(category.Key, subjects[0], [.. category]))
+
+        ];
 
         return new FormModel(subjects[0], sections);
     }

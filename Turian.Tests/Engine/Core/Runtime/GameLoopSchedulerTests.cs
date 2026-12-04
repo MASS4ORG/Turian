@@ -1,3 +1,5 @@
+// ReSharper disable AccessToDisposedClosure
+// Closures here run only while the test drives their owner, before its using scope ends.
 #pragma warning disable CA2012
 #pragma warning disable xUnit1031
 #pragma warning disable xUnit1051
@@ -181,7 +183,7 @@ public sealed class GameLoopSchedulerTests
     [Fact]
     public void StoppedContext_DoesNotFollowNewSession()
     {
-        using var original = new GameLoopScheduler();
+        var original = new GameLoopScheduler();
         SynchronizationContext context;
         using (original.EnterContext())
         {
@@ -219,7 +221,7 @@ public sealed class GameLoopSchedulerTests
     [Fact]
     public void InvalidUsage_FailsWithoutCorruptingQueue()
     {
-        using var scheduler = new GameLoopScheduler();
+        var scheduler = new GameLoopScheduler();
         Assert.Throws<ArgumentOutOfRangeException>(() => scheduler.Seconds(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => scheduler.Seconds(double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => scheduler.BeginFrame(double.PositiveInfinity, 0));

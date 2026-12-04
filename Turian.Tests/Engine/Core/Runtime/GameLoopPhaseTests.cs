@@ -58,9 +58,9 @@ public sealed class GameLoopPhaseTests
         public GameLifetimes Lifetimes { get; }
         public SceneTicker Ticker { get; }
 
-        public Node Adopt(params Component[] components) => Adopt(null, components);
+        public void Adopt(params Component[] components) => Adopt(null, components);
 
-        public Node Adopt(Node? child, params Component[] components)
+        public void Adopt(Node? child, params Component[] components)
         {
             var root = new Node { Name = "Root" };
             foreach (var component in components)
@@ -75,7 +75,6 @@ public sealed class GameLoopPhaseTests
 
             root.Awake(null);
             Scenes.AdoptScene(Guid.NewGuid(), root);
-            return root;
         }
 
         public void Dispose() => Lifetimes.Dispose();
@@ -385,7 +384,7 @@ public sealed class GameLoopPhaseTests
         var completed = 0;
         session.TickCompleted += _ => completed++;
         using var services = Services(clock, session);
-        using var lifetimes = Lifetimes(services);
+        using var lifetimes = NewLifetimes(services);
         var ticker = SceneTicker.Compose(services, lifetimes);
         session.Schedule(Guid.NewGuid(), 1, "add", JsonSerializer.SerializeToElement(new { amount = 5L }));
 
@@ -398,7 +397,7 @@ public sealed class GameLoopPhaseTests
 
         var otherClock = new SimulationSession(new SimulationTestWorld(), new SimulationClock(), 1, "test-v1");
         using var wrong = Services(clock, otherClock);
-        Assert.Throws<InvalidOperationException>(() => Lifetimes(wrong).Dispose());
+        Assert.Throws<InvalidOperationException>(() => NewLifetimes(wrong).Dispose());
     }
 
     static ServiceProvider Services(SimulationClock clock, SimulationSession session) => new ServiceCollection()
@@ -409,7 +408,7 @@ public sealed class GameLoopPhaseTests
         .AddSimulationLoop()
         .BuildServiceProvider();
 
-    static GameLifetimes Lifetimes(ServiceProvider services)
+    static GameLifetimes NewLifetimes(ServiceProvider services)
     {
         var host = new LifetimeHost(new SubsystemRegistry(services.GetServices<SubsystemDescriptor>()), services);
         var lifetimes = new GameLifetimes(host, (SceneManager)services.GetRequiredService<ISceneManager>(),

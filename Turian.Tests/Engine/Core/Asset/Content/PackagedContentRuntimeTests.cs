@@ -6,7 +6,7 @@ public sealed class PackagedContentRuntimeTests
     [TypeId("6f0c3a51-9a43-4f58-9d5e-3c1d0f7b2a10")]
     sealed class Packaged : DataAsset
     {
-        public int Value { get; set; }
+        public int Value { get; [UsedImplicitly] set; }
     }
 
     readonly Guid dataId = Guid.NewGuid();

@@ -119,7 +119,7 @@ public sealed class TransformGizmoInteractionTests
         var drawing = new Gizmos();
         gizmo.Draw(drawing, camera, Viewport);
         Assert.Contains(drawing.OverlayLines, static line => line.A == Vector3.Zero);
-        Assert.Contains(drawing.OverlayLines, static line => line.Thickness == 6f);
+        Assert.Contains(drawing.OverlayLines, static line => MathF.Abs(line.Thickness - 6f) < 0.001f);
         gizmo.ClearHover();
         Assert.Equal(TransformGizmoAxis.None, gizmo.Axis);
         gizmo.ProcessPointerDown(Pixel(camera, new Vector3(radius * 0.8f, -radius * 0.6f, 0)), camera, Viewport);

@@ -157,11 +157,11 @@ public partial class Node
     }
 
     // A root that gains a parent hands its pending destructions to the new hierarchy's root.
-    void MoveDestroyQueue(Node parent)
+    void MoveDestroyQueue(Node target)
     {
         if (destroyQueue is { Count: > 0 } pending)
         {
-            (parent.HierarchyRoot().destroyQueue ??= []).AddRange(pending);
+            (target.HierarchyRoot().destroyQueue ??= []).AddRange(pending);
             pending.Clear();
         }
     }
@@ -169,9 +169,9 @@ public partial class Node
     Node HierarchyRoot()
     {
         var root = this;
-        while (root.Parent is { } parent)
+        while (root.Parent is { } ancestor)
         {
-            root = parent;
+            root = ancestor;
         }
 
         return root;

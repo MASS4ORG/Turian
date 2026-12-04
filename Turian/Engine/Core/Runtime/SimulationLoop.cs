@@ -8,6 +8,8 @@ namespace Turian.Engine.Core;
 /// </summary>
 /// <param name="session">The authoritative world, or <c>null</c> when the game has none.</param>
 /// <param name="clock">The game loop's clock, which the session must share.</param>
+// The clock is only compared in Start, which is the whole point of passing it.
+// ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
 public sealed class SimulationLoop(SimulationSession? session, SimulationClock? clock) : IGameLoopSubsystem
 {
     /// <inheritdoc />

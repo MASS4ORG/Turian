@@ -57,6 +57,8 @@ public sealed class AssetReferenceJsonConverterFactory : JsonConverterFactory
     {
         readonly Func<Guid, TReference>? create;
 
+        // CreateConverter constructs the converter reflectively, so this constructor is used.
+        // ReSharper disable once UnusedMember.Local
         public AssetReferenceJsonConverter() { }
 
         public AssetReferenceJsonConverter(Func<Guid, TReference> create) => this.create = create;

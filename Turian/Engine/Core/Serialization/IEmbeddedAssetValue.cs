@@ -8,7 +8,7 @@ public interface IEmbeddedAssetValue<TSelf> where TSelf : class, IEmbeddedAssetV
     void WriteJson(Utf8JsonWriter writer, JsonSerializerOptions options, IdObject owner, string member);
 
     /// <summary>Reads inline data and registers compiled setters for deferred GUID hydration.</summary>
-    static abstract TSelf ReadJson(JsonElement json, JsonSerializerOptions options, IdObject owner, string member);
+    abstract static TSelf ReadJson(JsonElement json, JsonSerializerOptions options, IdObject owner, string member);
 }
 
 /// <summary>Invokes compiled inline-value serialization, including explicit interface implementations and nulls.</summary>

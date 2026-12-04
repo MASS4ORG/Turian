@@ -176,8 +176,9 @@ public sealed class SimulationClock
 
     void ValidateState(SimulationClockState state)
     {
+        // Compares the interval with a tolerance rather than ==; NaN fails the check.
         if (state.Version != SimulationClockState.CurrentVersion || state.TickIndex < 0 ||
-            state.FixedDeltaTime != FixedDeltaTime)
+            !(Math.Abs(state.FixedDeltaTime - FixedDeltaTime) <= 1e-12))
         {
             throw new InvalidDataException("The saved clock version, tick or fixed interval is incompatible.");
         }

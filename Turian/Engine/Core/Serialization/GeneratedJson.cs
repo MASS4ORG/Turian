@@ -6,21 +6,21 @@ namespace Turian.Engine.Core;
 public static class GeneratedJson
 {
     static readonly ConcurrentDictionary<Type, Func<JsonSerializerOptions, JsonTypeInfo>> Contracts = new();
-    static Func<JsonSerializerOptions, IJsonTypeInfoResolver>? valueContracts;
+    static Func<JsonSerializerOptions, IJsonTypeInfoResolver>? _valueContracts;
 
     /// <summary>Supplies exported value contracts before assets load; null restores the default resolver chain.</summary>
     public static void Configure(Func<JsonSerializerOptions, IJsonTypeInfoResolver>? create)
     {
-        valueContracts = create;
+        _valueContracts = create;
         Serializer.ClearOptions();
     }
 
     internal static IJsonTypeInfoResolver CreateResolver(JsonSerializerOptions options)
     {
         var resolvers = new List<IJsonTypeInfoResolver> { new Resolver(), AssetCatalogJsonContext.Default };
-        if (valueContracts is not null)
+        if (_valueContracts is not null)
         {
-            resolvers.Add(valueContracts(new JsonSerializerOptions(options)));
+            resolvers.Add(_valueContracts(new JsonSerializerOptions(options)));
         }
 
         if (JsonSerializer.IsReflectionEnabledByDefault)
@@ -63,9 +63,9 @@ public static class GeneratedJson
     internal static void ReleaseCollectible()
     {
         CollectibleAssemblies.RemoveReleased(Contracts, static type => type);
-        if (valueContracts?.Method.DeclaringType?.Assembly is { } assembly && CollectibleAssemblies.IsReleased(assembly))
+        if (_valueContracts?.Method.DeclaringType?.Assembly is { } assembly && CollectibleAssemblies.IsReleased(assembly))
         {
-            valueContracts = null;
+            _valueContracts = null;
         }
     }
 

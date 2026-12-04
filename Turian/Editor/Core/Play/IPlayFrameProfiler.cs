@@ -20,7 +20,7 @@ public enum PlayFrameSource
 /// <summary>Closes a synchronous capture using a collector callback and its frame token.</summary>
 /// <param name="complete">Reusable callback that finishes the frame.</param>
 /// <param name="token">Collector token for the frame.</param>
-public readonly struct PlayFrameScope(Action<long> complete, long token) : IDisposable
+public readonly struct PlayFrameScope(Action<long>? complete, long token) : IDisposable
 {
     /// <summary>Completes the frame on the thread that opened it.</summary>
     public void Dispose() => complete?.Invoke(token);

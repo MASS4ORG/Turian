@@ -60,10 +60,11 @@ public static partial class BrickNuGetRestore
         ArgumentException.ThrowIfNullOrWhiteSpace(projectRoot);
         ArgumentNullException.ThrowIfNull(logger);
 
+        var resolved = bricks.ToArray();
         IReadOnlyDictionary<string, string> unified;
         try
         {
-            unified = BrickNuGet.UnifyVersions(bricks, platform);
+            unified = BrickNuGet.UnifyVersions(resolved, platform);
         }
         catch (InvalidOperationException ex)
         {
@@ -75,7 +76,7 @@ public static partial class BrickNuGetRestore
             return [];
         }
 
-        if (CoveredByPrecast(bricks, unified))
+        if (CoveredByPrecast(resolved, unified))
         {
             logger.LogInformation("Brick NuGet packages are already committed in Precast~, so nothing was restored");
             return [];
@@ -115,8 +116,10 @@ public static partial class BrickNuGetRestore
                     throw;
                 }
 
+                var previous = map;
                 logger.LogInformation("Raising {Packages} to the versions other packages require and restoring again",
-                    string.Join(", ", raised.Where(p => map[p.Key] != p.Value).Select(static p => $"{p.Key} {p.Value}")));
+                    string.Join(", ", raised.Where(p => previous[p.Key] != p.Value)
+                        .Select(static p => $"{p.Key} {p.Value}")));
                 map = raised;
             }
         }
@@ -360,14 +363,12 @@ public static partial class BrickNuGetRestore
 
         var locked = File.Exists(Path.Combine(directory, LockFileName));
         var arguments = $"restore \"{Path.Combine(directory, StubProjectFileName)}\"" + (locked ? " --locked-mode" : string.Empty);
-        using var process = new Process
+        using var process = new Process();
+        process.StartInfo = new ProcessStartInfo(DotnetLocator.Find(), arguments)
         {
-            StartInfo = new ProcessStartInfo(DotnetLocator.Find(), arguments)
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-            },
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
         };
         // A project-local packages folder keeps restores hermetic instead of sharing ~/.nuget/packages.
         process.StartInfo.Environment["NUGET_PACKAGES"] = Path.GetFullPath(packages);

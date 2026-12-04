@@ -10,14 +10,14 @@ public partial class Node : IdObject
     readonly NodeCollection children;
     readonly ComponentCollection components;
     Node? parent;
-    static long hierarchyVersion;
+    static long _hierarchyVersion;
 
     internal int SlotIndex { get; set; } = -1;
 
     /// <summary>Gets the global hierarchy mutation stamp for polling scene-tree changes.</summary>
-    public static long HierarchyVersion => Interlocked.Read(ref hierarchyVersion);
+    public static long HierarchyVersion => Interlocked.Read(ref _hierarchyVersion);
 
-    internal static void NotifyHierarchyChanged() => Interlocked.Increment(ref hierarchyVersion);
+    internal static void NotifyHierarchyChanged() => Interlocked.Increment(ref _hierarchyVersion);
 
     /// <summary>
     /// Gets or sets a value indicating whether the node is active.

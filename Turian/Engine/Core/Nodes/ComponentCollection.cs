@@ -138,6 +138,8 @@ public sealed class ComponentCollection : IList<Component>, IReadOnlyList<Compon
     /// <summary>Finds the position by reference identity.</summary>
     public int IndexOf(Component item)
     {
+        // IList callers may pass null, which is not a member.
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
         if (item is null || (owner is not null && !ReferenceEquals(item.ListedIn, this))) { return -1; }
         return ReferenceIndex(item);
     }

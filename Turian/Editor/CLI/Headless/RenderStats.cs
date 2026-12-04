@@ -87,5 +87,7 @@ public sealed class RenderStats
             LastAllocated / 1024.0);
     }
 
+    // The JSON report reads these properties through serialization, which the code never calls directly.
+    // ReSharper disable once UnusedMember.Local
     readonly record struct FrameSample(double FrameMilliseconds, long AllocatedBytes, RenderFrameStats? Rendering);
 }

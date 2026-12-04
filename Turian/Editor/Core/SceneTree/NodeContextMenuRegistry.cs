@@ -12,5 +12,5 @@ public static class NodeContextMenuRegistry
         assemblies
             .SelectMany(static a => a.GetTypes())
             .Where(static t => t.GetCustomAttributes<NodeContextMenuAttribute>(false).Any())
-            .OrderBy(static t => t.Name);
+            .OrderBy(static t => t.Name, StringComparer.Ordinal);
 }

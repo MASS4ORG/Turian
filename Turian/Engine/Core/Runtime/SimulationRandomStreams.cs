@@ -74,7 +74,7 @@ public sealed class SimulationRandomStreams(ulong seed, int maximumStreams = 128
         return restored;
     }
 
-    void RestoreEntry(SortedDictionary<string, SimulationRandom> restored, SimulationRandomStreamState entry)
+    void RestoreEntry(SortedDictionary<string, SimulationRandom> restored, SimulationRandomStreamState? entry)
     {
         if (entry is null || !HasValidName(entry.Name))
         {

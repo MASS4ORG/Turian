@@ -104,6 +104,8 @@ public sealed class GameRuntime : IDisposable
             Title = Path.GetFileName(context.ProjectDirectory),
         };
         var runtime = new GameRuntime(context.ProjectDirectory, content, assets, settings, new SceneManager(assets));
+        // Lifetimes is unset until BindServices, and the loader is not used once a failed start disposes the runtime.
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract AccessToDisposedClosure
         var loader = new RuntimeAssetLoader(assets, () => runtime.Lifetimes?.DataAssets);
         try
         {
@@ -241,6 +243,8 @@ public sealed class GameRuntime : IDisposable
     Guid? StartupSceneId() =>
         Settings.Get<PlayerSettings>().StartupScene is { IsEmpty: false } startup ? startup.AssetId : null;
 
+    // Lifetimes, Services and Ticker are null-forgiving placeholders until BindServices, so a failed start disposes them unset.
+    // ReSharper disable ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
     /// <summary>Ends the session, then stops installed application features independently of the rendering host.</summary>
     public void Dispose()
     {
@@ -256,6 +260,7 @@ public sealed class GameRuntime : IDisposable
             finally { Ticker?.Async.Dispose(); }
         }
     }
+    // ReSharper restore ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
 
     /// <summary>
     /// Puts the project's action maps in force, then lets the player's own rebindings, stored beside the game's

@@ -154,7 +154,7 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
                 return DocumentSaveResult.Failed(conflict);
             }
 
-            var result = document.Save(overwrite) ?? DocumentSaveResult.Failed("The save returned no result.");
+            var result = document.Save(overwrite);
 
             // A document that says it was written but is still dirty must not be closed or left behind.
             return result.Succeeded && document.IsDirty

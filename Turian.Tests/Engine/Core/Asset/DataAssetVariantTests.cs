@@ -196,7 +196,7 @@ public sealed class DataAssetVariantTests : IDisposable
         settings.Set(new AppSettings { Title = "Game", ProjectAbsoluteDir = project });
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         var database = new AssetDatabase();
-        using var importer = new AssetImporter(NullLogger.Instance, database, settings);
+        var importer = new AssetImporter(NullLogger.Instance, database, settings);
         importer.GenerateMetaFiles(assets);
 
         var meta = Assert.IsType<DataAssetAsset>(Asset.Load($"{variantFile}.meta"));

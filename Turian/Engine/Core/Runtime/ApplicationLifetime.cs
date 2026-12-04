@@ -60,6 +60,8 @@ public sealed class ApplicationLifetime(IEnumerable<IApplicationParticipant> par
     /// <param name="paused">Whether the application is now in the background.</param>
     public void SetPaused(bool paused)
     {
+        // Pause participants are open extension points: a feature in another assembly may implement both interfaces.
+        // ReSharper disable once SuspiciousTypeConversion.Global
         foreach (var participant in participants.Take(started).OfType<IApplicationPauseParticipant>())
         {
             participant.SetPaused(paused);

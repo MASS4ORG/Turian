@@ -18,7 +18,8 @@ public static partial class Program
                 Console.WriteLine(project);
             }
 
-            Log.Logger.LogInformation(files.Changed ? "Generated files updated" : "Generated files already up to date");
+            Log.Logger.LogInformation("{Status}",
+                files.Changed ? "Generated files updated" : "Generated files already up to date");
         });
         return command;
     }

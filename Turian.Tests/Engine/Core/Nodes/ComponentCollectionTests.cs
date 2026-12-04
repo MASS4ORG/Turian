@@ -45,9 +45,10 @@ public class ComponentCollectionTests
         var node = new Node();
         var components = node.Components;
         var notifications = 0;
+        var notified = new List<EventArgs>();
         components.StructureChanged += (_, args) =>
         {
-            Assert.Same(EventArgs.Empty, args);
+            notified.Add(args);
             notifications++;
         };
         Component a = new Plain(), b = new Plain(), c = new Plain();
@@ -71,6 +72,7 @@ public class ComponentCollectionTests
         components.Clear();
         Assert.Empty(components);
         Assert.Equal(8, notifications);
+        Assert.Equal(8, notified.Count(static args => ReferenceEquals(args, EventArgs.Empty)));
     }
 
     /// <summary>A component is listed by one node: listing it elsewhere moves it, and repeated adds move it to the end.</summary>
@@ -139,6 +141,7 @@ public class ComponentCollectionTests
         Assert.Equal(2, counted);
         System.Collections.IEnumerator untyped = node.Components.GetEnumerator();
         Assert.Throws<NotSupportedException>(untyped.Reset);
+        (untyped as IDisposable)?.Dispose();
         Assert.Throws<InvalidOperationException>(() =>
         {
             foreach (var component in node.Components)

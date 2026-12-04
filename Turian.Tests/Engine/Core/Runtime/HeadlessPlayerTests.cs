@@ -1,3 +1,6 @@
+// ReSharper disable AccessToDisposedClosure
+// Closures here run only while the test drives their owner, before its using scope ends.
+
 namespace Turian.Tests;
 
 /// <summary>The renderer-free game runtime: the headless player, its loop and how a launcher picks a player.</summary>

@@ -1,5 +1,7 @@
 namespace Turian.Engine.Core;
 
+// Manifests are hand-editable JSON, so any list or element may be null at runtime; the annotations cannot express that.
+// ReSharper disable ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
 static class LayerAssetValidation
 {
     internal static IReadOnlyList<string> Validate(NodeLayerSettings master)

@@ -6,6 +6,7 @@ namespace Gaya.Plugin.Turian;
 /// generated half of this partial class (<c>BuildInfoGenerator</c>); the values here are only used
 /// if that generator did not run.
 /// </summary>
+// ReSharper disable once PartialTypeWithSinglePart
 public static partial class BuildInfo
 {
     /// <summary>The version this build was compiled at, from the project's <c>Version</c>.</summary>

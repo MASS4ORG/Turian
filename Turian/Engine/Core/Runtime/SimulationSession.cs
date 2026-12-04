@@ -92,7 +92,8 @@ public sealed class SimulationSession
     internal void RunTick(long tick, double interval)
     {
         EnsureDrivingBoundary();
-        if (tick != checked(completedTick + 1) || interval != Clock.FixedDeltaTime)
+        // Compares the interval with a tolerance rather than ==; NaN fails the check.
+        if (tick != checked(completedTick + 1) || !(Math.Abs(interval - Clock.FixedDeltaTime) <= 1e-12))
         {
             throw new InvalidOperationException("The session must be driven by its own clock.");
         }
@@ -241,6 +242,8 @@ public sealed class SimulationSession
         RestoreState(state);
     }
 
+    // Checkpoints come from save files, so their members may be null even though the types say otherwise.
+    // ReSharper disable ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
     void ValidateCheckpoint(SimulationCheckpoint state)
     {
         if (!HasCompatibleMetadata(state))
@@ -273,6 +276,7 @@ public sealed class SimulationSession
         return extension.Data.Deserialize<SimulationCheckpoint>()
             ?? throw new InvalidDataException("The simulation checkpoint is empty.");
     }
+    // ReSharper restore ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
 
     void EnsureAdmission()
     {

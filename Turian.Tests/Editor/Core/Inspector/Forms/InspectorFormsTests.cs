@@ -1,3 +1,6 @@
+// The fixture's setter deliberately discards its value.
+// ReSharper disable ValueParameterNotUsed
+
 namespace Turian.Tests.Editor;
 
 /// <summary>
@@ -21,7 +24,7 @@ public class InspectorFormsTests
             set { }
         }
 
-        [Button] public void Explode() => throw new InvalidOperationException("action");
+        [Button, UsedImplicitly] public void Explode() => throw new InvalidOperationException("action");
     }
 
     /// <summary>Null clears only node, component and DataAsset references; other members keep their value.</summary>

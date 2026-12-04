@@ -13,7 +13,7 @@ public abstract class ProjectSettingsCollection : DataAsset
     public List<DataAssetReference<ProjectSettingsAsset>> Settings
     {
         get;
-        set => field = [.. value.Where(static r => r is not null)];
+        set => field = [.. value.OfType<DataAssetReference<ProjectSettingsAsset>>()];
     } = [];
 }
 
@@ -34,7 +34,7 @@ public class ProjectAsset : ProjectSettingsCollection
     public List<DataAssetReference<ProjectSettingsCollection>> BuildProfiles
     {
         get;
-        set => field = [.. value.Where(static r => r is not null)];
+        set => field = [.. value.OfType<DataAssetReference<ProjectSettingsCollection>>()];
     } = [];
 
     /// <summary>

@@ -6,6 +6,7 @@ namespace Turian.Tests;
 [Collection(SerialTests.Name)]
 public sealed class SceneTestRunnerTests
 {
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     sealed class SceneRunnerFixtures : IDisposable
     {
         public static int Disposals { get; set; }

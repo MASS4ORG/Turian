@@ -180,7 +180,7 @@ sealed partial class OutputPanel(
             gui.RegisterFocusable(claimsArrowKeys: true);
             if (gui.Focus.HasFocus(scrollId) && gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.AccentFill, 1f);
+                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.AccentFill);
             }
 
             if (gui.Pass == Pass.Pass1Build)

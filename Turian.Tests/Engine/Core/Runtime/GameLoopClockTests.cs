@@ -1,3 +1,5 @@
+// ReSharper disable AccessToDisposedClosure
+// Closures here run only while the test drives their owner, before its using scope ends.
 #pragma warning disable xUnit1031
 #pragma warning disable xUnit1051
 
@@ -77,9 +79,9 @@ public sealed class GameLoopClockTests
     {
         using var scheduler = new GameLoopScheduler();
         var polls = 0;
-        var condition = true;
+        var condition = new StrongBox<bool>(true);
         var until = scheduler.Until(() => ++polls == 2).AsTask();
-        var whileWait = scheduler.While(() => condition).AsTask();
+        var whileWait = scheduler.While(() => condition.Value).AsTask();
         var zero = scheduler.Seconds(0).AsTask();
         var late = scheduler.LateUpdate().AsTask();
         Assert.Equal(0, polls);
@@ -94,7 +96,7 @@ public sealed class GameLoopClockTests
         Assert.Equal(1, polls);
         scheduler.DrainLateUpdate();
         Assert.True(late.IsCompletedSuccessfully);
-        condition = false;
+        condition.Value = false;
         GameLoopSchedulerTests.Pump(scheduler);
         Assert.True(until.IsCompletedSuccessfully);
         Assert.True(whileWait.IsCompletedSuccessfully);

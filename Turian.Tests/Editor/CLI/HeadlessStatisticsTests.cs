@@ -106,7 +106,6 @@ public sealed class HeadlessStatisticsTests(VulkanFixture fixture) : IClassFixtu
         finally
         {
             project?.Dispose();
-            (project?.Device as IDisposable)?.Dispose();
             directory.Delete(true);
         }
     }

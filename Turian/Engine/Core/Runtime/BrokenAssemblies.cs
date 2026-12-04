@@ -54,8 +54,8 @@ public static class BrokenAssemblies
         }
 
         Broken.AddOrUpdate(assembly, Marker);
-        logger.LogWarning("Skipping assembly {Assembly}: it needs {Missing}, which cannot be loaded ({Reason})",
-            assembly.GetName().Name, MissingAssembly(failure) ?? "a type or assembly it cannot resolve", failure.GetBaseException().Message);
+        logger.LogWarning(failure, "Skipping assembly {Assembly}: it needs {Missing}, which cannot be loaded",
+            assembly.GetName().Name, MissingAssembly(failure) ?? "a type or assembly it cannot resolve");
     }
 
     /// <summary>Whether <paramref name="exception"/> is a type, assembly or initializer load failure.</summary>

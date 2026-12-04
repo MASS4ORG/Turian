@@ -28,7 +28,7 @@ public sealed class AssetImporterLifetimeTests : IDisposable
         var content = new AssemblyDefinition { Name = "Original" };
         Serializer.Save<DataAsset>(source, content);
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
-        using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), new SettingsService());
+        var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), new SettingsService());
         importer.GenerateMetaFiles(assets);
         var before = SnapshotCache();
         var notifications = 0;
@@ -79,6 +79,11 @@ public sealed class AssetImporterLifetimeTests : IDisposable
         else
         {
             Assert.True(notifications > 0);
+        }
+
+        if (!dispose)
+        {
+            importer.Dispose();
         }
     }
 

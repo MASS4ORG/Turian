@@ -134,6 +134,8 @@ static class GameLoopPhaseDispatch
         }
 
         var phases = GameLoopPhases.None;
+        // Subsystems in other assemblies may implement IFixedTickSystem, so no in-solution type proves it absent.
+        // ReSharper disable once SuspiciousTypeConversion.Global
         if (subsystem is IFixedTickSystem)
         {
             phases |= GameLoopPhases.FixedTick | GameLoopPhases.AfterFixedTicks;
@@ -162,6 +164,7 @@ static class GameLoopPhaseDispatch
         switch (phase)
         {
             case GameLoopPhase.FixedTick:
+                // ReSharper disable once SuspiciousTypeConversion.Global
                 (subsystem as IFixedTickSystem)?.FixedTick(time.Tick, time.DeltaTime);
                 if (subsystem is ITickingSubsystem { TickPhase: SubsystemTickPhase.Fixed } fixedTicker)
                 {
@@ -170,6 +173,7 @@ static class GameLoopPhaseDispatch
 
                 break;
             case GameLoopPhase.AfterFixedTicks:
+                // ReSharper disable once SuspiciousTypeConversion.Global
                 (subsystem as IFixedTickSystem)?.AfterFixedTicks(time.Alpha);
                 break;
             case GameLoopPhase.Update:

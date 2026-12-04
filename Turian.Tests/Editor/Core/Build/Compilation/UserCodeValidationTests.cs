@@ -15,6 +15,8 @@ public sealed class UserCodeValidationTests
 
         public override AssemblyName GetName(bool copiedName) => new(name);
 
+        // The runtime casts this result to Attribute[], which only the covariant array provides; it is never written.
+        // ReSharper disable once CoVariantArrayConversion
         public override object[] GetCustomAttributes(Type attributeType, bool inherit) => attributes();
     }
 

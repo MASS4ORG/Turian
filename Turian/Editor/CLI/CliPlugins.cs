@@ -54,7 +54,7 @@ static class CliPlugins
             }
             catch (PackageException ex)
             {
-                logger.LogWarning("CLI plugins in {Workspace} could not be resolved: {Problem}", workspace, ex.Message);
+                logger.LogWarning(ex, "CLI plugins in {Workspace} could not be resolved", workspace);
             }
         }
     }

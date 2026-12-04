@@ -157,6 +157,7 @@ public sealed class SubsystemScope : IDisposable
 
             fixedTickers = Tickers(SubsystemTickPhase.Fixed);
             frameTickers = Tickers(SubsystemTickPhase.Frame);
+            // ReSharper disable once SuspiciousTypeConversion.Global
             fixedSystems = [.. started.OfType<IFixedTickSystem>()];
             BuildPhases();
         }

@@ -80,7 +80,7 @@ public sealed class GameLifetimesTests : IDisposable
         var scope = lifetimes.SceneOf(root.Children[0]);
         Assert.NotNull(scope);
         Assert.NotSame(scope, lifetimes.SceneOf(other));
-        Assert.Same(lifetimes.Session!.Get<Progress>(), scope!.Get<Progress>());
+        Assert.Same(lifetimes.Session!.Get<Progress>(), scope.Get<Progress>());
         Assert.NotNull(scope.Get<Level>());
         Assert.Null(lifetimes.SceneOf(new Node()));
 

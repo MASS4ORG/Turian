@@ -2,14 +2,14 @@ namespace Turian.Engine.Core;
 
 public static partial class Profiler
 {
-    static long nextGpuSubmissionId;
+    static long _nextGpuSubmissionId;
 
     /// <summary>Captures the current profiler frame and a submission ID before recording GPU commands.</summary>
     public static GpuCapture BeginGpuSubmission()
     {
-        if (current is IGpuProfileSink { IsRecording: true } sink && sink.GpuFrameNumber is > 0 and var frame)
+        if (_current is IGpuProfileSink { IsRecording: true } sink && sink.GpuFrameNumber is > 0 and var frame)
         {
-            return new GpuCapture(sink, frame, Interlocked.Increment(ref nextGpuSubmissionId));
+            return new GpuCapture(sink, frame, Interlocked.Increment(ref _nextGpuSubmissionId));
         }
         return default;
     }

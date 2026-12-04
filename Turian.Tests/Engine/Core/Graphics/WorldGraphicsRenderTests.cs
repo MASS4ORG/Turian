@@ -216,8 +216,9 @@ public sealed class WorldGraphicsRenderTests(VulkanFixture fixture) : IClassFixt
             {
                 bitmap.Erase(SKColors.Lime);
                 using (var canvas = new SKCanvas(bitmap))
-                using (var paint = new SKPaint { Color = SKColors.Blue })
+                using (var paint = new SKPaint())
                 {
+                    paint.Color = SKColors.Blue;
                     canvas.DrawRect(new SKRect(8, 0, 16, 8), paint);
                 }
                 using var image = SKImage.FromBitmap(bitmap);

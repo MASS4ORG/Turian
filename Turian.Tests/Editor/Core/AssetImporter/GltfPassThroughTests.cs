@@ -18,10 +18,11 @@ public sealed class GltfPassThroughTests(VulkanFixture fixture) : IClassFixture<
         var reader = OapReader.OpenFile(output.OapFilePath);
         var entry = reader.FindById(project.Asset.Id)!.Value;
         Assert.Equal(OapAssetType.Mesh, (OapAssetType)entry.AssetType);
+        var assetId = project.Asset.Id;
         var geometry = GltfModelReader.Read(reader.ReadAsset(entry, verify: true), (index, _) =>
         {
-            var bufferId = AssetIdFactory.Derive(project.Asset.Id, $"buffer:{index}");
-            Assert.Equal(project.Asset.Id, database.Assets[bufferId].ParentAssetId);
+            var bufferId = AssetIdFactory.Derive(assetId, $"buffer:{index}");
+            Assert.Equal(assetId, database.Assets[bufferId].ParentAssetId);
             return reader.ReadAsset(reader.FindById(bufferId)!.Value, verify: true);
         });
         Assert.Equal(new uint[] { 0, 1, 2 }, geometry.Indices);

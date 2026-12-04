@@ -1,3 +1,6 @@
+// ReSharper disable AccessToDisposedClosure
+// Closures here run only while the test drives their owner, before its using scope ends.
+
 namespace Turian.Tests.Editor;
 
 /// <summary>Changes recorded in a group are one undo step, in a document's own history and in the project's.</summary>
@@ -99,10 +102,10 @@ public sealed class DocumentHistoryGroupTests
     public void AFailedChangeRestoresTheRestOfItsStep(bool undoing)
     {
         var history = new DocumentHistory();
-        var locked = false;
+        var locked = new StrongBox<bool>();
         void Locked()
         {
-            if (locked)
+            if (locked.Value)
             {
                 throw new IOException("locked");
             }
@@ -121,7 +124,7 @@ public sealed class DocumentHistoryGroupTests
         }
 
         ran.Clear();
-        locked = true;
+        locked.Value = true;
         if (undoing)
         {
             history.Undo();

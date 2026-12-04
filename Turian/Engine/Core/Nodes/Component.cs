@@ -56,12 +56,12 @@ public abstract class Component : IdObject
             {
                 if (value)
                 {
-                    (this as IDataAssetWiring)?.SubscribeDataAssetEvents();
+                    SubscribeDataAssets();
                     OnEnable();
                 }
                 else
                 {
-                    (this as IDataAssetWiring)?.DisposeDataAssetEvents();
+                    DisposeDataAssets();
                     OnDisable();
                 }
             }
@@ -170,7 +170,7 @@ public abstract class Component : IdObject
 
         if (IsActive)
         {
-            (this as IDataAssetWiring)?.SubscribeDataAssetEvents();
+            SubscribeDataAssets();
             OnEnable();
         }
     }
@@ -188,7 +188,7 @@ public abstract class Component : IdObject
         destructionStarted = true;
         try { destruction?.Cancel(); }
         catch (Exception ex) { GameLoopScheduler.Report(ex, this); }
-        (this as IDataAssetWiring)?.DisposeDataAssetEvents();
+        DisposeDataAssets();
         OnDisable();
         OnDetached();
         OnDestroy();
@@ -197,6 +197,13 @@ public abstract class Component : IdObject
         IsAwake = false;
         IsStarted = false;
     }
+
+    // Generated partial types implement IDataAssetWiring outside the solution, so no in-solution type proves it absent.
+    // ReSharper disable once SuspiciousTypeConversion.Global
+    void SubscribeDataAssets() => (this as IDataAssetWiring)?.SubscribeDataAssetEvents();
+
+    // ReSharper disable once SuspiciousTypeConversion.Global
+    void DisposeDataAssets() => (this as IDataAssetWiring)?.DisposeDataAssetEvents();
 
     /// <summary>
     /// Ensures OnStart runs exactly once, deferred to the first frame.

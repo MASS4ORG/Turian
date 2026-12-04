@@ -78,7 +78,7 @@ public sealed class GameLoopHostTests
             var root = new Node();
             root.Components.Add(new AsyncComponent());
             Serializer.Save(path, root);
-            using var scheduler = new GameLoopScheduler();
+            var scheduler = new GameLoopScheduler();
             using var services = new ServiceCollection().AddSingleton(scheduler).BuildServiceProvider();
             var manager = new SceneManager(new AssetDatabase());
             manager.BindServices(services);
@@ -117,7 +117,7 @@ public sealed class GameLoopHostTests
             var context = new GamePlayerContext(directory, NullLogger.Instance,
                 static registrations => registrations.BuildServiceProvider());
             var runtime = GameRuntime.Start(context, new BufferedInputSource());
-            using var scheduler = runtime.Ticker.Async;
+            var scheduler = runtime.Ticker.Async;
             var prefab = new Prefab { RelativePath = path };
             Assert.True(runtime.Assets.RegisterAsset(prefab));
             runtime.Settings.Get<PlayerSettings>().StartupScene = new AssetReference<Prefab>(prefab.Id);

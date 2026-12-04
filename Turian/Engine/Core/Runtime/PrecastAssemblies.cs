@@ -11,7 +11,16 @@ public static class PrecastAssemblies
     static readonly ConcurrentQueue<Assembly> LoadedAssemblies = new();
 
     /// <summary>The brick assemblies loaded from manifests, in load order.</summary>
-    public static IReadOnlyCollection<Assembly> Loaded => LoadedAssemblies;
+    public static IReadOnlyCollection<Assembly> Loaded
+    {
+        get
+        {
+            lock (LoadedAssemblies)
+            {
+                return LoadedAssemblies.ToArray();
+            }
+        }
+    }
 
     /// <summary>Adds a brick assembly a host loaded itself, such as the editor, so its modules are registered.</summary>
     /// <param name="assembly">The brick's runtime assembly.</param>

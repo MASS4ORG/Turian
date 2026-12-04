@@ -66,9 +66,13 @@ public static class InspectorForms
         ArgumentNullException.ThrowIfNull(node);
 
         var options = Options(mutationNotifier, readOnly);
-        var sections = new List<FormSection> { WithActiveSwitch(FormBuilder.Section(node, node.Name, options), options) };
-        sections.AddRange(node.Components.Select(component => WithActiveSwitch(
-            FormBuilder.Section(component, component.GetType().Name, options, removable: true), options)));
+        List<FormSection> sections =
+        [
+            WithActiveSwitch(FormBuilder.Section(node, node.Name, options), options),
+            .. node.Components.Select(component => WithActiveSwitch(
+                FormBuilder.Section(component, component.GetType().Name, options, removable: true), options))
+
+        ];
 
         return new FormModel(node, sections);
     }

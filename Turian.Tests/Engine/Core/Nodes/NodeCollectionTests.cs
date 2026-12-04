@@ -178,7 +178,7 @@ public class NodeCollectionTests
     {
         var root = new Node();
         var nodes = Populate(root, 5);
-        var enumerator = root.Children.GetEnumerator();
+        using var enumerator = root.Children.GetEnumerator();
         Assert.True(enumerator.MoveNext());
         switch (operation)
         {
@@ -319,6 +319,7 @@ public class NodeCollectionTests
         Assert.True(enumerator.MoveNext());
         Assert.Same(nodes[0], enumerator.Current);
         Assert.Throws<NotSupportedException>(() => enumerator.Reset());
+        (enumerator as IDisposable)?.Dispose();
         builder.ReplaceWith([nodes[3], nodes[3], nodes[0]]);
         Assert.Equal([nodes[3], nodes[0]], builder);
         builder.Clear();

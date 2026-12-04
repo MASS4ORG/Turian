@@ -149,7 +149,6 @@ sealed partial class AssetBrowserPanel
 
     void FavoriteControl(Gui gui)
     {
-        var theme = ThemeTokens.Current;
         var value = favoritesOnly;
         gui.Checkbox(ref value, "Fav");
         if (value != favoritesOnly) { favoritesOnly = value; QueryChanged(gui); }

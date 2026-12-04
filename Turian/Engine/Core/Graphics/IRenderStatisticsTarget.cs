@@ -79,6 +79,8 @@ public static class RenderStatisticsTargets
         var components = node.Components;
         for (var i = 0; i < components.Count; i++)
         {
+            // Displays are open extension points: a component in another assembly may implement this interface.
+            // ReSharper disable once SuspiciousTypeConversion.Global
             if (components[i] is { IsActive: true } and IRenderStatisticsTarget { IsRecording: true } target)
             {
                 return target;

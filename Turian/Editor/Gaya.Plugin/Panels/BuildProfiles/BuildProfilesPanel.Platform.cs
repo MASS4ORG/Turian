@@ -83,10 +83,10 @@ sealed partial class BuildProfilesPanel
     void ChooseRuntime(Gui gui, BuildProfile profile)
     {
         var platform = FindPlatform(profile.Platform);
-        var selected = profile.RuntimeIdentifier?.Trim() ?? string.Empty;
-        var ids = RuntimeChoices(platform, selected);
+        var runtime = profile.RuntimeIdentifier?.Trim() ?? string.Empty;
+        var ids = RuntimeChoices(platform, runtime);
         var labels = ids.Select(static rid => rid.Length == 0 ? "Automatic" : rid).ToArray();
-        var current = ids.IndexOf(selected);
+        var current = ids.IndexOf(runtime);
         var next = Dropdown(gui, labels, current, "buildProfiles/runtime");
         if (gui.Pass == Pass.Pass2Render && next >= 0 && next != current)
         {

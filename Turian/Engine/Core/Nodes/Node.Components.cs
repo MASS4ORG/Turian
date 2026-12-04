@@ -259,7 +259,7 @@ public partial class Node
         return component is not null && RemoveComponent(component);
     }
 
-    static long transformStamps;
+    static long _transformStamps;
     long transformStamp;
 
     /// <summary>
@@ -289,7 +289,7 @@ public partial class Node
     public void InvalidateGlobalTransformCache()
     {
         isGlobalTransformDirty = true;
-        transformStamp = Interlocked.Increment(ref transformStamps);
+        transformStamp = Interlocked.Increment(ref _transformStamps);
         // Indexing avoids the boxed enumerator Collection<T> allocates per foreach.
         for (var i = 0; i < Children.Count; i++)
         {

@@ -350,7 +350,11 @@ sealed class GameViewport : IDisposable
 
         var input = gui.Input;
         var interactable = gui.GetInteractable();
-        var phase = pickGesture.Update(button => button == ViewportButton.Left && interactable.OnHold(MouseButton.Left));
+        var phase = pickGesture.Update(button => button switch
+        {
+            ViewportButton.Left => interactable.OnHold(MouseButton.Left),
+            _ => false,
+        });
         var local = new Vector2(input.MousePosition.X - rect.X, input.MousePosition.Y - rect.Y);
         if (phase == ViewportGesturePhase.Pressed)
         {

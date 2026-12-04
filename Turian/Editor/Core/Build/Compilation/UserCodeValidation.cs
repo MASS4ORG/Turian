@@ -41,7 +41,7 @@ public static class UserCodeValidation
         }
         catch (Exception exception) when (exception is FileNotFoundException or FileLoadException or TypeLoadException)
         {
-            logger.LogDebug("Skipped validators of {Assembly}: {Reason}", assembly.GetName().Name, exception.Message);
+            logger.LogDebug(exception, "Skipped validators of {Assembly}", assembly.GetName().Name);
             return [];
         }
     }
