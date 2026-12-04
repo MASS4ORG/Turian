@@ -5,8 +5,6 @@ namespace Turian.Engine.Core;
 /// </summary>
 public class InputManager : IDisposable
 {
-    readonly List<Key> keysDown = [];
-
     /// <summary>
     /// Event that is raised when a key is pressed.
     /// </summary>
@@ -78,7 +76,7 @@ public class InputManager : IDisposable
     /// </summary>
     public void Dispose()
     {
-        Input?.Dispose();
+        Input.Dispose();
 
         GC.SuppressFinalize(this);
     }
@@ -87,14 +85,10 @@ public class InputManager : IDisposable
 
     void KeyboardOnKeyChar(IKeyboard arg1, char arg2) { }
 
-    void KeyboardOnKeyUp(IKeyboard arg1, Key arg2, int _)
-    {
-        keysDown.Remove(arg2);
-    }
+    void KeyboardOnKeyUp(IKeyboard arg1, Key arg2, int _) { }
 
     void KeyboardOnKeyDown(IKeyboard arg1, Key arg2, int _)
     {
-        keysDown.Add(arg2);
         OnKeyPressed.Invoke(arg2);
     }
 }

@@ -265,7 +265,7 @@ public sealed partial class PackageResolver
     /// </summary>
     /// <exception cref="PackageException">The twin is not a trusted bake of that source.</exception>
     async Task CheckRequestedTwinAsync(RegistryClient client, ResolvedPackage twin, RegistryIndex index,
-        List<string> warnings, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         var bakeOf = twin.Manifest.BakeOf!;
         var version = bakeOf.Version!.ToString();

@@ -297,7 +297,8 @@ public class EditorSettingsScopeTests : IDisposable
     [EditorSetting("Shared", Id = "test.shared", Workspace = true)]
     sealed class SharedPage
     {
-        public int Value { get; [UsedImplicitly] set; }
+        [UsedImplicitly]
+        public int Value { get; set; }
     }
 
     /// <summary>A workspace page edited just before another project opens is written to the project being left.</summary>
@@ -318,7 +319,8 @@ public class EditorSettingsScopeTests : IDisposable
     [EditorSetting("Own", Id = "test.personal", Scope = SettingsScope.Personal, Scopes = SettingsScope.User)]
     sealed class PersonalHomePage
     {
-        public int Value { get; [UsedImplicitly] set; }
+        [UsedImplicitly]
+        public int Value { get; set; }
     }
 
     /// <summary>
@@ -495,6 +497,7 @@ public class EditorSettingsScopeTests : IDisposable
         settings.Register(page);
         settings.ExternalChangeInterval = TimeSpan.Zero;
         var raised = 0;
+        // ReSharper disable once AccessToModifiedClosure: the counter is read after the flush that raises the event.
         settings.Changed += () => raised++;
 
         new SettingsFile(PersonalFile).Update(PageId, new Dictionary<string, JsonNode?> { ["Editor"] = "external" }, []);

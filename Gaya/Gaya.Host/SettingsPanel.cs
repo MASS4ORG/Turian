@@ -492,14 +492,13 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
         var target = projected ? Projection(page) : page.Target;
         var baseline = SettingsDefaults.Capture(target).ToDictionary(pair => pair.Key, pair => pair.Value,
             StringComparer.Ordinal);
-        FormModel? model = null;
-        model = FormBuilder.Build(target, new FormOptions
+        var model = FormBuilder.Build(target, new FormOptions
         {
             MutationNotifier = _ =>
             {
                 if (projected)
                 {
-                    WriteProjection(page, target, baseline, model!);
+                    WriteProjection(page, target, baseline, forms[pageId].Model);
                 }
                 else
                 {

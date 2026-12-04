@@ -50,17 +50,17 @@ public static partial class BrickAssemblies
 
     static readonly Lock LoadLock = new();
 
-    static int generation;
+    static int _generation;
 
     /// <summary>
     /// Counts the loads that brought new assemblies into the editor, so a host can notice them, for example to show the
     /// settings of a build platform an installed brick provides.
     /// </summary>
-    public static int Generation => Volatile.Read(ref generation);
+    public static int Generation => Volatile.Read(ref _generation);
     static readonly Lock ProbeLock = new();
     static readonly HashSet<string> ProbeDirectories = new(StringComparer.Ordinal);
     static readonly Dictionary<string, AssemblyDependencyResolver> Resolvers = new(StringComparer.Ordinal);
-    static bool ResolvingRegistered;
+    static bool _resolvingRegistered;
 
     /// <summary>
     /// Whether the brick has a usable prebuilt payload: assemblies in <c>Precast~</c> that were not compiled against
@@ -140,7 +140,7 @@ public static partial class BrickAssemblies
 
         if (loadedAny)
         {
-            Interlocked.Increment(ref generation);
+            Interlocked.Increment(ref _generation);
         }
 
         return loadedAny;
@@ -248,11 +248,11 @@ public static partial class BrickAssemblies
     {
         lock (ProbeLock)
         {
-            if (!ResolvingRegistered)
+            if (!_resolvingRegistered)
             {
                 AssemblyLoadContext.Default.Resolving += static (_, args) =>
                     args.Name is { } name && ResolveDependency(new AssemblyName(name)) is { } path ? LoadFromProbedPath(path) : null;
-                ResolvingRegistered = true;
+                _resolvingRegistered = true;
             }
 
             foreach (var brick in bricks)

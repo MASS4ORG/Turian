@@ -69,7 +69,7 @@ public static class PackagedPlugins
         }
         catch (PackageException ex)
         {
-            logger.LogWarning("Skipping studio packages: {Problem}", ex.Message);
+            logger.LogWarning(ex, "Skipping studio packages");
             return StudioPackages.Empty;
         }
 

@@ -528,7 +528,7 @@ public sealed partial class PackageResolver(PackageStore store, PackageResolverO
             if (package.Manifest.BakeOf is not null && existingLock?.Dependencies.GetValueOrDefault(id)?.Integrity != package.Integrity)
             {
                 var index = known ?? await client.GetIndexAsync(cancellationToken).ConfigureAwait(false);
-                await resolver.CheckRequestedTwinAsync(client, package, index, Warnings, cancellationToken).ConfigureAwait(false);
+                await resolver.CheckRequestedTwinAsync(client, package, index, cancellationToken).ConfigureAwait(false);
             }
 
             return package;

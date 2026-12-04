@@ -8,7 +8,7 @@ namespace Turian.Engine.Core;
 public interface IUiPresenter : IDisposable
 {
     /// <summary>Whether this viewport renders a running game, allowing panels restricted to Play mode.</summary>
-    bool IsPlaying { get => false; set { } }
+    bool IsPlaying { get => false; set => _ = value; }
 
     /// <summary>
     /// Renders the screen-space interface found under <paramref name="root"/>. A fault in a document or controller is
@@ -100,7 +100,7 @@ public static class UiPresenters
                                        or BadImageFormatException)
             {
                 Log.Logger.LogWarning(ex,
-                    "Could not load UI presenter from {Assembly}. Rebuild the UI brick against this engine and restart the host.",
+                    "Could not load UI presenter from {Assembly}. Rebuild the UI brick against this engine and restart the host",
                     assembly.FullName);
             }
         }

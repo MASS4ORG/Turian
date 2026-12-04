@@ -245,14 +245,14 @@ public sealed partial class BricksController
     IReadOnlyList<ResolvedPackage> Dependents(string id)
     {
         var found = new Dictionary<string, ResolvedPackage>(StringComparer.Ordinal);
-        var pending = new Stack<string>([id]);
-        while (pending.TryPop(out var needed))
+        var queue = new Stack<string>([id]);
+        while (queue.TryPop(out var needed))
         {
             foreach (var dependent in installed.Where(p => p.Manifest.Dependencies.ContainsKey(needed) && p.Id != id))
             {
                 if (found.TryAdd(dependent.Id, dependent))
                 {
-                    pending.Push(dependent.Id);
+                    queue.Push(dependent.Id);
                 }
             }
         }

@@ -110,6 +110,7 @@ window.CloseRequested = () =>
 try
 {
     shell.ExitRequested += ApproveExit;
+    // ReSharper disable once AccessToDisposedClosure: RunGui returns before the finally block disposes the window.
     window.RunGui(() =>
     {
         window.Pacing.OnDemand = activeWorkbench.FrameRate.RenderOnDemand;
@@ -124,7 +125,6 @@ try
 finally
 {
     shell.ExitRequested -= ApproveExit;
-    frameRequests.Dispose();
     window.Dispose();
 }
 

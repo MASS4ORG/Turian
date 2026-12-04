@@ -8,10 +8,10 @@ public static partial class BrickAssemblies
     static readonly HashSet<string> GameAssemblies = new(StringComparer.Ordinal);
     static readonly HashSet<string> EditorAssemblyNames = new(StringComparer.Ordinal);
     static readonly ConditionalWeakTable<ReflectionAssembly, string> Names = new();
-    static HashSet<string>? enabledAssemblies;
-    static int editorGeneration;
+    static HashSet<string>? _enabledAssemblies;
+    static int _editorGeneration;
 
-    internal static int EditorGeneration => Volatile.Read(ref editorGeneration);
+    internal static int EditorGeneration => Volatile.Read(ref _editorGeneration);
 
     /// <summary>
     /// Records the prebuilt assemblies of game bricks, including those the studio loaded for its own bricks, so editor
@@ -29,7 +29,7 @@ public static partial class BrickAssemblies
         {
             GameAssemblies.UnionWith(names);
             EditorAssemblyNames.UnionWith(editorNames);
-            Interlocked.Increment(ref editorGeneration);
+            Interlocked.Increment(ref _editorGeneration);
         }
     }
 
@@ -43,8 +43,8 @@ public static partial class BrickAssemblies
         var names = enabled.SelectMany(AssemblyNames).ToHashSet(StringComparer.Ordinal);
         lock (OwnershipLock)
         {
-            enabledAssemblies = names;
-            Interlocked.Increment(ref editorGeneration);
+            _enabledAssemblies = names;
+            Interlocked.Increment(ref _editorGeneration);
         }
     }
 
@@ -65,7 +65,7 @@ public static partial class BrickAssemblies
         var name = Names.GetValue(assembly, static loaded => loaded.GetName().Name ?? string.Empty);
         lock (OwnershipLock)
         {
-            return enabledAssemblies is { } enabled && GameAssemblies.Contains(name) && !enabled.Contains(name);
+            return _enabledAssemblies is { } enabled && GameAssemblies.Contains(name) && !enabled.Contains(name);
         }
     }
 
@@ -74,8 +74,8 @@ public static partial class BrickAssemblies
     {
         lock (OwnershipLock)
         {
-            enabledAssemblies = null;
-            Interlocked.Increment(ref editorGeneration);
+            _enabledAssemblies = null;
+            Interlocked.Increment(ref _editorGeneration);
         }
     }
 
@@ -90,7 +90,7 @@ public static partial class BrickAssemblies
         lock (OwnershipLock)
         {
             return EditorAssemblyNames.Contains(name)
-                && (!GameAssemblies.Contains(name) || enabledAssemblies?.Contains(name) == true);
+                && (!GameAssemblies.Contains(name) || _enabledAssemblies?.Contains(name) == true);
         }
     }
 

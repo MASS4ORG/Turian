@@ -17,7 +17,7 @@ static class AsyncBenchmarks
 
     static void Measure(string label, bool resume)
     {
-        using var scheduler = new GameLoopScheduler();
+        var scheduler = new GameLoopScheduler();
         var routines = new Task[Waiters];
         for (var i = 0; i < Waiters; i++)
         {

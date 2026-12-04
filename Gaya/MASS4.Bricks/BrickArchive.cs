@@ -21,10 +21,7 @@ public static class BrickArchive
     public const string TwinSuffix = ".bake";
 
     static readonly DateTimeOffset FixedTime = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
-    static readonly HashSet<string> SkippedDirectories = new(StringComparer.Ordinal)
-    {
-        ".git", ".vs", ".idea", "bin", "obj", "node_modules",
-    };
+    static readonly HashSet<string> SkippedDirectories = [".git", ".vs", ".idea", "bin", "obj", "node_modules"];
 
     /// <summary>
     /// The file name a brick is packed under: <c>id-version--variant.brick</c>. The name is only a label; what an

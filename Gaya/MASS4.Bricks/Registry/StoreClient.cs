@@ -271,11 +271,9 @@ public sealed class StoreClient
         CancellationToken cancellationToken)
     {
         await using var archive = File.OpenRead(brickFile);
-        using var form = new MultipartFormDataContent
-        {
-            { new StringContent(release.ToJsonString(PackageJson.Options), Encoding.UTF8, "application/json"), "release" },
-            { new StreamContent(archive), "archive", Path.GetFileName(brickFile) },
-        };
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(release.ToJsonString(PackageJson.Options), Encoding.UTF8, "application/json"), "release");
+        form.Add(new StreamContent(archive), "archive", Path.GetFileName(brickFile));
         using var request = Request(HttpMethod.Post, "api/v1/publish", form);
         var published = await SendAsync<StoreRelease>(request, $"publish {id} {version}", cancellationToken).ConfigureAwait(false);
         return published ?? throw new PackageException($"{Origin.Host} did not describe the release it received.");

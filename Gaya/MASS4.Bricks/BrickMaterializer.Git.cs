@@ -53,7 +53,8 @@ public sealed partial class BrickMaterializer
                 $"Authorization: Basic {Convert.ToBase64String(Encoding.UTF8.GetBytes($"x-access-token:{token}"))}";
         }
 
-        using var process = new Process { StartInfo = start };
+        using var process = new Process();
+        process.StartInfo = start;
         try
         {
             process.Start();

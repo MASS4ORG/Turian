@@ -6,10 +6,10 @@ public static class LogBuffer
     const int capacity = 2000;
     static readonly object gate = new();
     static readonly LogLine?[] lines = new LogLine?[capacity];
-    static long firstId = 1;
-    static long nextId = 1;
-    static long clearVersion;
-    static long dropped;
+    static long _firstId = 1;
+    static long _nextId = 1;
+    static long _clearVersion;
+    static long _dropped;
 
     /// <summary>Notifies listeners when log contents change, on the thread that wrote or cleared them.</summary>
     public static event Action? Changed;
@@ -24,8 +24,8 @@ public static class LogBuffer
         {
             lock (gate)
             {
-                var id = nextId - 1;
-                return id >= firstId ? lines[(int)((id - 1) % capacity)] : null;
+                var id = _nextId - 1;
+                return id >= _firstId ? lines[(int)((id - 1) % capacity)] : null;
             }
         }
     }
@@ -35,10 +35,10 @@ public static class LogBuffer
     {
         lock (gate)
         {
-            var result = new LogLine[(int)(nextId - firstId)];
+            var result = new LogLine[(int)(_nextId - _firstId)];
             for (var i = 0; i < result.Length; i++)
             {
-                result[i] = lines[(int)((firstId + i - 1) % capacity)]!.Value;
+                result[i] = lines[(int)((_firstId + i - 1) % capacity)]!.Value;
             }
 
             return result;
@@ -54,9 +54,9 @@ public static class LogBuffer
     {
         lock (gate)
         {
-            var last = nextId - 1;
-            var reset = knownClearVersion != clearVersion || afterId < firstId - 1;
-            var start = reset ? firstId : Math.Max(firstId, afterId + 1);
+            var last = _nextId - 1;
+            var reset = knownClearVersion != _clearVersion || afterId < _firstId - 1;
+            var start = reset ? _firstId : Math.Max(_firstId, afterId + 1);
             var count = includeAppended ? (int)Math.Max(0, last - start + 1) : 0;
             var appended = count == 0 ? [] : new LogLine[count];
             for (var i = 0; i < appended.Length; i++)
@@ -64,9 +64,9 @@ public static class LogBuffer
                 appended[i] = lines[(int)((start + i - 1) % capacity)]!.Value;
             }
 
-            var evicted = knownClearVersion == clearVersion
-                ? Math.Max(0, firstId - Math.Max(afterId + 1, 1)) : 0;
-            return new LogBufferChanges(appended, firstId, last, clearVersion, dropped, reset, evicted);
+            var evicted = knownClearVersion == _clearVersion
+                ? Math.Max(0, _firstId - Math.Max(afterId + 1, 1)) : 0;
+            return new LogBufferChanges(appended, _firstId, last, _clearVersion, _dropped, reset, evicted);
         }
     }
 
@@ -75,8 +75,8 @@ public static class LogBuffer
     {
         lock (gate)
         {
-            firstId = nextId;
-            clearVersion++;
+            _firstId = _nextId;
+            _clearVersion++;
         }
 
         Changed?.Invoke();
@@ -86,12 +86,12 @@ public static class LogBuffer
     {
         lock (gate)
         {
-            var id = nextId++;
+            var id = _nextId++;
             lines[(int)((id - 1) % capacity)] = line with { Id = id };
-            if (nextId - firstId > capacity)
+            if (_nextId - _firstId > capacity)
             {
-                firstId++;
-                dropped++;
+                _firstId++;
+                _dropped++;
             }
         }
 

@@ -46,7 +46,7 @@ public unsafe partial class Device
             return requested;
         }
 
-        logger.LogWarning("Vulkan validation layers were requested but are not installed; running without them.");
+        logger.LogWarning("Vulkan validation layers were requested but are not installed; running without them");
         return false;
     }
 

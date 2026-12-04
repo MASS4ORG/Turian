@@ -153,7 +153,7 @@ public sealed class GizmoRenderingTests(VulkanFixture fixture) : IClassFixture<V
         return pixels;
     }
 
-    static void SaveCapture(string name, byte[] pixels, int width, int height)
+    static unsafe void SaveCapture(string name, byte[] pixels, int width, int height)
     {
         if (Environment.GetEnvironmentVariable("TURIAN_GIZMO_CAPTURES") is not { Length: > 0 } directory)
         {

@@ -124,7 +124,7 @@ public sealed class SettingsPanelTests
     sealed class ThrowingGetterPage
     {
         public int Fine { get; set; } = 1;
-        public int Broken { get => throw new InvalidOperationException("engine state is not there"); set { } }
+        public int Broken { get => throw new InvalidOperationException("engine state is not there"); set => _ = value; }
     }
 
     /// <summary>

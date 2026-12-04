@@ -6,7 +6,7 @@ static class Program
 {
     internal static async Task<int> Main(string[] args)
     {
-        using var cancellation = new CancellationTokenSource();
+        var cancellation = new CancellationTokenSource();
         using var terminate = OperatingSystem.IsWindows() ? null :
             PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
             {

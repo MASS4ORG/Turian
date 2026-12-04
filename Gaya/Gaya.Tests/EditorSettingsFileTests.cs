@@ -22,9 +22,11 @@ public class EditorSettingsFileTests : IDisposable
     [EditorSetting("Unserializable", Id = "test.unserializable")]
     sealed class UnserializablePage
     {
-        public Action? Callback { get; [UsedImplicitly] set; } = static () => { };
+        [UsedImplicitly]
+        public Action? Callback { get; set; } = static () => { };
 
-        public int Value { get; [UsedImplicitly] set; }
+        [UsedImplicitly]
+        public int Value { get; set; }
     }
 
     /// <summary>Fields are restored like properties, and a stored value of the wrong type is skipped without losing the rest.</summary>

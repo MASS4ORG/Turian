@@ -246,8 +246,9 @@ public class ProjectManifest
 
     void ValidateIds(string path)
     {
+        // JSON can deserialize a null element that the element type does not admit.
         if (Dependencies is null || Sources is null || ScopedRegistries is null
-            || ScopedRegistries.Any(static registry => registry is null))
+            || ScopedRegistries.Any(static registry => (object?)registry is null))
         {
             throw new PackageException($"{path}: dependencies must be an object and sources and scopedRegistries must be arrays.");
         }

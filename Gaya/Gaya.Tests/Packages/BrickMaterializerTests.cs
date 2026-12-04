@@ -166,7 +166,7 @@ public sealed class BrickMaterializerTests : IDisposable
         if (route == "cross-origin")
         {
             await task;
-            Assert.Equal(new string?[] { "private-token", null }, handler.Tokens);
+            Assert.Equal(["private-token", null], handler.Tokens);
         }
         else
         {
@@ -200,7 +200,7 @@ public sealed class BrickMaterializerTests : IDisposable
         handler.Add("/source.brick", Archive("zip", ""));
         handler.Add("/v1/index.json", Encoding.UTF8.GetBytes(index.Serialize()));
         await Materializer().MaterializeAsync(Source(), Target, registry, "origin-token", TestContext.Current.CancellationToken);
-        Assert.Equal(new string?[] { "origin-token", null }, handler.Tokens);
+        Assert.Equal(["origin-token", null], handler.Tokens);
     }
 
     /// <summary>Precreated empty output folders are accepted without retaining staging directories.</summary>

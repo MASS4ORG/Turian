@@ -42,7 +42,7 @@ static class UserTraversalBenchmarks
         foreach (var (name, bcl, loops) in queries)
         {
             var expected = bcl(scene);
-            if (loops(scene) != expected)
+            if (Math.Abs(loops(scene) - expected) > 1e-6)
             {
                 throw new InvalidOperationException($"{name}: variants disagree");
             }

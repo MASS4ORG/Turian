@@ -84,7 +84,7 @@ static partial class ReleaseSigner
             throw new InvalidDataException("The CI release identity must differ from the owner master key.");
         }
 
-        var revoked = JsonSerializer.Deserialize<string[]>(
+        var revoked = JsonSerializer.Deserialize<string?[]>(
             File.ReadAllText(Path.Combine(root, "tools/BrickRelease/revoked-keys.json")))
                       ?? throw new InvalidDataException("Missing revocation list.");
         if (revoked.Any(static value => !FingerprintPattern().IsMatch(value ?? "")))

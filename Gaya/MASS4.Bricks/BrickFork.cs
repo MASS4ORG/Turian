@@ -42,7 +42,7 @@ public sealed record RebaseResult(
 /// </summary>
 public static class BrickFork
 {
-    static readonly HashSet<string> SkippedDirectories = new(StringComparer.Ordinal) { ".git", "bin", "obj", "Precast~", "Bake~" };
+    static readonly HashSet<string> SkippedDirectories = [".git", "bin", "obj", "Precast~", "Bake~"];
 
     /// <summary>The files of <paramref name="forkRoot"/> that differ from <paramref name="upstreamRoot"/>.</summary>
     /// <param name="upstreamRoot">The original brick folder.</param>
