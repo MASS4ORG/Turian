@@ -1,6 +1,7 @@
 namespace Gaya.Tests;
 
-// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+// The test callbacks run synchronously inside each test's scope.
+// ReSharper disable AccessToDisposedClosure
 
 /// <summary>Checks panel instances per document: identity, UI state isolation, release, suspension and the close guard.</summary>
 [Collection(SerialTests.Name)]

@@ -162,7 +162,7 @@ sealed partial class Build
                         continue;
                     }
 
-                    var bom = File.ReadAllBytes(path.ToString()) is [0xEF, 0xBB, 0xBF, ..];
+                    var bom = File.ReadAllBytes(path) is [0xEF, 0xBB, 0xBF, ..];
                     File.WriteAllText(path, stamped, new UTF8Encoding(bom));
                     Log.Information("{Project}: version {Version}", project.Name, Version);
                 }

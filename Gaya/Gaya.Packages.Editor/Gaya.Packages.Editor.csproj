@@ -27,7 +27,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Using Include="MASS4.Bricks" />
+        <Using Include="MASS4.Bricks"/>
     </ItemGroup>
 
 </Project>

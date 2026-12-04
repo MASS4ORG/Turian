@@ -277,7 +277,7 @@ public sealed class LogProjection
 {
     readonly Queue<LogLine> retained = new();
     readonly Queue<LogLine> matching = [];
-    readonly IndexedDeque<LogRow> rows = new();
+    readonly IndexedDeque<LogRow> rows = [];
     LogProjectionOptions? options;
     LogSearchQuery query;
     int errors, warnings, information, debug;

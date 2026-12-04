@@ -1,6 +1,7 @@
 namespace Turian.Tests;
 
-// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+// The test callbacks run synchronously inside each test's scope.
+// ReSharper disable AccessToDisposedClosure
 
 /// <summary>Checks the Studio's scene layout: where its panels dock, what the no-document state shows and what closing a tab releases.</summary>
 [Collection(SerialTests.Name)]

@@ -4,7 +4,8 @@ namespace Turian.Engine.Core;
 public interface ILayerGroupKey;
 
 /// <summary>Marks a class or record whose TypeId identifies a value belonging to a specific group.</summary>
-// ReSharper disable once UnusedTypeParameter: the group is checked by the constraint, not by a member
+// The group is checked by the constraint, not by a member.
+// ReSharper disable once UnusedTypeParameter
 public interface ILayerValueKey<TGroup> where TGroup : class, ILayerGroupKey;
 
 /// <summary>Marks a class or record whose TypeId identifies a code-authored tag.</summary>

@@ -14,14 +14,14 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="$(GuinevereLocalPath)/Attributes/Attributes.csproj" Condition="'$(GuinevereLocalPath)' != ''" />
+        <ProjectReference Include="$(GuinevereLocalPath)/Attributes/Attributes.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="MASS4.Attributes" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Attributes" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''"/>
     </ItemGroup>
 
     <ItemGroup>
-        <Using Include="MASS4.Attributes" />
+        <Using Include="MASS4.Attributes"/>
     </ItemGroup>
 </Project>

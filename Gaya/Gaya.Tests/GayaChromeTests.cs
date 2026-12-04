@@ -1,6 +1,7 @@
 namespace Gaya.Tests;
 
-// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+// The test callbacks run synchronously inside each test's scope.
+// ReSharper disable AccessToDisposedClosure
 
 /// <summary>Checks application bar composition and the lifetime of plugin chrome across both GUI passes.</summary>
 [Collection(SerialTests.Name)]
@@ -45,7 +46,8 @@ public sealed class GayaChromeTests
         registry.Register(Descriptor("status", ChromeSlot.StatusBar));
 
         var snapshot = registry.For(ChromeSlot.MenuBar);
-        // ReSharper disable once PossibleMultipleEnumeration: For returns the cached instance, which Assert.Same checks.
+        // For returns the cached instance, which Assert.Same checks.
+        // ReSharper disable once PossibleMultipleEnumeration
         Assert.Equal([first, tied, last], snapshot);
         Assert.Same(snapshot, registry.For(ChromeSlot.MenuBar));
         Assert.Throws<InvalidOperationException>(() => registry.Register(first));
@@ -59,7 +61,8 @@ public sealed class GayaChromeTests
         var replacement = tied with { Height = 40 };
         registry.Replace(replacement);
         Assert.Equal([first, replacement, last], registry.For(ChromeSlot.MenuBar));
-        // ReSharper disable once PossibleMultipleEnumeration: the snapshot is the cached instance checked above.
+        // The snapshot is the cached instance checked above.
+        // ReSharper disable once PossibleMultipleEnumeration
         Assert.Equal([first, tied, last], snapshot);
         registry.Remove("first");
         Assert.Equal([replacement, last], registry.For(ChromeSlot.MenuBar));
@@ -371,7 +374,8 @@ public sealed class GayaChromeTests
         using var frame = new WorkbenchFrame();
         var executions = 0;
         var enabled = false;
-        // ReSharper disable once AccessToModifiedClosure: the test flips enabled and counts runs between frames.
+        // The test flips enabled and counts runs between frames.
+        // ReSharper disable once AccessToModifiedClosure
         frame.Commands.Register(new CommandDescriptor("test", "Original", _ => executions++, _ => enabled)
         { DynamicLabel = _ => "Current label" });
         frame.Menus.Add(new MenuItemDescriptor(MenuIds.File, "test"));

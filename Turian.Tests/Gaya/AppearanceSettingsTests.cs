@@ -2,7 +2,8 @@ using Turian.Editor.Studio;
 
 namespace Turian.Tests;
 
-// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+// The test callbacks run synchronously inside each test's scope.
+// ReSharper disable AccessToDisposedClosure
 
 /// <summary>Checks shared appearance preferences and live desktop window gestures.</summary>
 [Collection(SerialTests.Name)]

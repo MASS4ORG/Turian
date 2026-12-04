@@ -10,7 +10,8 @@ sealed record ArchiveIdentity(string PackageId, string Version, string Integrity
 sealed record Qualification(string PackageId, string Version, string Integrity, string? SourceRevision);
 
 /// <summary>The unsigned build provenance the store records with a release: the digest-pinned image and its Turian version.</summary>
-// ReSharper disable once NotAccessedPositionalProperty.Global: the signer serializes these fields into the metadata.
+// The signer serializes these fields into the metadata.
+// ReSharper disable once NotAccessedPositionalProperty.Global
 sealed record ReleaseBuild(string Image, string TurianVersion);
 
 static partial class ReleaseArchive

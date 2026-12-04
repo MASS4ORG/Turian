@@ -62,7 +62,8 @@ public sealed class GameStatisticsTests(VulkanFixture fixture) : IClassFixture<V
         {
             for (var i = 0; i < 1000; i++)
             {
-                // ReSharper disable once AccessToDisposedClosure: the probe runs the action synchronously.
+                // The probe runs the action synchronously.
+                // ReSharper disable once AccessToDisposedClosure
                 drawing.Render(gui, overlay, surface.Canvas);
             }
         });

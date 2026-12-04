@@ -1,6 +1,7 @@
 namespace Turian.Tests;
 
-// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+// The test callbacks run synchronously inside each test's scope.
+// ReSharper disable AccessToDisposedClosure
 
 /// <summary>Checks browser gestures and file edits through both GUI passes.</summary>
 [Collection(SerialTests.Name)]
