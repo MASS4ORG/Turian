@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.9.0] - 2026-12-04
+
 - Changed: several code style optimizations
 - Fixed: Studio startup in published desktop packages and recovery from invalid brick settings.
 - Fixed: headless playmode camera aspect
@@ -290,7 +292,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.8.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.9.0...HEAD
+[5.9.0]: https://github.com/MASS4ORG/Turian/compare/v5.8.0...v5.9.0
 [5.8.0]: https://github.com/MASS4ORG/Turian/compare/v5.7.0...v5.8.0
 [5.7.0]: https://github.com/MASS4ORG/Turian/compare/v5.6.0...v5.7.0
 [5.6.0]: https://github.com/MASS4ORG/Turian/compare/v5.5.0...v5.6.0
