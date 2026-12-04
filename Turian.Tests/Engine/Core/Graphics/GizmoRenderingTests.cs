@@ -140,7 +140,7 @@ public sealed class GizmoRenderingTests(VulkanFixture fixture) : IClassFixture<V
         var result = Pixels(viewer, scene);
         var upper = (80 * 256 + 128) * 4;
         var lower = (176 * 256 + 128) * 4;
-        Assert.NotEqual(baseline.AsSpan(upper, 4).ToArray(), result.AsSpan(upper, 4).ToArray());
+        Assert.NotEqual<byte[]>([.. baseline.AsSpan(upper, 4)], [.. result.AsSpan(upper, 4)]);
         Assert.Equal(baseline.AsSpan(lower, 4).ToArray(), result.AsSpan(lower, 4).ToArray());
         Assert.True(result[upper + 1] > result[upper] && result[upper + 1] > result[upper + 2]);
     }

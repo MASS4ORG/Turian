@@ -37,8 +37,10 @@ public sealed class SceneTreeAdornmentCatalog
 public sealed class SceneTreeAdornment
 {
     /// <summary>Draws optional icon content beside the node name.</summary>
+    [UsedImplicitly]
     public Action<Gui, Node>? Icon { get; init; }
     /// <summary>Returns an optional color for the node name.</summary>
+    [UsedImplicitly]
     public Func<Node, GuiColor?>? Color { get; init; }
     /// <summary>Draws optional interactive row controls.</summary>
     public Action<Gui, Node>? Controls { get; init; }

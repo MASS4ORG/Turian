@@ -18,7 +18,7 @@ public sealed class WindowIdentityTests
         {
             Assert.Equal(64, width);
             Assert.Equal(64, height);
-            Pixels = pixels.ToArray();
+            Pixels = [.. pixels];
             IconUpdates++;
         }
     }

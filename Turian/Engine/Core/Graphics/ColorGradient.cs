@@ -23,7 +23,7 @@ public sealed class ColorGradient
                 CurveValidation.Finite(key.Color.B);
                 CurveValidation.Finite(key.Color.A);
             }
-            field = Array.AsReadOnly(value.ToArray());
+            field = Array.AsReadOnly([.. value]);
         }
     } = Array.AsReadOnly([new GradientKey(0, Color.White), new GradientKey(1, Color.White)]);
 

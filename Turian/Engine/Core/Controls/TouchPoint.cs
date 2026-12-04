@@ -25,4 +25,5 @@ public enum TouchPhase
 /// <param name="Position">The position in viewport pixels, with the origin at the top-left.</param>
 /// <param name="Delta">The movement in pixels accumulated during the frame.</param>
 /// <param name="Pressure">The reported pressure, typically 0 to 1.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct TouchPoint(int Id, TouchPhase Phase, Vector2 Position, Vector2 Delta, float Pressure);

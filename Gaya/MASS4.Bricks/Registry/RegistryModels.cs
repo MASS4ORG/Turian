@@ -65,9 +65,11 @@ public sealed class RegistryVersion
     public string? PublisherKey { get; set; }
 
     /// <summary>When the version was published.</summary>
+    [UsedImplicitly]
     public DateTimeOffset? PublishedAt { get; set; }
 
     /// <summary>The brick's own dependencies, as its manifest declares them, so a host can plan without downloading.</summary>
+    [UsedImplicitly]
     public Dictionary<string, string> Dependencies { get; set; } = [];
 
     /// <summary>The host versions the brick works with, as its manifest declares them.</summary>
@@ -159,6 +161,7 @@ public sealed class RegistryKeys
 public sealed class RegistryKey
 {
     /// <summary>A name for the key, such as <c>mass4-2026</c>.</summary>
+    [UsedImplicitly]
     public string Id { get; set; } = string.Empty;
 
     /// <summary>The key as an OpenSSH public key line.</summary>

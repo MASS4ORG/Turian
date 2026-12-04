@@ -11,18 +11,13 @@ public sealed class GameRuntime : IDisposable
 #if !TURIAN_NO_CPU_MARKERS
     PlayerProfileCapture? playerProfile;
 #endif
-    GameRuntime(string projectDirectory, IContentDirectory content, AssetDatabase assets, AppSettings settings,
-        SceneManager scenes)
+    GameRuntime(IContentDirectory content, AssetDatabase assets, AppSettings settings, SceneManager scenes)
     {
-        ProjectDirectory = projectDirectory;
         Content = content;
         Assets = assets;
         Settings = settings;
         Scenes = scenes;
     }
-
-    /// <summary>The folder the game runs from.</summary>
-    public string ProjectDirectory { get; }
 
     /// <summary>Where the game's packaged content is read from.</summary>
     public IContentDirectory Content { get; }
@@ -103,7 +98,7 @@ public sealed class GameRuntime : IDisposable
             ProjectAbsoluteDir = context.ProjectDirectory,
             Title = Path.GetFileName(context.ProjectDirectory),
         };
-        var runtime = new GameRuntime(context.ProjectDirectory, content, assets, settings, new SceneManager(assets));
+        var runtime = new GameRuntime(content, assets, settings, new SceneManager(assets));
         // Lifetimes is unset until BindServices, and the loader is not used once a failed start disposes the runtime.
         // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract AccessToDisposedClosure
         var loader = new RuntimeAssetLoader(assets, () => runtime.Lifetimes?.DataAssets);

@@ -1,6 +1,7 @@
 namespace Turian.Editor.Core;
 
 /// <summary>Identifies a thumbnail by asset, import revision, preview provider and resolution.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct AssetThumbnailKey(Guid AssetId, string Path, string Revision, int Size);
 
 /// <summary>

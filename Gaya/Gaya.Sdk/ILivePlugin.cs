@@ -12,6 +12,7 @@ public interface ILivePlugin
 /// <param name="Panels">Dockable panel contributions.</param>
 /// <param name="Commands">Command contributions.</param>
 /// <param name="Menus">Menu contributions.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record LivePluginContext(IServiceProvider Services, IPanelRegistry Panels, ICommandRegistry Commands,
     IMenuRegistry Menus)
 {

@@ -276,7 +276,7 @@ public readonly record struct LogProjectionOptions(string Filter, bool Errors,
 public sealed class LogProjection
 {
     readonly Queue<LogLine> retained = new();
-    readonly Queue<LogLine> matching = new();
+    readonly Queue<LogLine> matching = [];
     readonly IndexedDeque<LogRow> rows = new();
     LogProjectionOptions? options;
     LogSearchQuery query;

@@ -5,6 +5,7 @@ namespace Turian.Engine.Core;
 /// Each line maps to six vertices (two triangles): four outer corners plus two duplicated end vertices
 /// that carry the capped-end expansion data.
 /// </summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct GizmoExpandedVertex(
     Vector3 A,
     Vector3 B,

@@ -182,7 +182,7 @@ public static class ProjectIcon
                 continue;
             }
 
-            largest = ico.AsSpan(offset, length).ToArray();
+            largest = [.. ico.AsSpan(offset, length)];
         }
 
         return largest;

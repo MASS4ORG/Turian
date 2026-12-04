@@ -80,7 +80,8 @@ var gui = new Gui();
 WindowPlatform.Configure(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable,
     Environment.SetEnvironmentVariable);
 var window = new GuiWindow(gui, 1600, 950, "Gaya");
-window.Pacing.OnDemand = workbench.FrameRate.RenderOnDemand;
+var pacing = window.Pacing;
+pacing.OnDemand = workbench.FrameRate.RenderOnDemand;
 using var frameRequests = new FrameRequestBridge(gui, app.Services);
 var activeWorkbench = workbench;
 
@@ -110,10 +111,9 @@ window.CloseRequested = () =>
 try
 {
     shell.ExitRequested += ApproveExit;
-    // ReSharper disable AccessToDisposedClosure: RunGui returns before the finally block disposes the window.
     window.RunGui(() =>
     {
-        window.Pacing.OnDemand = activeWorkbench.FrameRate.RenderOnDemand;
+        pacing.OnDemand = activeWorkbench.FrameRate.RenderOnDemand;
         if (gui.Pass == Pass.Pass1Build)
         {
             activeWorkbench.FrameRate.Wait();
@@ -121,7 +121,6 @@ try
 
         activeWorkbench.Render(gui);
     });
-    // ReSharper restore AccessToDisposedClosure
 }
 finally
 {

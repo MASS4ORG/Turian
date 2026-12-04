@@ -31,6 +31,7 @@ public enum BricksTab
 /// <param name="IsDirect">Whether the workspace installs it itself rather than another brick needing it.</param>
 /// <param name="IsOverridden">Whether the per-user override chose its source.</param>
 /// <param name="IsPrecast">Whether it ships prebuilt assemblies the host loads instead of compiling.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record BrickRow(string Id, string Version, string? DisplayName, PackageOrigin Origin, string Source,
     bool IsDirect, bool IsOverridden, bool IsPrecast);
 

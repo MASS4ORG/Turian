@@ -54,7 +54,7 @@ sealed partial class Build
                             .SetVersion(Version)
                             .SetAssemblyVersion(Version)
                             .SetInformationalVersion(Version));
-                        ConfigurePublish(project, ref configured);
+                        ConfigurePublish(ref configured);
                         return configured;
                     });
                 }
@@ -62,8 +62,8 @@ sealed partial class Build
                 OnPublished();
             });
 
-    /// <summary>Adjusts the publish settings of one project.</summary>
-    partial void ConfigurePublish(Project project, ref DotNetPublishSettings settings);
+    /// <summary>Adjusts the publish settings of each published project.</summary>
+    partial void ConfigurePublish(ref DotNetPublishSettings settings);
 
     /// <summary>Runs after every release project is published, for project specific follow-up steps.</summary>
     partial void OnPublished();

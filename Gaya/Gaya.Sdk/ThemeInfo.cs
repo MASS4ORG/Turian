@@ -51,6 +51,7 @@ public sealed record ThemeSource(string Text, string? SourceName = null);
 /// <param name="Source">The failing sheet's file or source name.</param>
 /// <param name="Line">1-based line, or 0 when unknown.</param>
 /// <param name="Column">1-based column, or 0 when unknown.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record ThemeDiagnostic(string Message, string? Source, int Line, int Column);
 
 /// <summary>

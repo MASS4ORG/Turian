@@ -9,9 +9,11 @@ interface IDataAssetEventBus : IDisposable
 }
 
 /// <summary>A listener's asset identity, component identity, priority and stable subscription sequence.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record DataAssetSubscription(Guid Topic, Guid Owner, int Priority, long Sequence);
 
 /// <summary>A gameplay raise, recorded once per topic rather than once per listener.</summary>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct DataAssetEventTrace(long Sequence, Guid Topic, long Timestamp, int ListenerCount);
 
 /// <summary>Receives allocation-free dispatch diagnostics on the owning game-loop thread.</summary>

@@ -60,7 +60,7 @@ public sealed class SignatureTests
 
         Assert.True(SshSignature.Verify(fixtureKey, fixtureNamespace, message, fixtureSignature));
         Assert.False(SshSignature.Verify(fixtureKey, "other-namespace", message, fixtureSignature));
-        Assert.False(SshSignature.Verify(fixtureKey, fixtureNamespace, "hello bricks"u8.ToArray(), fixtureSignature));
+        Assert.False(SshSignature.Verify(fixtureKey, fixtureNamespace, [.. "hello bricks"u8], fixtureSignature));
         Assert.False(SshSignature.Verify(fixtureKey, fixtureNamespace, message, "not a signature"));
         Assert.False(SshSignature.Verify("ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC5yk49hAQe0NmpuXPwbWVE1J7LUf+v2w6beGcvpUNpK other", fixtureNamespace, message, fixtureSignature));
     }
@@ -93,7 +93,7 @@ public sealed class SignatureTests
 
             var key = await File.ReadAllTextAsync(Path.Combine(folder, "key.pub"), TestContext.Current.CancellationToken);
             var signature = await File.ReadAllTextAsync(Path.Combine(folder, "message.sig"), TestContext.Current.CancellationToken);
-            Assert.True(SshSignature.Verify(key, "bricks@mass4.org", "a brick"u8.ToArray(), signature));
+            Assert.True(SshSignature.Verify(key, "bricks@mass4.org", [.. "a brick"u8], signature));
 
             var fingerprint = await Output(folder, "-l", "-f", "key.pub");
             Assert.StartsWith(SshSignature.Fingerprint(key), fingerprint.Split(' ')[1], StringComparison.Ordinal);

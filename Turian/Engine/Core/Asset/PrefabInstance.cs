@@ -15,12 +15,15 @@ public sealed class PrefabInstance
     public AssetReference<Prefab> Source { get; set; } = new();
 
     /// <summary>Member values that differ from the prefab. Empty once the instance is loaded.</summary>
+    [UsedImplicitly]
     public List<PrefabOverride> Overrides { get; set; } = [];
 
     /// <summary>Children and components the instance adds to prefab nodes. Empty once the instance is loaded.</summary>
+    [UsedImplicitly]
     public List<PrefabAddition> Added { get; set; } = [];
 
     /// <summary>Prefab nodes and components the instance removes. Empty once the instance is loaded.</summary>
+    [UsedImplicitly]
     public List<Guid> Removed { get; set; } = [];
 }
 

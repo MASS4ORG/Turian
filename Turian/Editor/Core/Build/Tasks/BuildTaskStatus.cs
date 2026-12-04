@@ -18,6 +18,7 @@ public enum BuildTaskState
 /// <param name="State">Final state.</param>
 /// <param name="Message">Human-readable result or error message.</param>
 /// <param name="LockedUi">Whether the task had UI locking enabled.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record BuildTaskStatus(
     string TaskName,
     BuildTaskState State,

@@ -153,7 +153,7 @@ sealed class LivePluginBridge : IDisposable
             var problem = ex.LoaderExceptions.FirstOrDefault();
             log.LogWarning(problem,
                 "Editor plugins: some types in {Assembly} could not be loaded, so plugins among them are unavailable: "
-                + "{Problem}", assembly.FullName, problem);
+                + "{Problem}", assembly.FullName, problem?.Message);
             types = ex.Types;
         }
         catch (Exception ex)

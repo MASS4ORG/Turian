@@ -7,6 +7,7 @@ namespace Turian.Editor.Core;
 /// <param name="Icon">The icon theme identifier contributed by the editor brick.</param>
 /// <param name="Color">Default icon tint, independent of engine runtime data.</param>
 /// <param name="Category">Designer-facing grouping such as DDD/Variable.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed record AssetTypePresentation(Type PayloadType, string Id, string DisplayName,
     string Icon, Color32 Color, string Category)
 {

@@ -5,6 +5,7 @@ namespace Turian.Engine.Core;
 /// <param name="Point">The world position of the hit.</param>
 /// <param name="Normal">The surface normal at the hit.</param>
 /// <param name="Distance">Distance from the query origin.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct PhysicsHit(Node Node, Vector3 Point, Vector3 Normal, float Distance);
 
 /// <summary>Supplies geometric hits; the query service applies node activity and physics layer filtering.</summary>

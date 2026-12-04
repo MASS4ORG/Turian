@@ -17,4 +17,5 @@ public readonly record struct WorldUiQuad(Texture Texture, Matrix4x4 Model);
 /// <param name="Width">Viewport width in pixels.</param>
 /// <param name="Height">Viewport height in pixels.</param>
 /// <param name="DeltaTime">Seconds since the previous frame.</param>
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct WorldUiFrame(ICamera Camera, uint Width, uint Height, float DeltaTime);
