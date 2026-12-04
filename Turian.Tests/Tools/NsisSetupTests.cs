@@ -1,6 +1,7 @@
 namespace Turian.Tests;
 
 /// <summary>Windows CI verifies NSIS availability independently of Chocolatey's exit code.</summary>
+[Trait("Category", "ExternalTool")]
 public sealed class NsisSetupTests : IDisposable
 {
     readonly string root = Directory.CreateTempSubdirectory("turian-nsis-setup-").FullName;

@@ -23,11 +23,19 @@ sealed partial class Build
     [Parameter("skip-e2e (default: false): leave out the slow end-to-end tests, for quick local iteration")]
     readonly bool SkipE2E;
 
+    [Parameter("skip-external-tools (default: false): leave out the tests that need NSIS or the KTX validator")]
+    readonly bool SkipExternalTools;
+
     partial void ConfigureTests(ref DotNetTestSettings settings)
     {
         if (SkipE2E)
         {
             settings = settings.AddProcessAdditionalArguments("--filter-not-trait", "Category=E2E");
+        }
+
+        if (SkipExternalTools)
+        {
+            settings = settings.AddProcessAdditionalArguments("--filter-not-trait", "Category=ExternalTool");
         }
     }
 
@@ -75,6 +83,7 @@ sealed partial class Build
     string CliLauncherName => CliProject.Name.Replace(".Editor.", "-", StringComparison.Ordinal).ToLowerInvariant();
     string StudioLauncherName => StudioProject.Name.Replace(".Editor.", "-", StringComparison.Ordinal).ToLowerInvariant();
 
+    // ReSharper disable once UnusedParameter.Local: the shared partial declaration fixes this signature.
     partial void ConfigurePublish(Project project, ref DotNetPublishSettings settings) =>
         settings = settings
             .SetProperty("UseAppHost", "false")

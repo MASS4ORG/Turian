@@ -7,7 +7,7 @@ static class ServiceBenchmarks
 
     sealed class InjectedComponent : Component
     {
-        [InjectService, JsonIgnore]
+        [InjectService, JsonIgnore, UsedImplicitly]
         public IInputSource? Input { get; private set; }
     }
 

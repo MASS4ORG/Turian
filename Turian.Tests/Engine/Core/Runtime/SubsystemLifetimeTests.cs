@@ -193,7 +193,7 @@ public sealed class SubsystemLifetimeTests
     {
         using var host = new LifetimeHost(Registry(ProgressAtSession()));
         Exception? error = null;
-        Action start = host.Start;
+        var start = host.Start;
         var other = new Thread(() =>
         {
             try { start(); }

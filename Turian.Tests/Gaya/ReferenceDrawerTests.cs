@@ -67,6 +67,7 @@ public sealed class ReferenceDrawerTests
 
     static IEnumerable<LayoutNode> Nodes(LayoutNode root) => new[] { root }.Concat(root.Children.SelectMany(Nodes));
 
+    [UsedImplicitly]
     sealed class PickerFields
     {
         /// <summary>The first reference edited in the same inspector.</summary>

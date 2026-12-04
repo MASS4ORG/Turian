@@ -1,5 +1,7 @@
 namespace Turian.Tests;
 
+// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+
 /// <summary>Checks pointer interaction with the C# project toolbar action.</summary>
 [Collection(SerialTests.Name)]
 public sealed class OpenCSharpProjectChromeTests

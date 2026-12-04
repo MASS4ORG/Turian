@@ -232,7 +232,7 @@ public sealed class WorldGraphicsComponentTests
         Assert.True(sdf[2] < 128);
         Assert.True(sdf[3] > 128);
         Assert.Equal(255, sdf[^1]);
-        Assert.Equal(new byte[] { 0, 0, 0, 0 }, SignedDistanceField.Build(new byte[4], 2, 2));
+        Assert.Equal("\0\0\0\0"u8.ToArray(), SignedDistanceField.Build(new byte[4], 2, 2));
         Assert.Equal(new byte[] { 255, 255, 255, 255 }, SignedDistanceField.Build([255, 255, 255, 255], 2, 2));
         Assert.Throws<ArgumentException>(static () => SignedDistanceField.Build([0], 2, 2));
         Assert.Throws<ArgumentOutOfRangeException>(static () => SignedDistanceField.Build([], 0, 1));

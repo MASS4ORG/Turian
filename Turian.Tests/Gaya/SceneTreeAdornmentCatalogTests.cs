@@ -9,7 +9,7 @@ public sealed class SceneTreeAdornmentCatalogTests
     {
         var catalog = new SceneTreeAdornmentCatalog();
         var adornment = new SceneTreeAdornment { Controls = static (_, _) => { } };
-        using var first = catalog.Add(adornment);
+        var first = catalog.Add(adornment);
         using var second = catalog.Add(adornment);
         Assert.Equal(2, catalog.Entries.Count);
         Assert.NotEqual(catalog.Entries[0].Id, catalog.Entries[1].Id);

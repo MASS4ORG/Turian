@@ -45,7 +45,7 @@ public sealed class InspectorComponentMenuTests
         Assert.False(empty[2].Enabled);
 
         empty[0].Action!();
-        Assert.True(NodeClipboard.HoldsComponent(clipboard.Text));
+        Assert.True(NodeClipboard.HoldsComponent(clipboard.Contents));
 
         Assert.All(ClipboardItems(panel, component), static item => Assert.True(item.Enabled));
     }
@@ -91,9 +91,9 @@ public sealed class InspectorComponentMenuTests
 
     sealed class MemoryClipboard : IClipboard
     {
-        public string Text { get; set; } = string.Empty;
-        public string GetClipboardText() => Text;
-        public void SetClipboardText(string text) => Text = text;
+        public string Contents { get; set; } = string.Empty;
+        public string GetClipboardText() => Contents;
+        public void SetClipboardText(string text) => Contents = text;
     }
 
     [TypeId("c1b0f2a0-0000-4000-8000-000000000003")]

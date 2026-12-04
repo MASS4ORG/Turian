@@ -20,7 +20,9 @@ public sealed partial class PackageResolver
                 ? new Located(link.Path, PackageOrigin.Link)
                 : throw new PackageException($"{id}: linked folder {link.Path} does not exist; restore the folder or remove the project link."),
             ArchiveSource archive => FromArchive(id, archive, existingLock),
-            BuiltinSource builtin => FromBuiltin(id, builtin, spec),
+            BuiltinSource builtin when builtin.Id != id =>
+                throw new PackageException($"{id}: {spec} names another package."),
+            BuiltinSource => FromBuiltin(id),
             GitSource git => await FromGitAsync(id, git, spec, existingLock, cancellationToken).ConfigureAwait(false),
             _ => throw new PackageException($"{id}: {source} is not a source that can be installed from."),
         };
@@ -52,13 +54,8 @@ public sealed partial class PackageResolver
         return new Located(root, PackageOrigin.Archive, Integrity: integrity);
     }
 
-    Located FromBuiltin(string id, BuiltinSource builtin, string spec)
+    Located FromBuiltin(string id)
     {
-        if (builtin.Id != id)
-        {
-            throw new PackageException($"{id}: {spec} names another package.");
-        }
-
         var root = options.BuiltinDirectory is { } builtins ? Path.Combine(builtins, id) : "";
         if (IsBuiltin(root))
         {

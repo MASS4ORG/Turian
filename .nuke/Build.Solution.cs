@@ -23,9 +23,6 @@ sealed partial class Build
     DotNetTestSettings WithMsBuildProperties(DotNetTestSettings settings) =>
         MsBuildProperties.Aggregate(settings, static (current, property) => current.SetProperty(property.Key, property.Value));
 
-    DotNetRunSettings WithMsBuildProperties(DotNetRunSettings settings) =>
-        MsBuildProperties.Aggregate(settings, static (current, property) => current.SetProperty(property.Key, property.Value));
-
     DotNetPackSettings WithMsBuildProperties(DotNetPackSettings settings) =>
         MsBuildProperties.Aggregate(settings, static (current, property) => current.SetProperty(property.Key, property.Value));
 

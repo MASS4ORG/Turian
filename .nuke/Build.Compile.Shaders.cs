@@ -24,7 +24,7 @@ sealed partial class Build
         "**/*.mesh"
     ];
 
-    Target CompileShaders => td =>
+    public Target CompileShaders => td =>
         td
             .OnlyWhenStatic(() => !SkipShaders)
             .Executes(() =>

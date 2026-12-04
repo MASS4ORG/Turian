@@ -42,7 +42,8 @@ sealed partial class Build
             Check(existing is null, $"Uninstall {ProductName} first: WindowsInstallerTest would overwrite that installation.");
         }
 
-        using var environment = Registry.CurrentUser.CreateSubKey("Environment");
+        using var environment = Registry.CurrentUser.CreateSubKey("Environment")
+                                ?? throw new InvalidOperationException("Could not open the user Environment registry key.");
         var originalPath = environment.GetValue("Path", null, RegistryValueOptions.DoNotExpandEnvironmentNames);
         var originalKind = originalPath is null ? RegistryValueKind.ExpandString : environment.GetValueKind("Path");
 

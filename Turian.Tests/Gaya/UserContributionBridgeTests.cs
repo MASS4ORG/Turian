@@ -85,7 +85,7 @@ public sealed class UserContributionBridgeTests
         var panels = new PanelRegistry();
         var commands = new CommandRegistry();
         var menus = new MenuRegistry();
-        using var bridge = new UserPanelBridge(catalog, panels, commands, menus, NullLogger.Instance);
+        var bridge = new UserPanelBridge(catalog, panels, commands, menus, NullLogger.Instance);
         using var services = new ServiceCollection().BuildServiceProvider();
         pages.Add(custom);
         pages.Add(plain);

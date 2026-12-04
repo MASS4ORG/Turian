@@ -31,7 +31,7 @@ public sealed class BrickMaterializeCliTests : IDisposable
         var signer = new SshKeygenSigner(key);
         var index = new RegistryIndex
         {
-            Bricks = new()
+            Bricks = new(StringComparer.Ordinal)
             {
                 ["com.example.producer"] = new RegistryBrick
                 {

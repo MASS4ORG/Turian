@@ -150,9 +150,10 @@ sealed class LivePluginBridge : IDisposable
         }
         catch (ReflectionTypeLoadException ex)
         {
-            log.LogWarning(ex.LoaderExceptions.FirstOrDefault(),
-                "Editor plugins: some types in {Assembly} could not be loaded, so plugins among them are unavailable",
-                assembly.FullName);
+            var problem = ex.LoaderExceptions.FirstOrDefault();
+            log.LogWarning(problem,
+                "Editor plugins: some types in {Assembly} could not be loaded, so plugins among them are unavailable: "
+                + "{Problem}", assembly.FullName, problem);
             types = ex.Types;
         }
         catch (Exception ex)

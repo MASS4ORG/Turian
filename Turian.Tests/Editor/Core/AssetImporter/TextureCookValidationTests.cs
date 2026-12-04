@@ -5,6 +5,7 @@ namespace Turian.Tests;
 /// importer's output, not just the KTX2 library's own fixtures, is checked against the specification.
 /// The validator is located through the <c>KTX_VALIDATE</c> environment variable; without it the tests skip.
 /// </summary>
+[Trait("Category", "ExternalTool")]
 public sealed class TextureCookValidationTests : IDisposable
 {
     const string validatorVariable = "KTX_VALIDATE";

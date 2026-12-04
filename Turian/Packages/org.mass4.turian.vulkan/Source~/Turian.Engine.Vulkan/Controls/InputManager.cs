@@ -59,13 +59,11 @@ public class InputManager : IDisposable
             if (isConnected)
             {
                 keyboard.KeyDown += KeyboardOnKeyDown;
-                keyboard.KeyUp += KeyboardOnKeyUp;
                 keyboard.KeyChar += KeyboardOnKeyChar;
             }
             else
             {
                 keyboard.KeyDown -= KeyboardOnKeyDown;
-                keyboard.KeyUp -= KeyboardOnKeyUp;
                 keyboard.KeyChar -= KeyboardOnKeyChar;
             }
         }
@@ -84,8 +82,6 @@ public class InputManager : IDisposable
     void MouseOnClick(IMouse mouse, MouseButton button, Vector2 vector) { }
 
     void KeyboardOnKeyChar(IKeyboard arg1, char arg2) { }
-
-    void KeyboardOnKeyUp(IKeyboard arg1, Key arg2, int _) { }
 
     void KeyboardOnKeyDown(IKeyboard arg1, Key arg2, int _)
     {

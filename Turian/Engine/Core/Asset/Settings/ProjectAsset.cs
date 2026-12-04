@@ -13,6 +13,7 @@ public abstract class ProjectSettingsCollection : DataAsset
     public List<DataAssetReference<ProjectSettingsAsset>> Settings
     {
         get;
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract: hand edits can add nulls
         set => field = [.. value.Where(static entry => entry is not null)];
     } = [];
 }
@@ -34,6 +35,7 @@ public class ProjectAsset : ProjectSettingsCollection
     public List<DataAssetReference<ProjectSettingsCollection>> BuildProfiles
     {
         get;
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract: hand edits can add nulls
         set => field = [.. value.Where(static entry => entry is not null)];
     } = [];
 

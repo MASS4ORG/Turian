@@ -44,7 +44,7 @@ sealed class MemoryBrickWorkspace : IBrickWorkspace, IProjectBricks
     }
 
     /// <inheritdoc />
-    public IBrickWorkspace? Workspace => this;
+    public IBrickWorkspace Workspace => this;
 
     /// <inheritdoc />
     public string Root { get; }
@@ -113,11 +113,11 @@ sealed class MemoryBrickWorkspace : IBrickWorkspace, IProjectBricks
     public void Restore() => Restored.TrySetResult();
 
     /// <inheritdoc />
-    public void Changed(bool applied)
+    public void Changed(bool isApplied)
     {
-        if (applied)
+        if (isApplied)
         {
-            _ = Interlocked.Increment(ref this.applied);
+            _ = Interlocked.Increment(ref applied);
         }
     }
 

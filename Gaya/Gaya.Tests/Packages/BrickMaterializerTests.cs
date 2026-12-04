@@ -23,7 +23,7 @@ public sealed class BrickMaterializerTests : IDisposable
     {
         var (registry, index) = Store();
         var entry = index.Bricks["com.example.demo"].Versions["1.0.0"];
-        entry.Variants = new()
+        entry.Variants = new(StringComparer.Ordinal)
         {
             ["source"] = new RegistryVersion
             {
@@ -282,11 +282,11 @@ public sealed class BrickMaterializerTests : IDisposable
         var integrity = $"sha256-{Convert.ToBase64String(SHA256.HashData(bytes))}";
         var index = new RegistryIndex
         {
-            Bricks = new()
+            Bricks = new(StringComparer.Ordinal)
             {
                 ["com.example.demo"] = new RegistryBrick
                 {
-                    Versions = new()
+                    Versions = new(StringComparer.Ordinal)
                     {
                         ["1.0.0"] = new RegistryVersion
                         {

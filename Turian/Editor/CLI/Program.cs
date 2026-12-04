@@ -76,8 +76,7 @@ public static partial class Program
         catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException
                                       or MASS4.Bricks.PackageException or ArgumentException)
         {
-            Log.Logger.LogError("{Message}", error.Message);
-            Log.Logger.LogDebug(error, "Command failed");
+            Log.Logger.LogError(error, "Command failed");
             return 1;
         }
     }

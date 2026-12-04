@@ -155,7 +155,7 @@ sealed partial class Build
                 foreach (var project in projects)
                 {
                     var path = project.Path;
-                    var text = File.ReadAllText(path);
+                    var text = path.ReadAllText();
                     var stamped = ProjectVersionRegex().Replace(text, $"<Version>{Version}</Version>", 1);
                     if (stamped == text)
                     {

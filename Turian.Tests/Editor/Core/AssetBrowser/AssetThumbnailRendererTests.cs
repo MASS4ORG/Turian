@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 
 namespace Turian.Tests;
 
+// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+
 /// <summary>Checks static browser thumbnails through real texture and scene preview providers.</summary>
 [Collection(SerialTests.Name)]
 public sealed class AssetThumbnailRendererTests(VulkanFixture fixture) : IClassFixture<VulkanFixture>

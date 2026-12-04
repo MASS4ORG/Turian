@@ -140,8 +140,8 @@ public sealed class OutputPanelInteractionTests
             Frame();
             Frame();
             const string rowPrefix = "gaya.turian.output/row/";
-            var nodes = Nodes(gui.RootNode!).Count(node => node.Id?.StartsWith(rowPrefix,
-                StringComparison.Ordinal) == true && !node.Id[rowPrefix.Length..].Contains('/'));
+            var nodes = Nodes(gui.RootNode!).Count(node => node.Id.StartsWith(rowPrefix, StringComparison.Ordinal)
+                && !node.Id[rowPrefix.Length..].Contains('/'));
             Assert.InRange(nodes, 1, entryCount / 2 - 1);
             var state = gui.GetScrollState("gaya.turian.output/log")!;
             Assert.True(state.MaxScroll.Y > 0);

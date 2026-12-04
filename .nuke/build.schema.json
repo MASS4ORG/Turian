@@ -213,6 +213,10 @@
           "type": "boolean",
           "description": "skip-e2e (default: false): leave out the slow end-to-end tests, for quick local iteration"
         },
+        "SkipExternalTools": {
+          "type": "boolean",
+          "description": "skip-external-tools (default: false): leave out the tests that need NSIS or the KTX validator"
+        },
         "SkipShaders": {
           "type": "boolean",
           "description": "skip-shaders (default: false)"

@@ -50,7 +50,7 @@ public sealed class FileContentSourceTests : IDisposable
         const int size = 64 * 1024;
         var expected = Pattern(size);
         using var source = FileContentSource.Open(Write("data.bin", size));
-        Func<long, long, Stream> openRead = source.OpenRead;
+        var openRead = source.OpenRead;
 
         Parallel.For(0, 32, i =>
         {

@@ -1,5 +1,7 @@
 namespace Turian.Tests;
 
+// ReSharper disable AccessToDisposedClosure: the test callbacks run synchronously inside each test's scope.
+
 /// <summary>Verifies informative progress rendering and consistent snapshots across both GUI passes.</summary>
 [Collection(SerialTests.Name)]
 public sealed class LoadingProgressTests
