@@ -1,8 +1,5 @@
 namespace Turian.Tests;
 
-// The test callbacks run synchronously inside each test's scope.
-// ReSharper disable AccessToDisposedClosure
-
 /// <summary>Checks desktop imports and grid layout through complete browser frames.</summary>
 [Collection(SerialTests.Name)]
 public sealed class AssetBrowserFileDropTests

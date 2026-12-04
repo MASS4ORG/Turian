@@ -15,8 +15,6 @@ public sealed record GamePlayerContext(
     IContentDirectory? Content = null)
 {
     /// <summary>Allows the launcher to opt this development player into loopback profiling.</summary>
-    // Only development-build launchers set this, so other builds never do.
-    // ReSharper disable once UnusedAutoPropertyAccessor.Global
     public bool AllowPlayerProfiling { get; init; }
 
     /// <summary>The game's packaged content: <see cref="Content"/>, else the project folder on disk.</summary>

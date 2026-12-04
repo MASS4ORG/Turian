@@ -53,8 +53,6 @@ public sealed class FrameRateTests
         Action<TimeSpan> delay = duration =>
         {
             waits.Add(duration);
-            // The limiter calls this delay synchronously in Wait.
-            // ReSharper disable once AccessToModifiedClosure
             now += (long)Math.Round(duration.TotalSeconds * 60000);
         };
         var limiter = (FrameRateLimiter)Activator.CreateInstance(typeof(FrameRateLimiter),

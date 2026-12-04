@@ -1,6 +1,3 @@
-// The fixture's setter deliberately discards its value.
-// ReSharper disable ValueParameterNotUsed
-
 namespace Turian.Tests.Editor;
 
 /// <summary>

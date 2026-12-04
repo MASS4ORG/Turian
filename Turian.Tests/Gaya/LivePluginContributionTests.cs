@@ -1,8 +1,5 @@
 namespace Turian.Tests;
 
-// The test callbacks run synchronously inside each test's scope.
-// ReSharper disable AccessToDisposedClosure
-
 /// <summary>What a project brick contributes through its live plugin appears and disappears with it.</summary>
 [Collection(SerialTests.Name)]
 public sealed class LivePluginContributionTests : IDisposable
@@ -94,8 +91,6 @@ public sealed class LivePluginContributionTests : IDisposable
             DocumentKinds = frame.DocumentKinds,
         };
         IReadOnlyList<Assembly> assemblies = [];
-        // The bridge reads the list only when the test syncs it.
-        // ReSharper disable once AccessToModifiedClosure
         using var bridge = new LivePluginBridge(() => assemblies, static () => "project", context,
             NullLogger.Instance);
         using var documents = new DocumentWorkspaceBridge(project.Workspace, frame.Documents);

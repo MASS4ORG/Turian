@@ -1,8 +1,5 @@
 namespace Turian.Tests;
 
-// The test callbacks run synchronously inside each test's scope.
-// ReSharper disable AccessToDisposedClosure
-
 /// <summary>Checks the Studio's scene layout: where its panels dock, what the no-document state shows and what closing a tab releases.</summary>
 [Collection(SerialTests.Name)]
 public sealed class SceneDocumentLayoutTests(VulkanFixture fixture) : IClassFixture<VulkanFixture>

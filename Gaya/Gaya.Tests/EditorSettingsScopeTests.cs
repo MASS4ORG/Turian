@@ -497,8 +497,6 @@ public class EditorSettingsScopeTests : IDisposable
         settings.Register(page);
         settings.ExternalChangeInterval = TimeSpan.Zero;
         var raised = 0;
-        // The counter is read after the flush that raises the event.
-        // ReSharper disable once AccessToModifiedClosure
         settings.Changed += () => raised++;
 
         new SettingsFile(PersonalFile).Update(PageId, new Dictionary<string, JsonNode?> { ["Editor"] = "external" }, []);

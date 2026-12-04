@@ -140,7 +140,8 @@ public class TransformTests
 
         Assert.Contains("<1.50, 0.00, 0.00>", transform.ToString("F2", invariant));
         Assert.Equal(transform.ToString(), transform.ToString(null, invariant));
-        Assert.Equal(transform.ToString(), transform.ToString(null, CultureInfo.CurrentCulture));
+        // A null provider falls back to the default text; this covers that branch.
+        Assert.Equal(transform.ToString(), transform.ToString("F1", null));
     }
 
     /// <summary>A node's transform survives a save and load, keeping the identity defaults for missing members.</summary>

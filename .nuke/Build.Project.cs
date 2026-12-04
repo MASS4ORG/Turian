@@ -23,9 +23,6 @@ sealed partial class Build
     [Parameter("skip-e2e (default: false): leave out the slow end-to-end tests, for quick local iteration")]
     readonly bool SkipE2E;
 
-    [Parameter("skip-external-tools (default: false): leave out the tests that need NSIS or the KTX validator")]
-    readonly bool SkipExternalTools;
-
     partial void ConfigureTests(ref DotNetTestSettings settings)
     {
         if (SkipE2E)
@@ -33,9 +30,10 @@ sealed partial class Build
             settings = settings.AddProcessAdditionalArguments("--filter-not-trait", "Category=E2E");
         }
 
-        if (SkipExternalTools)
+        // Minimal drops the per-test "skipped" lines; failures and the summary still print. Needs SDK 11.
+        if (Verbosity is Verbosity.Quiet or Verbosity.Minimal)
         {
-            settings = settings.AddProcessAdditionalArguments("--filter-not-trait", "Category=ExternalTool");
+            settings = settings.AddProcessAdditionalArguments("--output", "Minimal");
         }
     }
 

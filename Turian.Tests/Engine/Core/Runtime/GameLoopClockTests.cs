@@ -1,4 +1,3 @@
-// ReSharper disable AccessToDisposedClosure
 // Closures here run only while the test drives their owner, before its using scope ends.
 #pragma warning disable xUnit1031
 #pragma warning disable xUnit1051

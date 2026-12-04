@@ -43,8 +43,6 @@ public static class DataAssetValidation
         var assetContext = new ValidationContext(asset);
         ValidateValue(asset, assetContext, Attribute.GetCustomAttributes(asset.GetType(), typeof(ValidationAttribute))
             .OfType<ValidationAttribute>(), path, errors);
-        // DataAsset subclasses in user projects can implement this interface; this solution cannot see them.
-        // ReSharper disable once SuspiciousTypeConversion.Global
         if (asset is IValidatableObject custom)
         {
             AddErrors(custom.Validate(assetContext), path, null, errors);

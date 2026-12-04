@@ -13,8 +13,6 @@ public abstract class ProjectSettingsCollection : DataAsset
     public List<DataAssetReference<ProjectSettingsAsset>> Settings
     {
         get;
-        // Hand-edited files can hold null entries, which the filter drops.
-        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
         set => field = [.. value.Where(static entry => entry is not null)];
     } = [];
 }
@@ -36,8 +34,6 @@ public class ProjectAsset : ProjectSettingsCollection
     public List<DataAssetReference<ProjectSettingsCollection>> BuildProfiles
     {
         get;
-        // Hand-edited files can hold null entries, which the filter drops.
-        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
         set => field = [.. value.Where(static entry => entry is not null)];
     } = [];
 

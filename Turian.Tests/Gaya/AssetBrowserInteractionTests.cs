@@ -1,8 +1,5 @@
 namespace Turian.Tests;
 
-// The test callbacks run synchronously inside each test's scope.
-// ReSharper disable AccessToDisposedClosure
-
 /// <summary>Checks browser gestures and file edits through both GUI passes.</summary>
 [Collection(SerialTests.Name)]
 public sealed class AssetBrowserInteractionTests

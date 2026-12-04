@@ -85,7 +85,6 @@ public sealed class AssetTypePresentationTests : IDisposable
 }
 
 /// <summary>A generic family used to verify editor type presentation fallback; T names the family for typeof(PresentationBase&lt;&gt;).</summary>
-// ReSharper disable once UnusedTypeParameter
 public class PresentationBase<T> : DataAsset;
 
 /// <summary>A closed payload with stable identity for browser search fixtures.</summary>

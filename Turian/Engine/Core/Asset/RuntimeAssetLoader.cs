@@ -266,6 +266,7 @@ public sealed class RuntimeAssetLoader : IAssetLoader
         if (asset is not null)
         {
             asset.RelativePath = record.SourceRelativePath;
+            asset.ContentProvider = GetProvider(assetId);
         }
         return asset;
     }

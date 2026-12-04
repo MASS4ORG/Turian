@@ -242,8 +242,6 @@ public sealed class SimulationSession
         RestoreState(state);
     }
 
-    // Checkpoints come from save files, so their members may be null even though the types say otherwise.
-    // ReSharper disable ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
     void ValidateCheckpoint(SimulationCheckpoint state)
     {
         if (!HasCompatibleMetadata(state))
@@ -276,7 +274,6 @@ public sealed class SimulationSession
         return extension.Data.Deserialize<SimulationCheckpoint>()
             ?? throw new InvalidDataException("The simulation checkpoint is empty.");
     }
-    // ReSharper restore ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
 
     void EnsureAdmission()
     {

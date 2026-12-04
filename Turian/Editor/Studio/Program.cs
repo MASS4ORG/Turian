@@ -82,7 +82,7 @@ WindowPlatform.Configure(OperatingSystem.IsLinux(), Environment.GetEnvironmentVa
 var window = new GuiWindow(gui, 1600, 950, "Gaya");
 var pacing = window.Pacing;
 pacing.OnDemand = workbench.FrameRate.RenderOnDemand;
-using var frameRequests = new FrameRequestBridge(gui, app.Services);
+var frameRequests = new FrameRequestBridge(gui, app.Services);
 var activeWorkbench = workbench;
 
 // Closing the window asks about unsaved work through the Exit command, which closes the window again once answered.
@@ -125,6 +125,7 @@ try
 finally
 {
     shell.ExitRequested -= ApproveExit;
+    frameRequests.Dispose(); // Unhooks service events before the window goes away.
     window.Dispose();
 }
 

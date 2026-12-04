@@ -198,11 +198,8 @@ public abstract class Component : IdObject
         IsStarted = false;
     }
 
-    // Generated partial types implement IDataAssetWiring outside the solution, so no in-solution type proves it absent.
-    // ReSharper disable once SuspiciousTypeConversion.Global
     void SubscribeDataAssets() => (this as IDataAssetWiring)?.SubscribeDataAssetEvents();
 
-    // ReSharper disable once SuspiciousTypeConversion.Global
     void DisposeDataAssets() => (this as IDataAssetWiring)?.DisposeDataAssetEvents();
 
     /// <summary>

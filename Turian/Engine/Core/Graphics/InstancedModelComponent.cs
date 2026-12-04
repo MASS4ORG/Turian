@@ -52,8 +52,6 @@ public class InstancedModelComponent : Component, IDisposable
         get => instances;
         set
         {
-            // Instances arrive from JSON, where a null list is valid input that the annotation cannot express.
-            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
             instances = value is null ? [] : [.. value];
             MarkChanged(0, instances.Count);
         }

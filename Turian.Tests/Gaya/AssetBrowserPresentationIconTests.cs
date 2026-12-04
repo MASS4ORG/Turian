@@ -1,8 +1,5 @@
 namespace Turian.Tests;
 
-// The test callbacks run synchronously inside each test's scope.
-// ReSharper disable AccessToDisposedClosure
-
 /// <summary>Studio brick images participate in browser icon drawing and retain a glyph fallback.</summary>
 [Collection(SerialTests.Name)]
 public sealed class AssetBrowserPresentationIconTests

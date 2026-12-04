@@ -61,8 +61,6 @@ sealed class SceneIndex(Node root)
 
     static class ComponentCategory<T> where T : class
     {
-        // One shared category per type, so each query finds its category without a lookup.
-        // ReSharper disable once StaticMemberInGenericType
         internal static readonly Category Instance = new(static node =>
         {
             foreach (var component in node.Components)

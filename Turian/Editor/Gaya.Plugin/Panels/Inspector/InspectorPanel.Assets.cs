@@ -95,8 +95,6 @@ sealed partial class InspectorPanel
     /// </summary>
     internal static string AssetHeading(AssetInspection inspection)
     {
-        // Inspections built without metadata (tests, some sources) fall back to the title.
-        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         var kind = inspection.Metadata?.GetType().Name ?? inspection.Title;
         kind = kind.Length > "Asset".Length && kind.EndsWith("Asset", StringComparison.Ordinal) ? kind[..^"Asset".Length] : kind;
         return $"{Path.GetFileName(inspection.AbsolutePath)} ({kind})";

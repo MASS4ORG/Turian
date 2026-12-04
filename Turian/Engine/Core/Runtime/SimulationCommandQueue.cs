@@ -122,8 +122,6 @@ sealed class SimulationCommandQueue
         var cursors = new Dictionary<Guid, long>();
         foreach (var entry in entries)
         {
-            // Producer cursors come from save files, so an entry may be null even though the type says otherwise.
-            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
             if (entry is null || entry.Producer == Guid.Empty || entry.Sequence <= 0 ||
                 !cursors.TryAdd(entry.Producer, entry.Sequence))
             {

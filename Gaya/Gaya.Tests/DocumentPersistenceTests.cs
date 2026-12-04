@@ -1,8 +1,5 @@
 namespace Gaya.Tests;
 
-// The test callbacks run synchronously inside each test's scope.
-// ReSharper disable AccessToDisposedClosure
-
 /// <summary>Checks the layout file: legacy migration, unreadable entries, unknown kinds and the document service itself.</summary>
 [Collection(SerialTests.Name)]
 public sealed class DocumentPersistenceTests

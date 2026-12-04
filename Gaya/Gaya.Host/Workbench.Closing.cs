@@ -3,8 +3,6 @@ namespace Gaya.Host;
 /// <summary>Closing panels that implement <see cref="IPanelCloseGuard"/>: they decide before they leave the layout.</summary>
 public sealed partial class Workbench
 {
-    // Plugins built outside this solution may implement both IPanel and IPanelCloseGuard.
-    // ReSharper disable SuspiciousTypeConversion.Global
     readonly HashSet<InstanceKey> closeRequests = [];
 
     /// <summary>
