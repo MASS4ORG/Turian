@@ -26,6 +26,9 @@ public sealed class SceneViewerService : IDisposable
     /// <summary>Current render height.</summary>
     public uint Height => frameTarget.Height;
 
+    /// <summary>Whether the last <see cref="Render"/> submitted a frame that can be copied.</summary>
+    public bool FrameRendered { get; private set; }
+
     /// <summary>
     /// The editor-only overlay scene root. Add editor-only nodes here (grid, sky, etc.).
     /// Never shown in the SceneTree panel. Never passed to SceneManager. Never serialized.
@@ -167,6 +170,7 @@ public sealed class SceneViewerService : IDisposable
 
         var measurement = new RenderFrameMeasurement(CollectStatistics);
         FrameStats = default;
+        FrameRendered = false;
 
         var activeCamera = camera ?? Camera;
 
@@ -181,6 +185,11 @@ public sealed class SceneViewerService : IDisposable
             OverlayTexture = OverlaySource(frameTarget.Width, frameTarget.Height, (float)deltaTime);
         }
 
+        if (activeCamera is CameraComponent { Node: null })
+        {
+            return;
+        }
+
         worldUiSystem.Quads.Clear();
         if (WorldUiSource is not null)
         {
@@ -189,6 +198,12 @@ public sealed class SceneViewerService : IDisposable
 #endif
             worldUiSystem.Quads.AddRange(WorldUiSource(
                 new WorldUiFrame(activeCamera, frameTarget.Width, frameTarget.Height, (float)deltaTime)));
+        }
+
+        if (activeCamera is CameraComponent { Node: null })
+        {
+            worldUiSystem.Quads.Clear();
+            return;
         }
 
         var cmd = frameTarget.BeginFrame(CaptureGpuSubmissions);
@@ -244,13 +259,29 @@ public sealed class SceneViewerService : IDisposable
             frameTarget.EndFrame();
         }
         FrameStats = measurement.Complete(standardSystem.FrameStats);
+        FrameRendered = true;
     }
 
     /// <summary>
-    /// Copies the last rendered frame's BGRA8 pixels into <paramref name="destination"/>.
-    /// The span must be at least <c>Width * Height * 4</c> bytes.
+    /// Copies the last rendered frame's BGRA8 pixels into <paramref name="destination"/> or clears the image area
+    /// when no frame has completed. The span must be at least <c>Width * Height * 4</c> bytes.
     /// </summary>
-    public void CopyPixels(Span<byte> destination) => frameTarget.CopyToSpan(destination);
+    public void CopyPixels(Span<byte> destination)
+    {
+        if (FrameRendered)
+        {
+            frameTarget.CopyToSpan(destination);
+            return;
+        }
+
+        var pixelBytes = checked((int)(Width * Height * 4));
+        if (destination.Length < pixelBytes)
+        {
+            throw new ArgumentException("The destination is too small for the render target.", nameof(destination));
+        }
+
+        destination[..pixelBytes].Clear();
+    }
 
     /// <summary>
     /// Positions the editor camera to look at <paramref name="target"/> from a sensible distance,
@@ -297,6 +328,7 @@ public sealed class SceneViewerService : IDisposable
         _ = vulkan.Vk.DeviceWaitIdle(vulkan.Device.VkDevice);
 
         frameTarget.Resize(width, height);
+        FrameRendered = false;
         Camera.Resize(width, height);
 
         // Render systems bind to the render pass handle, which is recreated on resize.

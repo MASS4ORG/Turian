@@ -48,6 +48,52 @@ public sealed class WorldUiRenderSystemTests : IClassFixture<VulkanFixture>
         Assert.Equal(baseline, again);
     }
 
+    /// <summary>Screen and world UI callbacks can detach a scene camera without ending the next frame.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DetachedCameraDuringUiSkipsFrame(bool detachDuringOverlay)
+    {
+        Assert.SkipUnless(fixture.Available, fixture.SkipReason);
+
+        using var svc = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size);
+        var root = new Node();
+        var cameraNode = new Node();
+        var camera = new CameraComponent();
+        cameraNode.AddComponent(camera);
+        var worldUiCalls = 0;
+        if (detachDuringOverlay)
+        {
+            svc.OverlaySource = (_, _, _) =>
+            {
+                cameraNode.RemoveComponent(camera);
+                return null;
+            };
+        }
+        svc.WorldUiSource = _ =>
+        {
+            worldUiCalls++;
+            if (!detachDuringOverlay)
+            {
+                cameraNode.RemoveComponent(camera);
+            }
+            return Array.Empty<WorldUiQuad>();
+        };
+
+        svc.Render(root, 0.016, camera);
+        Assert.False(svc.FrameRendered);
+        Assert.Equal(detachDuringOverlay ? 0 : 1, worldUiCalls);
+        var pixels = Enumerable.Repeat((byte)255, size * size * 4).ToArray();
+        svc.CopyPixels(pixels);
+        Assert.All(pixels, pixel => Assert.Equal((byte)0, pixel));
+
+        cameraNode.AddComponent(camera);
+        svc.OverlaySource = null;
+        svc.WorldUiSource = null;
+        svc.Render(root, 0.016, camera);
+        Assert.True(svc.FrameRendered);
+    }
+
     /// <summary>A green quad in front of the camera is visible in the offscreen read-back.</summary>
     [Fact]
     public void Panel_InFrontOfCamera_IsDrawn()

@@ -119,4 +119,97 @@ public sealed class GameViewportBackgroundTests(VulkanFixture fixture) : IClassF
             play.Stop();
         }
     }
+
+    /// <summary>A forwarded click can unload its scene during rendering without crashing the Game view.</summary>
+    [Fact]
+    public void ForwardedClickCanLoadSingleSceneDuringAnInFlightFrame()
+    {
+        Assert.SkipUnless(fixture.Available, fixture.SkipReason);
+        var database = new AssetDatabase();
+        var content = new MemoryContentDirectory();
+        var nextSceneId = Guid.NewGuid();
+        var package = new OapWriter();
+        var replacement = new Node { Name = "Next scene" };
+        replacement.AddComponent(new CameraComponent());
+        package.Add(nextSceneId, Encoding.UTF8.GetBytes(Serializer.Serialize(replacement)), "next.scene");
+        package.SetManifest("""{"name":"game"}""");
+        content.Add("Content/game.oap", package.Serialize());
+        database.LoadRuntimeCatalog(content);
+        database.Assets[nextSceneId] = new AssetRecord
+        {
+            AssetId = nextSceneId,
+            AssetTypeName = typeof(Prefab).FullName!,
+            SourceRelativePath = "Assets/next.scene",
+            PrimaryContentKey = AssetRecord.CreatePrimaryContentKey(nextSceneId),
+            ImportedRelativePath = "Content/game.oap",
+            StorageKind = AssetStorageKind.Oap,
+        };
+        var tree = new SceneTreeController(new AssetManager(), new SettingsService(), null!,
+            Substitute.For<IAssetLoader>(), Substitute.For<ISceneManager>(), database);
+        var root = new Node();
+        var cameraNode = new Node();
+        var camera = new CameraComponent();
+        cameraNode.AddComponent(camera);
+        root.Children.Add(cameraNode);
+        cameraNode.Parent = root;
+        root.Awake(null);
+        var host = Substitute.For<IPlaySceneHost>();
+        host.CurrentSceneRoot.Returns(root);
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var play = new PlayModeService(host, database, services, NullLogger.Instance);
+        using var viewport = new GameViewport(fixture.Vulkan, database, tree, play, NullLogger.Instance);
+        var input = Substitute.For<IInputHandler>();
+        var gui = new Gui { Input = input };
+        using var surface = SKSurface.Create(new SKImageInfo(320, 200));
+        var font = Font.FromFamilyName("sans-serif", 14);
+        var presenter = Substitute.For<IUiPresenter>();
+        var handledClick = false;
+        Task<LoadedScene>? load = null;
+        CameraComponent? playingCamera = null;
+        presenter.TryRenderOverlay(Arg.Any<Node>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<float>())
+            .Returns(_ =>
+            {
+                if (load is null && play.Input.WasMouseButtonPressed(SilkMouseButton.Left))
+                {
+                    handledClick = true;
+                    var sceneManager = play.Services!.GetRequiredService<ISceneManager>();
+                    load = sceneManager.LoadSceneAsync(nextSceneId, LoadSceneMode.Single);
+                }
+                return null;
+            });
+
+        try
+        {
+            Assert.True(play.Start("en"));
+            playingCamera = Assert.IsType<CameraComponent>(play.ActiveCamera);
+            var servicesField = typeof(GameViewport).GetField("uiServices", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            servicesField.SetValue(viewport, play.Services);
+            typeof(GameViewport).GetField("uiPresenter", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(viewport, presenter);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, viewport.Render);
+            var viewer = (SceneViewerService)typeof(GameViewport).GetField("service",
+                BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(viewport)!;
+            Assert.True(viewer.FrameRendered);
+            input.MousePosition.Returns(new Vector2(100, 80));
+            input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, viewport.Render);
+            Assert.True(handledClick);
+            Assert.NotNull(load);
+            Assert.True(load.IsCompletedSuccessfully);
+            Assert.Null(playingCamera.Node);
+            Assert.False(viewer.FrameRendered);
+            Assert.Null(typeof(GameViewport).GetField("failure", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(viewport));
+            play.Tick(1d / 60d);
+            Assert.Equal("Next scene", play.PlayRoot?.Name);
+            Assert.IsType<CameraComponent>(play.ActiveCamera);
+            input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
+            InspectorFormsRenderingTests.Frame(gui, surface, font, viewport.Render);
+            Assert.True(viewer.FrameRendered);
+        }
+        finally
+        {
+            play.Stop();
+        }
+    }
 }

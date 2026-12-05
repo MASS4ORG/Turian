@@ -48,6 +48,7 @@ sealed class GameViewport : IDisposable
     IRenderStatisticsTarget? statisticsTarget;
     CameraComponent? lastResizedCamera;
     string? failure;
+    bool renderFailed;
 
     byte[] pixels = [];
     SKImage? frame;
@@ -112,7 +113,7 @@ sealed class GameViewport : IDisposable
 
         if (gui.Pass == Pass.Pass2Render)
         {
-            if (playMode.State == PlayState.Playing)
+            if (playMode.State == PlayState.Playing && failure is null)
             {
                 keyboard?.Render(gui, playMode.Input);
             }
@@ -145,6 +146,22 @@ sealed class GameViewport : IDisposable
 
     void RenderViewport(Gui gui)
     {
+        try
+        {
+            RenderViewportFrame(gui);
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "The game viewport failed to render");
+            ReleaseInput();
+            renderFailed = true;
+            failure = "Game rendering failed — see the log.";
+            gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+        }
+    }
+
+    void RenderViewportFrame(Gui gui)
+    {
         if (!PrepareFrame(gui))
         {
             return;
@@ -152,7 +169,7 @@ sealed class GameViewport : IDisposable
 
         var rect = gui.CurrentNode.Rect;
         var (root, camera) = ResolveSource();
-        if (root is null || camera is null)
+        if (root is null || camera is null || camera is CameraComponent { Node: null })
         {
             ReleaseInput();
             gui.DrawText("No camera in the scene.", ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
@@ -176,6 +193,10 @@ sealed class GameViewport : IDisposable
         using (Profiler.Sample("Scene Rendering"))
         {
             RenderGameFrame(root, camera, gui.Time.DeltaTime);
+        }
+        if (!service!.FrameRendered)
+        {
+            return;
         }
         using (Profiler.Sample("Pixel Readback"))
         {
@@ -410,6 +431,22 @@ sealed class GameViewport : IDisposable
     /// <summary>Whichever camera just became the active one has to match the panel's current size.</summary>
     void OnPlayStateChanged(PlayState state)
     {
+        if (state == PlayState.Playing && renderFailed)
+        {
+            try
+            {
+                service?.Dispose();
+                service = null;
+                lastResizedCamera = null;
+                failure = null;
+                renderFailed = false;
+            }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "The game viewport could not reset after a render failure");
+            }
+        }
+
         if (state == PlayState.Stopped)
         {
             uiPresenter?.Dispose();
