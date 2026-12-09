@@ -343,6 +343,34 @@ public sealed class InspectorFormsRenderingTests
                                    && id.EndsWith("/ref", StringComparison.Ordinal));
     }
 
+    /// <summary>A node with two components gets one rule above each component, and none after the last.</summary>
+    [Fact]
+    public void ComponentSectionsAreSeparatedByDividers()
+    {
+        var assets = new AssetManager();
+        var selection = new NodeInspectorController(assets);
+        var input = Substitute.For<IInputHandler>();
+        input.MousePosition.Returns(new Vector2(-1, -1));
+        var gui = new Gui { Input = input };
+        var node = new Node { Name = "probe" };
+        node.Components.Add(new ModelComponent());
+        node.Components.Add(new LightComponent());
+        selection.Select(node);
+        using var panel = new InspectorPanel(selection, assets, new ReferencePicker(null!, null!, null!), null!, null!,
+            new InspectorSettings(), null!, null!, null!, null!, null!, null!, null!);
+        using var surface = SKSurface.Create(new SKImageInfo(640, 800));
+        var font = Font.FromFamilyName("sans-serif", 14);
+
+        Frame(gui, surface, font, panel.Render);
+        Frame(gui, surface, font, panel.Render);
+
+        var ids = Descendants(gui.RootNode!).Select(static n => n.Id).ToList();
+        Assert.Contains("inspector/section1/divider", ids);
+        Assert.Contains("inspector/section2/divider", ids);
+        Assert.DoesNotContain("inspector/section3/divider", ids);
+        Assert.Equal(2, ids.Count(static id => id.EndsWith("/divider", StringComparison.Ordinal)));
+    }
+
     internal static void Frame(Gui gui, SKSurface surface, Font font, [InstantHandle] Action<Gui> render)
     {
         gui.SetStage(Pass.Pass1Build);

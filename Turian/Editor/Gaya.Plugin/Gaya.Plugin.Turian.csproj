@@ -37,8 +37,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.3.1" Condition="'$(GuinevereLocalPath)' == ''" />
-        <PackageReference Include="MASS4.Autoformers.Excalibur" Version="7.3.1" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.x" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Autoformers.Excalibur" Version="7.x" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
     <!-- External libraries -->

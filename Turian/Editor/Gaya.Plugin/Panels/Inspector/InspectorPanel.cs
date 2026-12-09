@@ -168,6 +168,12 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             }
             else
             {
+                // Every component after the first sits under a rule, which also separates it from the header.
+                if (i > 0)
+                {
+                    RenderDivider(gui, i);
+                }
+
                 RenderSection(gui, model.Sections[i], i);
             }
 
