@@ -27,6 +27,8 @@ public sealed class PlayChildOutputTests
         try
         {
             var session = new StudioPlayProcessSession(null, LogBuffer.Provider.CreateLogger("Project.Play"));
+            typeof(StudioPlayProcessSession).GetField("playing", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(session, true);
             var onOutput = (Func<PlayProcessOutput, ValueTask>)Delegate.CreateDelegate(
                 typeof(Func<PlayProcessOutput, ValueTask>), session, "OnOutput");
             var onExit = (Action<PlayProcessExit>)Delegate.CreateDelegate(typeof(Action<PlayProcessExit>), session, "OnExit");
@@ -75,6 +77,8 @@ public sealed class PlayChildOutputTests
             new PlayProcessSupervisorOptions(TimeSpan.FromMilliseconds(100)), terminal: onExit);
         typeof(StudioPlayProcessSession).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(session, supervisor);
+        typeof(StudioPlayProcessSession).GetField("playing", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(session, true);
         var activeInHandler = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         session.Changed += () => activeInHandler.TrySetResult(session.IsActive);
 

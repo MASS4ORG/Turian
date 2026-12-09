@@ -8,9 +8,10 @@ namespace Turian.Editor.Core;
 /// <param name="workspace">The open documents.</param>
 /// <param name="autoSave">Asset edits waiting to be written.</param>
 /// <param name="notifications">Where the user is told that something could not be started.</param>
+/// <param name="recovery">Forgets the recovery copies of discarded scenes.</param>
 [InternalService(InternalServiceLifetime.Singleton)]
 public sealed class UnsavedWork(AssetWorkspace workspace, AssetAutoSave autoSave,
-    EditorNotifications? notifications = null)
+    EditorNotifications? notifications = null, SceneRecovery? recovery = null)
 {
     /// <summary>Whether anything would be lost by leaving the project now.</summary>
     public bool Any => workspace.HasUnsavedChanges || autoSave.HasPending;
@@ -54,6 +55,14 @@ public sealed class UnsavedWork(AssetWorkspace workspace, AssetAutoSave autoSave
     public void DiscardAll()
     {
         autoSave.Discard();
+        foreach (var document in workspace.Documents)
+        {
+            if (document.Asset is { } asset)
+            {
+                recovery?.Forget(asset.Id);
+            }
+        }
+
         workspace.CloseAll();
     }
 }

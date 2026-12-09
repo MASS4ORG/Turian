@@ -47,6 +47,7 @@ public sealed class RuntimeInspectionTests
             typeof(PlayProcessSupervisor).GetField("running", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(fakeProcess, true);
             SetSessionField("process", fakeProcess);
+            SetSessionField("playing", true);
 
             var controlsField = typeof(StudioPlayProcessSession).GetField("controls", BindingFlags.Instance |
                 BindingFlags.NonPublic)!;

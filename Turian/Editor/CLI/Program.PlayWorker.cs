@@ -19,25 +19,19 @@ public static partial class Program
         var sessionOption = new Option<Guid>("--session") { Required = true };
         var generationOption = new Option<long>("--generation") { Required = true };
         var revisionOption = new Option<long>("--revision") { Required = true };
-        var widthOption = new Option<uint>("--width") { DefaultValueFactory = _ => 1280 };
-        var heightOption = new Option<uint>("--height") { DefaultValueFactory = _ => 720 };
-        var sceneIdOption = new Option<string?>("--scene-id");
         var command = new Command("playworker", "Run one Studio Play session over a local named pipe")
         {
-            projectArg, pipeOption, sceneOption, sessionOption, generationOption, revisionOption, widthOption, heightOption,
-            sceneIdOption,
+            projectArg, pipeOption, sceneOption, sessionOption, generationOption, revisionOption,
         };
 
         command.SetAction(async (result, cancellationToken) =>
         {
             // Studio locked the project's packages already; the worker never queries a registry.
             ProjectPackages.Offline = true;
-            var width = result.GetValue(widthOption);
-            var height = result.GetValue(heightOption);
             if (result.GetValue(sessionOption) == Guid.Empty || result.GetValue(generationOption) < 0 ||
-                result.GetValue(revisionOption) < 0 || !PlayWorkerProtocol.IsValidDimensions(width, height))
+                result.GetValue(revisionOption) < 0)
             {
-                throw new ArgumentException("Invalid Play worker session or frame dimensions.");
+                throw new ArgumentException("Invalid Play worker session.");
             }
 
             var settings = CreateSettings(result.GetValue(projectArg)!);
@@ -46,27 +40,14 @@ public static partial class Program
                 requireUserCode: true, forceImport: false)
                 .ConfigureAwait(false);
             using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: true);
-            var snapshotJson = File.ReadAllText(result.GetValue(sceneOption)!);
-            var root = Serializer.LoadData<Node>(snapshotJson, project.Services.GetRequiredService<IAssetLoader>())
-                ?? throw new InvalidDataException("The Play worker scene snapshot could not be loaded.");
-            var sceneAsset = await LoadWorkerSceneAssetAsync(project, result.GetValue(sceneIdOption))
-                .ConfigureAwait(false);
-            using var editorServices = BuildWorkerEditorServices(project);
-            var play = new PlayModeService(new HeadlessPlayHost(root, sceneAsset), project.Database, editorServices,
-                Log.Logger);
             using var pipe = new NamedPipeClientStream(".", result.GetValue(pipeOption)!, PipeDirection.InOut,
                 PipeOptions.Asynchronous);
             pipe.ConnectAsync(10_000, cancellationToken).GetAwaiter().GetResult();
 
+            // The prepared worker idles here until Studio sends "start", so Play pays only the scene load and first frame.
             var session = result.GetValue(sessionOption);
             var generation = result.GetValue(generationOption);
             var revision = result.GetValue(revisionOption);
-            if (!play.Start())
-            {
-                throw new InvalidOperationException("Play mode refused to start.");
-            }
-
-            var capture = CreateWorkerCapture(project, play, width, height);
             WriteWorkerControl(pipe, new WorkerControl(PlayWorkerProtocol.Version, "hello", session, generation, revision, 0,
                 Environment.ProcessId)).GetAwaiter().GetResult();
             var controls = Channel.CreateBounded<WorkerControl>(new BoundedChannelOptions(64)
@@ -77,6 +58,31 @@ public static partial class Program
             });
             using var controlStop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var readTask = ReadWorkerControls(pipe, controls.Writer, session, generation, revision, controlStop.Token);
+            var startControl = await WaitForWorkerStartAsync(controls.Reader, cancellationToken).ConfigureAwait(false);
+            if (startControl is null)
+            {
+                controlStop.Cancel();
+                await readTask.ConfigureAwait(false);
+                return 0;
+            }
+            if (!PlayWorkerProtocol.TryReadDimensions(startControl.X, startControl.Y, out var width, out var height))
+            {
+                throw new ArgumentException("Invalid Play worker frame dimensions.");
+            }
+
+            var snapshotJson = File.ReadAllText(result.GetValue(sceneOption)!);
+            var root = Serializer.LoadData<Node>(snapshotJson, project.Services.GetRequiredService<IAssetLoader>())
+                ?? throw new InvalidDataException("The Play worker scene snapshot could not be loaded.");
+            var sceneAsset = await LoadWorkerSceneAssetAsync(project, startControl.ObjectId).ConfigureAwait(false);
+            using var editorServices = BuildWorkerEditorServices(project);
+            var play = new PlayModeService(new HeadlessPlayHost(root, sceneAsset), project.Database, editorServices,
+                Log.Logger);
+            if (!play.Start())
+            {
+                throw new InvalidOperationException("Play mode refused to start.");
+            }
+
+            var capture = CreateWorkerCapture(project, play, width, height);
             var frames = Channel.CreateBounded<WorkerFrame>(new BoundedChannelOptions(1)
             {
                 FullMode = BoundedChannelFullMode.DropOldest,
@@ -229,18 +235,39 @@ public static partial class Program
         project.Renderer!.CreateCapture(project.Device!, project.Database,
             new SceneCaptureOptions(width, height) { Services = play.Services, Input = play.Input, Playing = true });
 
-    static async Task<Asset?> LoadWorkerSceneAssetAsync(HeadlessProject project, string? sceneId)
+    static async Task<Asset?> LoadWorkerSceneAssetAsync(HeadlessProject project, Guid? sceneId)
     {
-        if (sceneId is null)
+        if (sceneId is not { } assetId)
         {
             return null;
         }
-        if (!Guid.TryParse(sceneId, out var assetId))
-        {
-            throw new ArgumentException("Invalid Play worker scene id.");
-        }
         return await project.Services.GetRequiredService<IAssetLoader>().LoadAsync<Asset>(assetId)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>Waits for Studio's "start" control; returns null when Studio stops the worker or the pipe closes first.</summary>
+    static async Task<WorkerControl?> WaitForWorkerStartAsync(ChannelReader<WorkerControl> controls,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await foreach (var message in controls.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (message.Kind == "start")
+                {
+                    return message;
+                }
+                if (message.Kind == "stop")
+                {
+                    return null;
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or JsonException)
+        {
+            return null;
+        }
+        return null;
     }
 
     static ServiceProvider BuildWorkerEditorServices(HeadlessProject project)
@@ -266,8 +293,8 @@ public static partial class Program
                     ?? throw new InvalidDataException("Empty Play worker control message.");
                 if (message.Version != PlayWorkerProtocol.Version || message.SessionId != session ||
                     message.Generation != generation || message.ProjectRevision != revision ||
-                    message.Sequence <= previousSequence || message.Kind is not ("pause" or "resume" or "step" or "stop"
-                        or "release-all" or "input" or "runtime-snapshot" or "runtime-edit" or "resize"))
+                    message.Sequence <= previousSequence || message.Kind is not ("start" or "pause" or "resume" or "step"
+                        or "stop" or "release-all" or "input" or "runtime-snapshot" or "runtime-edit" or "resize"))
                 {
                     throw new InvalidDataException("Invalid Play worker control message.");
                 }

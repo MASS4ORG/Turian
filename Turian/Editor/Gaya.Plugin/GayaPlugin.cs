@@ -10,6 +10,9 @@ public sealed class GayaPlugin : IPlugin
 {
     IReadOnlyList<string> args = [];
 
+    // Set on the thread that swaps the user assembly; the open scenes are rebuilt on the UI thread in Tick.
+    volatile bool openScenesStale;
+
     /// <inheritdoc />
     public void Configure(IPluginContext context)
     {
@@ -383,6 +386,15 @@ public sealed class GayaPlugin : IPlugin
             return;
         }
 
+        // Open scenes keep the component types of the assembly they loaded with, so a swap (scripts that loaded
+        // after a failed start, or a hot reload) leaves their MissingComponent nodes. Rebuilding them keeps the edits.
+        var buildManager = services.GetRequiredService<BuildManager>();
+        if (openScenesStale && buildManager.IsAssemblyLoaded)
+        {
+            openScenesStale = false;
+            services.GetRequiredService<SceneTreeController>().RebindLoadedScenes();
+        }
+
         var playMode = services.GetRequiredService<PlayModeService>();
         var processPlay = services.GetService<StudioPlayProcessSession>();
         var processActive = processPlay?.IsActive == true;
@@ -400,6 +412,7 @@ public sealed class GayaPlugin : IPlugin
 
         services.GetRequiredService<UndoService>().Flush();
         services.GetRequiredService<AssetAutoSave>().Flush();
+        services.GetRequiredService<SceneRecovery>().Tick();
         services.GetRequiredService<LivePluginBridge>().Sync();
         services.GetRequiredService<UserMenuBridge>().Sync();
         services.GetRequiredService<NewAssetMenuBridge>().Sync();
@@ -424,6 +437,12 @@ public sealed class GayaPlugin : IPlugin
                 "Exiting without saving documents with unsaved changes: {Documents}", string.Join(", ", titles));
         }
 
+        // Copies of unsaved scenes survive a dirty exit, so the next start can still restore them.
+        if (!services.GetRequiredService<UnsavedWork>().Any)
+        {
+            services.GetRequiredService<SceneRecovery>().ForgetAll();
+        }
+
         services.GetRequiredService<ProjectSession>().SaveSession();
 
         // Released while every service is still alive, and after the session recorded the open documents.
@@ -444,7 +463,12 @@ public sealed class GayaPlugin : IPlugin
 
         // BuildManager publishes a static Instance that AssetImporter's constructor requires, so it
         // has to exist before anything that pulls in the scene tree.
-        services.GetRequiredService<BuildManager>();
+        // Scripts are checked in a helper process before Studio loads them, so a fatal error in them ends only the helper.
+        var build = services.GetRequiredService<BuildManager>();
+        build.Probe = new UserCodeProbe(
+            Environment.ProcessPath ?? throw new InvalidOperationException("Studio's executable path is unknown."),
+            services.GetRequiredService<ILogger>()).ProbeAsync;
+        build.UserAssembliesChanged += () => openScenesStale = true;
         if (services.GetService(typeof(ISceneManager)) is SceneManager sceneManager)
         {
             sceneManager.BindServices(services, allowMissingServices: true);
@@ -494,6 +518,9 @@ public sealed class GayaPlugin : IPlugin
                 var recent = services.GetRequiredService<RecentProjectsSettings>();
                 recent.Add(project.ProjectAbsoluteDir);
                 editorSettings.NotifyChanged("gaya.turian.recentProjects");
+
+                // A standby Play worker is prepared while the project is idle, so Play starts without its setup.
+                services.GetService<StudioPlayProcessSession>()?.KeepWarm(services.GetRequiredService<SettingsService>());
             };
 
         var projectPath = ProjectBootstrapper.ParseProjectArgument([.. args]);

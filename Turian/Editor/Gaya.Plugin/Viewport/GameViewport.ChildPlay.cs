@@ -32,11 +32,16 @@ sealed partial class GameViewport
             gui.DrawImage(frame, rect);
         }
 
-        var age = lastChildFrameReceived == 0 ? TimeSpan.MaxValue
-            : Stopwatch.GetElapsedTime(lastChildFrameReceived);
+        var age = Stopwatch.GetElapsedTime(lastChildFrameReceived);
         if (session.State == PlayState.Paused)
         {
             gui.DrawText("Paused", ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
+                centerInRect: false);
+        }
+        else if (lastChildFrameReceived == 0)
+        {
+            // No frame of this session yet: a stall cannot be told apart from the start-up wait.
+            gui.DrawText("Starting Play…", ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
                 centerInRect: false);
         }
         else if (age >= TimeSpan.FromMilliseconds(500))
@@ -47,11 +52,6 @@ sealed partial class GameViewport
         else if (age > TimeSpan.FromMilliseconds(100))
         {
             gui.DrawText("Play frame is stale.", ThemeTokens.Current.Text(12), ThemeTokens.Current.Warning,
-                centerInRect: false);
-        }
-        if (!session.IsReady)
-        {
-            gui.DrawText("Starting Play worker…", ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
                 centerInRect: false);
         }
     }

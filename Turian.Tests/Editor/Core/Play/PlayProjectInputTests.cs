@@ -99,6 +99,31 @@ public class PlayProjectInputTests
         }
     }
 
+    /// <summary>The fingerprint moves only with source changes, never with files written into the mirror.</summary>
+    [Fact]
+    public void FingerprintChangesOnlyWithSourceInputs()
+    {
+        var source = Directory.CreateTempSubdirectory("turian-play-input-fingerprint-");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(source.FullName, "Assets"));
+            var asset = Path.Combine(source.FullName, "Assets", "code.cs");
+            File.WriteAllText(asset, "original");
+
+            using var input = PlayProjectInput.Prepare(new BuildAppSettings { ProjectAbsoluteDir = source.FullName });
+            var initial = input.Fingerprint;
+            File.WriteAllText(Path.Combine(input.ProjectPath, "Assets", "mirror-only.txt"), "mirror");
+            Assert.Equal(initial, input.Sync());
+
+            File.WriteAllText(asset, "changed source text");
+            Assert.NotEqual(initial, input.Sync());
+        }
+        finally
+        {
+            source.Delete(recursive: true);
+        }
+    }
+
     /// <summary>A second session on the same project is refused while the first still holds the mirror.</summary>
     [Fact]
     public void PrepareRejectsSecondSessionWhileLocked()

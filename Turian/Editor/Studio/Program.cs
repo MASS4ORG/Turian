@@ -1,7 +1,22 @@
+// The guard's own flags come off first, so no later parsing sees them.
+args = StudioGuard.Strip(args, out var guarded, out var recoveredFile);
+
 // A Play worker reuses the CLI's existing worker command while running under the Studio apphost.
 if (args.Length > 0 && args[0] == "--play-worker")
 {
     return await Turian.Editor.CLI.Program.Main(["playworker", .. args[1..]]);
+}
+
+// The load check that runs a compiled script in a helper process before Studio loads it.
+if (args.Length > 0 && args[0] == "--probe-code")
+{
+    return await Turian.Editor.CLI.Program.Main(["probecode", .. args[1..]]);
+}
+
+// An interactive run becomes the guard, which runs this same program again as its child.
+if (StudioGuard.ShouldGuard(args, guarded))
+{
+    return StudioGuard.Run(args);
 }
 
 LogLevel minimumLevel;
@@ -16,6 +31,10 @@ using var loggerFactory = LoggerFactory.Create(builder => builder
     .AddConsole()
     .AddProvider(LogBuffer.Provider));
 Log.Configure(loggerFactory);
+if (recoveredFile is not null)
+{
+    StudioGuard.ReportRecovered(recoveredFile, Log.Logger);
+}
 
 // Before any MSBuild type loads, and before a scene deserializes: user components would otherwise
 // come back as MissingComponent.
@@ -39,6 +58,10 @@ using var app = PluginHost.Load(pluginAssemblies, Log.Logger,
         services.AddSingleton<ICommandDispatcher>(dispatcher);
         services.AddSingleton<IPanelAccessor>(panelAccessor);
         services.AddSingleton(studioBricks);
+        if (recoveredFile is not null)
+        {
+            services.AddSingleton(new RecoveredStart());
+        }
     },
     args, previousAppearancePageId: "gaya.turian.appearance");
 using var workbench = new Workbench(app);

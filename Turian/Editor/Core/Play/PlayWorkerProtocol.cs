@@ -13,11 +13,11 @@ namespace Turian.Editor.Core;
 public sealed record PlayWorkerFrame(Guid SessionId, long Generation, long ProjectRevision, long Sequence,
     long CompletedTimestamp, int Width, int Height, byte[] Bgra, long AppliedInputSequence);
 
-/// <summary>Version 2 local Studio Play worker message framing.</summary>
+/// <summary>Version 3 local Studio Play worker message framing.</summary>
 public static class PlayWorkerProtocol
 {
     /// <summary>Wire protocol version.</summary>
-    public const ushort Version = 2;
+    public const ushort Version = 3;
 
     /// <summary>Maximum framed control message size.</summary>
     public const int MaximumControlLength = 1_048_576;

@@ -71,6 +71,39 @@ public sealed class AssetImportFailureTests : IDisposable
         Assert.Equal("healthy", File.ReadAllText(database.Assets[metadata.Id].ResolveContentPath()));
     }
 
+    /// <summary>A meta whose asset code throws while it loads is kept byte-identical, so its id keeps resolving.</summary>
+    [Fact]
+    public void MetaThatFailsInAssetCodeIsKeptWithItsId()
+    {
+        var assets = Directory.CreateDirectory(Path.Combine(root, "Assets")).FullName;
+        var source = Path.Combine(assets, "broken.txt");
+        File.WriteAllText(source, "broken");
+        File.WriteAllText(source + ".meta",
+            $$"""{ "__TypeId": "{{SetterFailsOnLoadAsset.TypeIdText}}", "Id": "{{Guid.NewGuid():D}}", "Trigger": "x" }""");
+        var metadata = File.ReadAllBytes(source + ".meta");
+        TypeRegistry.ScanAssembly(typeof(SetterFailsOnLoadAsset).Assembly);
+        using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), new SettingsService());
+
+        importer.GenerateMetaFiles(assets);
+
+        Assert.Equal(metadata, File.ReadAllBytes(source + ".meta"));
+    }
+
+    /// <summary>An asset type whose setter throws while its metadata loads, as a bug in user code can.</summary>
+    [TypeId("6b1e3c0a-2f4d-4e8b-9a7c-5d3f1e2b4a60")]
+    public sealed class SetterFailsOnLoadAsset : Asset
+    {
+        /// <summary>The id the metadata names this type by.</summary>
+        public const string TypeIdText = "6b1e3c0a-2f4d-4e8b-9a7c-5d3f1e2b4a60";
+
+        /// <summary>Throws whenever metadata sets it.</summary>
+        public string Trigger
+        {
+            get => string.Empty;
+            set => throw new InvalidOperationException("Setter bug");
+        }
+    }
+
     /// <summary>A test importer that reports an ordinary managed converter failure.</summary>
     public sealed class FailingModelImporter : IAssetImporter
     {

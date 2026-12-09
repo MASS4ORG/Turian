@@ -20,6 +20,8 @@ public sealed class PlayingDocumentTickTests
         var child = PlayProcessSupervisor.Start(startInfo, new PlayProcessSupervisorOptions(TimeSpan.FromMilliseconds(100)));
         typeof(StudioPlayProcessSession).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(session, child);
+        typeof(StudioPlayProcessSession).GetField("playing", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(session, true);
         using var services = new ServiceCollection().BuildServiceProvider();
         var playMode = new PlayModeService(Substitute.For<IPlaySceneHost>(), new AssetDatabase(), services,
             NullLogger.Instance);

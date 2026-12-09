@@ -75,6 +75,9 @@ public sealed partial class AssetWorkspace : IDisposable
     /// <summary>Raised when a document leaves the workspace.</summary>
     public event Action<AssetWrapper>? Closed;
 
+    /// <summary>Raised when a document closes with its unsaved edits discarded; not raised by <see cref="CloseAll"/>.</summary>
+    public event Action<AssetWrapper>? Discarded;
+
     /// <summary>Raised when the active document changes, with null when nothing is left open.</summary>
     public event Action<AssetWrapper?>? Activated;
 
@@ -219,6 +222,12 @@ public sealed partial class AssetWorkspace : IDisposable
         else
         {
             Remove(document);
+        }
+
+        // CloseAll leaves documents' unsaved copies alone: a project switch must not drop them.
+        if (resolution == UnsavedChanges.Discard && !closingAll)
+        {
+            Discarded?.Invoke(document);
         }
 
         return true;

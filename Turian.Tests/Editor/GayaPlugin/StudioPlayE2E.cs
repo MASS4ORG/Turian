@@ -1,3 +1,5 @@
+using Turian.Editor.Core.Play;
+
 namespace Turian.Tests;
 
 /// <summary>Builds throwaway Studio projects whose user code runs in the real Play worker.</summary>
@@ -95,6 +97,16 @@ static class StudioPlayE2E
             await session.RequestRuntimeSnapshotAsync();
             await Task.Delay(100, cancellationToken);
         }
+    }
+
+    /// <summary>Returns the worker process a session currently owns, read through its supervisor.</summary>
+    public static Process WorkerProcess(StudioPlayProcessSession session)
+    {
+        var supervisor = typeof(StudioPlayProcessSession).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?.GetValue(session) ?? throw new InvalidOperationException("The Play worker supervisor was not retained.");
+        return typeof(PlayProcessSupervisor).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)
+                   ?.GetValue(supervisor) as Process
+               ?? throw new InvalidOperationException("The Play worker process was not retained.");
     }
 
     /// <summary>The unexpected-exit error records Studio logged for Play.</summary>

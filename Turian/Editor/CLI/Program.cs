@@ -21,7 +21,7 @@ public static partial class Program
         {
             builder.SetMinimumLevel(minimumLevel);
             // Studio parses the worker's stdout one record per line, so the worker logs single-line records.
-            if (args is ["playworker", ..])
+            if (args is ["playworker", ..] or ["probecode", ..])
             {
                 builder.AddSimpleConsole(options => options.SingleLine = true);
             }
@@ -53,6 +53,7 @@ public static partial class Program
             PlayCommand(projectArg),
             PlayModeCommand(projectArg),
             PlayWorkerCommand(projectArg),
+            ProbeCodeCommand(projectArg),
             SceneCommand(projectArg),
             ScreenshotCommand(projectArg),
             PickCommand(projectArg),
@@ -72,8 +73,8 @@ public static partial class Program
             DefaultValueFactory = static _ => LogLevel.Information,
             Recursive = true,
         });
-        // The Play worker runs a project Studio already resolved, so it loads no CLI plugins.
-        if (args is not ["playworker", ..])
+        // The Play worker and the load check run a project Studio already resolved, so they load no CLI plugins.
+        if (args is not (["playworker", ..] or ["probecode", ..]))
         {
             CliPlugins.Load(root, args, Log.Logger);
         }

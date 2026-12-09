@@ -146,7 +146,8 @@ public sealed class SceneTreeController(
 
     /// <summary>
     /// Round-trips every cached scene root through JSON so that Node/Component
-    /// instances are rebuilt against the currently-loaded user assembly. Must be
+    /// instances are rebuilt against the currently-loaded user assembly. Scenes
+    /// with live user components are left as they are (see <see cref="SceneRebindRule"/>). Must be
     /// called after user code is recompiled and <see cref="Serializer.ResetOptions"/>
     /// has been invoked — otherwise cached trees keep references to stale Types
     /// from the previous (unloaded) assembly load context.
@@ -171,6 +172,11 @@ public sealed class SceneTreeController(
     void RebindScene(Guid assetId)
     {
         var oldRoot = loadedSceneRoots[assetId];
+        if (!SceneRebindRule.NeedsRebind(oldRoot))
+        {
+            return;
+        }
+
         try
         {
             var newRoot = NodeCloner.DeepClone(oldRoot, loader: assetLoader);
@@ -227,19 +233,18 @@ public sealed class SceneTreeController(
             return;
         }
 
-        if (!loadedSceneRoots.TryGetValue(prefab.Id, out var root))
-        {
-            return;
-        }
-
         try
         {
+            if (SerializeScene(prefab.Id) is not { } text)
+            {
+                return;
+            }
+
             var path = prefab is TemporaryScene ? prefab.RelativePath
                 : Path.Combine(settingsService.Settings!.ProjectAbsoluteDir, prefab.RelativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var previous = File.Exists(path) ? File.ReadAllText(path) : null;
-            AtomicFile.WriteAllText(path, PrefabInstances.Compact(Serializer.Serialize(root),
-                id => PrefabInstances.ReadPrefabJson(database, id)));
+            AtomicFile.WriteAllText(path, text);
             if (prefab is not TemporaryScene)
             {
                 assetImporter.ReimportNow(path, overwriteExisting: true);
@@ -252,6 +257,29 @@ public sealed class SceneTreeController(
             Log.Logger.LogError(ex, "Failed to save scene {RelativePath}", prefab.RelativePath);
             asset.MarkModified();
         }
+    }
+
+    /// <summary>The text <see cref="SaveAsset"/> writes for an open scene, or null when its hierarchy is not loaded.</summary>
+    /// <param name="assetId">The scene's asset id.</param>
+    public string? SerializeScene(Guid assetId) =>
+        loadedSceneRoots.TryGetValue(assetId, out var root)
+            ? PrefabInstances.Compact(Serializer.Serialize(root), id => PrefabInstances.ReadPrefabJson(database, id))
+            : null;
+
+    /// <summary>Replaces an open scene's loaded hierarchy, such as with content recovered after a crash.</summary>
+    /// <param name="assetId">The scene's asset id.</param>
+    /// <param name="root">The hierarchy that now stands for the scene.</param>
+    public void ReplaceSceneRoot(Guid assetId, Node root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        loadedSceneRoots[assetId] = root;
+        if (CurrentAsset?.Id == assetId)
+        {
+            sceneRoot = root;
+        }
+
+        SceneLoaded?.Invoke(CurrentSceneRoot);
+        SelectionRestoreRequested?.Invoke(RememberedSelection());
     }
 
     /// <summary>Updates the instances of a just-saved prefab in the other open scenes, keeping their overrides.</summary>

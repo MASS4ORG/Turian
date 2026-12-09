@@ -1,5 +1,3 @@
-using Turian.Editor.Core.Play;
-
 namespace Turian.Tests;
 
 /// <summary>Exercises packaged Studio self-relaunch for a real isolated Play worker.</summary>
@@ -39,7 +37,7 @@ public sealed class StudioPlayProcessSessionTests(VulkanFixture vulkan)
             Assert.True(session.IsReady);
             await WaitForFrame(session, timeout.Token);
 
-            var child = WorkerProcess(session);
+            var child = StudioPlayE2E.WorkerProcess(session);
             child.Kill(entireProcessTree: true);
             await WaitForCrashRecord(timeout.Token);
             var crashRecords = UnexpectedExitRecords();
@@ -70,7 +68,7 @@ public sealed class StudioPlayProcessSessionTests(VulkanFixture vulkan)
             await WaitForFrame(session, timeout.Token);
             Assert.Equal("play-process-e2e", session.PlayingDocumentId);
 
-            var workerRoot = WorkerProcess(session).StartInfo.WorkingDirectory;
+            var workerRoot = StudioPlayE2E.WorkerProcess(session).StartInfo.WorkingDirectory;
             Assert.Equal("play-input", Path.GetFileName(workerRoot));
             Assert.Equal("copied package input", File.ReadAllText(Path.Combine(workerRoot, "Bricks", "PlayPackages",
                 packageId, "snapshot-fixture.txt")));
@@ -115,15 +113,6 @@ public sealed class StudioPlayProcessSessionTests(VulkanFixture vulkan)
             cancellationToken.ThrowIfCancellationRequested();
             await Task.Delay(25, cancellationToken);
         }
-    }
-
-    static Process WorkerProcess(StudioPlayProcessSession session)
-    {
-        var supervisor = typeof(StudioPlayProcessSession).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?.GetValue(session) ?? throw new InvalidOperationException("The Play worker supervisor was not retained.");
-        return typeof(PlayProcessSupervisor).GetField("process", BindingFlags.Instance | BindingFlags.NonPublic)
-                   ?.GetValue(supervisor) as Process
-               ?? throw new InvalidOperationException("The Play worker process was not retained.");
     }
 
     static IReadOnlyList<LogLine> UnexpectedExitRecords() => LogBuffer.Snapshot()

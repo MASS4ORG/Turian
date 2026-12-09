@@ -32,16 +32,27 @@ public sealed class PlayProjectInput : IDisposable
         { ".Cache", ".git", "bin", "obj", PlayPackagesDirectoryName, LockFileName };
 
     readonly string root;
+    readonly string source;
     readonly FileStream lockFile;
 
-    PlayProjectInput(string root, FileStream lockFile)
+    PlayProjectInput(string root, string source, FileStream lockFile)
     {
         this.root = root;
+        this.source = source;
         this.lockFile = lockFile;
     }
 
     /// <summary>Gets the mirror directory the worker runs in.</summary>
     public string ProjectPath => root;
+
+    /// <summary>Gets the full path of the project folder the mirror was synced from.</summary>
+    public string SourcePath => source;
+
+    /// <summary>
+    /// Gets the order-independent fingerprint of the source files last synced. It sums a hash of each source file's
+    /// path, length and write time, so it changes when any source file changes and never reads the mirror.
+    /// </summary>
+    public long Fingerprint { get; private set; }
 
     /// <summary>Syncs the project's code, assets, settings and packages into the play-input mirror.</summary>
     /// <param name="settings">The open project settings.</param>
@@ -60,22 +71,11 @@ public sealed class PlayProjectInput : IDisposable
         var root = Path.Combine(source, ".Cache", MirrorDirectoryName);
         Directory.CreateDirectory(root);
         var lockFile = Lock(root);
+        var input = new PlayProjectInput(root, source, lockFile);
         try
         {
-            SyncBuildFiles(source, root);
-            SyncDirectory(Path.Combine(source, "Assets"), Path.Combine(root, "Assets"));
-            var packages = Path.Combine(source, ProjectManifest.DirectoryName);
-            var mirrorPackages = Path.Combine(root, ProjectManifest.DirectoryName);
-            if (Directory.Exists(packages))
-            {
-                SyncDirectory(packages, mirrorPackages);
-                SnapshotLocalPackages(source, root, packages);
-            }
-            else if (Directory.Exists(mirrorPackages))
-            {
-                Directory.Delete(mirrorPackages, recursive: true);
-            }
-            return new PlayProjectInput(root, lockFile);
+            input.SyncSources();
+            return input;
         }
         catch
         {
@@ -84,8 +84,34 @@ public sealed class PlayProjectInput : IDisposable
         }
     }
 
+    /// <summary>Re-runs the sync under the held lock, so a standby worker can tell whether its inputs are stale.</summary>
+    /// <returns>The fingerprint of the source files after the sync.</returns>
+    public long Sync()
+    {
+        SyncSources();
+        return Fingerprint;
+    }
+
     /// <summary>Releases the mirror lock. The mirror stays on disk so the next session reuses its caches.</summary>
     public void Dispose() => lockFile.Dispose();
+
+    void SyncSources()
+    {
+        Fingerprint = 0;
+        SyncBuildFiles(source, root);
+        SyncDirectory(Path.Combine(source, "Assets"), Path.Combine(root, "Assets"));
+        var packages = Path.Combine(source, ProjectManifest.DirectoryName);
+        var mirrorPackages = Path.Combine(root, ProjectManifest.DirectoryName);
+        if (Directory.Exists(packages))
+        {
+            SyncDirectory(packages, mirrorPackages);
+            SnapshotLocalPackages(source, root, packages);
+        }
+        else if (Directory.Exists(mirrorPackages))
+        {
+            Directory.Delete(mirrorPackages, recursive: true);
+        }
+    }
 
     static FileStream Lock(string root)
     {
@@ -101,7 +127,7 @@ public sealed class PlayProjectInput : IDisposable
         }
     }
 
-    static void SyncDirectory(string source, string destination)
+    void SyncDirectory(string source, string destination)
     {
         Directory.CreateDirectory(destination);
         var kept = new HashSet<string>(StringComparer.Ordinal);
@@ -128,7 +154,7 @@ public sealed class PlayProjectInput : IDisposable
         Prune(destination, kept);
     }
 
-    static void SyncBuildFiles(string source, string destination)
+    void SyncBuildFiles(string source, string destination)
     {
         foreach (var name in ProjectBuildFiles)
         {
@@ -145,10 +171,11 @@ public sealed class PlayProjectInput : IDisposable
     }
 
     // Copies only when size or write time differ, and keeps the source write time so the next comparison matches.
-    static void CopyFileIfChanged(string source, string destination)
+    void CopyFileIfChanged(string source, string destination)
     {
         var from = new FileInfo(source);
         var to = new FileInfo(destination);
+        Fingerprint += HashCode.Combine(from.FullName, from.Length, from.LastWriteTimeUtc.Ticks);
         if (to.Exists && to.Length == from.Length && to.LastWriteTimeUtc == from.LastWriteTimeUtc)
         {
             return;
@@ -177,7 +204,7 @@ public sealed class PlayProjectInput : IDisposable
         }
     }
 
-    static void SnapshotLocalPackages(string source, string destination, string sourcePackages)
+    void SnapshotLocalPackages(string source, string destination, string sourcePackages)
     {
         var (manifest, _) = ProjectManifest.Load(source);
         var destinationPackages = Path.Combine(destination, ProjectManifest.DirectoryName);

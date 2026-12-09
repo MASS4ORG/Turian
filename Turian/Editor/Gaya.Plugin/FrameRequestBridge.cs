@@ -13,6 +13,7 @@ public sealed class FrameRequestBridge : IDisposable
     readonly SceneTreeController sceneTree;
     readonly SceneViewSettings? sceneView;
     readonly SceneTreeAdornmentCatalog? adornments;
+    readonly Timer recoveryWake;
     bool disposed;
 
     /// <summary>Connects the GUI to the editor's live services until the window closes.</summary>
@@ -50,6 +51,16 @@ public sealed class FrameRequestBridge : IDisposable
         {
             sceneView.Changed += request;
         }
+
+        // An idle Studio draws no frames, so a due scene copy wakes it; the copy itself runs on the UI thread.
+        var recovery = services.GetRequiredService<SceneRecovery>();
+        recoveryWake = new Timer(_ =>
+        {
+            if (recovery.IsDue)
+            {
+                request();
+            }
+        }, null, SceneRecovery.Interval, SceneRecovery.Interval);
     }
 
     void OnPlayState(PlayState _) => request();
@@ -69,6 +80,7 @@ public sealed class FrameRequestBridge : IDisposable
         }
 
         disposed = true;
+        recoveryWake.Dispose();
         LogBuffer.Changed -= request;
         importer.AssetsChanged -= request;
         tasks.Changed -= request;

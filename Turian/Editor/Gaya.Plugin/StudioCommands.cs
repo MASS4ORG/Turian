@@ -567,9 +567,10 @@ static class StudioCommands
             Policy = DuplicatePolicy.Drop,
         }, async (progress, cancellation) =>
         {
-            progress.Report(0, label);
+            // The label is already the task's title, so the note stays empty; a note would repeat it.
+            progress.Report(0);
             await action(cancellation).ConfigureAwait(false);
-            progress.Report(1, label);
+            progress.Report(1);
         });
 
     /// <summary>The out-of-process path: builds the standalone runtime and launches it in its own window.</summary>

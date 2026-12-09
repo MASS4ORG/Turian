@@ -6,7 +6,7 @@ using Turian.Editor.Core.Play;
 namespace Gaya.Plugin.Turian;
 
 /// <summary>Owns the child process used by Studio Play.</summary>
-public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
+public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDisposable
 {
     // The first lines name the crash (a FailFast message comes first); the tail holds the frames that follow.
     const int StderrHeadLength = 10;
@@ -26,6 +26,7 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
     Task? writerTask;
     Channel<ControlMessage>? controls;
     TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource firstFrame = new(TaskCreationOptions.RunContinuationsAsynchronously);
     StudioPlayFrame? latestFrame;
     PlayRuntimeResult? runtimeResult;
     string? runtimeError;
@@ -34,6 +35,7 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
     long controlSequence;
     long generation;
     Guid sessionId;
+    bool playing;
     bool stopRequested;
     int stopping;
     Exception? transportFailure;
@@ -47,8 +49,8 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
         this.logger = logger;
     }
 
-    /// <summary>Gets whether a child session is active.</summary>
-    public bool IsActive => process is { IsRunning: true };
+    /// <summary>Gets whether a child session is playing; a standby worker that has not been started is not active.</summary>
+    public bool IsActive => playing && process is { IsRunning: true };
 
     /// <summary>Gets whether the child has accepted the session.</summary>
     public bool IsReady { get; private set; }
@@ -80,140 +82,6 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
 
     /// <summary>Raised before the scene snapshot and child process are prepared.</summary>
     public event Action? Starting;
-
-    /// <summary>Starts a worker against a serialized scene snapshot.</summary>
-    public async Task StartAsync(string projectPath, string sceneSnapshot, uint width = 1280, uint height = 720,
-        CancellationToken cancellationToken = default, Guid? sceneId = null)
-    {
-        if (IsActive)
-        {
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(workerPath) || !File.Exists(workerPath))
-        {
-            const string message = "Studio Play could not locate the Studio executable for its worker process.";
-            logger.LogError("{Message}", message);
-            throw new InvalidOperationException(message);
-        }
-        if (process is { } finished)
-        {
-            await finished.DisposeAsync().ConfigureAwait(false);
-            process = null;
-            await DisposePipeAsync().ConfigureAwait(false);
-        }
-        sessionId = Guid.NewGuid();
-        generation++;
-        sequence = 0;
-        Volatile.Write(ref runtimeResult, null);
-        Volatile.Write(ref runtimeError, null);
-        controlSequence = 0;
-        lastChildTimestamp = 0;
-        latency.Reset();
-        ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (gate)
-        {
-            latestFrame = null;
-            stderrHead.Clear();
-            stderrTail.Clear();
-        }
-        var pipeName = $"turian-play-{Environment.ProcessId}-{sessionId:N}";
-        pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-        lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        controls = Channel.CreateBounded<ControlMessage>(new BoundedChannelOptions(128)
-        {
-            FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
-            SingleWriter = false,
-        });
-
-        var executable = Path.GetFullPath(workerPath);
-        var start = new ProcessStartInfo(executable)
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WorkingDirectory = Path.GetFullPath(projectPath),
-        };
-        if (Path.GetFileNameWithoutExtension(executable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-        {
-            start.ArgumentList.Add(Assembly.GetEntryAssembly()?.Location
-                ?? throw new InvalidOperationException("Could not locate the Studio assembly for its Play worker."));
-        }
-        start.ArgumentList.Add("--play-worker");
-        start.ArgumentList.Add(Path.GetFullPath(projectPath));
-        Add("--pipe", pipeName);
-        Add("--scene", Path.GetFullPath(sceneSnapshot));
-        Add("--session", sessionId.ToString("D"));
-        Add("--generation", generation.ToString(CultureInfo.InvariantCulture));
-        Add("--revision", "1");
-        Add("--width", width.ToString(CultureInfo.InvariantCulture));
-        Add("--height", height.ToString(CultureInfo.InvariantCulture));
-        if (sceneId is { } assetId)
-        {
-            Add("--scene-id", assetId.ToString("D"));
-        }
-
-        void Add(string key, string value)
-        {
-            start.ArgumentList.Add(key);
-            start.ArgumentList.Add(value);
-        }
-
-        stopRequested = false;
-        stopping = 0;
-        transportFailure = null;
-        try
-        {
-            process = PlayProcessSupervisor.Start(start, output: OnOutput, terminal: OnExit);
-            writerTask = WriteControlsAsync(pipe, controls.Reader, lifetime.Token);
-            State = PlayState.Playing;
-            Changed?.Invoke();
-            var connected = pipe.WaitForConnectionAsync(lifetime.Token);
-            var completed = await Task.WhenAny(connected, process.Completion)
-                .WaitAsync(TimeSpan.FromMinutes(2), lifetime.Token).ConfigureAwait(false);
-            if (completed == process.Completion)
-            {
-                var exit = await process.Completion.ConfigureAwait(false);
-                throw new InvalidOperationException($"The Play worker exited during startup (code {exit.ExitCode}).");
-            }
-            await connected.ConfigureAwait(false);
-            reader = ReadAsync(pipe, lifetime.Token);
-            await ready.Task.WaitAsync(TimeSpan.FromMinutes(2), lifetime.Token).ConfigureAwait(false);
-        }
-        catch
-        {
-            await StopAsync(userRequested: false).ConfigureAwait(false);
-            throw;
-        }
-    }
-
-    /// <summary>Captures the current edited scene, including unsaved scene changes, then starts the child.</summary>
-    public async Task StartFromEditorAsync(SettingsService settings, string sceneJson,
-        string? documentId = null, Guid? sceneId = null,
-        uint width = 1280, uint height = 720, CancellationToken cancellationToken = default)
-    {
-        if (IsActive)
-        {
-            return;
-        }
-        var project = settings.Settings ?? throw new InvalidOperationException("No project is open.");
-        ArgumentException.ThrowIfNullOrWhiteSpace(sceneJson);
-        PlayingDocumentId = documentId;
-        Starting?.Invoke();
-        try
-        {
-            projectInput = PlayProjectInput.Prepare(project);
-            snapshotPath = Path.Combine(projectInput.ProjectPath, "scene.asset");
-            await File.WriteAllTextAsync(snapshotPath, sceneJson, cancellationToken).ConfigureAwait(false);
-            await StartAsync(projectInput.ProjectPath, snapshotPath, width, height, cancellationToken, sceneId)
-                .ConfigureAwait(false);
-        }
-        catch
-        {
-            DeleteSnapshot();
-            throw;
-        }
-    }
 
     /// <summary>Gets the most recently received frame, replacing any older unconsumed frame.</summary>
     public StudioPlayFrame? TakeLatestFrame()
@@ -248,10 +116,28 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
             member: member, jsonValue: jsonValue);
     }
 
-    /// <summary>Stops the child and releases all forwarded input.</summary>
-    public Task StopAsync() => StopAsync(userRequested: true);
+    /// <summary>Stops the child and releases all forwarded input; an in-flight launch is aborted rather than awaited.</summary>
+    public Task StopAsync()
+    {
+        launchCancel?.Cancel();
+        return StopAsync(userRequested: true);
+    }
 
     async Task StopAsync(bool userRequested)
+    {
+        await playGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await StopCoreAsync(userRequested).ConfigureAwait(false);
+        }
+        finally
+        {
+            playGate.Release();
+        }
+    }
+
+    // Callers that already hold playGate call this directly, since the gate is not reentrant.
+    async Task StopCoreAsync(bool userRequested)
     {
         var current = process;
         if (Interlocked.Exchange(ref stopping, 1) != 0)
@@ -314,6 +200,7 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
         controls = null;
         writerTask = null;
         IsReady = false;
+        playing = false;
         State = PlayState.Stopped;
         PlayingDocumentId = null;
         DeleteSnapshot();
@@ -369,7 +256,9 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
         float? x = null, float? y = null, float? scroll = null, long? expectedSceneRevision = null,
         Guid? objectId = null, Guid? componentId = null, string? member = null, string? jsonValue = null)
     {
-        if (controls is not { } channel || !IsActive)
+        // A standby worker has no active session yet, but it must still take the start and stop controls.
+        var deliverable = kind is "start" or "stop" ? process is { IsRunning: true } : IsActive;
+        if (controls is not { } channel || !deliverable)
         {
             return Task.CompletedTask;
         }
@@ -390,7 +279,7 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
         if (kind != "stop")
         {
             transportFailure = new IOException("Play worker control queue is full.");
-            _ = StopAsync(userRequested: false);
+            _ = StopIfGenerationAsync(generation);
         }
         return Task.CompletedTask;
     }
@@ -410,6 +299,7 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
 
     async Task ReadAsync(Stream source, CancellationToken cancellationToken)
     {
+        var worker = generation;
         try
         {
             var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
@@ -448,6 +338,7 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
                         next.CompletedTimestamp, Stopwatch.GetTimestamp(), next.AppliedInputSequence);
                 }
                 Volatile.Write(ref lastChildTimestamp, next.CompletedTimestamp);
+                firstFrame.TrySetResult();
                 Changed?.Invoke();
             }
         }
@@ -459,7 +350,7 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
             if (!stopRequested)
             {
                 transportFailure = ex;
-                _ = StopAsync(userRequested: false);
+                _ = StopIfGenerationAsync(worker);
             }
             Changed?.Invoke();
         }
@@ -485,7 +376,8 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
                 }
             }
         }
-        logger.Log(ChildLogLevel(output), "{Line}", ChildMessage(output.Line));
+        // Output from a standby worker is only diagnostic: its startup text must not read as a Play log.
+        logger.Log(playing ? ChildLogLevel(output) : LogLevel.Debug, "{Line}", ChildMessage(output.Line));
         return ValueTask.CompletedTask;
     }
 
@@ -516,6 +408,8 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
     void OnExit(PlayProcessExit exit)
     {
         DeleteSnapshot();
+        var wasPlaying = playing;
+        playing = false;
         if (!stopRequested)
         {
             string tail;
@@ -523,16 +417,28 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
             {
                 tail = string.Join(Environment.NewLine, stderrHead.Concat(stderrTail));
             }
-            logger.LogError(transportFailure, "Play child exited unexpectedly (PID {ProcessId}, exit code {ExitCode}, "
-                + "session {SessionId}, generation {Generation}, revision {ProjectRevision})\n{StderrTail}",
-                exit.ProcessId, exit.ExitCode, sessionId, generation, 1, tail);
+            if (wasPlaying)
+            {
+                logger.LogError(transportFailure, "Play child exited unexpectedly (PID {ProcessId}, exit code {ExitCode}, "
+                    + "session {SessionId}, generation {Generation}, revision {ProjectRevision})\n{StderrTail}",
+                    exit.ProcessId, exit.ExitCode, sessionId, generation, 1, tail);
+            }
+            else
+            {
+                logger.LogWarning("Play standby worker exited unexpectedly (PID {ProcessId}, exit code {ExitCode})\n{StderrTail}",
+                    exit.ProcessId, exit.ExitCode, tail);
+            }
+        }
+        IsReady = false;
+        if (!wasPlaying)
+        {
+            return;
         }
         if (latency.Count > 0)
         {
             logger.LogInformation("Play input latency p95 {Milliseconds} over {Samples} samples",
                 Math.Round(latency.P95Milliseconds(), 1), latency.Count);
         }
-        IsReady = false;
         State = PlayState.Stopped;
         PlayingDocumentId = null;
         lock (gate)
@@ -543,10 +449,18 @@ public sealed class StudioPlayProcessSession : IDisposable, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
+    public async ValueTask DisposeAsync()
+    {
+        DisposeStandby();
+        await StopAsync().ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
-    public void Dispose() => StopAsync().GetAwaiter().GetResult();
+    public void Dispose()
+    {
+        DisposeStandby();
+        StopAsync().GetAwaiter().GetResult();
+    }
 
     sealed record WorkerControl(int Version, string Kind, Guid SessionId, long Generation,
         long ProjectRevision, long Sequence, int ProcessId = 0);
