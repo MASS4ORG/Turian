@@ -8,8 +8,8 @@ namespace Turian.Editor.Core;
 ///   - Changed code is compiled into the <em>inactive</em> slot; unchanged code may reuse either slot.
 ///   - On a successful load the selected slot becomes active.
 ///   - On a load failure the active slot is left unchanged (automatic revert).
-///   - The current active slot name is persisted in <c>active_slot.txt</c> beside
-///     the slot directories so it survives editor restarts.
+///   - The current active slot name and its primary DLL file name are persisted in <c>active_slot.txt</c> beside
+///     the slot directories so they survive editor restarts.
 /// </summary>
 public sealed class AssemblySlotManager
 {
@@ -22,6 +22,7 @@ public sealed class AssemblySlotManager
 
     UserAssemblyLoadContext? loadContext;
     string activeSlot;
+    string? persistedAssemblyPath;
 
     /// <summary>Path of the currently loaded assembly, or <c>null</c> if nothing is loaded.</summary>
     public string? LoadedAssemblyPath { get; private set; }
@@ -48,8 +49,14 @@ public sealed class AssemblySlotManager
         Directory.CreateDirectory(SlotPath(slotA));
         Directory.CreateDirectory(SlotPath(slotB));
 
-        activeSlot = ReadPersistedActiveSlot();
+        (activeSlot, persistedAssemblyPath) = ReadPersistedActiveSlot();
     }
+
+    /// <summary>
+    /// The primary DLL that loaded successfully last time, persisted across restarts, or <c>null</c> when none exists.
+    /// </summary>
+    public string? LastWorkingAssemblyPath =>
+        persistedAssemblyPath is not null && File.Exists(persistedAssemblyPath) ? persistedAssemblyPath : null;
 
     /// <summary>
     /// Returns the output directory that should be used for the <em>next</em> compilation.
@@ -107,7 +114,7 @@ public sealed class AssemblySlotManager
             UserAssemblies = userAssemblies;
 
             activeSlot = Path.GetFileName(Path.GetDirectoryName(fullPath))!;
-            PersistActiveSlot(activeSlot);
+            PersistActiveSlot(activeSlot, Path.GetFileName(fullPath));
 
             Serializer.ResetOptions();
             UserCodeTypeManifest.RegisterFromManifest(assemblyPath, userAssemblies, logger);
@@ -182,27 +189,34 @@ public sealed class AssemblySlotManager
 
     string ActiveSlotFilePath => Path.Combine(slotRootDirectory, activeSlotFile);
 
-    string ReadPersistedActiveSlot()
+    // Line one is the slot; line two, when present, is the primary DLL that loaded from it.
+    (string Slot, string? AssemblyPath) ReadPersistedActiveSlot()
     {
         try
         {
             if (File.Exists(ActiveSlotFilePath))
             {
-                var text = File.ReadAllText(ActiveSlotFilePath).Trim();
-                if (text == slotA || text == slotB)
+                var lines = File.ReadAllLines(ActiveSlotFilePath);
+                var slot = lines.Length > 0 ? lines[0].Trim() : string.Empty;
+                if (slot == slotA || slot == slotB)
                 {
-                    return text;
+                    var file = lines.Length > 1 ? lines[1].Trim() : string.Empty;
+                    return (slot, file.Length == 0 ? null : Path.Combine(SlotPath(slot), Path.GetFileName(file)));
                 }
             }
         }
         catch { /* ignore – default to SlotA */ }
 
-        return slotA;
+        return (slotA, null);
     }
 
-    void PersistActiveSlot(string slot)
+    void PersistActiveSlot(string slot, string assemblyFileName)
     {
-        try { File.WriteAllText(ActiveSlotFilePath, slot); }
+        try
+        {
+            File.WriteAllText(ActiveSlotFilePath, $"{slot}{Environment.NewLine}{assemblyFileName}");
+            persistedAssemblyPath = Path.Combine(SlotPath(slot), assemblyFileName);
+        }
         catch (Exception ex) { logger.LogWarning(ex, "Could not persist active slot"); }
     }
 }

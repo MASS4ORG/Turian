@@ -10,6 +10,9 @@ public sealed class GayaPlugin : IPlugin
 {
     IReadOnlyList<string> args = [];
 
+    // Set on the thread that swaps the user assembly; the open scenes are rebuilt on the UI thread in Tick.
+    volatile bool openScenesStale;
+
     /// <inheritdoc />
     public void Configure(IPluginContext context)
     {
@@ -36,6 +39,8 @@ public sealed class GayaPlugin : IPlugin
     static void RegisterServices(IPluginContext context)
     {
         context.Services.AddEditorServices(context.Logger);
+        context.Services.AddSingleton(_ => new StudioPlayProcessSession(Environment.ProcessPath,
+            LogBuffer.Provider.CreateLogger("Project.Play")));
         context.Services.AddSingleton<IUiBlocker, BackgroundTaskUiBlocker>();
         context.Services.AddSingleton<GameKeyboardInput>();
         context.Services.AddSingleton<IWindowIdentity, ProjectWindowIdentity>();
@@ -80,14 +85,17 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(sp => new OutputLogBridge(
             sp.GetRequiredService<OutputPanelSettings>(),
             sp.GetRequiredService<PlayModeService>(),
-            sp.GetRequiredService<BuildManager>()));
+            sp.GetRequiredService<BuildManager>(),
+            sp.GetService<StudioPlayProcessSession>()));
     }
 
     // What follows the open tabs: the running scene's tab, each tab's selection and the workbench's documents.
     static void RegisterDocumentFollowers(IPluginContext context)
     {
+        context.Services.AddSingleton<RuntimeInspection>();
         context.Services.AddSingleton(static sp => new PlayingDocument(
-            sp.GetRequiredService<PlayModeService>(), sp.GetRequiredService<IDocumentService>()));
+            sp.GetRequiredService<PlayModeService>(), sp.GetRequiredService<IDocumentService>(),
+            sp.GetService<StudioPlayProcessSession>()));
         context.Services.AddSingleton(static sp => new DocumentSelectionMemory(
             sp.GetRequiredService<IDocumentService>(), sp.GetRequiredService<NodeInspectorController>(),
             sp.GetRequiredService<SceneTreeController>(), sp.GetRequiredService<InspectorSourceCatalog>()));
@@ -217,7 +225,7 @@ public sealed class GayaPlugin : IPlugin
             "gaya.turian.playToolbar", ChromeSlot.MenuBar,
             static sp => new PlayToolbarChrome(
                 sp.GetRequiredService<ICommandDispatcher>(),
-                sp.GetRequiredService<PlayModeService>())));
+                sp.GetRequiredService<PlayModeService>(), sp.GetService<StudioPlayProcessSession>())));
 
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.documentTabs", ChromeSlot.TopBar,
@@ -378,11 +386,25 @@ public sealed class GayaPlugin : IPlugin
             return;
         }
 
+        // Open scenes keep the component types of the assembly they loaded with, so a swap (scripts that loaded
+        // after a failed start, or a hot reload) leaves their MissingComponent nodes. Rebuilding them keeps the edits.
+        var buildManager = services.GetRequiredService<BuildManager>();
+        if (openScenesStale && buildManager.IsAssemblyLoaded)
+        {
+            openScenesStale = false;
+            services.GetRequiredService<SceneTreeController>().RebindLoadedScenes();
+        }
+
         var playMode = services.GetRequiredService<PlayModeService>();
-        services.GetRequiredService<GameKeyboardInput>().EndFrame(playMode.Input,
-            playMode.State == PlayState.Playing && !services.GetRequiredService<IUiBlocker>().IsBlocked,
+        var processPlay = services.GetService<StudioPlayProcessSession>();
+        var processActive = processPlay?.IsActive == true;
+        services.GetRequiredService<GameKeyboardInput>().EndFrame(
+            processPlay is not null ? new ProcessPlayInputSink(processPlay) : new BufferedPlayInputSink(playMode.Input),
+            (processActive ? processPlay!.State : playMode.State) == PlayState.Playing
+                && !services.GetRequiredService<IUiBlocker>().IsBlocked,
             services.GetRequiredService<IFocusTracker>().ActivePanelId == GamePanelId);
         services.GetRequiredService<OutputLogBridge>().Tick();
+        services.GetRequiredService<PlayingDocument>().Tick();
         if (playMode.IsActive)
         {
             playMode.Tick(deltaTime);
@@ -390,6 +412,7 @@ public sealed class GayaPlugin : IPlugin
 
         services.GetRequiredService<UndoService>().Flush();
         services.GetRequiredService<AssetAutoSave>().Flush();
+        services.GetRequiredService<SceneRecovery>().Tick();
         services.GetRequiredService<LivePluginBridge>().Sync();
         services.GetRequiredService<UserMenuBridge>().Sync();
         services.GetRequiredService<NewAssetMenuBridge>().Sync();
@@ -414,6 +437,12 @@ public sealed class GayaPlugin : IPlugin
                 "Exiting without saving documents with unsaved changes: {Documents}", string.Join(", ", titles));
         }
 
+        // Copies of unsaved scenes survive a dirty exit, so the next start can still restore them.
+        if (!services.GetRequiredService<UnsavedWork>().Any)
+        {
+            services.GetRequiredService<SceneRecovery>().ForgetAll();
+        }
+
         services.GetRequiredService<ProjectSession>().SaveSession();
 
         // Released while every service is still alive, and after the session recorded the open documents.
@@ -434,7 +463,12 @@ public sealed class GayaPlugin : IPlugin
 
         // BuildManager publishes a static Instance that AssetImporter's constructor requires, so it
         // has to exist before anything that pulls in the scene tree.
-        services.GetRequiredService<BuildManager>();
+        // Scripts are checked in a helper process before Studio loads them, so a fatal error in them ends only the helper.
+        var build = services.GetRequiredService<BuildManager>();
+        build.Probe = new UserCodeProbe(
+            Environment.ProcessPath ?? throw new InvalidOperationException("Studio's executable path is unknown."),
+            services.GetRequiredService<ILogger>()).ProbeAsync;
+        build.UserAssembliesChanged += () => openScenesStale = true;
         if (services.GetService(typeof(ISceneManager)) is SceneManager sceneManager)
         {
             sceneManager.BindServices(services, allowMissingServices: true);
@@ -484,6 +518,9 @@ public sealed class GayaPlugin : IPlugin
                 var recent = services.GetRequiredService<RecentProjectsSettings>();
                 recent.Add(project.ProjectAbsoluteDir);
                 editorSettings.NotifyChanged("gaya.turian.recentProjects");
+
+                // A standby Play worker is prepared while the project is idle, so Play starts without its setup.
+                services.GetService<StudioPlayProcessSession>()?.KeepWarm(services.GetRequiredService<SettingsService>());
             };
 
         var projectPath = ProjectBootstrapper.ParseProjectArgument([.. args]);

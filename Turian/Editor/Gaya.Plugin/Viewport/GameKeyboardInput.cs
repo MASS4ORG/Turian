@@ -15,7 +15,10 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
     bool wasPlaying;
 
     /// <summary>Acquires, releases, or forwards keyboard input within the playing viewport.</summary>
-    public void Render(Gui gui, BufferedInputSource game)
+    public void Render(Gui gui, BufferedInputSource game) => Render(gui, new BufferedPlayInputSink(game));
+
+    /// <summary>Acquires, releases, or forwards keyboard input to the active play transport.</summary>
+    public void Render(Gui gui, IPlayInputSink game)
     {
         visible = true;
         gui.RegisterFocusable(claimsArrowKeys: capture?.IsActive == true);
@@ -51,7 +54,7 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
         gui.RequestFrame();
     }
 
-    void ForwardCapturedInput(Gui gui, BufferedInputSource game, IInputHandler input)
+    void ForwardCapturedInput(Gui gui, IPlayInputSink game, IInputHandler input)
     {
         _ = input.GetTypedCharacters();
         if (ReleasePressed(input))
@@ -80,7 +83,7 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
         && (input.IsKeyDown(KeyboardKey.LeftShift) || input.IsKeyDown(KeyboardKey.RightShift))
         && !OtherModifiers.Any(input.IsKeyDown);
 
-    void ForwardKey(BufferedInputSource game, IInputHandler input, KeyboardKey source, SilkKey target)
+    void ForwardKey(IPlayInputSink game, IInputHandler input, KeyboardKey source, SilkKey target)
     {
         var down = input.IsKeyDown(source);
         var ignored = down ? heldOnStart.Contains(source) : heldOnStart.Remove(source);
@@ -93,22 +96,26 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
         {
             if (held.Add(target))
             {
-                game.PushKeyDown(target);
+                game.KeyDown(target);
             }
         }
         else if (held.Remove(target))
         {
-            game.PushKeyUp(target);
+            game.KeyUp(target);
         }
         else if (input.IsKeyPressed(source))
         {
-            game.PushKeyDown(target);
-            game.PushKeyUp(target);
+            game.KeyDown(target);
+            game.KeyUp(target);
         }
     }
 
     /// <summary>Releases the keyboard before simulation ticks when the viewport is hidden or play is suspended.</summary>
-    public void EndFrame(BufferedInputSource game, bool playing, bool gamePanelFocused)
+    public void EndFrame(BufferedInputSource game, bool playing, bool gamePanelFocused) =>
+        EndFrame(new BufferedPlayInputSink(game), playing, gamePanelFocused);
+
+    /// <summary>Releases captured keys if the child session or its viewport is no longer active.</summary>
+    public void EndFrame(IPlayInputSink game, bool playing, bool gamePanelFocused)
     {
         var canCapture = playing && gamePanelFocused;
         if (!visible || !canCapture)
@@ -121,13 +128,13 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
         visible = false;
     }
 
-    void Release(BufferedInputSource game)
+    void Release(IPlayInputSink game)
     {
         capture?.Dispose();
         capture = null;
         foreach (var key in held)
         {
-            game.PushKeyUp(key);
+            game.KeyUp(key);
         }
 
         held.Clear();

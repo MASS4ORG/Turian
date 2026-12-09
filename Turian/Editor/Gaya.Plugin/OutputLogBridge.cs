@@ -14,7 +14,9 @@ public sealed class OutputLogBridge
     /// <param name="settings">The Output console's settings, read while ticking.</param>
     /// <param name="playMode">The play session whose start may clear the console.</param>
     /// <param name="build">The build manager whose tasks and assembly swaps may clear the console.</param>
-    public OutputLogBridge(OutputPanelSettings settings, PlayModeService playMode, BuildManager build)
+    /// <param name="processPlay">The optional child-process play session.</param>
+    public OutputLogBridge(OutputPanelSettings settings, PlayModeService playMode, BuildManager build,
+        StudioPlayProcessSession? processPlay = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(playMode);
@@ -22,6 +24,10 @@ public sealed class OutputLogBridge
 
         this.settings = settings;
         playMode.Starting += OnPlayStarting;
+        if (processPlay is not null)
+        {
+            processPlay.Starting += OnPlayStarting;
+        }
         build.TaskRunner.TaskStarted += OnBuildStarting;
     }
 

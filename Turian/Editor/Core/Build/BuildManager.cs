@@ -8,7 +8,7 @@ namespace Turian.Editor.Core;
 /// events exposed by <see cref="TaskRunner"/> and the play-process lifecycle events.
 /// </para>
 /// </summary>
-public sealed class BuildManager : IDisposable
+public sealed partial class BuildManager : IDisposable
 {
     // ── Fields ─────────────────────────────────────────────────────────────────
 
@@ -287,9 +287,9 @@ public sealed class BuildManager : IDisposable
         return TaskRunner.EnqueueAsync(new DelegateTask(
             name: "Compile & Load",
             locksUi: true,
-            run: async _ =>
+            run: async ct =>
             {
-                var assemblyPath = await CompileIntoInactiveSlot(forceRecompile).ConfigureAwait(false);
+                var assemblyPath = await CompileAcceptedAsync(forceRecompile, ct).ConfigureAwait(false);
 
                 var runtimeBricks = RuntimeBrickAssemblyNames(CsProjectGenerator.DiscoverAssemblies(settings).Definitions,
                     settings.AssetsAbsoluteDir);
@@ -447,16 +447,6 @@ public sealed class BuildManager : IDisposable
     }
 
     // ── Internal helpers ───────────────────────────────────────────────────────
-
-    async Task<string> CompileIntoInactiveSlot(bool forceRecompile)
-    {
-        RequireProjectLoaded("compile");
-
-        var compiler = new CompileUserCode(settings, logger, slotManager.InactiveSlotDirectory, forceRecompile,
-            slotManager.ActiveSlotDirectory,
-            EditorAssembliesOptional);
-        return await compiler.ExecuteAsync().ConfigureAwait(false);
-    }
 
     void StopPlayProcessInternal(bool notify)
     {

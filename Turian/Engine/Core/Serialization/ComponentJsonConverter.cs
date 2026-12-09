@@ -36,8 +36,13 @@ public class ComponentJsonConverter : JsonConverter<Component>
         {
             var missing = new MissingComponent
             {
-                UnresolvedTypeId = typeId
+                UnresolvedTypeId = typeId,
+                OriginalSerializedData = root.Clone(),
             };
+            if (root.TryGetProperty(nameof(IdObject.Id), out var idProperty))
+            {
+                missing.Id = idProperty.GetGuid();
+            }
 
             if (root.TryGetProperty("__OriginalTypeName", out var origProp))
             {
@@ -86,8 +91,14 @@ public class ComponentJsonConverter : JsonConverter<Component>
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(value);
-        writer.WriteStartObject();
 
+        if (value is MissingComponent { OriginalSerializedData: { } original })
+        {
+            original.WriteTo(writer);
+            return;
+        }
+
+        writer.WriteStartObject();
         if (value is MissingComponent missing)
         {
             writer.WriteString(ObjectJsonSerializer<Component>.TypeIdProperty, missing.UnresolvedTypeId.ToString());

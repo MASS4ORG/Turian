@@ -88,7 +88,8 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         bool compiled;
         using (var phase = progress.BeginChild(BackgroundTaskKind.Compile, "Compiling scripts"))
         {
-            compiled = CompileUserScripts();
+            // A recovered start leaves the scripts off until the user fixes them (see RecoveredStart).
+            compiled = services.GetService<RecoveredStart>() is null && CompileUserScripts();
             phase.Finish(compiled);
         }
 
@@ -140,6 +141,7 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
 
         Restoring?.Invoke();
         RestoreSession(Settings);
+        services.GetService<SceneRecovery>()?.Restore();
         if (openScene is not null)
         {
             OpenAsset(Settings, openScene);
@@ -199,7 +201,13 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         ProjectPackages.Invalidate(Settings.ProjectAbsoluteDir);
         LoadEnabledBricks();
         services.GetRequiredService<AssetImporter>().StartMonitoring();
-        _ = RecompileScripts();
+
+        // After a recovered start the scripts stay off until one loads, so a brick change must not start them (see RecoveredStart).
+        var build = services.GetRequiredService<BuildManager>();
+        if (services.GetService<RecoveredStart>() is null || build.IsAssemblyLoaded)
+        {
+            _ = RecompileScripts();
+        }
     }
 
     /// <summary>
@@ -311,7 +319,9 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
 
         if (tasks.Get(id) is { Status: BackgroundTaskStatus.Failed })
         {
-            log.LogWarning("User scripts are unavailable, as are the editors of bricks compiled with them. "
+            log.LogWarning(services.GetRequiredService<BuildManager>().IsAssemblyLoaded
+                ? "The new scripts were not loaded; the previous ones stay active. Fix the errors in Output, then recompile scripts"
+                : "User scripts are unavailable, as are the editors of bricks compiled with them. "
                 + "Fix the errors in Output, then recompile scripts");
         }
 

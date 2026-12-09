@@ -8,6 +8,9 @@ namespace Turian.Engine.Core;
 /// </summary>
 public class MissingComponent : Component
 {
+    /// <summary>The serialized payload retained for a component whose type is not currently available.</summary>
+    internal JsonElement? OriginalSerializedData { get; set; }
+
     /// <summary>
     /// The unresolved <see cref="TypeIdAttribute"/> Guid that triggered this stub.
     /// </summary>

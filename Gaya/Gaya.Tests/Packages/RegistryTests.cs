@@ -302,16 +302,73 @@ public sealed class RegistryTests : IDisposable
         Assert.Equal("registry:public", Assert.Single(locked.Packages).Source);
     }
 
+    /// <summary>An HTTP timeout is reported as a package error, like an unreachable address, so a caller can fall back.</summary>
+    [Fact]
+    public async Task TimedOutRequestsAreReportedAsPackageErrors()
+    {
+        var client = new RegistryClient(new ScopedRegistry { Name = "slow", Url = "https://bricks.example.test/v1" },
+            new HttpClient(new TimeoutHandler()));
+
+        var error = await Assert.ThrowsAsync<PackageException>(() => client.GetIndexAsync(TestContext.Current.CancellationToken));
+        Assert.Contains("could not be fetched", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>An offline resolution takes a locked brick from the store without asking its registry, which here times out.</summary>
+    [Fact]
+    public async Task OfflineResolutionUsesLockedBricksWithoutTheRegistry()
+    {
+        Publish("user.mateo.rules", "1.0.0");
+        Scope(("user.mateo.rules", "^1.0.0"));
+        var first = await Resolver().ResolveAsync(project, TestContext.Current.CancellationToken);
+        first.Lock.Save(project);
+
+        var handler = new TimeoutHandler();
+        Registries(("user.mateo.rules", "^1.0.0"), new ScopedRegistry
+        {
+            Name = "test",
+            Url = "https://bricks.unreachable.example.test/v1",
+            Scopes = ["user.mateo"],
+            Keys = [registrySigner.PublicKey],
+        });
+        var offline = await Resolver(offline: true, http: new HttpClient(handler))
+            .ResolveAsync(project, TestContext.Current.CancellationToken);
+
+        Assert.Equal("1.0.0", Assert.Single(offline.Packages).Version.ToString());
+        Assert.Equal(0, handler.Requests);
+    }
+
+    /// <summary>An offline resolution fails at once for a brick the store lacks, instead of asking its registry.</summary>
+    [Fact]
+    public async Task OfflineResolutionNeverRequestsARegistryForAStoreMiss()
+    {
+        Publish("user.mateo.rules", "1.0.0");
+        var handler = new TimeoutHandler();
+        Registries(("user.mateo.rules", "^1.0.0"), new ScopedRegistry
+        {
+            Name = "test",
+            Url = "https://bricks.unreachable.example.test/v1",
+            Scopes = ["user.mateo"],
+            Keys = [registrySigner.PublicKey],
+        });
+
+        _ = await Assert.ThrowsAnyAsync<PackageException>(() => Resolver(offline: true, http: new HttpClient(handler))
+            .ResolveAsync(project, TestContext.Current.CancellationToken));
+        Assert.Equal(0, handler.Requests);
+    }
+
     void Registries((string Id, string Range) dependency, params ScopedRegistry[] registries) =>
         new ProjectManifest { Dependencies = { [dependency.Id] = dependency.Range }, ScopedRegistries = [.. registries] }.Save(project);
 
-    PackageResolver Resolver(bool locked = false, bool updateAll = false) => new(store, new PackageResolverOptions
-    {
-        Hosts = new Dictionary<string, SemanticVersion> { ["engine"] = SemanticVersion.Parse("1.2.0") },
-        ReservedCategoryPrefixes = ["engine"],
-        Locked = locked,
-        Update = updateAll ? null : new HashSet<string>(),
-    });
+    PackageResolver Resolver(bool locked = false, bool updateAll = false, bool offline = false, HttpClient? http = null) =>
+        new(store, new PackageResolverOptions
+        {
+            Hosts = new Dictionary<string, SemanticVersion> { ["engine"] = SemanticVersion.Parse("1.2.0") },
+            ReservedCategoryPrefixes = ["engine"],
+            Locked = locked,
+            Offline = offline,
+            Http = http,
+            Update = updateAll ? null : new HashSet<string>(),
+        });
 
     void Scope((string Id, string Range) dependency, string? trusted = null, bool allowUnsigned = false) =>
         new ProjectManifest
@@ -413,6 +470,18 @@ public sealed class RegistryTests : IDisposable
         catch (System.ComponentModel.Win32Exception)
         {
             return false;
+        }
+    }
+
+    /// <summary>Fails every request the way an HttpClient timeout does, counting them.</summary>
+    sealed class TimeoutHandler : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            throw new TaskCanceledException("The request timed out.", new TimeoutException());
         }
     }
 

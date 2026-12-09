@@ -7,6 +7,8 @@ namespace Gaya.Plugin.Turian;
 sealed partial class SceneTreePanel : IPanel, IDisposable
 {
     readonly AssetManager assets;
+    readonly RuntimeInspection? runtimeInspection;
+    readonly string? documentId;
     readonly TreeViewState state = new() { MultiSelect = true };
     readonly TreeViewState searchState = new() { MultiSelect = true, DefaultExpandedDepth = int.MaxValue };
     readonly List<TreeItem> rows = [];
@@ -56,12 +58,17 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
     /// <param name="database">The asset database prefab links are read from.</param>
     /// <param name="cameraSettings">Shared scene view visibility and lock settings.</param>
     /// <param name="adornments">Plugin contributions to hierarchy rows.</param>
+    /// <param name="runtimeInspection">The separation between Studio and the running hierarchy.</param>
+    /// <param name="documentId">The scene document this panel represents.</param>
     public SceneTreePanel(SceneTreeController sceneTree, NodeInspectorController inspector, AssetManager assets,
         PrefabAuthoring prefabs, PrefabStage prefabStage, SettingsService settings, UndoService undo,
         PrefabOverrideOperations overrides, ConfirmDialogChrome confirm, StudioLocalization? localization,
-        AssetDatabase database, EditorCameraSettings? cameraSettings = null, SceneTreeAdornmentCatalog? adornments = null)
+        AssetDatabase database, EditorCameraSettings? cameraSettings = null, SceneTreeAdornmentCatalog? adornments = null,
+        RuntimeInspection? runtimeInspection = null, string? documentId = null)
     {
         this.sceneTree = sceneTree;
+        this.runtimeInspection = runtimeInspection;
+        this.documentId = documentId;
         prefabLinks = new PrefabLinkClassifier(id => PrefabInstances.ReadPrefabJson(database, id));
         this.inspector = inspector;
         this.prefabs = prefabs;
@@ -103,6 +110,11 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
     public void Render(Gui gui)
     {
         ArgumentNullException.ThrowIfNull(gui);
+
+        if (runtimeInspection?.RenderTree(gui, documentId) == true)
+        {
+            return;
+        }
 
         var root = sceneTree.CurrentSceneRoot;
         if (root is null)

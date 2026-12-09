@@ -17,7 +17,7 @@ static class SceneDocumentPanels
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
             GayaPlugin.SceneTreePanelId, "Scene Tree", PanelPlacement.Left, Kinds,
-            static (sp, _) => new SceneTreePanel(
+            static (sp, document) => new SceneTreePanel(
                 sp.GetRequiredService<SceneTreeController>(),
                 sp.GetRequiredService<NodeInspectorController>(),
                 sp.GetRequiredService<AssetManager>(),
@@ -30,7 +30,8 @@ static class SceneDocumentPanels
                 sp.GetRequiredService<StudioLocalization>(),
                 sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<EditorCameraSettings>(),
-                sp.GetRequiredService<SceneTreeAdornmentCatalog>())));
+                sp.GetRequiredService<SceneTreeAdornmentCatalog>(),
+                sp.GetService<RuntimeInspection>(), document.Id)));
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
             GayaPlugin.ViewportPanelId, "Scene", PanelPlacement.Center, Kinds,
@@ -73,7 +74,8 @@ static class SceneDocumentPanels
                         sp.GetRequiredService<ILogger>(),
                         sp.GetRequiredService<EditorCameraSettings>(),
                         keyboard: sp.GetRequiredService<GameKeyboardInput>(),
-                        pickers: sp.GetRequiredService<ViewportPickerCatalog>()),
+                        pickers: sp.GetRequiredService<ViewportPickerCatalog>(),
+                        processPlay: sp.GetService<StudioPlayProcessSession>()),
                     document,
                     sp.GetRequiredService<PlayingDocument>(),
                     playMode,

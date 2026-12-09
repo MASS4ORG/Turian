@@ -33,8 +33,8 @@ public sealed partial class PackageResolver
                 return;
             }
 
-            // Only now, as a report: a resolution that succeeds offline from the lock never reads an index.
-            foreach (var registry in registries)
+            // Only now, as a report: a resolution that succeeds offline from the lock never reads an index, and an offline one never asks.
+            foreach (var registry in resolver.options.Offline ? new List<ScopedRegistry>() : registries)
             {
                 _ = await IndexAsync(registry).ConfigureAwait(false);
             }

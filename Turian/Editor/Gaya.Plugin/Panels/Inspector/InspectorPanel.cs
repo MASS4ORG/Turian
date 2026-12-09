@@ -10,7 +10,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     ReferencePicker references, AssetRevealService reveal, AssetInspectionService inspections,
     InspectorSettings settings, Vulkan vulkan, AssetPreviewCatalog previews, UndoService undo, AssetAutoSave autoSave,
     PrefabOverrideOperations prefabOperations, PrefabStage prefabStage, AssetDatabase database,
-    LayerFilter? layers = null, InspectorSourceCatalog? sources = null, IDocumentService? documents = null)
+    LayerFilter? layers = null, InspectorSourceCatalog? sources = null, IDocumentService? documents = null,
+    RuntimeInspection? runtimeInspection = null)
     : IPanel, IDisposable
 {
     readonly ReferenceDrawer referenceDrawer = new(references, inspector, reveal);
@@ -48,6 +49,11 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     public void Render(Gui gui)
     {
         ArgumentNullException.ThrowIfNull(gui);
+
+        if (runtimeInspection?.RenderInspector(gui, documents?.Active?.Id) == true)
+        {
+            return;
+        }
 
         CacheClipboard(gui);
 

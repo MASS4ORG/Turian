@@ -115,6 +115,13 @@ public sealed record PackageResolverOptions
     /// </summary>
     public bool Locked { get; init; }
 
+    /// <summary>
+    /// Never asks a registry for its index: a bake twin is taken only when the lock records one and it is already in the
+    /// store, else the source is used. Locked registry bricks still resolve from the store; the manifest is not checked
+    /// against the lock.
+    /// </summary>
+    public bool Offline { get; init; }
+
     /// <summary>Package ids whose git refs are fetched again instead of staying at their locked commit; null for all.</summary>
     public IReadOnlySet<string>? Update { get; init; } = new HashSet<string>();
 

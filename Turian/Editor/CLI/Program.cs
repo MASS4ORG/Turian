@@ -17,9 +17,19 @@ public static partial class Program
             Console.Error.WriteLine(error.Message);
             return 1;
         }
-        using var loggerFactory = LoggerFactory.Create(builder => builder
-            .SetMinimumLevel(minimumLevel)
-            .AddConsole());
+        using var loggerFactory = LoggerFactory.Create(builder =>
+        {
+            builder.SetMinimumLevel(minimumLevel);
+            // Studio parses the worker's stdout one record per line, so the worker logs single-line records.
+            if (args is ["playworker", ..] or ["probecode", ..])
+            {
+                builder.AddSimpleConsole(options => options.SingleLine = true);
+            }
+            else
+            {
+                builder.AddConsole();
+            }
+        });
         Log.Configure(loggerFactory);
 
         BuildManager.MsBuildLocatorRegisterDefaults();
@@ -42,6 +52,8 @@ public static partial class Program
             DoctorCommand(),
             PlayCommand(projectArg),
             PlayModeCommand(projectArg),
+            PlayWorkerCommand(projectArg),
+            ProbeCodeCommand(projectArg),
             SceneCommand(projectArg),
             ScreenshotCommand(projectArg),
             PickCommand(projectArg),
@@ -61,7 +73,12 @@ public static partial class Program
             DefaultValueFactory = static _ => LogLevel.Information,
             Recursive = true,
         });
-        CliPlugins.Load(root, args, Log.Logger);
+        // The Play worker and the load check run a project Studio already resolved, so they load no CLI plugins.
+        if (args is not (["playworker", ..] or ["probecode", ..]))
+        {
+            CliPlugins.Load(root, args, Log.Logger);
+        }
+
         try
         {
             return await root.Parse(args).InvokeAsync(new InvocationConfiguration

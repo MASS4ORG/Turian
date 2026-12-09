@@ -16,6 +16,7 @@
     <ItemGroup>
         <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Host/Gaya.Host.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/Gaya.Plugin/Gaya.Plugin.Turian.csproj"/>
+        <ProjectReference Include="$(SolutionDir)/Turian/Editor/CLI/Turian.Editor.CLI.csproj"/>
         <!-- Published beside the CLI, which loads it as a built-in plugin; a CLI-only install omits it. -->
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/CliPlugins/Themes/Turian.Cli.Plugins.Themes.csproj"/>
     </ItemGroup>
@@ -28,16 +29,16 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="MASS4.Guinevere" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''"/>
-        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''"/>
-        <PackageReference Include="MASS4.Guinevere.Scripting" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''"/>
-        <PackageReference Include="MASS4.Guinevere.Vulkan.SilkNET" Version="7.1.0" Condition="'$(GuinevereLocalPath)' == ''"/>
+        <PackageReference Include="MASS4.Guinevere" Version="7.3.1" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.3.1" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Scripting" Version="7.3.1" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Vulkan.SilkNET" Version="7.3.1" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
     <!-- External libraries -->
     <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.0"/>
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
         <PackageReference Include="SkiaSharp" Version="4.158.0"/>
     </ItemGroup>
 

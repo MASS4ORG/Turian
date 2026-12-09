@@ -220,6 +220,33 @@ public sealed class AssetForcedReimportTests : IAsyncLifetime
         Assert.False(File.Exists(projectAsset));
     }
 
+    /// <summary>
+    /// The Play worker's preparation reuses a current import cache, yet still imports an asset whose source changed.
+    /// </summary>
+    [Fact]
+    public async Task PlayPreparation_ReusesCurrentCacheAndReimportsEditedSources()
+    {
+        var notes = Path.Combine(Assets, "notes.txt");
+        File.WriteAllText(notes, "first");
+        Scan();
+        var sentinel = DropSentinel(Asset.Load(notes + ".meta")!.Id);
+        var settings = new BuildAppSettings { ProjectAbsoluteDir = project, Title = "Play input" };
+        ProjectSettingsLoader.LoadFromSources(settings);
+
+        using (await global::Turian.Editor.CLI.Program.PrepareProjectAsync(settings, reimport: true, loadUserCode: false,
+                   forceImport: false))
+        {
+            Assert.True(File.Exists(sentinel));
+        }
+
+        File.WriteAllText(notes, "second");
+        using (await global::Turian.Editor.CLI.Program.PrepareProjectAsync(settings, reimport: true, loadUserCode: false,
+                   forceImport: false))
+        {
+            Assert.False(File.Exists(sentinel));
+        }
+    }
+
     string CreateAssetBrick(string name, Guid id)
     {
         var folder = Path.Combine(root, name);

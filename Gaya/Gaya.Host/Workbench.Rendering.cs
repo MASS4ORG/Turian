@@ -10,6 +10,7 @@ namespace Gaya.Host;
 public sealed partial class Workbench
 {
     bool frameNativeTitlebar;
+    readonly HashSet<(string PanelId, string Message)> panelFailures = [];
 
     /// <summary>
     /// Advances every plugin once per drawn frame. A play session has to keep running while its
@@ -122,7 +123,26 @@ public sealed partial class Workbench
         using (gui.Node().Expand().Enter())
         {
             TrackFocus(gui, panelId);
-            InDocumentScope(gui, descriptor, "body", panel => panel.Render(gui));
+            InDocumentScope(gui, descriptor, "body", panel => RenderPanelBody(gui, panelId, panel));
+        }
+    }
+
+    /// <summary>Draws a panel's body; a throw is logged once per message and drawn in place, not fatal.</summary>
+    void RenderPanelBody(Gui gui, string panelId, IPanel panel)
+    {
+        try
+        {
+            panel.Render(gui);
+        }
+        catch (Exception ex)
+        {
+            if (panelFailures.Add((panelId, ex.Message)))
+            {
+                log.LogError(ex, "Panel {PanelId} threw while rendering", panelId);
+            }
+
+            gui.DrawText($"{panelId} threw while rendering — see the log.", ThemeTokens.Current.Text(12),
+                ThemeTokens.Current.Error);
         }
     }
 

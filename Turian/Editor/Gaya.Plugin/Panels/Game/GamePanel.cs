@@ -71,6 +71,7 @@ sealed class GamePanel(GameViewport viewport, IDocument document, PlayingDocumen
             if (!watching)
             {
                 watching = true;
+                playing.Changed += OnPlayingChanged;
                 playMode.StateChanged += OnPlayStateChanged;
             }
 
@@ -80,14 +81,14 @@ sealed class GamePanel(GameViewport viewport, IDocument document, PlayingDocumen
         viewport.Suspend();
     }
 
-    void OnPlayStateChanged(PlayState state)
+    void OnPlayingChanged()
     {
-        if (state != PlayState.Stopped)
+        if (playing.IsPlayingIn(document.Id))
         {
             return;
         }
 
-        playMode.StateChanged -= OnPlayStateChanged;
+        playing.Changed -= OnPlayingChanged;
         watching = false;
         if (suspendDeferred)
         {
@@ -96,9 +97,18 @@ sealed class GamePanel(GameViewport viewport, IDocument document, PlayingDocumen
         }
     }
 
+    void OnPlayStateChanged(PlayState state)
+    {
+        if (state == PlayState.Stopped)
+        {
+            OnPlayingChanged();
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
+        playing.Changed -= OnPlayingChanged;
         playMode.StateChanged -= OnPlayStateChanged;
         viewport.Dispose();
     }

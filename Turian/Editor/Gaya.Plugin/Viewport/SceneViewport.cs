@@ -182,7 +182,16 @@ sealed partial class SceneViewport : IDisposable
         orientationWidget.Render(gui, controller, inspector.SelectedNode, cameraSettings.Gizmos);
         ApplyGizmoTheme(ThemeTokens.Current);
         HandleInput(gui, rect);
-        RenderFrame(gui, rect);
+        try
+        {
+            RenderFrame(gui, rect);
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "The scene viewport failed to render");
+            failure = "Scene rendering failed — see the log.";
+            gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+        }
         DrawGestureFeedback(gui);
     }
 
@@ -474,6 +483,10 @@ sealed partial class SceneViewport : IDisposable
 
         overlayRoot = sceneTree.CurrentSceneRoot ?? service!.EditorOverlayRoot;
         service!.Render(overlayRoot, dt);
+        if (!service.FrameRendered)
+        {
+            return;
+        }
         service.CopyPixels(pixels);
 
         frame?.Dispose();
@@ -494,12 +507,17 @@ sealed partial class SceneViewport : IDisposable
     /// </summary>
     void RenderPreview(Gui gui, Rect rect, float dt)
     {
-        if (previewService is null || previewCamera is null || sceneTree.CurrentSceneRoot is not { } root)
+        if (previewService is null || previewCamera is null || previewCamera.Node is null
+            || sceneTree.CurrentSceneRoot is not { } root)
         {
             return;
         }
 
         previewService.Render(root, dt, previewCamera);
+        if (!previewService.FrameRendered)
+        {
+            return;
+        }
         previewService.CopyPixels(previewPixels);
 
         previewFrame?.Dispose();

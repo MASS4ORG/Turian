@@ -18,12 +18,13 @@ namespace Gaya.Plugin.Turian;
 /// does not freeze the game.
 /// </para>
 /// </summary>
-sealed class GameViewport : IDisposable
+sealed partial class GameViewport : IDisposable
 {
     readonly Vulkan vulkan;
     readonly AssetDatabase assets;
     readonly SceneTreeController sceneTree;
     readonly PlayModeService playMode;
+    readonly StudioPlayProcessSession? processPlay;
     readonly ILogger log;
     readonly SceneViewSettings viewSettings;
     readonly IPlayFrameProfiler? frameProfiler;
@@ -48,6 +49,7 @@ sealed class GameViewport : IDisposable
     IRenderStatisticsTarget? statisticsTarget;
     CameraComponent? lastResizedCamera;
     string? failure;
+    bool renderFailed;
 
     byte[] pixels = [];
     SKImage? frame;
@@ -62,16 +64,19 @@ sealed class GameViewport : IDisposable
     /// <param name="frameProfiler">Optional collector for CPU-side viewport work during Play.</param>
     /// <param name="keyboard">The keyboard route shared with the Studio play commands.</param>
     /// <param name="pickers">Lets editor bricks handle a click while nothing plays; null means none.</param>
+    /// <param name="processPlay">Optional opt-in child process that supplies frames and receives input.</param>
     public GameViewport(
         Vulkan vulkan, AssetDatabase assets, SceneTreeController sceneTree, PlayModeService playMode, ILogger log,
         EditorCameraSettings? cameraSettings = null, IPlayFrameProfiler? frameProfiler = null,
-        GameKeyboardInput? keyboard = null, ViewportPickerCatalog? pickers = null)
+        GameKeyboardInput? keyboard = null, ViewportPickerCatalog? pickers = null,
+        StudioPlayProcessSession? processPlay = null)
     {
         this.pickers = pickers;
         this.vulkan = vulkan;
         this.assets = assets;
         this.sceneTree = sceneTree;
         this.playMode = playMode;
+        this.processPlay = processPlay;
         this.frameProfiler = frameProfiler;
         this.log = log;
         this.keyboard = keyboard;
@@ -112,7 +117,16 @@ sealed class GameViewport : IDisposable
 
         if (gui.Pass == Pass.Pass2Render)
         {
-            if (playMode.State == PlayState.Playing)
+            if (processPlay?.IsActive == true)
+            {
+                gui.RequestFrame();
+                if (processPlay.IsReady && processPlay.State == PlayState.Playing
+                    && processPlay.FrameAge < TimeSpan.FromMilliseconds(500))
+                {
+                    keyboard?.Render(gui, new ProcessPlayInputSink(processPlay));
+                }
+            }
+            else if (playMode.State == PlayState.Playing && failure is null)
             {
                 keyboard?.Render(gui, playMode.Input);
             }
@@ -145,6 +159,50 @@ sealed class GameViewport : IDisposable
 
     void RenderViewport(Gui gui)
     {
+        try
+        {
+            RenderViewportFrame(gui);
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "The game viewport failed to render");
+            ReleaseInput();
+            renderFailed = true;
+            failure = "Game rendering failed — see the log.";
+            gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+        }
+    }
+
+    void RenderViewportFrame(Gui gui)
+    {
+        if (processPlay?.IsActive == true)
+        {
+            if (childSession != processPlay.SessionId)
+            {
+                childSession = processPlay.SessionId;
+                frame?.Dispose();
+                frame = null;
+                lastChildFrameReceived = 0;
+                childInputEnabled = false;
+                heldButtons.Clear();
+                lastChildMouse = null;
+                childSize = null;
+            }
+            SyncChildSize(processPlay, gui.CurrentNode.Rect);
+            if (processPlay.IsReady && processPlay.State == PlayState.Playing
+                && processPlay.FrameAge < TimeSpan.FromMilliseconds(500))
+            {
+                childInputEnabled = true;
+                ForwardInput(gui, gui.CurrentNode.Rect, null);
+            }
+            else if (childInputEnabled)
+            {
+                ReleaseInput();
+                childInputEnabled = false;
+            }
+            RenderChildFrame(gui);
+            return;
+        }
         if (!PrepareFrame(gui))
         {
             return;
@@ -152,7 +210,7 @@ sealed class GameViewport : IDisposable
 
         var rect = gui.CurrentNode.Rect;
         var (root, camera) = ResolveSource();
-        if (root is null || camera is null)
+        if (root is null || camera is null || camera is CameraComponent { Node: null })
         {
             ReleaseInput();
             gui.DrawText("No camera in the scene.", ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
@@ -176,6 +234,10 @@ sealed class GameViewport : IDisposable
         using (Profiler.Sample("Scene Rendering"))
         {
             RenderGameFrame(root, camera, gui.Time.DeltaTime);
+        }
+        if (!service!.FrameRendered)
+        {
+            return;
         }
         using (Profiler.Sample("Pixel Readback"))
         {
@@ -218,8 +280,8 @@ sealed class GameViewport : IDisposable
             gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
             return false;
         }
-        var rect = gui.CurrentNode.Rect;
-        if (!EnsureService((uint)Math.Max(1f, rect.W), (uint)Math.Max(1f, rect.H)))
+        var (width, height) = PixelSize(gui.CurrentNode.Rect);
+        if (!EnsureService(width, height))
         {
             return false;
         }
@@ -313,12 +375,39 @@ sealed class GameViewport : IDisposable
     /// <summary>
     /// Pushes the panel's pointer into the session's input source while it is playing.
     /// </summary>
-    void ForwardInput(Gui gui, Rect rect, Node root)
+    void ForwardInput(Gui gui, Rect rect, Node? root)
     {
+        if (processPlay?.IsActive == true)
+        {
+            var active = gui.GetInteractable().OnHover();
+            var sink = new ProcessPlayInputSink(processPlay);
+            if (active)
+            {
+                var scaleX = frame is null ? 1f : frame.Width / Math.Max(1f, rect.W);
+                var scaleY = frame is null ? 1f : frame.Height / Math.Max(1f, rect.H);
+                var position = new Vector2((gui.Input.MousePosition.X - rect.X) * scaleX,
+                    (gui.Input.MousePosition.Y - rect.Y) * scaleY);
+                if (lastChildMouse is not { } last || Vector2.DistanceSquared(last, position) > ChildMouseMoveThreshold)
+                {
+                    sink.MouseMove(position);
+                    lastChildMouse = position;
+                }
+                if (gui.Input.MouseWheelDelta != 0f)
+                {
+                    sink.MouseScroll(gui.Input.MouseWheelDelta);
+                }
+            }
+            DiffProcessButtons(gui.Input, active, sink);
+            return;
+        }
+
         if (playMode.State != PlayState.Playing)
         {
             ReleaseInput();
-            PickOverlay(gui, rect, root);
+            if (root is not null)
+            {
+                PickOverlay(gui, rect, root);
+            }
             return;
         }
 
@@ -396,6 +485,16 @@ sealed class GameViewport : IDisposable
     /// <summary>Releases mouse buttons when the viewport can no longer send pointer input.</summary>
     void ReleaseInput()
     {
+        if (processPlay?.IsActive == true)
+        {
+            if (childInputEnabled)
+            {
+                _ = processPlay.ReleaseAllAsync();
+            }
+            childInputEnabled = false;
+            heldButtons.Clear();
+            return;
+        }
         foreach (var button in heldButtons)
         {
             if (GuinevereInputMap.ToSilkMouseButton(button) is { } mapped)
@@ -410,6 +509,22 @@ sealed class GameViewport : IDisposable
     /// <summary>Whichever camera just became the active one has to match the panel's current size.</summary>
     void OnPlayStateChanged(PlayState state)
     {
+        if (state == PlayState.Playing && renderFailed)
+        {
+            try
+            {
+                service?.Dispose();
+                service = null;
+                lastResizedCamera = null;
+                failure = null;
+                renderFailed = false;
+            }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "The game viewport could not reset after a render failure");
+            }
+        }
+
         if (state == PlayState.Stopped)
         {
             uiPresenter?.Dispose();

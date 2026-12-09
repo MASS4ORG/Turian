@@ -62,6 +62,11 @@ public sealed partial class AssetImporter
             WarnUnavailableType(metaFilePath, ex);
             return;
         }
+        catch (Exception ex) when (File.Exists(metaFilePath) && ex is not (OperationCanceledException or OutOfMemoryException))
+        {
+            WarnKeptMetadata(metaFilePath, ex);
+            return;
+        }
 
         SaveAssetMetadata(asset, metaFilePath);
 
@@ -91,7 +96,7 @@ public sealed partial class AssetImporter
             WarnUnavailableType(path, ex);
             return true;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        catch (JsonException ex) when (IsUnparseable(ex))
         {
             logger.LogWarning(
                 ex,
@@ -99,7 +104,25 @@ public sealed partial class AssetImporter
                 DisplayPath(path));
             return false;
         }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            WarnKeptMetadata(path, ex);
+            return true;
+        }
     }
+
+    /// <summary>
+    /// Text that is not a valid meta. The parser wraps syntax errors in a <see cref="JsonException"/>, but it also wraps a
+    /// failure inside an asset's own setter, and only the first kind leaves the inner exception as JSON.
+    /// </summary>
+    static bool IsUnparseable(JsonException exception) =>
+        !IsUnavailableType(exception) && (exception.InnerException is null or JsonException);
+
+    void WarnKeptMetadata(string metaFilePath, Exception ex) => logger.LogWarning(
+        ex,
+        "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. "
+        + "Fix the error, then reimport",
+        DisplayPath(metaFilePath));
 
     void SaveAssetMetadata(Asset asset, string path)
     {
@@ -303,11 +326,7 @@ public sealed partial class AssetImporter
                     return existing;
                 }
             }
-            catch (Exception ex) when (IsUnavailableType(ex))
-            {
-                throw;
-            }
-            catch
+            catch (JsonException ex) when (IsUnparseable(ex))
             {
                 // Only a meta that cannot be parsed reaches here; it is replaced.
             }
