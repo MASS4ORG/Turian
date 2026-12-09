@@ -9,6 +9,7 @@ public sealed class FrameRequestBridge : IDisposable
     readonly AssetWorkspace workspace;
     readonly IEditorSettings settings;
     readonly PlayModeService playMode;
+    readonly StudioPlayProcessSession? processPlay;
     readonly SceneTreeController sceneTree;
     readonly SceneViewSettings? sceneView;
     readonly SceneTreeAdornmentCatalog? adornments;
@@ -25,6 +26,7 @@ public sealed class FrameRequestBridge : IDisposable
         workspace = services.GetRequiredService<AssetWorkspace>();
         settings = services.GetRequiredService<IEditorSettings>();
         playMode = services.GetRequiredService<PlayModeService>();
+        processPlay = services.GetService<StudioPlayProcessSession>();
         sceneTree = services.GetRequiredService<SceneTreeController>();
         sceneView = services.GetService<EditorCameraSettings>()?.View;
         adornments = services.GetService<SceneTreeAdornmentCatalog>();
@@ -34,6 +36,10 @@ public sealed class FrameRequestBridge : IDisposable
         workspace.Changed += request;
         settings.Changed += request;
         playMode.StateChanged += OnPlayState;
+        if (processPlay is not null)
+        {
+            processPlay.Changed += OnProcessPlayChanged;
+        }
         sceneTree.FrameNodeRequested += OnFrameNode;
         sceneTree.SceneLoaded += OnSceneLoaded;
         if (adornments is not null)
@@ -47,6 +53,8 @@ public sealed class FrameRequestBridge : IDisposable
     }
 
     void OnPlayState(PlayState _) => request();
+
+    void OnProcessPlayChanged() => request();
 
     void OnFrameNode(Node _, FrameNodeOptions options) => request();
 
@@ -67,6 +75,10 @@ public sealed class FrameRequestBridge : IDisposable
         workspace.Changed -= request;
         settings.Changed -= request;
         playMode.StateChanged -= OnPlayState;
+        if (processPlay is not null)
+        {
+            processPlay.Changed -= OnProcessPlayChanged;
+        }
         sceneTree.FrameNodeRequested -= OnFrameNode;
         sceneTree.SceneLoaded -= OnSceneLoaded;
         if (adornments is not null)

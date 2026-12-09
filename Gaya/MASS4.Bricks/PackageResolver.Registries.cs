@@ -18,6 +18,12 @@ public sealed partial class PackageResolver
                 locked.SignedBy, registry, depth);
         }
 
+        // Offline resolutions (the Play worker) never reach a registry: a brick missing from the store fails fast.
+        if (options.Offline)
+        {
+            throw new PackageException($"{id} is not in the local brick store and Play runs offline; open the project in Studio to fetch it.");
+        }
+
         var index = knownIndex ?? await client.GetIndexAsync(cancellationToken).ConfigureAwait(false);
         var (version, entry, signer) = Choose(index, id, registry, ranges, asked[0].RequiredBy, locked);
         return await DownloadAsync(client, id, version, entry, signer, depth, cancellationToken).ConfigureAwait(false);

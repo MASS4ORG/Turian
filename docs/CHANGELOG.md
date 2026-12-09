@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Changed: Studio Play runs the game in its own process
+
 ## [5.9.0] - 2026-12-04
 
 - Changed: several code style optimizations
@@ -242,8 +244,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [2.3.1] - 2026-10-07
 
 - Improved: improved asset caching for startup and "Build & Run".
-- Recent projects use menu rows and configured titles with a fitted current-project control; native windows use Gaya or project-specific Turian titles and icons, and 
-- Added: Scene and Game views share their configured empty sky. 
+- Recent projects use menu rows and configured titles with a fitted current-project control; native windows use Gaya or project-specific Turian titles and icons, and
+- Added: Scene and Game views share their configured empty sky.
 - Changed: Output filter for internal Studio messages.
 - Changed: Disabled hierarchy branches appear dimmed.
 - Fixed: release builds run again: the `release` job runners install glslc.

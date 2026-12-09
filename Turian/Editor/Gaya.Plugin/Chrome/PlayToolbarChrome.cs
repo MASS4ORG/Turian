@@ -5,7 +5,8 @@ namespace Gaya.Plugin.Turian;
 /// pause/resume and step. Every button runs the same command its File-menu entry does, through
 /// <see cref="ICommandDispatcher"/>, so the two can never disagree about what Play means.
 /// </summary>
-sealed class PlayToolbarChrome(ICommandDispatcher commands, PlayModeService playMode) : IChromeItem
+sealed class PlayToolbarChrome(ICommandDispatcher commands, PlayModeService playMode,
+    StudioPlayProcessSession? processPlay = null) : IChromeItem
 {
     static ThemeTokens Theme => ThemeTokens.Current;
 
@@ -16,13 +17,14 @@ sealed class PlayToolbarChrome(ICommandDispatcher commands, PlayModeService play
     public void Render(Gui gui)
     {
         ArgumentNullException.ThrowIfNull(gui);
-        if (playMode.State == PlayState.Playing)
+        var state = processPlay is { IsActive: true } ? processPlay.State : playMode.State;
+        if (state == PlayState.Playing)
         {
             gui.RequestFrame();
         }
 
-        var playing = playMode.IsActive;
-        var paused = playMode.State == PlayState.Paused;
+        var playing = processPlay?.IsActive == true || playMode.IsActive;
+        var paused = state == PlayState.Paused;
 
         using (gui.Node(-1, ButtonSize, "play/buttons").Direction(Axis.Horizontal).Gap(3f)
                    .Padding(8f, 0f).AlignContentY(0.5f).Enter())

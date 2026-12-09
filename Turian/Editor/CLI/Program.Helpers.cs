@@ -52,8 +52,9 @@ public static partial class Program
     /// </param>
     /// <returns>The preparation lifetime, or null when no preparation was requested.</returns>
     /// <param name="requireUserCode">Whether a failure to compile user code fails the command.</param>
+    /// <param name="forceImport">Whether a reimport rebuilds every import cache, or reuses caches that are still current.</param>
     internal static async Task<BuildManager?> PrepareProjectAsync(BuildAppSettings settings, bool reimport,
-        bool loadUserCode, bool requireUserCode = false)
+        bool loadUserCode, bool requireUserCode = false, bool forceImport = true)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (!reimport && !loadUserCode)
@@ -106,7 +107,7 @@ public static partial class Program
                 settingsService.Set(appSettings);
 
                 using var importer = new AssetImporter(Log.Logger, assetDatabase, settingsService, buildManager);
-                importer.GenerateMetaFiles(assetsDir, force: true);
+                importer.GenerateMetaFiles(assetsDir, force: forceImport);
 
                 Log.Logger.LogInformation("Asset import completed");
             }

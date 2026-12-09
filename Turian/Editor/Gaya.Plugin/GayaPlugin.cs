@@ -36,6 +36,8 @@ public sealed class GayaPlugin : IPlugin
     static void RegisterServices(IPluginContext context)
     {
         context.Services.AddEditorServices(context.Logger);
+        context.Services.AddSingleton(_ => new StudioPlayProcessSession(Environment.ProcessPath,
+            LogBuffer.Provider.CreateLogger("Project.Play")));
         context.Services.AddSingleton<IUiBlocker, BackgroundTaskUiBlocker>();
         context.Services.AddSingleton<GameKeyboardInput>();
         context.Services.AddSingleton<IWindowIdentity, ProjectWindowIdentity>();
@@ -80,14 +82,17 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(sp => new OutputLogBridge(
             sp.GetRequiredService<OutputPanelSettings>(),
             sp.GetRequiredService<PlayModeService>(),
-            sp.GetRequiredService<BuildManager>()));
+            sp.GetRequiredService<BuildManager>(),
+            sp.GetService<StudioPlayProcessSession>()));
     }
 
     // What follows the open tabs: the running scene's tab, each tab's selection and the workbench's documents.
     static void RegisterDocumentFollowers(IPluginContext context)
     {
+        context.Services.AddSingleton<RuntimeInspection>();
         context.Services.AddSingleton(static sp => new PlayingDocument(
-            sp.GetRequiredService<PlayModeService>(), sp.GetRequiredService<IDocumentService>()));
+            sp.GetRequiredService<PlayModeService>(), sp.GetRequiredService<IDocumentService>(),
+            sp.GetService<StudioPlayProcessSession>()));
         context.Services.AddSingleton(static sp => new DocumentSelectionMemory(
             sp.GetRequiredService<IDocumentService>(), sp.GetRequiredService<NodeInspectorController>(),
             sp.GetRequiredService<SceneTreeController>(), sp.GetRequiredService<InspectorSourceCatalog>()));
@@ -217,7 +222,7 @@ public sealed class GayaPlugin : IPlugin
             "gaya.turian.playToolbar", ChromeSlot.MenuBar,
             static sp => new PlayToolbarChrome(
                 sp.GetRequiredService<ICommandDispatcher>(),
-                sp.GetRequiredService<PlayModeService>())));
+                sp.GetRequiredService<PlayModeService>(), sp.GetService<StudioPlayProcessSession>())));
 
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.documentTabs", ChromeSlot.TopBar,
@@ -379,10 +384,15 @@ public sealed class GayaPlugin : IPlugin
         }
 
         var playMode = services.GetRequiredService<PlayModeService>();
-        services.GetRequiredService<GameKeyboardInput>().EndFrame(playMode.Input,
-            playMode.State == PlayState.Playing && !services.GetRequiredService<IUiBlocker>().IsBlocked,
+        var processPlay = services.GetService<StudioPlayProcessSession>();
+        var processActive = processPlay?.IsActive == true;
+        services.GetRequiredService<GameKeyboardInput>().EndFrame(
+            processPlay is not null ? new ProcessPlayInputSink(processPlay) : new BufferedPlayInputSink(playMode.Input),
+            (processActive ? processPlay!.State : playMode.State) == PlayState.Playing
+                && !services.GetRequiredService<IUiBlocker>().IsBlocked,
             services.GetRequiredService<IFocusTracker>().ActivePanelId == GamePanelId);
         services.GetRequiredService<OutputLogBridge>().Tick();
+        services.GetRequiredService<PlayingDocument>().Tick();
         if (playMode.IsActive)
         {
             playMode.Tick(deltaTime);

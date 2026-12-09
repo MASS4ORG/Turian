@@ -196,7 +196,9 @@ public sealed class RegistryClient
             _ = response.EnsureSuccessStatusCode();
             return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (HttpRequestException ex)
+        // An HttpClient timeout surfaces as a TaskCanceledException that the caller did not cause.
+        catch (Exception ex) when (ex is HttpRequestException
+                                   || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
             throw new PackageException($"{registry.Name}: {uri} could not be fetched: {ex.Message}", ex);
         }

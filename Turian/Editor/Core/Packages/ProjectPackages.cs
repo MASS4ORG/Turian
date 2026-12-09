@@ -33,6 +33,11 @@ public static class ProjectPackages
     public static IReadOnlyDictionary<string, string> DefaultDependencies { get; } =
         new Dictionary<string, string> { [RenderBrick] = $"builtin:{RenderBrick}" };
 
+    /// <summary>
+    /// Whether resolutions never ask a registry, as the Play worker runs: Studio already resolved and locked the project.
+    /// </summary>
+    public static bool Offline { get; set; }
+
     static readonly Lock CacheLock = new();
     static readonly Dictionary<string, (string Stamp, PackageResolution Resolution)> Cache = [];
 
@@ -115,7 +120,7 @@ public static class ProjectPackages
             Log.Logger.LogWarning("{Warning}", warning);
         }
 
-        if (!locked && Directory.Exists(Path.Combine(projectRoot, ProjectManifest.DirectoryName)))
+        if (!locked && !Offline && Directory.Exists(Path.Combine(projectRoot, ProjectManifest.DirectoryName)))
         {
             // Personally overridden bricks keep their committed lock entries; the rest record what was resolved.
             resolution.SharedLock(LockFile.Load(projectRoot)).Save(projectRoot);
@@ -262,6 +267,7 @@ public static class ProjectPackages
             BuiltinDirectory = BuiltinDirectory,
             ReservedCategoryPrefixes = ["gaya", HostName],
             Locked = locked,
+            Offline = Offline,
             Update = update,
             DefaultDependencies = DefaultDependencies,
         });
@@ -295,7 +301,7 @@ public static class ProjectPackages
             var path = Path.Combine(Path.GetFullPath(pair.Value, directory), PackageManifest.FileName);
             return $"{pair.Key}:{(File.Exists(path) ? File.GetLastWriteTimeUtc(path).Ticks : 0)}";
         });
-        return $"{locked}|{string.Join('|', files)}|{string.Join('|', embedded)}|{string.Join('|', links)}";
+        return $"{locked}|{Offline}|{string.Join('|', files)}|{string.Join('|', embedded)}|{string.Join('|', links)}";
     }
 
     static SemanticVersion ReadVersion(Assembly assembly)

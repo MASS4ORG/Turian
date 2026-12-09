@@ -124,9 +124,9 @@ static class StudioCommands
         Add(context, MenuIds.Project, "3", 2, new CommandDescriptor(
             "gaya.turian.play", "Run: Play",
             TogglePlay,
-            static sp => sp.GetRequiredService<PlayModeService>().IsActive
+            static sp => PlayActive(sp)
                   || sp.GetRequiredService<SceneTreeController>().CurrentSceneRoot is not null)
-        { DynamicLabel = static sp => sp.GetRequiredService<PlayModeService>().IsActive ? "Stop" : "Play" });
+        { DynamicLabel = static sp => PlayActive(sp) ? "Stop" : "Play" });
         Add(context, MenuIds.Project, "3", 3, new CommandDescriptor(
             "gaya.turian.playStartupScene", "Run: Play Startup Scene",
             PlayStartupScene,
@@ -143,16 +143,15 @@ static class StudioCommands
         Add(context, MenuIds.Project, "3", 4, new CommandDescriptor(
             "gaya.turian.playPause", "Run: Pause / Resume",
             TogglePause,
-            static sp => sp.GetRequiredService<PlayModeService>().IsActive)
+            static sp => PlayActive(sp))
         {
-            DynamicLabel = static sp =>
-            sp.GetRequiredService<PlayModeService>().State == PlayState.Paused ? "Resume" : "Pause"
+            DynamicLabel = static sp => ActivePlayState(sp) == PlayState.Paused ? "Resume" : "Pause"
         });
 
         Add(context, MenuIds.Project, "3", 5, new CommandDescriptor(
             "gaya.turian.playStep", "Run: Step Frame",
-            static sp => sp.GetRequiredService<PlayModeService>().StepFrame(),
-            static sp => sp.GetRequiredService<PlayModeService>().State == PlayState.Paused)
+            static sp => StepFrame(sp),
+            static sp => ActivePlayState(sp) == PlayState.Paused)
         { DynamicLabel = Localized("Step Frame") });
     }
 
@@ -433,6 +432,17 @@ static class StudioCommands
     static void TogglePlay(IServiceProvider services)
     {
         FocusGamePanel(services);
+        if (services.GetService<StudioPlayProcessSession>() is { } processPlay)
+        {
+            if (processPlay.IsActive)
+            {
+                RunProcessTask(services, "Stopping Play", _ => processPlay.StopAsync());
+                return;
+            }
+            StartProcessPlay(services, processPlay);
+            return;
+        }
+
         var playMode = services.GetRequiredService<PlayModeService>();
         if (playMode.IsActive)
         {
@@ -453,8 +463,9 @@ static class StudioCommands
 
     static void PlayStartupScene(IServiceProvider services)
     {
+        var processPlay = services.GetService<StudioPlayProcessSession>();
         var playMode = services.GetRequiredService<PlayModeService>();
-        if (playMode.IsActive || !SaveBefore(services, "play"))
+        if (PlayActive(services) || !SaveBefore(services, "play"))
         {
             return;
         }
@@ -465,10 +476,40 @@ static class StudioCommands
         }
 
         FocusGamePanel(services);
+        if (processPlay is not null)
+        {
+            StartProcessPlay(services, processPlay);
+            return;
+        }
         if (!playMode.Start())
         {
             services.GetRequiredService<ILogger>().LogWarning("Cannot play the startup scene");
         }
+    }
+
+    static void StartProcessPlay(IServiceProvider services, StudioPlayProcessSession processPlay)
+    {
+        var root = services.GetRequiredService<SceneTreeController>().CurrentSceneRoot;
+        if (root is null)
+        {
+            services.GetRequiredService<ILogger>().LogWarning("Cannot play: open a scene first");
+            return;
+        }
+
+        string scene;
+        try
+        {
+            scene = Serializer.Serialize(root);
+        }
+        catch (Exception exception)
+        {
+            services.GetRequiredService<ILogger>().LogError(exception, "Cannot copy the scene for Play");
+            return;
+        }
+        var documentId = services.GetRequiredService<IDocumentService>().Active?.Id;
+        var sceneId = services.GetRequiredService<SceneTreeController>().CurrentAsset?.Id;
+        RunProcessTask(services, "Starting Play", cancellation => processPlay.StartFromEditorAsync(
+            services.GetRequiredService<SettingsService>(), scene, documentId, sceneId, cancellationToken: cancellation));
     }
 
     static bool SaveBefore(IServiceProvider services, string action) =>
@@ -482,6 +523,11 @@ static class StudioCommands
 
     static void TogglePause(IServiceProvider services)
     {
+        if (services.GetService<StudioPlayProcessSession>() is { IsActive: true } processPlay)
+        {
+            RunProcessTask(services, "Updating Play", _ => processPlay.SetPausedAsync(processPlay.State == PlayState.Playing));
+            return;
+        }
         var playMode = services.GetRequiredService<PlayModeService>();
         if (playMode.State == PlayState.Playing)
         {
@@ -492,6 +538,39 @@ static class StudioCommands
             playMode.Resume();
         }
     }
+
+    static void StepFrame(IServiceProvider services)
+    {
+        if (services.GetService<StudioPlayProcessSession>() is { IsActive: true } processPlay)
+        {
+            RunProcessTask(services, "Stepping Play", _ => processPlay.StepAsync());
+            return;
+        }
+
+        services.GetRequiredService<PlayModeService>().StepFrame();
+    }
+
+    static bool PlayActive(IServiceProvider services) =>
+        services.GetService<StudioPlayProcessSession>()?.IsActive == true
+        || services.GetRequiredService<PlayModeService>().IsActive;
+
+    static PlayState ActivePlayState(IServiceProvider services) =>
+        services.GetService<StudioPlayProcessSession>() is { IsActive: true } processPlay
+            ? processPlay.State : services.GetRequiredService<PlayModeService>().State;
+
+    static void RunProcessTask(IServiceProvider services, string label, Func<CancellationToken, Task> action) =>
+        services.GetRequiredService<BackgroundTaskRunner>().Run(new BackgroundTaskSpec
+        {
+            Label = label,
+            Kind = BackgroundTaskKind.Build,
+            Locks = EditorLocks.Project,
+            Policy = DuplicatePolicy.Drop,
+        }, async (progress, cancellation) =>
+        {
+            progress.Report(0, label);
+            await action(cancellation).ConfigureAwait(false);
+            progress.Report(1, label);
+        });
 
     /// <summary>The out-of-process path: builds the standalone runtime and launches it in its own window.</summary>
     static void ToggleStandalone(IServiceProvider services)

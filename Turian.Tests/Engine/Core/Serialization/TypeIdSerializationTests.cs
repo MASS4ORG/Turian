@@ -108,6 +108,22 @@ public class TypeIdSerializationTests
         Assert.Equal(12.5f, ((SampleComponent)roundTripped).Speed);
     }
 
+    /// <summary>Unknown components retain their serialized fields while user code is unavailable.</summary>
+    [Fact]
+    public void MissingComponentPreservesOriginalSerializedPayload()
+    {
+        const string json = "{\"__TypeId\":\"deadbeef-dead-4dea-bdea-deadbeefdead\",\"Id\":\"11000000-0000-4000-8000-000000000001\",\"__OriginalTypeName\":\"Game.CustomComponent\",\"Value\":42,\"Nested\":{\"Text\":\"kept\"}}";
+        var options = BuildOptions();
+
+        var missing = Assert.IsType<MissingComponent>(JsonSerializer.Deserialize<Component>(json, options));
+        Assert.Equal(Guid.Parse("11000000-0000-4000-8000-000000000001"), missing.Id);
+        var roundTripped = JsonSerializer.Serialize<Component>(missing, options);
+
+        using var expected = JsonDocument.Parse(json);
+        using var actual = JsonDocument.Parse(roundTripped);
+        Assert.True(JsonElement.DeepEquals(expected.RootElement, actual.RootElement));
+    }
+
     /// <summary>Reading JSON whose TypeId is unknown surfaces a clear exception.</summary>
     [Fact]
     public void UnknownTypeIdProducesJsonException()

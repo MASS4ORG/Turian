@@ -42,7 +42,7 @@ public sealed partial class PackageResolver
     async Task<ResolvedPackage?> TwinOfAsync(RegistryClient client, TwinRequest request, RegistryIndex? knownIndex,
         List<string> warnings, CancellationToken cancellationToken)
     {
-        var index = knownIndex ?? await TryGetIndexAsync(client, cancellationToken).ConfigureAwait(false);
+        var index = knownIndex ?? (options.Offline ? null : await TryGetIndexAsync(client, cancellationToken).ConfigureAwait(false));
         if (CachedTwin(client.Registry, request.LockedTwin, request.Depth) is { } cached)
         {
             var recorded = CachedTwinEntry(index, cached, request.LockedTwin!.Value.Entry.Variant);
@@ -225,7 +225,7 @@ public sealed partial class PackageResolver
     /// <summary>The build advisories of the store behind an http registry, read once; none for other registries or when unreadable.</summary>
     async Task<IReadOnlyList<BuildAdvisory>> AdvisoriesAsync(ScopedRegistry registry, CancellationToken cancellationToken)
     {
-        if (!Uri.TryCreate(registry.Url, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
+        if (options.Offline || !Uri.TryCreate(registry.Url, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https"))
         {
             return [];
         }

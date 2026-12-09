@@ -1,3 +1,9 @@
+// A Play worker reuses the CLI's existing worker command while running under the Studio apphost.
+if (args.Length > 0 && args[0] == "--play-worker")
+{
+    return await Turian.Editor.CLI.Program.Main(["playworker", .. args[1..]]);
+}
+
 LogLevel minimumLevel;
 try { minimumLevel = StudioLogOptions.MinimumLevel(args); }
 catch (ArgumentException exception)

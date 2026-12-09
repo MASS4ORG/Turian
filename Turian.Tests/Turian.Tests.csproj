@@ -13,6 +13,7 @@
         <IsTestProject>true</IsTestProject>
         <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
         <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+        <StudioExeExtension Condition="'$(OS)' == 'Windows_NT'">.exe</StudioExeExtension>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <DisableMSBuildAssemblyCopyCheck>true</DisableMSBuildAssemblyCopyCheck>
         <RuntimeLauncherAssets>$(SolutionDir)/Turian/Editor/CLI/Platform/obj/$(RestoreOutputSubfolder)project.assets.json</RuntimeLauncherAssets>
@@ -28,6 +29,7 @@
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/CLI/Turian.Editor.CLI.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Host/Gaya.Host.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/Gaya.Plugin/Gaya.Plugin.Turian.csproj"/>
+        <ProjectReference Include="$(SolutionDir)/Turian/Editor/Studio/Turian.Editor.Studio.csproj" ReferenceOutputAssembly="false"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Engine/Attributes/Turian.Engine.Attributes.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Engine/Core/Turian.Engine.Core.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Packages/org.mass4.turian.vulkan/Source~/Turian.Engine.Vulkan/Turian.Engine.Vulkan.csproj"/>
@@ -41,6 +43,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <AssemblyMetadata Include="TurianStudioAppHost" Value="$(SolutionDir)/Turian/Editor/Studio/bin/$(Configuration)/net11.0/Turian.Editor.Studio$(StudioExeExtension)"/>
         <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="6442450944"/>
     </ItemGroup>
 

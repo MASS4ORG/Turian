@@ -1,0 +1,203 @@
+namespace Turian.Editor.Core;
+
+/// <summary>A validated frame received from the Play worker.</summary>
+/// <param name="SessionId">The session that produced the frame.</param>
+/// <param name="Generation">The session generation.</param>
+/// <param name="ProjectRevision">The launched project revision.</param>
+/// <param name="Sequence">The increasing frame sequence.</param>
+/// <param name="CompletedTimestamp">The worker's monotonic completion timestamp.</param>
+/// <param name="Width">The frame width.</param>
+/// <param name="Height">The frame height.</param>
+/// <param name="Bgra">The raw premultiplied BGRA pixels.</param>
+/// <param name="AppliedInputSequence">The last input control sequence the worker applied before rendering the frame.</param>
+public sealed record PlayWorkerFrame(Guid SessionId, long Generation, long ProjectRevision, long Sequence,
+    long CompletedTimestamp, int Width, int Height, byte[] Bgra, long AppliedInputSequence);
+
+/// <summary>Version 2 local Studio Play worker message framing.</summary>
+public static class PlayWorkerProtocol
+{
+    /// <summary>Wire protocol version.</summary>
+    public const ushort Version = 2;
+
+    /// <summary>Maximum framed control message size.</summary>
+    public const int MaximumControlLength = 1_048_576;
+
+    /// <summary>Maximum image payload size.</summary>
+    public const int MaximumFrameLength = 64 * 1024 * 1024;
+
+    /// <summary>Maximum supported image side.</summary>
+    public const int MaximumDimension = 8192;
+
+    // Version, type, session, generation, revision, sequence, timestamp, width, height, payload length, applied input.
+    const int HeaderLength = 71;
+
+    /// <summary>Whether a worker image size is within the supported side and frame byte limits.</summary>
+    /// <param name="width">The image width in pixels.</param>
+    /// <param name="height">The image height in pixels.</param>
+    /// <returns>True when the size can be captured and framed.</returns>
+    public static bool IsValidDimensions(uint width, uint height) =>
+        width is > 0 and <= MaximumDimension && height is > 0 and <= MaximumDimension &&
+        (long)width * height * 4 <= MaximumFrameLength;
+
+    /// <summary>Reads a control's X and Y fields as a width and height, rejecting anything not valid.</summary>
+    /// <param name="x">The requested width.</param>
+    /// <param name="y">The requested height.</param>
+    /// <param name="width">The validated width, or zero.</param>
+    /// <param name="height">The validated height, or zero.</param>
+    /// <returns>True when both values are whole sizes accepted by <see cref="IsValidDimensions"/>.</returns>
+    public static bool TryReadDimensions(float? x, float? y, out uint width, out uint height)
+    {
+        width = 0;
+        height = 0;
+        if (x is not { } w || y is not { } h || !(w >= 1 && h >= 1 && w <= MaximumDimension && h <= MaximumDimension))
+        {
+            return false;
+        }
+
+        width = (uint)w;
+        height = (uint)h;
+        return IsValidDimensions(width, height);
+    }
+
+    /// <summary>Reads one length-prefixed JSON control message.</summary>
+    public static async Task<byte[]> ReadControlAsync(Stream stream, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        var header = new byte[sizeof(int)];
+        await stream.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
+        var length = BinaryPrimitives.ReadInt32LittleEndian(header);
+        if (length is <= 0 or > MaximumControlLength)
+        {
+            throw new InvalidDataException("Invalid Play worker control message length.");
+        }
+
+        var payload = new byte[length];
+        await stream.ReadExactlyAsync(payload, cancellationToken).ConfigureAwait(false);
+        return payload;
+    }
+
+    /// <summary>Writes one length-prefixed JSON control message.</summary>
+    public static async Task WriteControlAsync(Stream stream, ReadOnlyMemory<byte> payload,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (payload.Length is <= 0 or > MaximumControlLength)
+        {
+            throw new InvalidDataException("Invalid Play worker control message length.");
+        }
+
+        var header = new byte[sizeof(int)];
+        BinaryPrimitives.WriteInt32LittleEndian(header, payload.Length);
+        await stream.WriteAsync(header, cancellationToken).ConfigureAwait(false);
+        await stream.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Writes a bounded frame with the binary header and raw BGRA pixels. The applied input sequence is the last
+    /// input control the worker had applied before rendering the frame.
+    /// </summary>
+    public static async Task WriteFrameAsync(Stream stream, Guid sessionId, long generation, long revision,
+        long sequence, long completedTimestamp, int width, int height, ReadOnlyMemory<byte> bgra,
+        long appliedInputSequence, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (sessionId == Guid.Empty || generation < 0 || revision < 0 || sequence <= 0 || appliedInputSequence < 0 ||
+            width is <= 0 or > MaximumDimension || height is <= 0 or > MaximumDimension ||
+            bgra.Length != checked(width * height * 4) || bgra.Length > MaximumFrameLength)
+        {
+            throw new InvalidDataException("Invalid Play worker frame.");
+        }
+
+        var header = new byte[sizeof(int) + HeaderLength];
+        var bodyLength = HeaderLength + bgra.Length;
+        BinaryPrimitives.WriteInt32LittleEndian(header, bodyLength);
+        var body = header.AsSpan(sizeof(int));
+        BinaryPrimitives.WriteUInt16LittleEndian(body, Version);
+        body[2] = 1;
+        sessionId.TryWriteBytes(body[3..19]);
+        BinaryPrimitives.WriteInt64LittleEndian(body[19..27], generation);
+        BinaryPrimitives.WriteInt64LittleEndian(body[27..35], revision);
+        BinaryPrimitives.WriteInt64LittleEndian(body[35..43], sequence);
+        BinaryPrimitives.WriteInt64LittleEndian(body[43..51], completedTimestamp);
+        BinaryPrimitives.WriteUInt32LittleEndian(body[51..55], (uint)width);
+        BinaryPrimitives.WriteUInt32LittleEndian(body[55..59], (uint)height);
+        BinaryPrimitives.WriteInt32LittleEndian(body[59..63], bgra.Length);
+        BinaryPrimitives.WriteInt64LittleEndian(body[63..71], appliedInputSequence);
+        await stream.WriteAsync(header, cancellationToken).ConfigureAwait(false);
+        await stream.WriteAsync(bgra, cancellationToken).ConfigureAwait(false);
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Writes a length-prefixed runtime snapshot response in the shared server stream.</summary>
+    public static async Task WriteRuntimeAsync(Stream stream, Guid sessionId, long generation, long revision,
+        long sequence, ReadOnlyMemory<byte> json, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (sessionId == Guid.Empty || generation < 0 || revision < 0 || sequence <= 0 ||
+            json.Length is <= 0 or > MaximumFrameLength)
+        {
+            throw new InvalidDataException("Invalid Play worker runtime message.");
+        }
+        var header = new byte[sizeof(int) + HeaderLength];
+        BinaryPrimitives.WriteInt32LittleEndian(header, HeaderLength + json.Length);
+        var body = header.AsSpan(sizeof(int));
+        BinaryPrimitives.WriteUInt16LittleEndian(body, Version);
+        body[2] = 2;
+        sessionId.TryWriteBytes(body[3..19]);
+        BinaryPrimitives.WriteInt64LittleEndian(body[19..27], generation);
+        BinaryPrimitives.WriteInt64LittleEndian(body[27..35], revision);
+        BinaryPrimitives.WriteInt64LittleEndian(body[35..43], sequence);
+        BinaryPrimitives.WriteInt64LittleEndian(body[43..51], Stopwatch.GetTimestamp());
+        BinaryPrimitives.WriteInt32LittleEndian(body[59..63], json.Length);
+        await stream.WriteAsync(header, cancellationToken).ConfigureAwait(false);
+        await stream.WriteAsync(json, cancellationToken).ConfigureAwait(false);
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads and validates one frame or runtime snapshot response.</summary>
+    public static async Task<PlayWorkerServerMessage> ReadServerMessageAsync(Stream stream, Guid expectedSessionId,
+        long expectedGeneration, long expectedRevision, long previousSequence,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        var prefix = new byte[sizeof(int)];
+        await stream.ReadExactlyAsync(prefix, cancellationToken).ConfigureAwait(false);
+        var bodyLength = BinaryPrimitives.ReadInt32LittleEndian(prefix);
+        if (bodyLength < HeaderLength || bodyLength > HeaderLength + MaximumFrameLength)
+        {
+            throw new InvalidDataException("Invalid Play worker server message length.");
+        }
+        var header = new byte[HeaderLength];
+        await stream.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
+        var version = BinaryPrimitives.ReadUInt16LittleEndian(header);
+        var type = header[2];
+        var session = new Guid(header.AsSpan(3, 16));
+        var generation = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(19));
+        var revision = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(27));
+        var sequence = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(35));
+        var timestamp = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(43));
+        var width = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(51));
+        var height = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(55));
+        var payloadLength = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(59));
+        var appliedInput = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(63));
+        if (version != Version || type is not (1 or 2) || session != expectedSessionId ||
+            generation != expectedGeneration || revision != expectedRevision || sequence <= previousSequence ||
+            timestamp < 0 || payloadLength < 0 || bodyLength != HeaderLength + payloadLength ||
+            (type == 1 && (width is 0 or > MaximumDimension || height is 0 or > MaximumDimension ||
+                payloadLength != checked((int)(width * height * 4)) || payloadLength > MaximumFrameLength)) ||
+            (type == 2 && (width != 0 || height != 0 || payloadLength is <= 0 or > MaximumFrameLength)))
+        {
+            throw new InvalidDataException("Invalid or out-of-order Play worker server message.");
+        }
+        var payload = new byte[payloadLength];
+        await stream.ReadExactlyAsync(payload, cancellationToken).ConfigureAwait(false);
+        return type == 1
+            ? new PlayWorkerServerMessage(sequence, new PlayWorkerFrame(session, generation, revision, sequence, timestamp,
+                (int)width, (int)height, payload, appliedInput), null)
+            : new PlayWorkerServerMessage(sequence, null, payload);
+    }
+}
+
+/// <summary>A frame or runtime JSON response received from the Play worker.</summary>
+public sealed record PlayWorkerServerMessage(long Sequence, PlayWorkerFrame? Frame, byte[]? RuntimeJson);
