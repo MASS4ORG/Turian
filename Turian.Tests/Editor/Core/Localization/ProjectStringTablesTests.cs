@@ -39,7 +39,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     public void Load_AddsEveryStringsTableFromTheCatalog()
     {
         var database = Register(("pt-BR.strings", PortugueseTable), ("notes.txt", "not a table"));
-        var service = new LocaleService();
+        var service = new LocaleService("en");
 
         Load(service, database);
 
@@ -52,7 +52,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     public void Load_StartsThePreviewInThePolicysDefaultLocale()
     {
         var database = Register(("pt-BR.strings", PortugueseTable));
-        var service = new LocaleService();
+        var service = new LocaleService("en");
 
         Load(service, database, new FixedPolicy(null), new FixedPolicy("pt-BR"), new FixedPolicy("fr"));
 
@@ -65,7 +65,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     public void Load_ResetsThePreviewLocaleWhenNoPolicyChoosesOne()
     {
         var database = Register(("pt-BR.strings", PortugueseTable));
-        var service = new LocaleService();
+        var service = new LocaleService("en");
         Load(service, database, new FixedPolicy("pt-BR"));
 
         Load(service, database);
@@ -80,12 +80,123 @@ public sealed class ProjectStringTablesTests : IDisposable
         var database = Register(
             ("broken.strings", "{ not json"),
             ("fr.strings", """{"locale":"fr","entries":[{"key":"play","source":"Play","translation":"Jouer"}]}"""));
-        var service = new LocaleService();
+        var service = new LocaleService("en");
         service.AddTable(new StringTable("de"));
 
         Load(service, database);
 
         Assert.Equal(["fr"], service.AvailableLocales);
+    }
+
+    sealed class SourcePolicy(LocaleFallbackOptions options) : IProjectLocalePolicy
+    {
+        public string? DefaultLocale(IAppSettings settings) => null;
+
+        public LocaleFallbackOptions Fallback(IAppSettings settings) => options;
+    }
+
+    /// <summary>A policy's source locale and explicit edges decide where a missing locale falls back, and reloading resets them.</summary>
+    [Fact]
+    public void Load_AppliesThePolicysFallbackGraph()
+    {
+        var database = Register(("pt-BR.strings", PortugueseTable));
+        var service = new LocaleService("en");
+        var options = new LocaleFallbackOptions("en")
+        {
+            InitialLocale = "gl",
+            Edges = new Dictionary<string, IReadOnlyList<string>> { ["gl"] = ["pt-BR"] },
+        };
+
+        Load(service, database, new SourcePolicy(options));
+
+        Assert.Equal("gl", service.ActiveLocale);
+        Assert.Equal("Jogar", service.Translate("play"));
+
+        Load(service, database);
+
+        Assert.Equal("en", service.ActiveLocale);
+        Assert.Equal("Play", service.Translate("play", "Play"));
+    }
+
+    /// <summary>One invalid message drops only its entry, which then renders its source; the rest of the table loads.</summary>
+    [Fact]
+    public void Load_DropsOnlyTheInvalidEntry()
+    {
+        var database = Register(("fr.strings", """
+            {"locale":"fr","entries":[
+              {"key":"play","source":"Play","translation":"Jouer"},
+              {"key":"open","source":"Open {0","translation":"Ouvrir {0"}]}
+            """));
+        var service = new LocaleService("en");
+
+        Load(service, database);
+        service.SetLocale("fr");
+
+        Assert.Equal("Jouer", service.Translate("play"));
+        Assert.Equal("Open", service.Translate("open", "Open"));
+    }
+
+    /// <summary>A malformed locale from a policy or a fallback graph the service rejects leaves the English source in force.</summary>
+    [Fact]
+    public void Load_SurvivesBadLocalePolicies()
+    {
+        var database = Register(("pt-BR.strings", PortugueseTable));
+        var service = new LocaleService("en");
+
+        Load(service, database, new FixedPolicy("not a locale!"));
+        Assert.Equal("en", service.ActiveLocale);
+
+        Load(service, database, new SourcePolicy(new LocaleFallbackOptions("en") { Preset = LocaleFallbackPreset.Cldr }));
+        Assert.Equal("en", service.ActiveLocale);
+    }
+
+    /// <summary>A CLDR preset resolves pt-BR through its pt parent and never takes the English fallback warning path.</summary>
+    [Fact]
+    public void Load_ResolvesCldrParentsWithoutFallingBackToEnglish()
+    {
+        var database = Register(
+            ("en.strings", """{"locale":"en","entries":[]}"""),
+            ("pt.strings", """{"locale":"pt","entries":[{"key":"play","source":"Play","translation":"Jogar"}]}"""));
+        var service = new LocaleService("en");
+        var warnings = new List<string>();
+        var options = new LocaleFallbackOptions("en") { Preset = LocaleFallbackPreset.Cldr, InitialLocale = "pt-BR" };
+
+        ProjectStringTables.Load(service, database, new AppSettings(), [new SourcePolicy(options)],
+            new WarningCollector(warnings));
+
+        Assert.Equal("pt-BR", service.ActiveLocale);
+        Assert.Equal("Jogar", service.Translate("play"));
+        Assert.Empty(warnings);
+    }
+
+    sealed class WarningCollector(List<string> warnings) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+            {
+                warnings.Add(formatter(state, exception));
+            }
+        }
+    }
+
+    /// <summary>A malformed tag is reported and the current locale kept.</summary>
+    [Theory]
+    [InlineData("not a locale!")]
+    [InlineData("")]
+    public void TrySetLocale_KeepsTheCurrentLocaleOnAMalformedTag(string tag)
+    {
+        var service = new LocaleService("en");
+
+        Assert.False(ProjectStringTables.TrySetLocale(service, tag, NullLogger.Instance));
+        Assert.Equal("en", service.ActiveLocale);
+        Assert.True(ProjectStringTables.TrySetLocale(service, "pt-BR", NullLogger.Instance));
     }
 
     /// <summary>Policy discovery ignores assemblies that do not reference the editor.</summary>

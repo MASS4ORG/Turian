@@ -15,7 +15,7 @@ public sealed class ScenePanelCullingTests(VulkanFixture fixture) : IClassFixtur
             Substitute.For<ISceneManager>(), database);
         var inspector = new NodeInspectorController(assets);
         var viewport = new SceneViewport(fixture.Vulkan, database, tree, inspector, null!, null!,
-            new EditorCameraSettings(), NullLogger.Instance, null!, new LocaleService());
+            new EditorCameraSettings(), NullLogger.Instance, null!, new LocaleService("en"));
         var viewer = new SceneViewerService(fixture.Vulkan, database, 32, 32);
         typeof(SceneViewport).GetField("service", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(viewport, viewer);

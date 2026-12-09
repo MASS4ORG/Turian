@@ -30,7 +30,7 @@ public sealed class ViewportPickTests(VulkanFixture fixture) : IClassFixture<Vul
         var settings = new EditorCameraSettings();
         using var viewport = new SceneViewport(fixture.Vulkan, database, tree, inspector,
             new GizmoDrawerCatalog(build), play, settings, NullLogger.Instance, undo,
-            new LocaleService(), pickers: catalog);
+            new LocaleService("en"), pickers: catalog);
         var input = Substitute.For<IInputHandler>();
         input.MousePosition.Returns(new Vector2(-1));
         var gui = new Gui { Input = input };

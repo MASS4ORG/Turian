@@ -15,9 +15,9 @@ public class LocalizationExchangeXliffTests
         var read = LocalizationExchange.ReadXliff(LocalizationExchange.WriteXliff(table));
 
         Assert.Equal("pt-BR", read.Locale);
-        Assert.True(read.TryGet("menu.play", out var play));
+        var play = read.Entries.Single(static entry => entry.Key == "menu.play");
         Assert.Equal(("Play", "Jogar", "Button", "final"), (play.Source, play.Translation, play.Note, play.State));
-        Assert.True(read.TryGet("menu.quit", out var quit));
+        var quit = read.Entries.Single(static entry => entry.Key == "menu.quit");
         Assert.Equal((null, "new"), (quit.Translation, quit.State));
     }
 
@@ -36,9 +36,21 @@ public class LocalizationExchangeXliffTests
         var read = LocalizationExchange.ReadXliff(xml);
 
         Assert.Equal("fr", read.Locale);
-        Assert.True(read.TryGet("Bonjour", out var entry));
-        Assert.Null(entry.Translation);
+        var entry = read.Entries.Single(static entry => entry.Key == "Bonjour");
+        Assert.Equal(string.Empty, entry.Translation);
         Assert.Equal("translated", entry.State);
+    }
+
+    /// <summary>An empty translation survives the round trip instead of collapsing to untranslated.</summary>
+    [Fact]
+    public void EmptyTranslationStaysDistinctFromAbsent()
+    {
+        var table = new StringTable("fr");
+        table.Add(new StringTableEntry { Key = "empty", Source = "Hi", Translation = string.Empty });
+
+        var read = LocalizationExchange.ReadXliff(LocalizationExchange.WriteXliff(table));
+
+        Assert.Equal(string.Empty, read.Entries.Single().Translation);
     }
 
     /// <summary>A document without a file element is rejected.</summary>

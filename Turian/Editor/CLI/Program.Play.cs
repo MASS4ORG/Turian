@@ -295,7 +295,7 @@ public static partial class Program
             {
                 if (project.Locale is { } service)
                 {
-                    service.SetLocale(locale);
+                    ProjectStringTables.TrySetLocale(service, locale, Log.Logger);
                 }
                 else
                 {

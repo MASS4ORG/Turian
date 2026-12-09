@@ -8,24 +8,38 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed class StudioLocalization : IShellLocalization
 {
-    readonly LocaleService locale;
+#if DEBUG
+    const bool StrictByDefault = true;
+#else
+    const bool StrictByDefault = false;
+#endif
+
+    // Call sites substitute `{0}`..`{9}` themselves with string.Format, so each placeholder is handed back unchanged.
+    static readonly IReadOnlyDictionary<string, object?> Placeholders = Enumerable.Range(0, 10)
+        .ToDictionary(static index => index.ToString(CultureInfo.InvariantCulture),
+            static index => (object?)$"{{{index}}}");
+
+    readonly LocaleService locale = ProjectStringTables.CreateService();
     readonly string[] embeddedLocales;
 
     /// <summary>Creates the service and loads every embedded <c>.strings</c> table.</summary>
     public StudioLocalization()
     {
         var assembly = typeof(StudioLocalization).Assembly;
+        var log = LogBuffer.Provider.CreateLogger("Studio.Localization");
         embeddedLocales = [.. assembly.GetManifestResourceNames().Where(name => name.EndsWith(".strings", StringComparison.Ordinal))];
 
-        locale = new LocaleService();
         locale.LocaleChanged += name => LocaleChanged?.Invoke(name);
+        locale.Diagnostic += diagnostic =>
+            log.LogWarning("Shell string {Pattern}: {Message}", diagnostic.Pattern, diagnostic.Message);
 
         foreach (var resource in embeddedLocales)
         {
             using var stream = assembly.GetManifestResourceStream(resource)
                 ?? throw new InvalidDataException($"Unable to load localization resource '{resource}'.");
             using var reader = new StreamReader(stream);
-            locale.AddTable(StringTableJson.Load(reader.ReadToEnd()));
+            locale.AddTable(ProjectStringTables.Validated(
+                StringTableJson.Load(reader.ReadToEnd()), log, StrictByDefault, resource));
         }
     }
 
@@ -39,10 +53,24 @@ sealed class StudioLocalization : IShellLocalization
     public IReadOnlyList<string> AvailableLocales =>
         ["en", .. embeddedLocales.Select(LocaleOfResource).Where(static name => !string.Equals(name, "en", StringComparison.OrdinalIgnoreCase))];
 
-    /// <summary>Translates a shell string by its English source; the source passes through untranslated.</summary>
+    /// <summary>
+    /// Translates a shell string by its English source; the source passes through untranslated. Positional
+    /// placeholders such as <c>{0}</c> stay in the result for the caller to fill.
+    /// </summary>
     /// <param name="source">The authored English string.</param>
     /// <returns>The shell language's rendering of it.</returns>
-    public string T(string source) => locale.Translate(source, source);
+    public string T(string source)
+    {
+        try
+        {
+            return locale.Format(source, Placeholders, source);
+        }
+        catch (MessageFormatterException)
+        {
+            // A source that is not a valid message pattern is shown as authored.
+            return source;
+        }
+    }
 
     /// <summary>Switches the shell language.</summary>
     /// <param name="localeName">A BCP-47 locale the shell ships, or <c>en</c>.</param>

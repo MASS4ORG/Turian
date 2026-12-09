@@ -126,7 +126,7 @@ static class StudioCommands
             TogglePlay,
             static sp => PlayActive(sp)
                   || sp.GetRequiredService<SceneTreeController>().CurrentSceneRoot is not null)
-        { DynamicLabel = static sp => PlayActive(sp) ? "Stop" : "Play" });
+        { DynamicLabel = static sp => Translate(sp, PlayActive(sp) ? "Stop" : "Play") });
         Add(context, MenuIds.Project, "3", 3, new CommandDescriptor(
             "gaya.turian.playStartupScene", "Run: Play Startup Scene",
             PlayStartupScene,
@@ -145,7 +145,7 @@ static class StudioCommands
             TogglePause,
             static sp => PlayActive(sp))
         {
-            DynamicLabel = static sp => ActivePlayState(sp) == PlayState.Paused ? "Resume" : "Pause"
+            DynamicLabel = static sp => Translate(sp, ActivePlayState(sp) == PlayState.Paused ? "Resume" : "Pause")
         });
 
         Add(context, MenuIds.Project, "3", 5, new CommandDescriptor(
@@ -170,7 +170,7 @@ static class StudioCommands
             HasProject)
         {
             DynamicLabel = static sp =>
-            sp.GetRequiredService<BuildManager>().IsPlaying ? "Stop Standalone" : "Build & Run"
+            Translate(sp, sp.GetRequiredService<BuildManager>().IsPlaying ? "Stop Standalone" : "Build & Run")
         });
         Add(context, MenuIds.Project, "export", 2, new CommandDescriptor(
                 "gaya.turian.export", "Run: Export",
@@ -198,8 +198,10 @@ static class StudioCommands
         return step is null ? localization.T(action) : $"{localization.T(action)} {step}";
     }
 
-    static Func<IServiceProvider, string> Localized(string text) =>
-        services => services.GetRequiredService<StudioLocalization>().T(text);
+    static Func<IServiceProvider, string> Localized(string text) => services => Translate(services, text);
+
+    static string Translate(IServiceProvider services, string text) =>
+        services.GetRequiredService<StudioLocalization>().T(text);
 
     static void Add(IPluginContext context, string menuId, string group, int order,
         CommandDescriptor command, string path = "")

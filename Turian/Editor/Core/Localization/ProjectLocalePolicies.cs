@@ -48,6 +48,18 @@ public static class ProjectLocalePolicies
             .FirstOrDefault(static locale => !string.IsNullOrWhiteSpace(locale));
     }
 
+    /// <summary>The first fallback graph a policy declares for the project.</summary>
+    /// <param name="policies">The policies, in precedence order.</param>
+    /// <param name="settings">The project's settings.</param>
+    /// <returns>The options, or <c>null</c> when no policy declares one.</returns>
+    public static LocaleFallbackOptions? Fallback(IEnumerable<IProjectLocalePolicy> policies, IAppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(policies);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return policies.Select(policy => policy.Fallback(settings)).FirstOrDefault(static options => options is not null);
+    }
+
     static IEnumerable<Type> LoadableTypes(ReflectionAssembly assembly)
     {
         try

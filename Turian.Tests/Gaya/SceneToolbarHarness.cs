@@ -24,7 +24,7 @@ sealed class SceneToolbarHarness : IDisposable
         undo = new UndoService(tree, inspector, assets, loader);
         var play = new PlayModeService(Substitute.For<IPlaySceneHost>(), database, services, NullLogger.Instance);
         Viewport = new SceneViewport(null!, database, tree, inspector, null!, play, Settings,
-            NullLogger.Instance, undo, new LocaleService());
+            NullLogger.Instance, undo, new LocaleService("en"));
         Toolbar = new SceneToolbar(Viewport, static () => { });
         Input.MousePosition.Returns(new Vector2(-1));
         Input.GetTypedCharacters().Returns(string.Empty);

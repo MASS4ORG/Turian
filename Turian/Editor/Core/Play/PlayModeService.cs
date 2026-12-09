@@ -365,7 +365,7 @@ public sealed class PlayModeService(
         {
             if (playServices.GetService<ILocaleContext>() is { } locale)
             {
-                locale.SetLocale(localeOverride);
+                ProjectStringTables.TrySetLocale(locale, localeOverride, logger);
             }
             else
             {
