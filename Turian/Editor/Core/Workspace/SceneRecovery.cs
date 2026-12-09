@@ -178,7 +178,11 @@ public sealed class SceneRecovery
     {
         try
         {
-            File.Delete(path);
+            // File.Delete ignores a missing file but throws when the folder is missing; Tick forgets clean scenes every cycle.
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

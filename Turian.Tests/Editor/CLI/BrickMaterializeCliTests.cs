@@ -83,7 +83,7 @@ public sealed class BrickMaterializeCliTests : IDisposable
     }
 
     static string Project(string items = "") =>
-        $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>{items}</Project>";
+        $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>{items}</Project>";
 
     Task<(int ExitCode, string Output)> Cli(string[] arguments, string? token = null) => Run("dotnet",
         [typeof(global::Turian.Editor.CLI.Program).Assembly.Location, .. arguments], token);

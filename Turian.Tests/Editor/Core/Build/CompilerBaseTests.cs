@@ -16,7 +16,7 @@ public sealed class CompilerBaseTests : IDisposable
         var project = Path.Combine(directory, "Current.csproj");
         File.WriteAllText(project, """
             <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
-              <TargetFramework>net10.0</TargetFramework><NuGetAudit>false</NuGetAudit>
+              <TargetFramework>net11.0</TargetFramework><NuGetAudit>false</NuGetAudit>
             </PropertyGroup></Project>
             """);
         File.WriteAllText(Path.Combine(directory, "Obsolete.csproj"), "not a valid project");
@@ -35,7 +35,7 @@ public sealed class CompilerBaseTests : IDisposable
         var project = Path.Combine(directory, "Fresh.csproj");
         File.WriteAllText(project, """
             <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
-              <TargetFramework>net10.0</TargetFramework><NuGetAudit>false</NuGetAudit>
+              <TargetFramework>net11.0</TargetFramework><NuGetAudit>false</NuGetAudit>
             </PropertyGroup></Project>
             """);
         File.WriteAllText(Path.Combine(directory, "NuGet.Config"),

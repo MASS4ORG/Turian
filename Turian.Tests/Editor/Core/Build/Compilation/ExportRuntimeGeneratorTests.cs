@@ -16,7 +16,7 @@ public sealed class ExportRuntimeGeneratorTests
             var attributesPath = System.Security.SecurityElement.Escape(typeof(TypeIdAttribute).Assembly.Location);
             await File.WriteAllTextAsync(project, $$"""
                 <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+                  <PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup>
                   <ItemGroup>
                     <Reference Include="Turian.Engine.Core" HintPath="{{corePath}}" />
                     <Reference Include="MASS4.Attributes" HintPath="{{attributesPath}}" />
