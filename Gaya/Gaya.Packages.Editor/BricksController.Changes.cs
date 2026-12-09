@@ -36,11 +36,31 @@ public sealed record BrickChange(BrickChangeKind Kind, string Id, BrickScope Sco
     public string? Because { get; init; }
 
     /// <summary>The change as a version transition: <c>1.0.1 → 1.0.2</c>, <c>disabled → 1.0.1</c> or <c>2.1.1 → disabled</c>.</summary>
-    public string Transition => $"{From ?? "disabled"} → {(Kind == BrickChangeKind.Disable ? "disabled" : To ?? "newest")}";
+    public string Transition => TransitionIn(EnglishShell.Instance);
 
     /// <summary>The change as the panel lists it.</summary>
-    public string Description =>
-        $"{Id}: {Transition}{(Scope == BrickScope.Studio ? " in Studio" : "")}{(Because is null ? "" : $" (needs {Because})")}";
+    public string Description => Describe(EnglishShell.Instance);
+
+    /// <summary>The change as a version transition, with its words in the shell's language.</summary>
+    /// <param name="shell">The language to draw it in.</param>
+    /// <returns>The transition text.</returns>
+    public string TransitionIn(IShellLocalization shell)
+    {
+        ArgumentNullException.ThrowIfNull(shell);
+        return $"{From ?? shell.T("disabled")} → {(Kind == BrickChangeKind.Disable ? shell.T("disabled") : To ?? shell.T("newest"))}";
+    }
+
+    /// <summary>The change as the panel lists it, in the shell's language.</summary>
+    /// <param name="shell">The language to draw it in.</param>
+    /// <returns>The description text.</returns>
+    public string Describe(IShellLocalization shell)
+    {
+        ArgumentNullException.ThrowIfNull(shell);
+        var text = Scope == BrickScope.Studio
+            ? shell.T("{0}: {1} in Studio", Id, TransitionIn(shell))
+            : $"{Id}: {TransitionIn(shell)}";
+        return Because is null ? text : shell.T("{0} (needs {1})", text, Because);
+    }
 }
 
 public sealed partial class BricksController
@@ -156,7 +176,8 @@ public sealed partial class BricksController
         ArgumentNullException.ThrowIfNull(brick);
         if (brick.Link is { } link)
         {
-            Report($"{brick.Id} is linked to {link} on this machine, which decides its version; remove the link to update it from its registry.");
+            Report(T("{0} is linked to {1} on this machine, which decides its version; remove the link to update it from its registry.",
+                brick.Id, link));
             return;
         }
 
@@ -207,7 +228,9 @@ public sealed partial class BricksController
         foreach (var group in batch.GroupBy(static c => c.Scope))
         {
             var changes = group.ToList();
-            var label = changes.Count == 1 ? changes[0].Description : $"Apply {changes.Count} brick changes";
+            var label = changes.Count == 1
+                ? changes[0].Describe(shell)
+                : T("Apply {0, plural, one {# brick change} other {# brick changes}}", changes.Count);
             succeeded &= await RunAsync(label, workspace => ApplyBatch(workspace, changes, failures),
                 target: WorkspaceOf(group.Key)).ConfigureAwait(false);
         }
@@ -233,11 +256,11 @@ public sealed partial class BricksController
     /// <summary>Stops linking a brick to a local folder, so the workspace uses it from its declared source again.</summary>
     /// <param name="id">The brick id.</param>
     /// <returns>Whether the brick was linked.</returns>
-    public Task<bool> UnlinkAsync(string id) => RunAsync($"Remove the link of {id}", workspace =>
+    public Task<bool> UnlinkAsync(string id) => RunAsync(T("Remove the link of {0}", id), workspace =>
     {
         if (!workspace.Unlink(id))
         {
-            throw new PackageException($"{id} is not linked to a local folder.");
+            throw new PackageException(T("{0} is not linked to a local folder.", id));
         }
     });
 
@@ -261,7 +284,7 @@ public sealed partial class BricksController
     }
 
     // Applies each change, then the plain updates in one resolution; throws only when nothing applied.
-    static void ApplyBatch(IBrickWorkspace workspace, IReadOnlyList<BrickChange> changes, List<string> failures)
+    void ApplyBatch(IBrickWorkspace workspace, IReadOnlyList<BrickChange> changes, List<string> failures)
     {
         var updating = changes.Any(static c => c.Kind is BrickChangeKind.Update or BrickChangeKind.UseVersion);
         var before = updating ? Versions(workspace) : null;
@@ -348,7 +371,7 @@ public sealed partial class BricksController
     }
 
     // Says why each update or version choice that ran left its brick where it was.
-    static IEnumerable<string> Unchanged(IBrickWorkspace workspace, IReadOnlyList<BrickChange> changes,
+    IEnumerable<string> Unchanged(IBrickWorkspace workspace, IReadOnlyList<BrickChange> changes,
         IReadOnlyDictionary<string, ResolvedPackage> before)
     {
         var after = Versions(workspace);
@@ -360,8 +383,10 @@ public sealed partial class BricksController
             }
 
             yield return now.Origin == PackageOrigin.Link
-                ? $"{change.Id} stays at {now.Version}: it is linked to {now.Source.Replace("link:", "", StringComparison.Ordinal)} on this machine, which decides its version. Remove the link to use the registry's."
-                : $"{change.Id} stays at {now.Version}: no newer version fits what the project and its other bricks require.";
+                ? T("{0} stays at {1}: it is linked to {2} on this machine, which decides its version. Remove the link to use the registry's.",
+                    change.Id, now.Version, now.Source.Replace("link:", "", StringComparison.Ordinal))
+                : T("{0} stays at {1}: no newer version fits what the project and its other bricks require.",
+                    change.Id, now.Version);
         }
     }
 

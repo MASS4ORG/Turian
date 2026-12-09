@@ -41,7 +41,7 @@ public sealed partial class Workbench
         {
             gui.DrawBackgroundRect(t.Panel, t.Scale(8));
             gui.DrawRectBorder(gui.CurrentNode.Rect, t.Border, 1, t.Scale(8));
-            gui.DrawText(progress.Title, t.Text(18), t.Ink, centerInRect: false);
+            gui.DrawText(T(progress.Title), t.Text(18), t.Ink, centerInRect: false);
             if (progress.Detail.Length > 0)
             {
                 gui.DrawText(progress.Detail, t.Text(12), t.InkDim, centerInRect: false);

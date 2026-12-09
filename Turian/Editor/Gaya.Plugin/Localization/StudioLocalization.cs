@@ -4,7 +4,7 @@ namespace Gaya.Plugin.Turian;
 /// The studio shell's own language service, kept apart from the game's localization: the editor's
 /// labels come from its embedded tables and the project's <c>LocaleService</c> translates the UI
 /// documents being edited. Its keys are the authored English shell strings themselves, so
-/// <see cref="T"/> needs no key catalog.
+/// <see cref="T(string)"/> needs no key catalog.
 /// </summary>
 sealed class StudioLocalization : IShellLocalization
 {
@@ -69,6 +69,36 @@ sealed class StudioLocalization : IShellLocalization
         {
             // A source that is not a valid message pattern is shown as authored.
             return source;
+        }
+    }
+
+    /// <summary>
+    /// Translates a shell pattern and fills its numbered arguments through the message formatter, so plural and select
+    /// messages follow the active language's rules.
+    /// </summary>
+    /// <param name="source">The authored English pattern.</param>
+    /// <param name="args">The values for <c>{0}</c>, <c>{1}</c> and so on.</param>
+    /// <returns>The shell language's rendering with the arguments filled in.</returns>
+    public string T(string source, params object?[] args)
+    {
+        var values = args.Length == 0
+            ? Placeholders
+            : args.Select(static (value, index) => (Name: index.ToString(CultureInfo.InvariantCulture), Value: value))
+                .ToDictionary(static pair => pair.Name, static pair => pair.Value);
+        try
+        {
+            return locale.Format(source, values, source);
+        }
+        catch (MessageFormatterException)
+        {
+            try
+            {
+                return string.Format(CultureInfo.CurrentCulture, source, args);
+            }
+            catch (FormatException)
+            {
+                return source;
+            }
         }
     }
 

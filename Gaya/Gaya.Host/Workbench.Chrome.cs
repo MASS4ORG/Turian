@@ -32,7 +32,7 @@ public sealed partial class Workbench
 
             if (submenu is not null)
             {
-                builder.Submenu(submenu, sub => BuildItems(sub, [.. nested[submenu]], depth + 1));
+                builder.Submenu(T(submenu), sub => BuildItems(sub, [.. nested[submenu]], depth + 1));
                 continue;
             }
 
@@ -47,7 +47,7 @@ public sealed partial class Workbench
 
     /// <summary>Adds a command row with its current label, shortcut and enabled state.</summary>
     void AddMenuCommand(FlyoutBuilder builder, CommandDescriptor command) =>
-        builder.Item(command.MenuLabelFor(app.Services), () => ExecuteCommand(command.Id),
+        builder.Item(MenuText(command), () => ExecuteCommand(command.Id),
             app.Shortcuts.DisplayFor(command.Id), command.CanExecute?.Invoke(app.Services) ?? true);
 
     /// <summary>The submenu title at the current menu level, if any.</summary>
@@ -187,7 +187,7 @@ public sealed partial class Workbench
 
             using (gui.Node(r.W - 16f, r.H - 32f).Direction(Axis.Vertical).Gap(2f).Margin(8f, 6f).Enter())
             {
-                gui.DrawText($"Commands ({app.Commands.All.Count})", t.Text(12), t.InkDim);
+                gui.DrawText(T("Commands ({0})", app.Commands.All.Count), t.Text(12), t.InkDim);
                 using (gui.Node().Expand().Direction(Axis.Vertical).Enter())
                 {
                     gui.ScrollY();
@@ -207,7 +207,7 @@ public sealed partial class Workbench
                                 ExecuteCommand(cmd.Id);
                             }
 
-                            gui.DrawText(cmd.Title, t.Text(12), t.Ink);
+                            gui.DrawText(TitleText(cmd.Title), t.Text(12), t.Ink);
                         }
                     }
                 }

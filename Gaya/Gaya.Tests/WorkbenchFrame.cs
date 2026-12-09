@@ -16,8 +16,9 @@ sealed class WorkbenchFrame : IDisposable
     /// <param name="identity">The window identity service to register, if any.</param>
     /// <param name="layoutPath">A layout file the caller owns, to restart over; a private temporary one when null.</param>
     /// <param name="configure">Contributes panels and kinds before the workbench is built, as plugins do.</param>
+    /// <param name="localization">The shell language service to register, if any.</param>
     public WorkbenchFrame(float? zoom = null, IWindowIdentity? identity = null, string? layoutPath = null,
-        Action<GayaApplication>? configure = null)
+        Action<GayaApplication>? configure = null, IShellLocalization? localization = null)
     {
         Directory.CreateDirectory(directory);
         var settings = new EditorSettings(NullLogger.Instance, Path.Combine(directory, "settings.json"));
@@ -28,6 +29,11 @@ sealed class WorkbenchFrame : IDisposable
         if (identity is not null)
         {
             registrations.AddSingleton(identity);
+        }
+
+        if (localization is not null)
+        {
+            registrations.AddSingleton(localization);
         }
 
         var services = registrations.BuildServiceProvider();

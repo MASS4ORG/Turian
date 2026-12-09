@@ -27,11 +27,11 @@ public sealed partial class BricksController
     /// <param name="brick">The brick.</param>
     /// <returns>Whether the copies were deleted.</returns>
     public Task<bool> RemoveUnusedDownloadsAsync(CatalogBrick brick) =>
-        DeleteDownloadsAsync($"Remove old downloads of {brick.Id}", UnusedDownloads(brick));
+        DeleteDownloadsAsync(T("Remove old downloads of {0}", brick.Id), UnusedDownloads(brick));
 
     /// <summary>Deletes every <see cref="StaleDownloads"/> copy from the shared store.</summary>
     /// <returns>Whether the copies were deleted.</returns>
-    public Task<bool> CleanUpDownloadsAsync() => DeleteDownloadsAsync("Clean up brick downloads", StaleDownloads());
+    public Task<bool> CleanUpDownloadsAsync() => DeleteDownloadsAsync(T("Clean up brick downloads"), StaleDownloads());
 
     /// <summary>The size of a store copy on disk, in bytes; zero when it cannot be read.</summary>
     /// <param name="copy">The copy.</param>

@@ -105,6 +105,33 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
     /// <summary>Translates a piece of chrome text through the shell's language service, when there is one.</summary>
     string T(string text) => Shell?.T(text) ?? text;
 
+    /// <summary>Translates a chrome pattern and fills its numbered arguments, plain when there is no language service.</summary>
+    string T(string source, params object?[] args) =>
+        Shell is { } shell ? shell.T(source, args) : string.Format(System.Globalization.CultureInfo.CurrentCulture, source, args);
+
+    /// <summary>
+    /// The text a menu row shows for a command: its dynamic label as the plugin resolved it, never translated again, else its
+    /// authored short label or title translated.
+    /// </summary>
+    string MenuText(CommandDescriptor command) =>
+        command.DynamicLabel?.Invoke(app.Services) ?? (command.MenuLabel.Length > 0 ? T(command.MenuLabel) : TitleText(command.Title));
+
+    /// <summary>
+    /// A command title translated whole when the language has an entry for it, else part by part around the
+    /// <c>Area: Name</c> separator, so the shared area names are translated once.
+    /// </summary>
+    string TitleText(string title)
+    {
+        var whole = T(title);
+        if (!string.Equals(whole, title, StringComparison.Ordinal))
+        {
+            return whole;
+        }
+
+        var split = title.IndexOf(": ", StringComparison.Ordinal);
+        return split > 0 ? $"{T(title[..split])}: {T(title[(split + 2)..])}" : title;
+    }
+
     /// <summary>
     /// Installs the active theme's sheets into the GUI over the look's base sheet (Guinevere's default control sheet
     /// for the default look), so styled widgets resolve against them.
@@ -201,7 +228,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
     /// <param name="commandId">The command to label.</param>
     /// <returns>The label, or an empty string when the command is not registered.</returns>
     public string CommandLabel(string commandId) =>
-        app.Commands.TryGet(commandId, out var cmd) ? cmd.MenuLabelFor(app.Services) : string.Empty;
+        app.Commands.TryGet(commandId, out var cmd) ? MenuText(cmd) : string.Empty;
 
     /// <summary>The per-frame draw callback; pass to <c>GuiWindow.RunGui</c>.</summary>
     public void Render(Gui gui)

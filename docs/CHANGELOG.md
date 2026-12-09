@@ -6,10 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Changed: external MASS4.Localization #464
 - Added: Int and Short versions for Vector2 and Vector3
 - Added: Studio survives crashing scripts
 - Changed: Studio Play runs the game in its own process
+- Changed: external MASS4.Localization #464
 
 ## [5.9.0] - 2026-12-04
 

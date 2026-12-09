@@ -44,11 +44,22 @@ public sealed record BrickRow(string Id, string Version, string? DisplayName, Pa
 /// <param name="project">Supplies the open workspace, or null when the host has no workspaces.</param>
 /// <param name="runner">Runs the actions in the background; the thread pool when null.</param>
 /// <param name="logger">Receives failures the panel only summarises.</param>
+/// <param name="localization">Translates every label, task name and message; English when null.</param>
 public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBricks? project, IBrickTaskRunner? runner = null,
-    ILogger? logger = null)
+    ILogger? logger = null, IShellLocalization? localization = null)
 {
     readonly IBrickTaskRunner tasks = runner ?? new ThreadPoolBrickTaskRunner();
     readonly ILogger log = logger ?? NullLogger.Instance;
+    readonly IShellLocalization shell = localization ?? EnglishShell.Instance;
+
+    /// <summary>The language the panel and the task names are drawn in.</summary>
+    internal IShellLocalization Shell => shell;
+
+    /// <summary>Translates an authored English string.</summary>
+    string T(string source) => shell.T(source);
+
+    /// <summary>Translates an authored English pattern and fills in its numbered arguments.</summary>
+    string T(string source, params object?[] args) => shell.T(source, args);
 
     // Actions change the same manifest, lock file and brick folders and each ends by publishing what it resolved, so
     // they take turns: one that overlapped another could resolve a half-written workspace and publish it last.
@@ -199,7 +210,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     {
         var snapshot = JsonSerializer.Deserialize<ProjectManifest>(
             JsonSerializer.Serialize(manifest, PackageJson.Options), PackageJson.Options)!;
-        return RunAsync("Save brick settings", workspace => workspace.SaveManifest(snapshot));
+        return RunAsync(T("Save brick settings"), workspace => workspace.SaveManifest(snapshot));
     }
 
     /// <summary>Whether text is a registry address rather than a name: a URL, a host with a dot or port, or a folder.</summary>
@@ -232,11 +243,11 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
         }
 
         var before = SelectedRegistry;
-        return RefreshCatalogAfter(RunAsync($"Save registry {(typed.Name.Length > 0 ? typed.Name : typed.Url)}", workspace =>
+        return RefreshCatalogAfter(RunAsync(T("Save registry {0}", typed.Name.Length > 0 ? typed.Name : typed.Url), workspace =>
         {
             if (typed.Name.Contains("://", StringComparison.Ordinal))
             {
-                throw new PackageException($"'{typed.Name}' is an address: put it under Url and leave Name empty.");
+                throw new PackageException(T("\"{0}\" is an address: put it under Url and leave Name empty.", typed.Name));
             }
 
             registry = RegistryDiscovery.CompleteAsync(typed).GetAwaiter().GetResult();
@@ -248,7 +259,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
 
             if (registry.Name != previousName && workspace.Registries().Any(r => r.Name == registry.Name))
             {
-                throw new PackageException($"A registry named {registry.Name} already exists.");
+                throw new PackageException(T("A registry named {0} already exists.", registry.Name));
             }
 
             workspace.AddRegistry(registry);
@@ -268,11 +279,11 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     /// <param name="name">The registry's name.</param>
     /// <returns>Whether the project declared it.</returns>
     public Task<bool> RemoveRegistryAsync(string name) =>
-        RefreshCatalogAfter(RunAsync($"Remove registry {name}", workspace =>
+        RefreshCatalogAfter(RunAsync(T("Remove registry {0}", name), workspace =>
         {
             if (!workspace.RemoveRegistry(name))
             {
-                throw new PackageException($"The workspace does not declare registry {name}.");
+                throw new PackageException(T("The workspace does not declare registry {0}.", name));
             }
 
             if (SelectedRegistry == name)
@@ -337,7 +348,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     /// <param name="source">The source; the built-in copy, else any registry version, when empty.</param>
     /// <returns>Whether the brick was installed.</returns>
     public Task<bool> InstallAsync(string id, string? source) =>
-        RunAsync($"Install brick {id}", workspace =>
+        RunAsync(T("Install brick {0}", id), workspace =>
             workspace.Add(id.Trim(), string.IsNullOrWhiteSpace(source) ? null : source.Trim()));
 
     /// <summary>
@@ -358,7 +369,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
 
         var scope = ScopeFor(brick);
         var source = string.IsNullOrWhiteSpace(brick.InstallSource) ? null : brick.InstallSource.Trim();
-        var enabled = await RunAsync($"Install brick {brick.Id}", workspace => workspace.Add(brick.Id, source),
+        var enabled = await RunAsync(T("Install brick {0}", brick.Id), workspace => workspace.Add(brick.Id, source),
             target: WorkspaceOf(scope)).ConfigureAwait(false);
         if (enabled && scope != Scope)
         {
@@ -370,20 +381,20 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     }
 
     /// <summary>Why a brick cannot be enabled as it is known, or null when it can.</summary>
-    static string? EnableProblem(CatalogBrick brick) => brick.InstallSource is null && !brick.IsBuiltin
-        ? $"{brick.Id} was downloaded before its origin was recorded; refresh the registries or add it from its source."
+    string? EnableProblem(CatalogBrick brick) => brick.InstallSource is null && !brick.IsBuiltin
+        ? T("{0} was downloaded before its origin was recorded; refresh the registries or add it from its source.", brick.Id)
         : null;
 
     /// <summary>Makes the project use a brick from a folder, a <c>.brick</c> file or a git repository.</summary>
     /// <param name="spec">The source: <c>file:&lt;path&gt;</c> or <c>git+&lt;url&gt;[#ref]</c>.</param>
     /// <returns>Whether the brick is in use.</returns>
     public Task<bool> AddFromSourceAsync(string spec) =>
-        RunAsync($"Add brick from {spec}", workspace => workspace.AddFromSource(spec.Trim(), Store));
+        RunAsync(T("Add brick from {0}", spec), workspace => workspace.AddFromSource(spec.Trim(), Store));
 
     /// <summary>Stops the project using a brick without deleting it from this machine.</summary>
     /// <param name="id">The brick id.</param>
     /// <returns>Whether the project stopped declaring it.</returns>
-    public Task<bool> DisableAsync(string id) => RunAsync($"Disable brick {id}", workspace => workspace.Disable(id));
+    public Task<bool> DisableAsync(string id) => RunAsync(T("Disable brick {0}", id), workspace => workspace.Disable(id));
 
     /// <summary>
     /// Deletes a brick from this machine: a local brick moves to the project's trash, a downloaded one leaves the
@@ -392,13 +403,13 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     /// <param name="id">The brick id.</param>
     /// <returns>Whether the brick was deleted.</returns>
     public Task<bool> UninstallAsync(string id) =>
-        RunAsync($"Uninstall brick {id}", workspace =>
+        RunAsync(T("Uninstall brick {0}", id), workspace =>
         {
             if (installed.FirstOrDefault(p => p.Id == id) is { Origin: PackageOrigin.Embedded })
             {
                 if (!workspace.Remove(id))
                 {
-                    throw new PackageException($"{id} is not installed.");
+                    throw new PackageException(T("{0} is not installed.", id));
                 }
 
                 return;
@@ -406,12 +417,12 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
 
             if (installed.Any(p => p.Id == id))
             {
-                throw new PackageException($"{id} is in use; disable it before uninstalling it.");
+                throw new PackageException(T("{0} is in use; disable it before uninstalling it.", id));
             }
 
             if (Store.Remove(id) == 0)
             {
-                throw new PackageException($"{id} is not in the shared store.");
+                throw new PackageException(T("{0} is not in the shared store.", id));
             }
         }, applyToProject: installed.Any(p => p.Id == id && p.Origin == PackageOrigin.Embedded));
 
@@ -445,7 +456,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
                 log.LogWarning("{Problem}", problem);
             }
 
-            _ = await RunInTurnAsync("Restore refreshed bricks", workspace, static current => current.Restore(), applyToProject: true)
+            _ = await RunInTurnAsync(T("Restore refreshed bricks"), workspace, static current => current.Restore(), applyToProject: true)
                 .ConfigureAwait(false);
             if (IsCurrent(workspace, generation))
             {
@@ -470,11 +481,11 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     /// <param name="id">The brick id.</param>
     /// <returns>Whether the brick was removed.</returns>
     public Task<bool> RemoveAsync(string id) =>
-        RunAsync($"Remove brick {id}", workspace =>
+        RunAsync(T("Remove brick {0}", id), workspace =>
         {
             if (!workspace.Remove(id))
             {
-                throw new PackageException($"The workspace does not declare or embed {id}.");
+                throw new PackageException(T("The workspace does not declare or embed {0}.", id));
             }
         });
 
@@ -482,31 +493,32 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     /// <param name="ids">The bricks to update; all of them when empty.</param>
     /// <returns>Whether the update succeeded.</returns>
     public Task<bool> UpdateAsync(params string[] ids) =>
-        RunAsync(ids.Length == 0 ? "Update bricks" : $"Update brick {string.Join(", ", ids)}", workspace => workspace.Update(ids));
+        RunAsync(ids.Length == 0 ? T("Update bricks") : T("Update brick {0}", string.Join(", ", ids)),
+            workspace => workspace.Update(ids));
 
     /// <summary>Fetches every brick the project needs.</summary>
     /// <returns>Whether every brick resolved.</returns>
-    public Task<bool> RestoreAsync() => RunAsync("Restore bricks", static workspace => workspace.Restore());
+    public Task<bool> RestoreAsync() => RunAsync(T("Restore bricks"), static workspace => workspace.Restore());
 
     /// <summary>Copies an installed brick into the project as a writable fork.</summary>
     /// <param name="id">The brick id.</param>
     /// <returns>Whether the brick was embedded.</returns>
-    public Task<bool> EmbedAsync(string id) => RunAsync($"Embed brick {id}", workspace => workspace.Embed(id));
+    public Task<bool> EmbedAsync(string id) => RunAsync(T("Embed brick {0}", id), workspace => workspace.Embed(id));
 
     /// <summary>Goes back from a brick's local fork to its global version, keeping the fork in the project's trash.</summary>
     /// <param name="id">The brick id.</param>
     /// <returns>Whether the brick is global again.</returns>
-    public Task<bool> RevertAsync(string id) => RunAsync($"Revert brick {id} to global", workspace => workspace.Revert(id));
+    public Task<bool> RevertAsync(string id) => RunAsync(T("Revert brick {0} to global", id), workspace => workspace.Revert(id));
 
     /// <summary>Switches between a published twin and an editable source fork.</summary>
     /// <param name="id">The source or twin brick id.</param>
     /// <param name="toSource">Whether to use editable source.</param>
     /// <returns>Whether the workspace changed form successfully.</returns>
-    public Task<bool> SwapAsync(string id, bool toSource) => RunAsync($"Swap brick {id}", workspace =>
+    public Task<bool> SwapAsync(string id, bool toSource) => RunAsync(T("Swap brick {0}", id), workspace =>
     {
         if (workspace is not IBrickTwinWorkspace twins)
         {
-            throw new PackageException("This workspace does not support bake twins.");
+            throw new PackageException(T("This workspace does not support bake twins."));
         }
 
         twins.Swap(id, toSource);
@@ -520,7 +532,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     /// <param name="assets">The assets to copy, relative to the brick folder.</param>
     /// <returns>Whether the assets were copied.</returns>
     public Task<bool> CopyAssetsAsync(string id, IReadOnlyCollection<string> assets) =>
-        RunAsync($"Copy assets of {id}", workspace => workspace.CopyAssets(id, assets, id.Split('.')[^1]),
+        RunAsync(T("Copy assets of {0}", id), workspace => workspace.CopyAssets(id, assets, id.Split('.')[^1]),
             applyToProject: false);
 
     // Runs one action on the current workspace, or on target when the action belongs to the other scope.
@@ -529,7 +541,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
     {
         if ((target ?? Workspace) is not { } workspace)
         {
-            var missing = Scope == BrickScope.Studio ? "This host has no studio bricks." : "Open a project first.";
+            var missing = Scope == BrickScope.Studio ? T("This host has no studio bricks.") : T("Open a project first.");
             Publish(installed, missing);
             Report(missing, label);
             return false;
@@ -573,7 +585,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
         {
             // The task runner logged the exception itself; the views still need to hear that the action failed.
             log.LogWarning("{Label} did not complete", label);
-            Problem?.Invoke($"{label} failed; the log has the details.");
+            Problem?.Invoke(T("{0} failed; the log has the details.", label));
         }
 
         _ = snapshots.TryRemove(workspace, out _);
@@ -587,7 +599,7 @@ public sealed partial class BricksController(IBrickWorkspace? studio, IProjectBr
         Refresh();
         if (!succeeded)
         {
-            Publish(installed, failure ?? $"{label} failed");
+            Publish(installed, failure ?? T("{0} failed", label));
         }
 
         return succeeded;

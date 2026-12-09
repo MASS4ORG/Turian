@@ -223,7 +223,7 @@ public static class PluginHost
 
         commands.Register(new CommandDescriptor(ShellCommands.Settings, "Edit: Settings…",
             services => services.GetRequiredService<IShellHost>().ShowPanel(ShellPanels.Settings))
-        { DynamicLabel = services => services.GetService<IShellLocalization>()?.T("Settings…") ?? "Settings…" });
+        { MenuLabel = "Settings…" });
 
         menus.Add(new MenuItemDescriptor(MenuIds.Edit, ShellCommands.Settings, "2-settings"));
         shortcuts.Add(new KeyBinding(ShellCommands.Settings, KeyboardKey.Comma, KeyModifiers.Ctrl));
@@ -238,7 +238,7 @@ public static class PluginHost
     {
         services.TryAddSingleton(_ => PackagedPlugins.Workspace(PackagedPlugins.DefaultHosts));
         services.AddSingleton(sp => new BricksController(sp.GetRequiredService<StudioBricks>(),
-            sp.GetService<IProjectBricks>(), sp.GetService<IBrickTaskRunner>(), logger));
+            sp.GetService<IProjectBricks>(), sp.GetService<IBrickTaskRunner>(), logger, sp.GetService<IShellLocalization>()));
         services.AddSingleton(sp => new BricksPanel(sp.GetRequiredService<BricksController>(),
             sp.GetService<IBrickFileDialogs>(), sp.GetService<IBrickInspector>()));
 

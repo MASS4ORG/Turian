@@ -71,7 +71,8 @@ public sealed partial class Workbench
         catch (Exception ex)
         {
             log.LogError(ex, "Chrome {ChromeId} could not be created", descriptor.Id);
-            item = new BrokenChrome(descriptor.Id);
+            var chromeId = descriptor.Id;
+            item = new BrokenChrome(() => T("{0} failed to load — see the log.", chromeId));
         }
 
         chromeInstances[descriptor.Id] = item;
@@ -101,11 +102,10 @@ public sealed partial class Workbench
     }
 
     /// <summary>Stands in for chrome whose factory threw, matching how a broken panel is handled.</summary>
-    sealed class BrokenChrome(string chromeId) : IChromeItem
+    sealed class BrokenChrome(Func<string> message) : IChromeItem
     {
         public void Render(Gui gui) =>
-            gui.DrawText($"{chromeId} failed to load — see the log.", ThemeTokens.Current.Text(12),
-                ThemeTokens.Current.Error);
+            gui.DrawText(message(), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error);
     }
 
     DockPanelInfo? PanelInfo(string panelId) =>
@@ -141,7 +141,7 @@ public sealed partial class Workbench
                 log.LogError(ex, "Panel {PanelId} threw while rendering", panelId);
             }
 
-            gui.DrawText($"{panelId} threw while rendering — see the log.", ThemeTokens.Current.Text(12),
+            gui.DrawText(T("{0} threw while rendering — see the log.", panelId), ThemeTokens.Current.Text(12),
                 ThemeTokens.Current.Error);
         }
     }
