@@ -308,7 +308,7 @@ public sealed class BrickMaterializerTests : IDisposable
         var files = new Dictionary<string, string>
         {
             ["package.json"] = """{"id":"com.example.demo","version":"1.0.0"}""",
-            ["Brick~/Source/Producer.csproj"] = """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>""",
+            ["Brick~/Source/Producer.csproj"] = """<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>""",
             ["Brick~/Source/Producer.cs"] = "public static class Producer { public const int Value = 42; }",
         };
         using var result = new MemoryStream();
