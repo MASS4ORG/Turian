@@ -78,7 +78,11 @@ public sealed class StudioLocalizationTests
             Assert.Equal(entry.Source, entry.Key);
             Assert.False(string.IsNullOrWhiteSpace(entry.Translation), $"{locale}: '{entry.Source}' has no translation.");
 
-            if (entry.Source.Contains(", plural,", StringComparison.Ordinal))
+            if (NamedPlaceholders(entry.Source) is { Count: > 0 } names)
+            {
+                LogTemplateTranslates(localization, entry, names);
+            }
+            else if (entry.Source.Contains(", plural,", StringComparison.Ordinal))
             {
                 // The count first, then a filler for any further placeholder of the message.
                 var shown = localization.T(entry.Source, 3, "x", "y");
@@ -91,6 +95,38 @@ public sealed class StudioLocalizationTests
                 Assert.Equal(entry.Translation, localization.T(entry.Source));
             }
         }
+    }
+
+    // The simple named placeholders of a log message template; the shell's own strings use positional ones.
+    static List<string> NamedPlaceholders(string source) => [.. Regex.Matches(source, @"\{([A-Za-z_]\w*)\}")
+        .Select(static match => match.Groups[1].Value).Distinct(StringComparer.Ordinal)];
+
+    // A log template is translated with its named values: a count renders through its plural, anything else is substituted.
+    static void LogTemplateTranslates(StudioLocalization localization, StringTableEntry entry, List<string> names)
+    {
+        var translation = entry.Translation!;
+        if (translation.Contains(", plural,", StringComparison.Ordinal))
+        {
+            var counts = names.ToDictionary(static name => name, static _ => (object?)3, StringComparer.Ordinal);
+
+            Assert.True(localization.TryTranslateLog(entry.Source, counts, out var counted), entry.Source);
+            Assert.DoesNotContain(", plural,", counted);
+            Assert.Contains("3", counted);
+            return;
+        }
+
+        var values = names.ToDictionary(static name => name, static name => (object?)$"<{name}>", StringComparer.Ordinal);
+        var expected = names.Aggregate(translation, static (text, name) => text.Replace($"{{{name}}}", $"<{name}>", StringComparison.Ordinal));
+
+        Assert.True(localization.TryTranslateLog(entry.Source, values, out var shown), entry.Source);
+        if (translation.Contains(", select,", StringComparison.Ordinal))
+        {
+            // A value the select does not name falls to its other branch, which shows the value.
+            Assert.DoesNotContain(", select,", shown);
+            return;
+        }
+
+        Assert.Equal(expected, shown);
     }
 
     /// <summary>An entry no runtime can translate yet shows its English source, in every locale.</summary>

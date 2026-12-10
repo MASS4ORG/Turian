@@ -4,7 +4,7 @@ namespace Gaya.Plugin.Turian;
 static class LogOrigin
 {
     internal static LogLine Capture(LogLevel level, string message, string category, object? state,
-        EventId eventId, Exception? exception)
+        EventId eventId, Exception? exception, string suffix = "")
     {
         var caller = new StackTrace(true).GetFrames().FirstOrDefault(IsCaller);
         var internalMessage = IsInternal(category);
@@ -13,8 +13,12 @@ static class LogOrigin
             internalMessage = IsStudioAssembly(caller.GetMethod()!.DeclaringType!.Assembly);
         }
 
+        var values = LogValueSnapshot.Capture(state, out var template);
         return new LogLine(level, DateTimeOffset.Now, message)
         {
+            Template = template,
+            Values = values,
+            Suffix = suffix,
             Category = category,
             IsInternal = internalMessage,
             SourceFile = caller?.GetFileName(),

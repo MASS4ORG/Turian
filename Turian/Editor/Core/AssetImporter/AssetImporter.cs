@@ -426,8 +426,8 @@ public sealed partial class AssetImporter : IDisposable
         }
 
         logger.LogInformation(
-            "Texture cache: {Megabytes:F1} MiB across {Count} baked textures",
-            bytes / (1024.0 * 1024.0),
+            "Texture cache: {Megabytes} MiB across {Count} baked textures",
+            (bytes / (1024.0 * 1024.0)).ToString("F1", CultureInfo.InvariantCulture),
             count);
     }
 

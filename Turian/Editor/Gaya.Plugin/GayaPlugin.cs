@@ -242,7 +242,8 @@ public sealed class GayaPlugin : IPlugin
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.lastLog", ChromeSlot.StatusBar,
             static sp => new LastLogChrome(
-                sp.GetRequiredService<OutputRevealService>(), sp.GetRequiredService<IShellHost>()),
+                sp.GetRequiredService<OutputRevealService>(), sp.GetRequiredService<IShellHost>(),
+                sp.GetRequiredService<StudioLocalization>()),
             TaskBarChrome.Height, Order: -10, Weight: 4f));
 
         context.Chrome.Register(new ChromeDescriptor(

@@ -109,6 +109,8 @@ var gui = new Gui();
 WindowPlatform.Configure(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable,
     Environment.SetEnvironmentVariable);
 var window = new GuiWindow(gui, 1600, 950, "Gaya");
+// The window embeds the Latin faces only; CJK text falls back to the embedded subset instead of missing-glyph boxes.
+new StudioFonts(gui).AddEmbeddedCjk();
 var pacing = window.Pacing;
 pacing.OnDemand = workbench.FrameRate.RenderOnDemand;
 var frameRequests = new FrameRequestBridge(gui, app.Services);
@@ -164,16 +166,16 @@ return 0;
 static void DumpFrame(Workbench workbench, string path, int width, int height)
 {
     var gui = new Gui { Input = new HeadlessInput() };
-    var font = WindowFont("Guinevere.font.ttf");
-    var iconFont = WindowFont("Guinevere.icons.ttf");
-    var widgetIconFont = WindowFont("Guinevere.widget-icons.ttf");
+    gui.ConfigureFonts(WindowFont("Guinevere.font.ttf"), WindowFont("Guinevere.icons.ttf"),
+        WindowFont("Guinevere.widget-icons.ttf"));
+    new StudioFonts(gui).AddEmbeddedCjk();
 
     using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
     var canvas = surface.Canvas;
     canvas.Clear(SKColors.Black);
 
     gui.SetStage(Pass.Pass1Build);
-    gui.BeginFrame(canvas, font, iconFont, widgetIconFont);
+    gui.BeginFrame(canvas);
     workbench.Render(gui);
     gui.CalculateLayout();
     gui.SetStage(Pass.Pass2Render);

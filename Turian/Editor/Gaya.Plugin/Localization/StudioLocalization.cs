@@ -19,8 +19,19 @@ sealed class StudioLocalization : IShellLocalization
         .ToDictionary(static index => index.ToString(CultureInfo.InvariantCulture),
             static index => (object?)$"{{{index}}}");
 
+    const int logCacheLimit = 4096;
+
+    // True while a log line is translated for drawing: the service's own diagnostics must not feed the buffer then, and
+    // one raised (a translation naming a value the event lacks) marks the translation as unusable.
+    [ThreadStatic]
+    static bool translatingLog;
+
+    [ThreadStatic]
+    static bool logDiagnosed;
+
     readonly LocaleService locale = ProjectStringTables.CreateService();
     readonly string[] embeddedLocales;
+    readonly Dictionary<long, string?> logText = [];
 
     /// <summary>Creates the service and loads every embedded <c>.strings</c> table.</summary>
     public StudioLocalization()
@@ -29,9 +40,22 @@ sealed class StudioLocalization : IShellLocalization
         var log = LogBuffer.Provider.CreateLogger("Studio.Localization");
         embeddedLocales = [.. assembly.GetManifestResourceNames().Where(name => name.EndsWith(".strings", StringComparison.Ordinal))];
 
-        locale.LocaleChanged += name => LocaleChanged?.Invoke(name);
+        locale.LocaleChanged += name =>
+        {
+            ForgetLogText();
+            LocaleChanged?.Invoke(name);
+        };
         locale.Diagnostic += diagnostic =>
-            log.LogWarning("Shell string {Pattern}: {Message}", diagnostic.Pattern, diagnostic.Message);
+        {
+            if (translatingLog)
+            {
+                logDiagnosed = true;
+            }
+            else
+            {
+                log.LogWarning("Shell string {Pattern}: {Message}", diagnostic.Pattern, diagnostic.Message);
+            }
+        };
 
         foreach (var resource in embeddedLocales)
         {
@@ -118,6 +142,106 @@ sealed class StudioLocalization : IShellLocalization
 
         var split = title.IndexOf(": ", StringComparison.Ordinal);
         return split > 0 ? $"{T(title[..split])}: {T(title[(split + 2)..])}" : title;
+    }
+
+    /// <summary>
+    /// Translates a log message template when the active language has an entry for it, filling its named placeholders from
+    /// the event's values. It never raises the service's diagnostics or logs, so drawing a log line cannot add one.
+    /// </summary>
+    /// <param name="template">The English message template, which is the table key.</param>
+    /// <param name="values">The event's named values.</param>
+    /// <param name="text">The translated message, or the template when there is none.</param>
+    /// <returns><c>true</c> when the language has a usable translation; <c>false</c> for English, an untranslated template or a bad translation.</returns>
+    public bool TryTranslateLog(string template, IReadOnlyDictionary<string, object?> values, out string text)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(values);
+        text = template;
+        if (IsSourceLocale || string.IsNullOrWhiteSpace(template))
+        {
+            return false;
+        }
+
+        translatingLog = true;
+        logDiagnosed = false;
+        try
+        {
+            var shown = locale.Format(template, values, null);
+            if (ReferenceEquals(shown, template) || logDiagnosed)
+            {
+                return false;
+            }
+
+            text = shown;
+            return true;
+        }
+        catch (Exception ex) when (ex is MessageFormatterException or FormatterNotFoundException or FormatException
+            or ArgumentException or KeyNotFoundException)
+        {
+            // A translation that cannot be formatted leaves the English message on screen.
+            return false;
+        }
+        finally
+        {
+            translatingLog = false;
+        }
+    }
+
+    /// <summary>
+    /// The text Output draws for a log line in the active language, formatted once per line and language: its translated
+    /// message with any exception text after it, or null when the line stays in English.
+    /// </summary>
+    /// <param name="line">The buffered line.</param>
+    /// <returns>The translated text, or null for the line's own English <see cref="LogLine.Text"/>.</returns>
+    public string? TranslatedLog(LogLine line)
+    {
+        if (line.Template is null || IsSourceLocale)
+        {
+            return null;
+        }
+
+        lock (logText)
+        {
+            if (line.Id != 0 && logText.TryGetValue(line.Id, out var known))
+            {
+                return known;
+            }
+        }
+
+        var shown = TryTranslateLog(line.Template, line.Values, out var message) ? message + line.Suffix : null;
+        if (line.Id != 0)
+        {
+            lock (logText)
+            {
+                if (logText.Count >= logCacheLimit)
+                {
+                    logText.Clear();
+                }
+
+                logText[line.Id] = shown;
+            }
+        }
+
+        return shown;
+    }
+
+    /// <summary>Adds a table to the shell's own, so a test can supply translations the shipped tables lack.</summary>
+    /// <param name="table">The table to add.</param>
+    internal void AddTable(StringTable table)
+    {
+        locale.AddTable(table);
+        ForgetLogText();
+    }
+
+    // English messages are already the stored text, so nothing is formatted or cached for them.
+    bool IsSourceLocale => string.Equals(ActiveLocale, locale.DefaultLocale, StringComparison.OrdinalIgnoreCase);
+
+    void ForgetLogText()
+    {
+        lock (logText)
+        {
+            logText.Clear();
+        }
     }
 
     /// <summary>Switches the shell language.</summary>

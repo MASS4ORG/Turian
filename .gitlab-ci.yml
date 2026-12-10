@@ -20,6 +20,7 @@ cache:
     key: "${CI_COMMIT_REF_SLUG}"
     paths:
         - .nuget/
+        - .local/font-cache/ # the pinned Noto Sans CJK source of the Studio CJK font subset (tools/FontSubset)
 
 ##
 ## Reuse this piece in multiple jobs

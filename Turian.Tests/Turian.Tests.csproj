@@ -25,6 +25,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="$(SolutionDir)/tools/BrickRelease/BrickRelease.csproj"/>
+        <ProjectReference Include="$(SolutionDir)/tools/FontSubset/FontSubset.csproj"/>
         <ProjectReference Include="$(SolutionDir)/tools/ShellStrings/ShellStrings.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/Core/Turian.Editor.Core.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/CLI/Turian.Editor.CLI.csproj"/>
@@ -46,6 +47,12 @@
     <ItemGroup>
         <AssemblyMetadata Include="TurianStudioAppHost" Value="$(SolutionDir)/Turian/Editor/Studio/bin/$(Configuration)/net11.0/Turian.Editor.Studio$(StudioExeExtension)"/>
         <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="6442450944"/>
+    </ItemGroup>
+
+    <!-- The window's embedded fonts: the font coverage tests rebuild the chain Studio draws with, without any OS font. -->
+    <ItemGroup>
+        <ProjectReference Include="$(GuinevereLocalPath)/Integrations/Guinevere.Vulkan.SilkNET/Guinevere.Vulkan.SilkNET.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+        <PackageReference Include="MASS4.Guinevere.Vulkan.SilkNET" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
     <!-- External libraries -->

@@ -103,9 +103,16 @@ sealed partial class OutputPanel
 
     string VisibleDetailText(LogLine line)
     {
-        var raw = line.Text;
+        var translated = localization.TranslatedLog(line);
+        var raw = translated ?? line.Text;
         List<string> metadata = [];
         AddLineFields(metadata, line);
+        if (translated is not null && !string.Equals(translated, line.Text, StringComparison.Ordinal))
+        {
+            // The English message stays reachable for support and bug reports.
+            metadata.Add(localization.T("Original: {0}", line.Message));
+        }
+
         AddIfMissing(metadata, raw, line.ExceptionType);
         AddIfMissing(metadata, raw, line.ExceptionMessage);
         foreach (var frame in line.ExceptionFrames)

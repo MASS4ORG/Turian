@@ -17,22 +17,58 @@ public sealed class StudioPluralCategoryTests
     public void TranslationsUseOnlyTheirLanguagesPluralCategories(string locale)
     {
         Assert.SkipWhen(Categories is null, "The localization library in use does not list plural categories yet.");
+        var problems = StudioLocalizationTests.LoadTable(locale).Entries.Where(static entry => entry.Translation is not null)
+            .SelectMany(entry => Problems(entry.Key, entry.Translation!, locale)).ToArray();
+
+        Assert.True(problems.Length == 0, $"{locale}.strings:\n{string.Join('\n', problems)}");
+    }
+
+    /// <summary>
+    /// Every plural and ordinal pattern of the English sources, log templates included, names only English categories: a
+    /// <c>many</c> branch in an English source would never be chosen, so it fails.
+    /// </summary>
+    [Fact]
+    public void EnglishSourcesUseOnlyEnglishPluralCategories()
+    {
+        Assert.SkipWhen(Categories is null, "The localization library in use does not list plural categories yet.");
+        var scan = StudioLocalizationTests.ScanOrNull();
+        Assert.SkipWhen(scan is null, "Test binaries are outside the repository.");
+
+        var problems = scan.Keys.SelectMany(static key => Problems(key, key, "en")).ToArray();
+
+        Assert.True(problems.Length == 0, $"English sources:\n{string.Join('\n', problems)}");
+    }
+
+    /// <summary>A branch for a category the language lacks is flagged, for any language, plural or ordinal, and so is a missing <c>other</c>.</summary>
+    [Fact]
+    public void ACategoryTheLanguageLacksIsFlagged()
+    {
+        Assert.SkipWhen(Categories is null, "The localization library in use does not list plural categories yet.");
+
+        Assert.Single(Problems("k", "{n, plural, one {a} many {b} other {c}}", "en"));
+        Assert.Single(Problems("k", "{n, selectordinal, one {#st} few {#rd} many {#x} other {#th}}", "en"));
+        Assert.Equal(2, Problems("k", "{n, plural, one {a} few {b}}", "en").Count);
+        Assert.Empty(Problems("k", "{n, plural, =0 {none} one {a} many {b} other {c}}", "pt-BR"));
+        Assert.Single(Problems("k", "{n, plural, one {a} few {b} other {c}}", "pt-BR"));
+        Assert.Empty(Problems("k", "{n, plural, one {a} few {b} many {c} other {d}}", "ru"));
+    }
+
+    // Each selector of each plural pattern of a message that its language lacks, and each pattern without 'other'.
+    static List<string> Problems(string key, string message, string locale)
+    {
         var problems = new List<string>();
-        foreach (var entry in StudioLocalizationTests.LoadTable(locale).Entries.Where(static entry => entry.Translation is not null))
+        foreach (var (kind, selectors) in PluralBlocks(message))
         {
-            foreach (var (kind, selectors) in PluralBlocks(entry.Translation!))
+            var allowed = CategoriesOf(locale, kind);
+            problems.AddRange(selectors.Where(selector => !allowed.Contains(selector) && !IsExact(selector))
+                .Select(selector => $"{key}: '{selector}' is not a {kind} category of {locale} ({string.Join(", ", allowed)})"));
+            if (!selectors.Contains("other"))
             {
-                var allowed = CategoriesOf(locale, kind);
-                problems.AddRange(selectors.Where(selector => !allowed.Contains(selector) && !IsExact(selector))
-                    .Select(selector => $"{entry.Key}: '{selector}' is not a {kind} category of {locale} ({string.Join(", ", allowed)})"));
-                if (!selectors.Contains("other"))
-                {
-                    problems.Add($"{entry.Key}: a {kind} pattern lacks 'other'");
-                }
+                problems.Add($"{key}: a {kind} pattern lacks 'other'");
             }
         }
 
-        Assert.True(problems.Count == 0, $"{locale}.strings:\n{string.Join('\n', problems)}");
+        return problems;
     }
 
     /// <summary>The parser reads the selectors of nested and offset plural patterns, and of ordinal ones.</summary>

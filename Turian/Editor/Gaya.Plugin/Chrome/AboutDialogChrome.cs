@@ -1,7 +1,7 @@
 namespace Gaya.Plugin.Turian;
 
 /// <summary>
-/// Hosts the Help ▸ About dialog: the studio's logo, name, build version and compilation date, links
+/// Hosts the Help &gt; About dialog: the studio's logo, name, build version and compilation date, links
 /// to documentation and community spaces, and the contributor list from <c>docs/CONTRIBUTORS.md</c>.
 /// Renders in the workbench overlay slot when opened through the Help menu.
 /// </summary>
@@ -20,7 +20,7 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
 
     bool isOpen;
 
-    /// <summary>Opens the dialog. Called from the Help ▸ About command.</summary>
+    /// <summary>Opens the dialog. Called from the Help &gt; About command.</summary>
     public void Open() => isOpen = true;
 
     /// <inheritdoc />

@@ -39,9 +39,21 @@ public sealed class StudioStringTableParityTests
         Assert.Contains(scan.Sources, static source => source is { Text: "File: Save", Kind: ShellStringKind.Marker });
         Assert.Contains(scan.Sources, static source => source is { Text: "Everything", Kind: ShellStringKind.Marker });
         Assert.Contains(scan.Sources, static source => source.Kind == ShellStringKind.Attribute);
+        Assert.Contains(scan.Sources, static source => source is { Text: "Restored {Count} open document(s)", Kind: ShellStringKind.Log });
     }
 
-    /// <summary>Only <c>T(variable)</c> calls are unextractable: every <c>L</c>, <c>Localized</c> and attribute text is a literal, and none is built.</summary>
+    // Logged only by the game player or its renderer, so their lines reach Output as plain text from the Play process.
+    static readonly string[] PlayerProcessFiles =
+    [
+        "Turian/Engine/Core/Runtime/GameRuntime.cs",
+        "Turian/Engine/Core/Runtime/HeadlessPlayer.cs",
+        "Turian/Packages/org.mass4.turian.vulkan/Source~/Turian.Engine.Vulkan/Graphics/TextureMemoryReport.cs",
+    ];
+
+    /// <summary>
+    /// Only <c>T(variable)</c> calls are unextractable: every <c>L</c>, <c>Localized</c> and attribute text is a literal, and none is built.
+    /// A log template Studio can show has only simple named placeholders; one with a format specifier belongs to the Play process.
+    /// </summary>
     [Fact]
     public void OnlyTranslatedVariablesAreUnextractable()
     {
@@ -49,7 +61,9 @@ public sealed class StudioStringTableParityTests
         Assert.SkipWhen(scan is null, "Test binaries are outside the repository.");
 
         var offending = scan.Unextractable
-            .Where(static site => !site.Call.StartsWith("T(", StringComparison.Ordinal) || site.Reason != "not a literal")
+            .Where(static site => site.Call.StartsWith("Log", StringComparison.Ordinal)
+                ? !PlayerProcessFiles.Contains(site.File)
+                : !site.Call.StartsWith("T(", StringComparison.Ordinal) || site.Reason != "not a literal")
             .Select(static site => $"{site.File}:{site.Line} {site.Call} ({site.Reason})")
             .ToArray();
 
