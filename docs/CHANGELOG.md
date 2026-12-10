@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Added: add Studio CJK font support #464
+- Added: Studio CJK font pack and Japanese and Simplified Chinese interface translations #464
 - Added: Int and Short versions for Vector2 and Vector3
 - Added: Studio survives crashing scripts
 - Changed: Studio Play runs the game in its own process

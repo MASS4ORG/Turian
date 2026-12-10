@@ -8,6 +8,9 @@ namespace Gaya.Sdk;
 /// </summary>
 public interface IShellLocalization
 {
+    /// <summary>The active BCP-47 locale, or English when the host has no locale selection.</summary>
+    string ActiveLocale => "en";
+
     /// <summary>Translates a shell string by its authored English source, unchanged when untranslated.</summary>
     /// <param name="source">The authored English string.</param>
     string T(string source);

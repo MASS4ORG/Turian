@@ -45,7 +45,6 @@
   <Project Path="Turian.Tests/Turian.Tests.csproj" />
   <Folder Name="/Tools/">
     <Project Path="tools/BrickRelease/BrickRelease.csproj" />
-    <Project Path="tools/FontSubset/FontSubset.csproj" />
     <Project Path="tools/ShellStrings/ShellStrings.csproj" />
   </Folder>
 </Solution>

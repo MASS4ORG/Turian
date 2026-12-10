@@ -18,6 +18,9 @@ enum ShellStringKind
 
     /// <summary>An argument of one of the attributes in <see cref="ShellStringScanner.Attributes"/>.</summary>
     Attribute,
+
+    /// <summary>The message template of an Information, Warning, Error or Critical logger call, translated when Output draws it.</summary>
+    Log,
 }
 
 /// <summary>One English shell source found in a file.</summary>
@@ -44,7 +47,9 @@ sealed record AttributeText(string Attribute, string Parameter, int Position, bo
 /// <summary>Everything one scan found.</summary>
 /// <param name="Sources">Every source with its location, in file order.</param>
 /// <param name="Unextractable">Every site whose text is not one literal.</param>
-sealed record ShellScan(IReadOnlyList<ShellSource> Sources, IReadOnlyList<UnextractableSite> Unextractable)
+/// <param name="Skipped">Every logger call left out on purpose: Debug and Trace, pass-through messages and non-literal templates.</param>
+sealed record ShellScan(IReadOnlyList<ShellSource> Sources, IReadOnlyList<UnextractableSite> Unextractable,
+    IReadOnlyList<SkippedLog> Skipped)
 {
     /// <summary>The distinct sources, sorted ordinally.</summary>
     public IReadOnlyList<string> Keys { get; } =
@@ -59,7 +64,12 @@ static class ShellStringScanner
 {
     /// <summary>The directories, relative to the repository root, whose C# files are scanned.</summary>
     public static readonly IReadOnlyList<string> Directories =
-        ["Turian/Editor", "Turian/Engine", "Gaya/Gaya.Host", "Gaya/Gaya.Packages.Editor"];
+        ["Turian/Editor", "Turian/Engine", "Turian/Packages", "Gaya/Gaya.Host", "Gaya/Gaya.Packages.Editor"];
+
+    /// <summary>
+    /// The command line tool's folder: it logs to its own console in its own process, so its messages never reach Output.
+    /// </summary>
+    public const string ConsoleOnly = "Turian/Editor/CLI/";
 
     /// <summary>
     /// The attributes that carry shell text. This is the only second form of declaring a string next to the
@@ -95,54 +105,71 @@ static class ShellStringScanner
         return directory?.FullName;
     }
 
-    /// <summary>Scans every C# file under <see cref="Directories"/>, leaving out build output and the localization folders.</summary>
+    /// <summary>
+    /// Scans every C# file under <see cref="Directories"/>, leaving out build output. The localization folders hold the
+    /// shell's own translation helpers, so only their logger calls count.
+    /// </summary>
     /// <param name="root">The repository root.</param>
     /// <returns>The sources and the unextractable sites.</returns>
     public static ShellScan Scan(string root)
     {
         var sources = new List<ShellSource>();
         var unextractable = new List<UnextractableSite>();
+        var skipped = new List<SkippedLog>();
         foreach (var path in Directories
                      .SelectMany(directory => Directory.EnumerateFiles(Path.Combine(root, directory), "*.cs", SearchOption.AllDirectories))
                      .Where(static path => !IsExcluded(path))
                      .Order(StringComparer.Ordinal))
         {
-            var scan = ScanText(File.ReadAllText(path), Path.GetRelativePath(root, path).Replace('\\', '/'));
+            var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
+            var scan = ScanText(File.ReadAllText(path), relative, shellStrings: !IsLocalization(path),
+                logs: !relative.StartsWith(ConsoleOnly, StringComparison.Ordinal));
             sources.AddRange(scan.Sources);
             unextractable.AddRange(scan.Unextractable);
+            skipped.AddRange(scan.Skipped);
         }
 
-        return new ShellScan(sources, unextractable);
+        return new ShellScan(sources, unextractable, skipped);
     }
 
     /// <summary>Scans the text of one C# file.</summary>
     /// <param name="text">The C# source.</param>
     /// <param name="file">The name to report for it.</param>
+    /// <param name="shellStrings">Whether <c>T</c>, <c>Localized</c>, <c>L</c> and the attributes count.</param>
+    /// <param name="logs">Whether logger calls count.</param>
     /// <returns>The sources and the unextractable sites of that file.</returns>
-    public static ShellScan ScanText(string text, string file)
+    public static ShellScan ScanText(string text, string file, bool shellStrings = true, bool logs = true)
     {
         var sources = new List<ShellSource>();
         var unextractable = new List<UnextractableSite>();
+        var skipped = new List<SkippedLog>();
         var tree = CSharpSyntaxTree.ParseText(text, new CSharpParseOptions(LanguageVersion.Latest));
         foreach (var node in tree.GetRoot().DescendantNodes())
         {
             switch (node)
             {
-                case InvocationExpressionSyntax invocation when CalleeName(invocation.Expression) is { } name
+                case InvocationExpressionSyntax invocation when logs && CalleeName(invocation.Expression) is { } name
+                                                                && ShellStringLogScanner.IsLogCall(name):
+                    ShellStringLogScanner.Read(invocation, name, file, sources, unextractable, skipped);
+                    break;
+                case InvocationExpressionSyntax invocation when shellStrings && CalleeName(invocation.Expression) is { } name
                                                                 && Calls.TryGetValue(name, out var kind):
                     ReadCall(invocation, name, kind, file, sources, unextractable);
                     break;
-                case AttributeSyntax attribute:
+                case AttributeSyntax attribute when shellStrings:
                     ReadAttribute(attribute, file, sources, unextractable);
                     break;
             }
         }
 
-        return new ShellScan(sources, unextractable);
+        return new ShellScan(sources, unextractable, skipped);
     }
 
     static bool IsExcluded(string path) => path.Split(Path.DirectorySeparatorChar)
-        .Any(static segment => segment is "obj" or "bin" or "Localization");
+        .Any(static segment => segment is "obj" or "bin");
+
+    static bool IsLocalization(string path) => path.Split(Path.DirectorySeparatorChar)
+        .Any(static segment => segment == "Localization");
 
     static string? CalleeName(ExpressionSyntax expression) => expression switch
     {

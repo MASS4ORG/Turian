@@ -78,7 +78,7 @@ if (args is ["--dump", _, ..])
         ? (pw, ph)
         : (1600, 950);
 
-    DumpFrame(workbench, args[1], w, h);
+    DumpFrame(workbench, args[1], w, h, app.Services.GetRequiredService<IShellLocalization>());
     return 0;
 }
 
@@ -98,6 +98,13 @@ if (args is ["--script", _, ..])
     var scriptGui = new Gui { Input = scriptInput };
     var textFont = WindowFont("Guinevere.font.ttf");
     scriptGui.ConfigureFonts(textFont, WindowFont("Guinevere.icons.ttf"), WindowFont("Guinevere.widget-icons.ttf"));
+    using var scriptFonts = new StudioFonts(scriptGui);
+    if (!scriptFonts.TryAddBuiltinCjk(out var scriptFontProblem))
+    {
+        Log.Logger.LogError("The built-in CJK font pack could not be loaded: {Problem}", scriptFontProblem);
+    }
+
+    scriptFonts.FollowLocalization(app.Services.GetRequiredService<IShellLocalization>());
     var passed = player.Play(script, scriptGui, workbench.Render, textFont);
     return passed ? 0 : 1;
 }
@@ -109,8 +116,14 @@ var gui = new Gui();
 WindowPlatform.Configure(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable,
     Environment.SetEnvironmentVariable);
 var window = new GuiWindow(gui, 1600, 950, "Gaya");
-// The window embeds the Latin faces only; CJK text falls back to the embedded subset instead of missing-glyph boxes.
-new StudioFonts(gui).AddEmbeddedCjk();
+// The window embeds the Latin faces; the built-in CJK font-pack brick supplies the selected regional fallback.
+using var studioFonts = new StudioFonts(gui);
+if (!studioFonts.TryAddBuiltinCjk(out var fontProblem))
+{
+    Log.Logger.LogError("The built-in CJK font pack could not be loaded: {Problem}", fontProblem);
+}
+
+studioFonts.FollowLocalization(app.Services.GetRequiredService<IShellLocalization>());
 var pacing = window.Pacing;
 pacing.OnDemand = workbench.FrameRate.RenderOnDemand;
 var frameRequests = new FrameRequestBridge(gui, app.Services);
@@ -163,12 +176,18 @@ finally
 Log.Logger.LogInformation("Studio exited");
 return 0;
 
-static void DumpFrame(Workbench workbench, string path, int width, int height)
+static void DumpFrame(Workbench workbench, string path, int width, int height, IShellLocalization shell)
 {
     var gui = new Gui { Input = new HeadlessInput() };
     gui.ConfigureFonts(WindowFont("Guinevere.font.ttf"), WindowFont("Guinevere.icons.ttf"),
         WindowFont("Guinevere.widget-icons.ttf"));
-    new StudioFonts(gui).AddEmbeddedCjk();
+    using var studioFonts = new StudioFonts(gui);
+    if (!studioFonts.TryAddBuiltinCjk(out var fontProblem))
+    {
+        Log.Logger.LogError("The built-in CJK font pack could not be loaded: {Problem}", fontProblem);
+    }
+
+    studioFonts.FollowLocalization(shell);
 
     using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
     var canvas = surface.Canvas;

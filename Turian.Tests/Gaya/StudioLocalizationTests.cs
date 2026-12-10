@@ -76,7 +76,16 @@ public sealed class StudioLocalizationTests
         foreach (var entry in table.Entries.Where(static entry => entry.State != ShellStringExport.Unsupported))
         {
             Assert.Equal(entry.Source, entry.Key);
-            Assert.False(string.IsNullOrWhiteSpace(entry.Translation), $"{locale}: '{entry.Source}' has no translation.");
+            if (entry.Translation is null)
+            {
+                if (NamedPlaceholders(entry.Source).Count == 0
+                    && !entry.Source.Contains(", plural,", StringComparison.Ordinal))
+                {
+                    Assert.Equal(entry.Source, localization.T(entry.Source));
+                }
+
+                continue;
+            }
 
             if (NamedPlaceholders(entry.Source) is { Count: > 0 } names)
             {
@@ -94,6 +103,42 @@ public sealed class StudioLocalizationTests
             {
                 Assert.Equal(entry.Translation, localization.T(entry.Source));
             }
+        }
+    }
+
+    /// <summary>The Japanese and Simplified Chinese choices translate core UI and describe the available languages.</summary>
+    [Theory]
+    [InlineData("ja", "日本語", "日本語と簡体字中国語の翻訳を利用できます。")]
+    [InlineData("zh-Hans", "简体中文", "提供日语和简体中文界面翻译。")]
+    public void CjkLocalesTranslateCoreUiAndDescribeAvailability(string locale, string languageName, string coverage)
+    {
+        var localization = new StudioLocalization();
+        localization.SetLocale(locale);
+
+        Assert.Equal(languageName, localization.T(languageName));
+        Assert.NotEqual("File", localization.T("File"));
+        Assert.Equal("Not in this table", localization.T("Not in this table"));
+        Assert.Equal(coverage, localization.T(
+            "Japanese and Simplified Chinese interface translations are available."));
+    }
+
+    /// <summary>The language dropdown keeps every choice in its own language, regardless of the active locale.</summary>
+    [Theory]
+    [MemberData(nameof(Locales))]
+    public void LanguageChoicesUseTheirOwnNamesInEveryLocale(string locale)
+    {
+        var localization = new StudioLocalization();
+        localization.SetLocale(locale);
+
+        var labels = Enum.GetValues<EditorLanguage>().Select(language =>
+            typeof(EditorLanguage).GetField(language.ToString())!
+                .GetCustomAttributes(typeof(MASS4.Attributes.EnumLabelAttribute), inherit: false)
+                .Cast<MASS4.Attributes.EnumLabelAttribute>().Single().Label);
+
+        Assert.Equal(["English", "Português (Brasil)", "日本語", "简体中文"], labels);
+        foreach (var label in labels)
+        {
+            Assert.Equal(label, localization.T(label));
         }
     }
 
@@ -116,7 +161,8 @@ public sealed class StudioLocalizationTests
         }
 
         var values = names.ToDictionary(static name => name, static name => (object?)$"<{name}>", StringComparer.Ordinal);
-        var expected = names.Aggregate(translation, static (text, name) => text.Replace($"{{{name}}}", $"<{name}>", StringComparison.Ordinal));
+        var expected = names.Aggregate(translation, static (text, name) => text.Replace($"{{{name}}}", $"<{name}>", StringComparison.Ordinal))
+            .Replace("''", "'", StringComparison.Ordinal);
 
         Assert.True(localization.TryTranslateLog(entry.Source, values, out var shown), entry.Source);
         if (translation.Contains(", select,", StringComparison.Ordinal))

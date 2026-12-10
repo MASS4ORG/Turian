@@ -310,7 +310,7 @@
     { "key": "Empty Sky Color", "source": "Empty Sky Color", "translation": "Cor do céu vazio" },
     { "key": "Enable", "source": "Enable", "translation": "Ativar", "note": "Stages turning a brick on." },
     { "key": "Engines", "source": "Engines", "translation": null, "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.", "state": "unsupported" },
-    { "key": "English", "source": "English", "translation": "Inglês" },
+    { "key": "English", "source": "English", "translation": "English" },
     { "key": "Entitlement", "source": "Entitlement", "translation": null, "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.", "state": "unsupported" },
     { "key": "Entry lines", "source": "Entry lines", "translation": "Linhas por entrada" },
     { "key": "Error", "source": "Error", "translation": "Erro", "note": "A log level." },
@@ -463,6 +463,7 @@
     { "key": "Intermediate Opacity", "source": "Intermediate Opacity", "translation": "Opacidade intermediária" },
     { "key": "Intermediate Thickness", "source": "Intermediate Thickness", "translation": "Espessura intermediária" },
     { "key": "Issues", "source": "Issues", "translation": "Problemas" },
+    { "key": "Japanese and Simplified Chinese interface translations are available.", "source": "Japanese and Simplified Chinese interface translations are available.", "translation": "As traduções da interface para japonês e chinês simplificado estão disponíveis." },
     { "key": "Keeps the newest version of each brick and every version this project or Studio uses. Another project that pinned a removed version downloads it again.", "source": "Keeps the newest version of each brick and every version this project or Studio uses. Another project that pinned a removed version downloads it again.", "translation": "Mantém a versão mais recente de cada brick e todas as versões usadas por este projeto ou pelo Studio. Outro projeto que fixou uma versão removida a baixa novamente." },
     { "key": "Keyboard Shortcuts…", "source": "Keyboard Shortcuts…", "translation": "Atalhos de teclado…" },
     { "key": "Keys", "source": "Keys", "translation": null, "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.", "state": "unsupported" },
@@ -907,6 +908,7 @@
     { "key": "The bricks' lock file no longer matches their maps, so it was rewritten", "source": "The bricks' lock file no longer matches their maps, so it was rewritten", "translation": "O arquivo de bloqueio dos bricks não corresponde mais aos seus mapas, então foi reescrito" },
     { "key": "The bricks' scripts are not watched until the project's bricks resolve", "source": "The bricks' scripts are not watched until the project's bricks resolve", "translation": "Os scripts dos bricks não são monitorados até que os bricks do projeto sejam resolvidos" },
     { "key": "The bricks' types are unavailable until the project's bricks resolve", "source": "The bricks' types are unavailable until the project's bricks resolve", "translation": "Os tipos dos bricks ficam indisponíveis até que os bricks do projeto sejam resolvidos" },
+    { "key": "The built-in CJK font pack could not be loaded: {Problem}", "source": "The built-in CJK font pack could not be loaded: {Problem}", "translation": "Não foi possível carregar o pacote integrado de fontes CJK: {Problem}" },
     { "key": "The camera preview could not start", "source": "The camera preview could not start", "translation": "A pré-visualização da câmera não pôde iniciar" },
     { "key": "The change was taken back: the document is read-only", "source": "The change was taken back: the document is read-only", "translation": "A alteração foi desfeita: o documento é somente leitura" },
     { "key": "The editor Studio opens scripts and the project in.", "source": "The editor Studio opens scripts and the project in.", "translation": "O editor em que o Studio abre scripts e o projeto." },
@@ -914,7 +916,6 @@
     { "key": "The game viewport could not start", "source": "The game viewport could not start", "translation": "A viewport do jogo não pôde iniciar" },
     { "key": "The game viewport failed to render", "source": "The game viewport failed to render", "translation": "A viewport do jogo falhou ao renderizar" },
     { "key": "The icon set used throughout the workbench.", "source": "The icon set used throughout the workbench.", "translation": "Conjunto de ícones usado em todo o ambiente de trabalho." },
-    { "key": "The language of the editor interface.", "source": "The language of the editor interface.", "translation": "Idioma da interface do editor." },
     { "key": "The new asset {Path} could not be opened", "source": "The new asset {Path} could not be opened", "translation": "Não foi possível abrir o novo recurso {Path}" },
     { "key": "The open project", "source": "The open project", "translation": "O projeto aberto" },
     { "key": "The project asset {Path} could not be read", "source": "The project asset {Path} could not be read", "translation": "Não foi possível ler o recurso do projeto {Path}" },
@@ -1105,6 +1106,8 @@
     { "key": "{Reason}. Flushing deferred hot-reload compilation", "source": "{Reason}. Flushing deferred hot-reload compilation", "translation": "{Reason}. Executando a compilação de hot-reload adiada" },
     { "key": "{Space} layer index {Index} is unnamed or missing; migrating to Default (0)", "source": "{Space} layer index {Index} is unnamed or missing; migrating to Default (0)", "translation": "O índice de camada {Space, select, Physics {de física} Render {de renderização} other {{Space}}} {Index} não tem nome ou não existe; migrando para Default (0)", "note": "Space is Physics or Render." },
     { "key": "{WatcherType} started: {Directory}", "source": "{WatcherType} started: {Directory}", "translation": "{WatcherType} iniciado: {Directory}" },
-    { "key": "{WatcherType} stopped", "source": "{WatcherType} stopped", "translation": "{WatcherType} parado" }
+    { "key": "{WatcherType} stopped", "source": "{WatcherType} stopped", "translation": "{WatcherType} parado" },
+    { "key": "日本語", "source": "日本語", "translation": "日本語" },
+    { "key": "简体中文", "source": "简体中文", "translation": "简体中文" }
   ]
 }

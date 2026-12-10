@@ -1,0 +1,14 @@
+{
+  "name": "org.mass4.turian.cjk-fonts",
+  "version": "1.0.0",
+  "displayName": "Studio CJK Fonts",
+  "description": "Japanese and Simplified Chinese font faces for the Studio interface.",
+  "author": "MASS4",
+  "license": "OFL-1.1",
+  "scopes": ["studio"],
+  "engines": {
+    "gaya": ">=5.9"
+  },
+  "categories": ["gaya:font-pack"],
+  "keywords": ["font", "Japanese", "Simplified Chinese"]
+}

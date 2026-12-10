@@ -3,6 +3,7 @@ namespace Turian.Tests;
 /// <summary>Verifies file extensions map to the texture and sound formats the importer understands.</summary>
 public class AssetFormatExtensionsTests
 {
+    /// <summary>Texture paths map to the matching format, ignoring extension case.</summary>
     [Theory]
     [InlineData("a.png", TextureAssetFormat.Png)]
     [InlineData("a.JPG", TextureAssetFormat.Jpeg)]
@@ -17,6 +18,7 @@ public class AssetFormatExtensionsTests
     public void TextureFormat_FromFileExtension(string path, TextureAssetFormat expected) =>
         Assert.Equal(expected, TextureAssetFormatExtensions.FromFilePath(path));
 
+    /// <summary>Audio paths map to the matching format, ignoring extension case.</summary>
     [Theory]
     [InlineData("a.wav", SoundAssetFormat.Wav)]
     [InlineData("a.MP3", SoundAssetFormat.Mp3)]

@@ -1,5 +1,3 @@
-using System.IO.Compression;
-
 namespace Gaya.Plugin.Turian;
 
 /// <summary>
@@ -7,15 +5,22 @@ namespace Gaya.Plugin.Turian;
 /// text the Latin face cannot draw (CJK today, language-pack fonts later) resolves to it instead of a missing-glyph box.
 /// </summary>
 [PublicAPI]
-public sealed class StudioFonts
+public sealed class StudioFonts : IDisposable
 {
-    /// <summary>The family of the embedded CJK subset; it must match <c>FontOutputs</c> in <c>tools/FontSubset</c>.</summary>
-    public const string CjkFamily = "Studio CJK";
+    /// <summary>The family of the Japanese face in the built-in CJK font pack.</summary>
+    public const string JapaneseFamily = "Studio CJK Japanese";
 
-    const string CjkResource = "Gaya.Plugin.Turian.fonts.studio-cjk-ja-zh-Hans.otf.br";
+    /// <summary>The family of the Simplified Chinese face in the built-in CJK font pack.</summary>
+    public const string SimplifiedChineseFamily = "Studio CJK Simplified";
+
+    const string CjkPack = "org.mass4.turian.cjk-fonts";
+    const string JapaneseFile = "studio-cjk-ja.otf";
+    const string SimplifiedChineseFile = "studio-cjk-zh-Hans.otf";
 
     readonly Gui gui;
+    readonly string baseFamily;
     readonly List<string> families;
+    IShellLocalization? localization;
 
     /// <summary>Starts from the GUI's current UI font, which must already be configured.</summary>
     /// <param name="gui">The GUI whose UI text gains fallbacks.</param>
@@ -23,8 +28,9 @@ public sealed class StudioFonts
     {
         ArgumentNullException.ThrowIfNull(gui);
         this.gui = gui;
-        families = [gui.Fonts.ResolveRole(FontRole.Ui)?.FamilyName
-                    ?? throw new InvalidOperationException("The GUI has no UI font to add fallbacks to.")];
+        baseFamily = gui.Fonts.ResolveRole(FontRole.Ui)?.FamilyName
+                     ?? throw new InvalidOperationException("The GUI has no UI font to add fallbacks to.");
+        families = [baseFamily];
     }
 
     /// <summary>Registers a font and puts its family after every family already in the UI chain.</summary>
@@ -48,22 +54,114 @@ public sealed class StudioFonts
         gui.Fonts.SetRole(FontRole.Ui, string.Join(", ", families.Select(static name => $"\"{name}\"")));
     }
 
-    /// <summary>Adds the Japanese and Simplified Chinese subset the build embeds (see <c>tools/FontSubset</c>).</summary>
-    public void AddEmbeddedCjk()
+    /// <summary>Registers both regional faces from Turian's built-in CJK font-pack brick.</summary>
+    public void AddBuiltinCjk()
     {
-        using var font = ReadEmbeddedCjk();
-        AddFallback(CjkFamily, font);
+        if (!TryAddBuiltinCjk(out var problem))
+        {
+            throw new InvalidOperationException(problem);
+        }
     }
 
-    /// <summary>The decompressed font file of the embedded CJK subset, positioned at its start.</summary>
-    internal static MemoryStream ReadEmbeddedCjk()
+    /// <summary>Loads the built-in font pack without preventing Studio startup if a face is missing or unreadable.</summary>
+    /// <param name="problem">The file or font error, or <c>null</c> when both faces loaded.</param>
+    /// <returns><c>true</c> when both regional faces are ready.</returns>
+    public bool TryAddBuiltinCjk(out string? problem) => TryAddBuiltinCjk(ProjectPackages.BuiltinDirectory, out problem);
+
+    internal bool TryAddBuiltinCjk(string builtinDirectory, out string? problem)
     {
-        using var compressed = typeof(StudioFonts).Assembly.GetManifestResourceStream(CjkResource)
-            ?? throw new InvalidOperationException($"Missing font resource {CjkResource}.");
-        using var brotli = new BrotliStream(compressed, CompressionMode.Decompress);
-        var font = new MemoryStream();
-        brotli.CopyTo(font);
-        font.Position = 0;
-        return font;
+        try
+        {
+            using (var japanese = ReadBuiltinCjk(builtinDirectory, "ja"))
+            {
+                AddFallback(JapaneseFamily, japanese);
+            }
+
+            using (var chinese = ReadBuiltinCjk(builtinDirectory, "zh-Hans"))
+            {
+                AddFallback(SimplifiedChineseFamily, chinese);
+            }
+
+            if (localization is not null)
+            {
+                SetLocale(localization.ActiveLocale);
+            }
+
+            problem = null;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            problem = ex.Message;
+            return false;
+        }
+    }
+
+    /// <summary>Follows the Studio language so shared Hanzi use that locale's regional glyph forms.</summary>
+    /// <param name="shell">The shell localization service.</param>
+    public void FollowLocalization(IShellLocalization shell)
+    {
+        ArgumentNullException.ThrowIfNull(shell);
+        if (localization is not null)
+        {
+            localization.LocaleChanged -= SetLocale;
+        }
+
+        localization = shell;
+        localization.LocaleChanged += SetLocale;
+        SetLocale(localization.ActiveLocale);
+    }
+
+    /// <summary>Opens the face for a locale from the built-in font-pack brick.</summary>
+    /// <param name="locale">The locale whose CJK face to open.</param>
+    internal static FileStream ReadBuiltinCjk(string locale)
+        => ReadBuiltinCjk(ProjectPackages.BuiltinDirectory, locale);
+
+    internal static FileStream ReadBuiltinCjk(string builtinDirectory, string locale)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(builtinDirectory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(locale);
+        var file = FamilyForLocale(locale) == SimplifiedChineseFamily ? SimplifiedChineseFile : JapaneseFile;
+        return File.OpenRead(Path.Combine(builtinDirectory, CjkPack, "Themes", file));
+    }
+
+    /// <summary>The registered fallback family for a locale; zh-Hans uses simplified regional forms.</summary>
+    /// <param name="locale">A BCP-47 locale.</param>
+    public static string FamilyForLocale(string locale)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(locale);
+        return locale.Equals("zh-Hans", StringComparison.OrdinalIgnoreCase)
+               || locale.StartsWith("zh-Hans-", StringComparison.OrdinalIgnoreCase)
+            ? SimplifiedChineseFamily
+            : JapaneseFamily;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (localization is not null)
+        {
+            localization.LocaleChanged -= SetLocale;
+            localization = null;
+        }
+    }
+
+    internal void SetLocale(string locale)
+    {
+        var regional = FamilyForLocale(locale);
+        if (families.Count == 1)
+        {
+            gui.Fonts.SetRole(FontRole.Ui, $"\"{baseFamily}\"");
+            return;
+        }
+
+        if (!families.Contains(regional, StringComparer.OrdinalIgnoreCase))
+        {
+            regional = families.Skip(1).FirstOrDefault() ?? regional;
+        }
+
+        var chain = new[] { baseFamily, regional }
+            .Concat(families.Skip(1).Where(name => !name.Equals(regional, StringComparison.OrdinalIgnoreCase)));
+        gui.Fonts.SetRole(FontRole.Ui, string.Join(", ", chain.Select(static name => $"\"{name}\"")));
     }
 }

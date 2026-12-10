@@ -13,37 +13,6 @@
         <EmbeddedResource Include="Resources/logo.png"/>
     </ItemGroup>
 
-    <!-- The CJK fallback font is a subset of a pinned Noto Sans CJK, cut at build time by tools/FontSubset from code point
-         sets generated from the national standards and the shell's own string tables. The source font is downloaded once
-         into the cache folder (TURIAN_FONT_CACHE or .local/font-cache; CI keeps it between runs). -->
-    <PropertyGroup>
-        <StudioFontCache Condition="'$(StudioFontCache)' == '' And '$(TURIAN_FONT_CACHE)' != ''">$(TURIAN_FONT_CACHE)</StudioFontCache>
-        <StudioFontCache Condition="'$(StudioFontCache)' == ''">$(SolutionDir).local/font-cache</StudioFontCache>
-        <StudioFontOutput>$(MSBuildProjectDirectory)/obj/fonts/</StudioFontOutput>
-        <StudioFontDotnet Condition="'$(DOTNET_HOST_PATH)' != ''">$(DOTNET_HOST_PATH)</StudioFontDotnet>
-        <StudioFontDotnet Condition="'$(StudioFontDotnet)' == ''">dotnet</StudioFontDotnet>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <StudioStringTable Include="Localization/*.strings"/>
-        <ProjectReference Include="$(SolutionDir)/tools/FontSubset/FontSubset.csproj" ReferenceOutputAssembly="false"
-                          OutputItemType="StudioFontTool"/>
-    </ItemGroup>
-
-    <Target Name="GenerateStudioCjkFont" Condition="'$(DesignTimeBuild)' != 'true' And '@(StudioFontTool)' != ''"
-            Inputs="@(StudioStringTable);@(StudioFontTool)"
-            Outputs="$(StudioFontOutput)fonts.done;$(StudioFontOutput)studio-cjk-ja-zh-Hans.otf.br;$(StudioFontOutput)studio-cjk-ja-zh-Hans.otf.br.stamp">
-        <Exec Command="&quot;$(StudioFontDotnet)&quot; &quot;@(StudioFontTool)&quot; generate --cache &quot;$(StudioFontCache)&quot; --out &quot;$(StudioFontOutput)&quot; --strings &quot;$(MSBuildProjectDirectory)/Localization&quot;"/>
-    </Target>
-
-    <Target Name="EmbedStudioFonts" DependsOnTargets="GenerateStudioCjkFont" BeforeTargets="AssignTargetPaths">
-        <ItemGroup>
-            <StudioFontFile Include="$(StudioFontOutput)*.otf.br"/>
-            <EmbeddedResource Include="@(StudioFontFile)"
-                              LogicalName="Gaya.Plugin.Turian.fonts.%(StudioFontFile.Filename)%(StudioFontFile.Extension)"/>
-        </ItemGroup>
-    </Target>
-
     <!-- Internal libraries -->
     <ItemGroup>
         <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Sdk/Gaya.Sdk.csproj"/>
@@ -70,11 +39,6 @@
     <ItemGroup>
         <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="MASS4.Autoformers.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
-    </ItemGroup>
-
-    <!-- External libraries -->
-    <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     </ItemGroup>
 
 </Project>

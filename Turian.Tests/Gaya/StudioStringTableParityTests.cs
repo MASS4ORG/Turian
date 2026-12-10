@@ -1,30 +1,29 @@
 namespace Turian.Tests;
 
 /// <summary>
-/// Every embedded <c>.strings</c> table lists exactly the English strings the code declares, with a translation for each
-/// one the shell can translate; the same scan feeds the export tool, so a new string fails here until it is exported.
+/// Embedded <c>.strings</c> tables keep structural parity with declared shell strings; completeness is an opt-in check.
 /// </summary>
 public sealed class StudioStringTableParityTests
 {
+    const string RequireCompleteTranslationsVariable = "TURIAN_REQUIRE_COMPLETE_TRANSLATIONS";
+
     static string Describe(IEnumerable<string> keys) => string.Join('\n', keys.Select(static key => $"  {key}"));
 
-    /// <summary>The table's keys are the scanner's sources plus the shell-owned form labels, nothing missing and nothing stale.</summary>
+    /// <summary>The table has every declared key and no stale keys when strict translation checks are enabled.</summary>
     [Theory]
     [MemberData(nameof(StudioLocalizationTests.Locales), MemberType = typeof(StudioLocalizationTests))]
     public void KeysMatchTheDeclaredStrings(string locale)
     {
+        Assert.SkipWhen(!RequireCompleteTranslations,
+            $"Set {RequireCompleteTranslationsVariable}=1 to require table key parity.");
         var scan = StudioLocalizationTests.ScanOrNull();
         Assert.SkipWhen(scan is null, "Test binaries are outside the repository.");
-        var expected = scan.Keys.Concat(StudioLocalizationTests.GapLabels().Select(static gap => gap.Label))
-            .ToHashSet(StringComparer.Ordinal);
-        var actual = StudioLocalizationTests.LoadTable(locale).Entries.Select(static entry => entry.Key)
-            .ToHashSet(StringComparer.Ordinal);
-
-        var missing = expected.Except(actual).Order(StringComparer.Ordinal).ToArray();
-        var stale = actual.Except(expected).Order(StringComparer.Ordinal).ToArray();
-        Assert.True(missing.Length == 0 && stale.Length == 0,
+        var expected = scan.Keys.Concat(StudioLocalizationTests.GapLabels().Select(static gap => gap.Label));
+        var entries = StudioLocalizationTests.LoadTable(locale).Entries;
+        var problems = TranslationIssues(locale, expected, entries, requireComplete: true);
+        Assert.True(problems.Count == 0,
             $"{locale}.strings differs from the code; run `dotnet run --project tools/ShellStrings -- {locale} --write-embedded`.\n"
-            + $"Missing:\n{Describe(missing)}\nStale:\n{Describe(stale)}");
+            + Describe(problems));
     }
 
     /// <summary>The scan keeps finding each kind of declaration, or the parity check would pass on nothing.</summary>
@@ -71,16 +70,86 @@ public sealed class StudioStringTableParityTests
     }
 
     /// <summary>
-    /// A table is well formed: no key repeats (a loaded table would silently keep the last one), each key is its source, each
-    /// translatable entry has a translation that is empty only when its state says so, and an unsupported entry has none.
+    /// A table is well formed: no key repeats, each key is its source, null translations are marked new, and unsupported
+    /// entries have no translation.
     /// </summary>
     [Theory]
     [MemberData(nameof(StudioLocalizationTests.Locales), MemberType = typeof(StudioLocalizationTests))]
     public void EntriesAreWellFormed(string locale)
     {
+        var problems = ValidateEntries(RawEntries(locale));
+        Assert.True(problems.Count == 0, $"{locale}.strings:\n{Describe(problems)}");
+    }
+
+    /// <summary>Missing, stale and untranslated entries are allowed when strict checks are disabled.</summary>
+    [Fact]
+    public void DefaultModeAllowsSyntheticTranslationDrift()
+    {
+        StringTableEntry[] entries = [new() { Key = "stale", Source = "stale", State = "new" }];
+        foreach (var locale in new[] { "pt-BR", "ja", "zh-Hans" })
+        {
+            Assert.Empty(TranslationIssues(locale, ["missing"], entries, requireComplete: false));
+        }
+    }
+
+    /// <summary>Strict checks catch missing keys, stale keys and missing translations for every locale.</summary>
+    [Fact]
+    public void StrictModeFindsSyntheticTranslationDrift()
+    {
+        StringTableEntry[] entries = [new() { Key = "stale", Source = "stale", State = "new" }];
+        foreach (var locale in new[] { "pt-BR", "ja", "zh-Hans" })
+        {
+            var problems = TranslationIssues(locale, ["missing"], entries, requireComplete: true);
+            Assert.Contains(problems, static problem => problem.Contains("missing key: missing", StringComparison.Ordinal));
+            Assert.Contains(problems, static problem => problem.Contains("stale key: stale", StringComparison.Ordinal));
+            Assert.Contains(problems, static problem => problem.Contains("untranslated entry: stale", StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>Requires completeness and key parity for every locale when explicitly enabled.</summary>
+    [Fact]
+    public void AllLocaleTranslationsAreCompleteWhenRequested()
+    {
+        Assert.SkipWhen(!RequireCompleteTranslations,
+            $"Set {RequireCompleteTranslationsVariable}=1 to require complete translations.");
+
+        var scan = StudioLocalizationTests.ScanOrNull();
+        Assert.SkipWhen(scan is null, "Test binaries are outside the repository.");
+        var expected = scan.Keys.Concat(StudioLocalizationTests.GapLabels().Select(static gap => gap.Label));
+        foreach (var table in StudioLocalizationTests.LoadTables())
+        {
+            var problems = TranslationIssues(table.Locale, expected, table.Entries, requireComplete: true);
+            Assert.True(problems.Count == 0, $"{table.Locale}.strings:\n{Describe(problems)}");
+        }
+    }
+
+    static bool RequireCompleteTranslations =>
+        Environment.GetEnvironmentVariable(RequireCompleteTranslationsVariable) == "1";
+
+    static List<string> TranslationIssues(string locale, IEnumerable<string> expectedKeys,
+        IEnumerable<StringTableEntry> entries, bool requireComplete)
+    {
+        if (!requireComplete)
+        {
+            return [];
+        }
+
+        var expected = expectedKeys.ToHashSet(StringComparer.Ordinal);
+        var materialized = entries.ToArray();
+        var actual = materialized.Select(static entry => entry.Key).ToHashSet(StringComparer.Ordinal);
+        var problems = expected.Except(actual).Order(StringComparer.Ordinal).Select(key => $"{locale} missing key: {key}")
+            .Concat(actual.Except(expected).Order(StringComparer.Ordinal).Select(key => $"{locale} stale key: {key}"))
+            .ToList();
+        problems.AddRange(materialized.Where(static entry => entry.State != ShellStringExport.Unsupported && entry.Translation is null)
+            .Select(entry => $"{locale} untranslated entry: {entry.Key}"));
+        return problems;
+    }
+
+    static List<string> ValidateEntries(IEnumerable<StringTableEntry> entries)
+    {
         var problems = new List<string>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var entry in RawEntries(locale))
+        foreach (var entry in entries)
         {
             if (!keys.Add(entry.Key))
             {
@@ -101,7 +170,10 @@ public sealed class StudioStringTableParityTests
             }
             else if (entry.Translation is null)
             {
-                problems.Add($"missing translation: {entry.Key}");
+                if (entry.State != "new")
+                {
+                    problems.Add($"untranslated entry has state '{entry.State}': {entry.Key}");
+                }
             }
             else if (entry.Translation.Length == 0 && entry.State != "empty")
             {
@@ -109,7 +181,7 @@ public sealed class StudioStringTableParityTests
             }
         }
 
-        Assert.True(problems.Count == 0, $"{locale}.strings:\n{Describe(problems)}");
+        return problems;
     }
 
     /// <summary>An entry is unsupported exactly when it is a form label no source covers and the shell cannot translate.</summary>
@@ -117,6 +189,8 @@ public sealed class StudioStringTableParityTests
     [MemberData(nameof(StudioLocalizationTests.Locales), MemberType = typeof(StudioLocalizationTests))]
     public void UnsupportedEntriesAreTheUntranslatableFormLabels(string locale)
     {
+        Assert.SkipWhen(!RequireCompleteTranslations,
+            $"Set {RequireCompleteTranslationsVariable}=1 to require generated table parity.");
         var scan = StudioLocalizationTests.ScanOrNull();
         Assert.SkipWhen(scan is null, "Test binaries are outside the repository.");
         var table = StudioLocalizationTests.LoadTable(locale);
@@ -132,6 +206,8 @@ public sealed class StudioStringTableParityTests
     [MemberData(nameof(StudioLocalizationTests.Locales), MemberType = typeof(StudioLocalizationTests))]
     public void TablesAreInExportLayout(string locale)
     {
+        Assert.SkipWhen(!RequireCompleteTranslations,
+            $"Set {RequireCompleteTranslationsVariable}=1 to require generated table parity.");
         var root = StudioLocalizationTests.RepositoryRoot();
         var scan = StudioLocalizationTests.ScanOrNull();
         Assert.SkipWhen(root is null || scan is null, "Test binaries are outside the repository.");

@@ -73,6 +73,24 @@ static class ShellStringsTool
             report.WriteLine($"unextractable {site.File}:{site.Line} {site.Call} ({site.Reason})");
         }
 
+        var logs = scan.Sources.Where(static source => source.Kind == ShellStringKind.Log).ToArray();
+        report.WriteLine($"log templates: {logs.Select(static source => source.Text).Distinct(StringComparer.Ordinal).Count()} "
+                         + $"from {logs.Length} calls; left out: "
+                         + string.Join(", ", scan.Skipped.GroupBy(static site => site.Reason).OrderBy(static group => group.Key, StringComparer.Ordinal)
+                             .Select(static group => $"{group.Count()} {group.Key}")));
+        foreach (var project in logs.GroupBy(static source => Project(source.File)).OrderBy(static group => group.Key, StringComparer.Ordinal))
+        {
+            report.WriteLine($"log templates in {project.Key}: {project.Select(static source => source.Text).Distinct(StringComparer.Ordinal).Count()}");
+        }
+
+        foreach (var site in scan.Skipped.Where(static site => site.Reason != "debug or trace"))
+        {
+            report.WriteLine($"left out {site.File}:{site.Line} {site.Call} ({site.Reason})");
+        }
+
         return 0;
     }
+
+    // The project folder of a file: up to three folders deep, which names Engine/Core and Gaya/Gaya.Host alike.
+    static string Project(string file) => string.Join('/', file.Split('/')[..^1].Take(3));
 }
