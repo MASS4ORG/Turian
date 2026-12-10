@@ -75,6 +75,7 @@ sealed partial class SceneViewport : IDisposable
     /// active document's viewport follows them; null means always.
     /// </param>
     /// <param name="pickers">Lets editor bricks handle a selection click before the scene pick; null means none.</param>
+    /// <param name="localization">Translates the viewport's messages and its toolbar; null means English.</param>
     public SceneViewport(
         Vulkan vulkan,
         AssetDatabase assets,
@@ -88,8 +89,10 @@ sealed partial class SceneViewport : IDisposable
         LocaleService locale,
         LayerFilter? layers = null,
         Func<bool>? isActive = null,
-        ViewportPickerCatalog? pickers = null)
+        ViewportPickerCatalog? pickers = null,
+        StudioLocalization? localization = null)
     {
+        Text = localization ?? new StudioLocalization();
         this.pickers = pickers;
         this.isActive = isActive ?? (static () => true);
         this.vulkan = vulkan;
@@ -114,6 +117,9 @@ sealed partial class SceneViewport : IDisposable
         Gizmo.DragEnded += OnGizmoDragEnded;
         Gizmo.TransformEdited += NotifyGizmoMutation;
     }
+
+    /// <summary>Translates the viewport and toolbar text into the Studio language.</summary>
+    internal StudioLocalization Text { get; }
 
     /// <summary>The interactive transform gizmo, so the panel's toolbar can drive its mode and snap.</summary>
     public TransformGizmo Gizmo { get; } = new();
@@ -167,7 +173,7 @@ sealed partial class SceneViewport : IDisposable
 
         if (failure is not null)
         {
-            gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            gui.DrawText(Text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
             return;
         }
 
@@ -189,8 +195,8 @@ sealed partial class SceneViewport : IDisposable
         catch (Exception ex)
         {
             log.LogError(ex, "The scene viewport failed to render");
-            failure = "Scene rendering failed — see the log.";
-            gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            failure = L("Scene rendering failed — see the log.");
+            gui.DrawText(Text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
         }
         DrawGestureFeedback(gui);
     }
@@ -256,7 +262,7 @@ sealed partial class SceneViewport : IDisposable
         {
             // A studio without a usable device still has to open its other panels.
             log.LogError(ex, "The scene viewport could not start");
-            failure = "Scene rendering is unavailable — see the log.";
+            failure = L("Scene rendering is unavailable — see the log.");
             return false;
         }
 

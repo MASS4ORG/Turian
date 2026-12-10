@@ -8,42 +8,44 @@ sealed partial class SceneTreePanel
         if (node is not null && view.IsLocked(node)) { return; }
         var isRoot = node is not null && node.Parent is null;
 
-        menu.Item("Rename", () => BeginRename(node), enabled: node is not null && !isRoot);
-        menu.Item("Delete", DeleteSelected, enabled: HasEditableSelection);
-        menu.Item("Duplicate", DuplicateSelected, enabled: HasEditableSelection);
+        menu.Item(localization.T("Rename"), () => BeginRename(node), enabled: node is not null && !isRoot);
+        menu.Item(localization.T("Delete"), DeleteSelected, enabled: HasEditableSelection);
+        menu.Item(localization.T("Duplicate"), DuplicateSelected, enabled: HasEditableSelection);
         BuildMoveMenu(menu, node);
         menu.Separator();
         BuildClipboardMenu(menu, node);
         menu.Separator();
-        menu.Item("New Node", () => Create(node, asChild: false), enabled: node is not null);
-        menu.Item("New Child Node", () => Create(node, asChild: true), enabled: node is not null);
+        menu.Item(localization.T("New Node"), () => Create(node, asChild: false), enabled: node is not null);
+        menu.Item(localization.T("New Child Node"), () => Create(node, asChild: true), enabled: node is not null);
         menu.Separator();
         BuildPrefabMenu(menu, node, isRoot);
     }
 
     void BuildMoveMenu(FlyoutBuilder menu, Node? node)
     {
-        menu.Item("Move Up", () => Restructure(node!, () => MoveBy(node!, -1)),
+        menu.Item(localization.T("Move Up"), () => Restructure(node!, () => MoveBy(node!, -1)),
             enabled: node?.Parent is { } above && above.Children.IndexOf(node) > 0);
-        menu.Item("Move Down", () => Restructure(node!, () => MoveBy(node!, 1)),
+        menu.Item(localization.T("Move Down"), () => Restructure(node!, () => MoveBy(node!, 1)),
             enabled: node?.Parent is { } below && below.Children.IndexOf(node) < below.Children.Count - 1);
     }
 
     void BuildClipboardMenu(FlyoutBuilder menu, Node? node)
     {
         var canPaste = CanPaste && node is not null;
-        menu.Item("Cut", CutSelected, enabled: HasEditableSelection);
-        menu.Item("Copy", CopySelected, enabled: HasEditableSelection);
-        menu.Item("Paste", () => Paste(node, asChild: false), enabled: canPaste);
-        menu.Item("Paste as Child", () => Paste(node, asChild: true), enabled: canPaste);
+        menu.Item(localization.T("Cut"), CutSelected, enabled: HasEditableSelection);
+        menu.Item(localization.T("Copy"), CopySelected, enabled: HasEditableSelection);
+        menu.Item(localization.T("Paste"), () => Paste(node, asChild: false), enabled: canPaste);
+        menu.Item(localization.T("Paste as Child"), () => Paste(node, asChild: true), enabled: canPaste);
     }
 
     void BuildPrefabMenu(FlyoutBuilder menu, Node? node, bool isRoot)
     {
-        menu.Item("Create Prefab", () => CreatePrefab(node), enabled: node is not null && !isRoot);
-        menu.Item("Open Prefab", () => prefabStage.OpenPrefab(node!), enabled: node?.PrefabInstance is not null);
-        menu.Item("Unpack Prefab", () => Unpack(node, completely: false), enabled: node?.PrefabInstance is not null);
-        menu.Item("Unpack Prefab Completely", () => Unpack(node, completely: true),
+        menu.Item(localization.T("Create Prefab"), () => CreatePrefab(node), enabled: node is not null && !isRoot);
+        menu.Item(localization.T("Open Prefab"), () => prefabStage.OpenPrefab(node!),
+            enabled: node?.PrefabInstance is not null);
+        menu.Item(localization.T("Unpack Prefab"), () => Unpack(node, completely: false),
+            enabled: node?.PrefabInstance is not null);
+        menu.Item(localization.T("Unpack Prefab Completely"), () => Unpack(node, completely: true),
             enabled: node?.PrefabInstance is not null);
     }
 

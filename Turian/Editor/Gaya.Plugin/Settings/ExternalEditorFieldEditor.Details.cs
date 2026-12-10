@@ -37,7 +37,7 @@ sealed partial class ExternalEditorFieldEditor
             }
         }
 
-        Line(gui, $"{T("Arguments")}: {string.Join(' ', EditorArgumentTemplate.Tokens)}", Theme.InkDim);
+        Line(gui, T("Arguments: {0}", string.Join(' ', EditorArgumentTemplate.Tokens)), Theme.InkDim);
     }
 
     /// <summary>A badge and a quick fix when the chosen editor cannot be started.</summary>
@@ -78,7 +78,7 @@ sealed partial class ExternalEditorFieldEditor
 
         return choice.Executable.Length == 0
             ? $"⚠ {T("No program chosen yet.")}"
-            : $"⚠ {T("Not found")}: {choice.Executable}";
+            : $"⚠ {T("Not found: {0}", choice.Executable)}";
     }
 
     /// <summary>The options the chosen editor's brick contributes, such as reusing an existing window.</summary>

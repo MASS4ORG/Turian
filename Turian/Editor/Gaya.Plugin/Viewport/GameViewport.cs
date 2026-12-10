@@ -49,6 +49,7 @@ sealed partial class GameViewport : IDisposable
     IRenderStatisticsTarget? statisticsTarget;
     CameraComponent? lastResizedCamera;
     string? failure;
+    readonly StudioLocalization text;
     bool renderFailed;
 
     byte[] pixels = [];
@@ -65,12 +66,14 @@ sealed partial class GameViewport : IDisposable
     /// <param name="keyboard">The keyboard route shared with the Studio play commands.</param>
     /// <param name="pickers">Lets editor bricks handle a click while nothing plays; null means none.</param>
     /// <param name="processPlay">Optional opt-in child process that supplies frames and receives input.</param>
+    /// <param name="localization">Translates the viewport's messages; null means English.</param>
     public GameViewport(
         Vulkan vulkan, AssetDatabase assets, SceneTreeController sceneTree, PlayModeService playMode, ILogger log,
         EditorCameraSettings? cameraSettings = null, IPlayFrameProfiler? frameProfiler = null,
         GameKeyboardInput? keyboard = null, ViewportPickerCatalog? pickers = null,
-        StudioPlayProcessSession? processPlay = null)
+        StudioPlayProcessSession? processPlay = null, StudioLocalization? localization = null)
     {
+        text = localization ?? new StudioLocalization();
         this.pickers = pickers;
         this.vulkan = vulkan;
         this.assets = assets;
@@ -168,8 +171,8 @@ sealed partial class GameViewport : IDisposable
             log.LogError(ex, "The game viewport failed to render");
             ReleaseInput();
             renderFailed = true;
-            failure = "Game rendering failed — see the log.";
-            gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            failure = L("Game rendering failed — see the log.");
+            gui.DrawText(text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
         }
     }
 
@@ -213,7 +216,7 @@ sealed partial class GameViewport : IDisposable
         if (root is null || camera is null || camera is CameraComponent { Node: null })
         {
             ReleaseInput();
-            gui.DrawText("No camera in the scene.", ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
+            gui.DrawText(text.T("No camera in the scene."), ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
                 centerInRect: false);
             return;
         }
@@ -277,7 +280,7 @@ sealed partial class GameViewport : IDisposable
     {
         if (failure is not null)
         {
-            gui.DrawText(failure, ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            gui.DrawText(text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
             return false;
         }
         var (width, height) = PixelSize(gui.CurrentNode.Rect);
@@ -358,7 +361,7 @@ sealed partial class GameViewport : IDisposable
         {
             // A studio without a usable device still has to open its other panels.
             log.LogError(ex, "The game viewport could not start");
-            failure = "Game rendering is unavailable — see the log.";
+            failure = L("Game rendering is unavailable — see the log.");
             return false;
         }
 

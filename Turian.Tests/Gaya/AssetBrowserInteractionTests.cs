@@ -312,8 +312,8 @@ public sealed class AssetBrowserInteractionTests
         browser.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
         browser.Frame(Header);
         browser.Frame(Header);
-        var preferences = typeof(AssetBrowserPanel).GetMethod("HeaderPreferences", BindingFlags.NonPublic | BindingFlags.Static)!;
-        void Draw(Gui gui) => preferences.Invoke(null, [gui, browser.Preferences, store]);
+        var preferences = typeof(AssetBrowserPanel).GetMethod("HeaderPreferences", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        void Draw(Gui gui) => preferences.Invoke(browser.Panel, [gui, browser.Preferences, store]);
         browser.Frame(Draw);
         browser.Input.MousePosition.Returns(new Vector2(10, 10));
         browser.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);

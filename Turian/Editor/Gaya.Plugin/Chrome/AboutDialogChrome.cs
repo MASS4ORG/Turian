@@ -59,8 +59,8 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
             }
 
             gui.DrawText("Turian Studio", Theme.Text(18f), Theme.Ink);
-            gui.DrawText($"{localization.T("Version")} {BuildInfo.Version}", Theme.Text(12f), Theme.InkDim);
-            gui.DrawText($"{localization.T("Built")} {BuildInfo.CompilationDate}", Theme.Text(11f), Theme.InkDim);
+            gui.DrawText(localization.T("Version {0}", BuildInfo.Version), Theme.Text(12f), Theme.InkDim);
+            gui.DrawText(localization.T("Built {0}", BuildInfo.CompilationDate), Theme.Text(11f), Theme.InkDim);
         }
     }
 
@@ -71,12 +71,12 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
             Divider(gui);
             gui.DrawText(localization.T("Documentation & Community"), Theme.Text(14f), Theme.Ink, centerInRect: false);
 
-            Link(gui, "Documentation", "https://Turian.MASS4.org/");
-            Link(gui, "Blog", "https://Turian.MASS4.org/blog");
-            Link(gui, "Changelog", "https://github.com/MASS4ORG/Turian/blob/main/docs/CHANGELOG.md");
-            Link(gui, "Discord", "https://discord.com/channels/1104509879269457982/1104509879865057342");
-            Link(gui, "Matrix", "https://matrix.to/#/!yyiCIgJgQDezXOaEgK:matrix.org?via=matrix.org");
-            Link(gui, "Issues", "https://github.com/MASS4ORG/Turian/issues");
+            Link(gui, L("Documentation"), "https://Turian.MASS4.org/");
+            Link(gui, L("Blog"), "https://Turian.MASS4.org/blog");
+            Link(gui, L("Changelog"), "https://github.com/MASS4ORG/Turian/blob/main/docs/CHANGELOG.md");
+            Link(gui, L("Discord"), "https://discord.com/channels/1104509879269457982/1104509879865057342");
+            Link(gui, L("Matrix"), "https://matrix.to/#/!yyiCIgJgQDezXOaEgK:matrix.org?via=matrix.org");
+            Link(gui, L("Issues"), "https://github.com/MASS4ORG/Turian/issues");
         }
     }
 

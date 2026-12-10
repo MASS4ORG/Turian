@@ -98,7 +98,7 @@ sealed partial class AssetBrowserPanel
     {
         SearchControl(gui);
         if (StudioControls.SmallTextButton(gui, "×", "assets/clearFilters", ThemeTokens.Current.Scale(22),
-                "Clear filters"))
+                T("Clear filters")))
         {
             ClearFilters(gui);
         }
@@ -132,7 +132,7 @@ sealed partial class AssetBrowserPanel
         using (gui.Node(0, theme.Scale(24), "assets/searchField").ExpandWidth().Enter())
         {
             var next = search;
-            gui.TextInput(ref next, placeholder: "Search (type:, label:, is:favorite)",
+            gui.TextInput(ref next, placeholder: T("Search (type:, label:, is:favorite)"),
                 id: searchId, grabFocus: searchFocusRequested).ExpandWidth().Height(theme.Scale(24));
             if (next != search) { search = next; QueryChanged(gui); }
             if (gui.Pass == Pass.Pass2Render && searchFocusRequested)
@@ -150,7 +150,7 @@ sealed partial class AssetBrowserPanel
     void FavoriteControl(Gui gui)
     {
         var value = favoritesOnly;
-        gui.Checkbox(ref value, "Fav");
+        gui.Checkbox(ref value, T("Fav"));
         if (value != favoritesOnly) { favoritesOnly = value; QueryChanged(gui); }
     }
 
@@ -160,18 +160,19 @@ sealed partial class AssetBrowserPanel
         var width = compactToolbar ? Math.Clamp((toolbarWidth - theme.Scale(140)) / 2, theme.Scale(60),
             theme.Scale(90)) : theme.Scale(90);
         gui.MultiDropdown(typeOptions, filterTypes,
-            out var kinds, display: id => TypeName(id), placeholder: "Type").Width(width).Height(theme.Scale(24));
+            out var kinds, display: id => TypeName(id), placeholder: T("Type")).Width(width).Height(theme.Scale(24));
         if (kinds.Changed) { filterTypes = kinds.Selected; QueryChanged(gui); }
         gui.MultiDropdown(labelOptions, filterLabels,
-            out var labels, placeholder: "Labels").Width(width).Height(theme.Scale(24));
+            out var labels, placeholder: T("Labels")).Width(width).Height(theme.Scale(24));
         if (labels.Changed) { filterLabels = labels.Selected; QueryChanged(gui); }
     }
 
+    // A kind's name is authored English in the catalog (or a brick); the table translates the ones it knows.
     string TypeName(string id) => id switch
     {
-        AssetQuery.FolderType => "Folder",
-        AssetQuery.OtherType => "Other",
-        _ => types.Types.FirstOrDefault(type => type.Id == id)?.DisplayName ?? id,
+        AssetQuery.FolderType => T("Folder"),
+        AssetQuery.OtherType => T("Other"),
+        _ => T(types.Types.FirstOrDefault(type => type.Id == id)?.DisplayName ?? id),
     };
 
     void SetZoom(int zoom)

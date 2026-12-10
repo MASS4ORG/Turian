@@ -72,14 +72,15 @@ sealed partial class InspectorPanel
         {
             if (!single)
             {
-                gui.DrawText($"{frameAssets.Count} Assets", Theme.Text(13), Theme.Ink, centerInRect: false);
+                gui.DrawText(text.T("{0, plural, one {# Asset} other {# Assets}}", frameAssets.Count), Theme.Text(13),
+                    Theme.Ink, centerInRect: false);
                 return;
             }
 
             var interactable = gui.GetInteractable();
             var hot = interactable.OnHover();
             gui.CurrentNode.Cursor(PointerCursor.Hand);
-            gui.DrawText(AssetHeading(inspection), Theme.Text(13), hot ? Theme.AccentHover : Theme.Info,
+            gui.DrawText(AssetHeading(inspection, text), Theme.Text(13), hot ? Theme.AccentHover : Theme.Info,
                 centerInRect: false);
 
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick() && inspection.Metadata is { } metadata)
@@ -91,13 +92,29 @@ sealed partial class InspectorPanel
 
     /// <summary>
     /// The asset's file name followed by its kind in parentheses, the way Unity titles an inspected asset; the
-    /// kind is the inspection's own title when there is no asset metadata behind it.
+    /// kind is the inspection's own title when there is no asset metadata behind it; <paramref name="translator"/>
+    /// names it in the shell's language.
     /// </summary>
-    internal static string AssetHeading(AssetInspection inspection)
+    internal static string AssetHeading(AssetInspection inspection, StudioLocalization? translator = null)
     {
         var kind = inspection.Metadata?.GetType().Name ?? inspection.Title;
         kind = kind.Length > "Asset".Length && kind.EndsWith("Asset", StringComparison.Ordinal) ? kind[..^"Asset".Length] : kind;
-        return $"{Path.GetFileName(inspection.AbsolutePath)} ({kind})";
+        return $"{Path.GetFileName(inspection.AbsolutePath)} ({translator?.T(kind) ?? kind})";
+    }
+
+    // The studio composes "{kind} Import Settings" and "{title} (read-only brick)"; they translate as templates.
+    string AssetTitle(string title)
+    {
+        const string readOnly = " (read-only brick)";
+        const string importSettings = " Import Settings";
+        if (title.EndsWith(readOnly, StringComparison.Ordinal))
+        {
+            return text.T("{0} (read-only brick)", AssetTitle(title[..^readOnly.Length]));
+        }
+
+        return title.EndsWith(importSettings, StringComparison.Ordinal)
+            ? text.T("{0} Import Settings", T(title[..^importSettings.Length]))
+            : T(title);
     }
 
     void RenderAssetFields(Gui gui, AssetInspection inspection)
@@ -110,7 +127,7 @@ sealed partial class InspectorPanel
                 gui.DrawBackgroundRect(Theme.Panel, 3);
             }
 
-            gui.DrawText(inspection.Title, Theme.Text(12), Theme.Ink, centerInRect: false);
+            gui.DrawText(AssetTitle(inspection.Title), Theme.Text(12), Theme.Ink, centerInRect: false);
         }
 
         using (gui.Node(-1, -1, "inspector/asset/fields").ExpandWidth().Direction(Axis.Vertical)
@@ -181,12 +198,12 @@ sealed partial class InspectorPanel
         {
             using (gui.Node().Expand().Enter()) { }
 
-            if (TextButton(gui, "Revert", "inspector/asset/revert", assetDirty))
+            if (TextButton(gui, T("Revert"), "inspector/asset/revert", assetDirty))
             {
                 revertRequested = true;
             }
 
-            if (TextButton(gui, "Apply", "inspector/asset/apply", assetDirty))
+            if (TextButton(gui, T("Apply"), "inspector/asset/apply", assetDirty))
             {
                 applyRequested = true;
             }

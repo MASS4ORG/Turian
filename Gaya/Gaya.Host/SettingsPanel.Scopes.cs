@@ -8,8 +8,9 @@ sealed partial class SettingsPanel
 
     static string ScopeLabel(SettingsScope value) => value switch
     {
-        SettingsScope.User => "Global",
-        SettingsScope.Personal => "Personal Workspace",
+        SettingsScope.User => L("Global"),
+        SettingsScope.Workspace => L("Workspace"),
+        SettingsScope.Personal => L("Personal Workspace"),
         _ => value.ToString(),
     };
 

@@ -40,8 +40,8 @@ public static class ExternalEditorWindows
     /// <returns>The label.</returns>
     public static string Label(ExternalEditorWindow window) => window switch
     {
-        ExternalEditorWindow.NewWindow => "Always a new window",
-        ExternalEditorWindow.Reuse => "Reuse the last window",
-        _ => "New window unless this project is open",
+        ExternalEditorWindow.NewWindow => L("Always a new window"),
+        ExternalEditorWindow.Reuse => L("Reuse the last window"),
+        _ => L("New window unless this project is open"),
     };
 }

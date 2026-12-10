@@ -31,6 +31,9 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
 
     string T(string source) => localization?.T(source) ?? source;
 
+    string T(string source, params object?[] args) =>
+        localization?.T(source, args) ?? string.Format(CultureInfo.CurrentCulture, source, args);
+
     /// <inheritdoc />
     public void Draw(Gui gui, SettingsFieldContext field)
     {

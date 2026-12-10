@@ -8,13 +8,13 @@ namespace Gaya.Plugin.Turian;
 static class StudioCommands
 {
     internal const string OpenCSharpProjectId = "gaya.turian.openCSharpProject";
-    internal const string OpenCSharpProjectLabel = "Open C# Project";
+    internal static readonly string OpenCSharpProjectLabel = L("Open C# Project");
 
     /// <summary>Registers the project test runner command and its menu entry.</summary>
     /// <param name="context">The plugin registration surface.</param>
     public static void RegisterTests(IPluginContext context) =>
         Add(context, MenuIds.Project, "3", 9, new CommandDescriptor(
-                "gaya.turian.tests", "Run: Test Runner…",
+                "gaya.turian.tests", L("Run: Test Runner…"),
                 static sp => sp.GetRequiredService<IShellHost>().ShowPanel(GayaPlugin.TestRunnerPanelId), HasProject)
         { DynamicLabel = Localized("Test Runner…") });
 
@@ -35,23 +35,23 @@ static class StudioCommands
     static void RegisterFile(IPluginContext context)
     {
         Add(context, MenuIds.File, "1", 0, new CommandDescriptor(
-            "gaya.turian.newProject", "File: New Project…",
+            "gaya.turian.newProject", L("File: New Project…"),
             NewProject)
         { DynamicLabel = Localized("New Project…") });
         Add(context, MenuIds.File, "1", 1, new CommandDescriptor(
-            "gaya.turian.openProject", "File: Open Project…",
+            "gaya.turian.openProject", L("File: Open Project…"),
             OpenProject)
         { DynamicLabel = Localized("Open…") });
 
         Add(context, MenuIds.File, "2-save", 2, new CommandDescriptor(
-            "gaya.turian.save", "File: Save",
+            "gaya.turian.save", L("File: Save"),
             Save,
             static sp => sp.GetRequiredService<AssetWorkspace>().Active is not null)
         { DynamicLabel = Localized("Save") });
         context.Shortcuts.Add(new KeyBinding("gaya.turian.save", KeyboardKey.S, KeyModifiers.Ctrl)
         { WorksInTextInput = true });
         Add(context, MenuIds.File, "2-save", 3, new CommandDescriptor(
-            "gaya.turian.saveAll", "File: Save All",
+            "gaya.turian.saveAll", L("File: Save All"),
             static sp => sp.GetRequiredService<AssetWorkspace>().SaveAll(),
             static sp => sp.GetRequiredService<AssetWorkspace>().Documents.Count > 0)
         { DynamicLabel = Localized("Save All") });
@@ -60,7 +60,7 @@ static class StudioCommands
         { WorksInTextInput = true });
 
         Add(context, MenuIds.File, "4", 0, new CommandDescriptor(
-            "gaya.turian.exit", "File: Exit",
+            "gaya.turian.exit", L("File: Exit"),
             Exit)
         { DynamicLabel = Localized("Exit") });
     }
@@ -68,21 +68,21 @@ static class StudioCommands
     static void RegisterEdit(IPluginContext context)
     {
         Add(context, MenuIds.Edit, "0", 0, new CommandDescriptor(
-            "gaya.turian.undo", "Edit: Undo",
+            "gaya.turian.undo", L("Edit: Undo"),
             static sp => ActiveHistory(sp).Undo(),
             static sp => ActiveHistory(sp).CanUndo)
-        { DynamicLabel = static sp => StepLabel(sp, "Undo", ActiveHistory(sp).UndoLabel) });
+        { DynamicLabel = static sp => StepLabel(sp, L("Undo"), ActiveHistory(sp).UndoLabel) });
         context.Shortcuts.Add(new KeyBinding("gaya.turian.undo", KeyboardKey.Z, KeyModifiers.Ctrl));
         Add(context, MenuIds.Edit, "0", 1, new CommandDescriptor(
-            "gaya.turian.redo", "Edit: Redo",
+            "gaya.turian.redo", L("Edit: Redo"),
             static sp => ActiveHistory(sp).Redo(),
             static sp => ActiveHistory(sp).CanRedo)
-        { DynamicLabel = static sp => StepLabel(sp, "Redo", ActiveHistory(sp).RedoLabel) });
+        { DynamicLabel = static sp => StepLabel(sp, L("Redo"), ActiveHistory(sp).RedoLabel) });
         context.Shortcuts.Add(new KeyBinding("gaya.turian.redo", KeyboardKey.Z, KeyModifiers.Ctrl | KeyModifiers.Shift));
         context.Shortcuts.Add(new KeyBinding("gaya.turian.redo", KeyboardKey.Y, KeyModifiers.Ctrl));
 
         Add(context, MenuIds.Edit, "2-settings", 1, new CommandDescriptor(
-            "gaya.turian.keyboardShortcuts", "Edit: Keyboard Shortcuts…",
+            "gaya.turian.keyboardShortcuts", L("Edit: Keyboard Shortcuts…"),
             static sp => sp.GetRequiredService<IShellHost>().ShowPanel(GayaPlugin.ShortcutsPanelId))
         { DynamicLabel = Localized("Keyboard Shortcuts…") });
         context.Shortcuts.Add(new KeyBinding("gaya.turian.keyboardShortcuts",
@@ -92,15 +92,15 @@ static class StudioCommands
     static void RegisterSolution(IPluginContext context)
     {
         Add(context, MenuIds.Project, "0-solution", 0, new CommandDescriptor(
-            "gaya.turian.regenerateCSharpSolution", "Project: Regenerate C# Solution",
+            "gaya.turian.regenerateCSharpSolution", L("Project: Regenerate C# Solution"),
             RegenerateCSharpSolution,
             HasProject)
         { DynamicLabel = Localized("Regenerate C# Solution") });
         Add(context, MenuIds.Project, "0-solution", 1, new CommandDescriptor(
-            OpenCSharpProjectId, "Project: " + OpenCSharpProjectLabel,
+            OpenCSharpProjectId, L("Project: Open C# Project"),
             OpenCSharpProject,
             HasProject)
-        { DynamicLabel = Localized(OpenCSharpProjectLabel) });
+        { DynamicLabel = Localized("Open C# Project") });
         context.Shortcuts.Add(new KeyBinding(OpenCSharpProjectId, KeyboardKey.O,
             KeyModifiers.Ctrl | KeyModifiers.Shift));
     }
@@ -108,12 +108,12 @@ static class StudioCommands
     static void RegisterAssets(IPluginContext context)
     {
         Add(context, MenuIds.Project, "0-solution", 2, new CommandDescriptor(
-            "gaya.turian.recompile", "Assets: Recompile Scripts",
+            "gaya.turian.recompile", L("Assets: Recompile Scripts"),
             static sp => sp.GetRequiredService<ProjectSession>().RecompileScripts(),
             HasProject)
         { DynamicLabel = Localized("Recompile") });
         Add(context, MenuIds.Project, "0-solution", 3, new CommandDescriptor(
-            "gaya.turian.reimportAssets", "Assets: Reimport All",
+            "gaya.turian.reimportAssets", L("Assets: Reimport All"),
             Reimport,
             HasProject)
         { DynamicLabel = Localized("Reimport Assets") });
@@ -122,13 +122,13 @@ static class StudioCommands
     static void RegisterPlay(IPluginContext context)
     {
         Add(context, MenuIds.Project, "3", 2, new CommandDescriptor(
-            "gaya.turian.play", "Run: Play",
+            "gaya.turian.play", L("Run: Play"),
             TogglePlay,
             static sp => PlayActive(sp)
                   || sp.GetRequiredService<SceneTreeController>().CurrentSceneRoot is not null)
-        { DynamicLabel = static sp => Translate(sp, PlayActive(sp) ? "Stop" : "Play") });
+        { DynamicLabel = static sp => Translate(sp, PlayActive(sp) ? L("Stop") : L("Play")) });
         Add(context, MenuIds.Project, "3", 3, new CommandDescriptor(
-            "gaya.turian.playStartupScene", "Run: Play Startup Scene",
+            "gaya.turian.playStartupScene", L("Run: Play Startup Scene"),
             PlayStartupScene,
             HasProject)
         { DynamicLabel = Localized("Play Startup Scene") });
@@ -141,15 +141,15 @@ static class StudioCommands
     static void RegisterPlayControls(IPluginContext context)
     {
         Add(context, MenuIds.Project, "3", 4, new CommandDescriptor(
-            "gaya.turian.playPause", "Run: Pause / Resume",
+            "gaya.turian.playPause", L("Run: Pause / Resume"),
             TogglePause,
             static sp => PlayActive(sp))
         {
-            DynamicLabel = static sp => Translate(sp, ActivePlayState(sp) == PlayState.Paused ? "Resume" : "Pause")
+            DynamicLabel = static sp => Translate(sp, ActivePlayState(sp) == PlayState.Paused ? L("Resume") : L("Pause"))
         });
 
         Add(context, MenuIds.Project, "3", 5, new CommandDescriptor(
-            "gaya.turian.playStep", "Run: Step Frame",
+            "gaya.turian.playStep", L("Run: Step Frame"),
             static sp => StepFrame(sp),
             static sp => ActivePlayState(sp) == PlayState.Paused)
         { DynamicLabel = Localized("Step Frame") });
@@ -158,22 +158,22 @@ static class StudioCommands
     static void RegisterExport(IPluginContext context)
     {
         Add(context, MenuIds.Project, "export", 0, new CommandDescriptor(
-                "gaya.turian.buildProfiles", "Run: Build Profiles…",
+                "gaya.turian.buildProfiles", L("Run: Build Profiles…"),
                 static sp => sp.GetRequiredService<IShellHost>().ShowPanel(GayaPlugin.BuildProfilesPanelId),
                 HasProject)
         { DynamicLabel = Localized("Build Profiles…") });
         context.Shortcuts.Add(new KeyBinding("gaya.turian.buildProfiles", KeyboardKey.B,
             KeyModifiers.Ctrl | KeyModifiers.Shift));
         Add(context, MenuIds.Project, "export", 1, new CommandDescriptor(
-            "gaya.turian.buildAndRun", "Run: Build and Run",
+            "gaya.turian.buildAndRun", L("Run: Build and Run"),
             ToggleStandalone,
             HasProject)
         {
             DynamicLabel = static sp =>
-            Translate(sp, sp.GetRequiredService<BuildManager>().IsPlaying ? "Stop Standalone" : "Build & Run")
+            Translate(sp, sp.GetRequiredService<BuildManager>().IsPlaying ? L("Stop Standalone") : L("Build & Run"))
         });
         Add(context, MenuIds.Project, "export", 2, new CommandDescriptor(
-                "gaya.turian.export", "Run: Export",
+                "gaya.turian.export", L("Run: Export"),
                 Export,
                 HasProject)
         { DynamicLabel = Localized("Export") });
@@ -182,7 +182,7 @@ static class StudioCommands
     static void RegisterHelp(IPluginContext context)
     {
         Add(context, MenuIds.Help, "1", 0, new CommandDescriptor(
-            "gaya.turian.about", "Help: About",
+            "gaya.turian.about", L("Help: About"),
             static sp => sp.GetRequiredService<AboutDialogChrome>().Open())
         { DynamicLabel = Localized("About") });
     }
@@ -195,7 +195,7 @@ static class StudioCommands
     static string StepLabel(IServiceProvider services, string action, string? step)
     {
         var localization = services.GetRequiredService<StudioLocalization>();
-        return step is null ? localization.T(action) : $"{localization.T(action)} {step}";
+        return step is null ? localization.T(action) : $"{localization.T(action)} {localization.T(step)}";
     }
 
     static Func<IServiceProvider, string> Localized(string text) => services => Translate(services, text);
@@ -242,10 +242,10 @@ static class StudioCommands
     /// <summary>Exits, first asking whether to save documents with unsaved edits.</summary>
     static void Exit(IServiceProvider services) =>
         services.GetRequiredService<UnsavedChangesGuard>().Leave(
-            "Some documents have unsaved changes. Save them before exiting?",
+            L("Some documents have unsaved changes. Save them before exiting?"),
             services.GetRequiredService<IShellHost>().RequestExit);
 
-    const string leaveProjectQuestion = "Some documents have unsaved changes. Save them before leaving the project?";
+    static readonly string LeaveProjectQuestion = L("Some documents have unsaved changes. Save them before leaving the project?");
 
     static bool HasProject(IServiceProvider services) =>
         services.GetRequiredService<SettingsService>().Settings is not null;
@@ -266,14 +266,14 @@ static class StudioCommands
             StartPath = ProjectsRoot(services),
             InitialName = "New Project",
             ConfirmLabel = localization.T("Create"),
-            Validate = static path => Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any()
-                ? $"{Path.GetFileName(path)} already exists and is not empty."
+            Validate = path => Directory.Exists(path) && Directory.EnumerateFileSystemEntries(path).Any()
+                ? localization.T("{0} already exists and is not empty.", Path.GetFileName(path))
                 : null,
             OnComplete = path =>
             {
                 if (path is not null)
                 {
-                    services.GetRequiredService<UnsavedChangesGuard>().Leave(leaveProjectQuestion,
+                    services.GetRequiredService<UnsavedChangesGuard>().Leave(LeaveProjectQuestion,
                         () => session.Create(path));
                 }
             },
@@ -302,7 +302,7 @@ static class StudioCommands
             {
                 if (path is not null)
                 {
-                    services.GetRequiredService<UnsavedChangesGuard>().Leave(leaveProjectQuestion,
+                    services.GetRequiredService<UnsavedChangesGuard>().Leave(LeaveProjectQuestion,
                         () => session.QueueOpen(path));
                 }
             },
@@ -323,7 +323,7 @@ static class StudioCommands
     public static void RegisterNewScene(IPluginContext context)
     {
         Add(context, MenuIds.File, "1", -1, new CommandDescriptor(
-            "gaya.turian.newScene", "File: New Scene",
+            "gaya.turian.newScene", L("File: New Scene"),
             static sp => sp.GetRequiredService<AssetWorkspace>().NewScene(),
             static sp => !sp.GetRequiredService<PlayModeService>().IsActive)
         { DynamicLabel = Localized("New Scene") });
@@ -357,7 +357,7 @@ static class StudioCommands
         services.GetRequiredService<BackgroundTaskRunner>().Run(
             new BackgroundTaskSpec
             {
-                Label = "Reimport assets",
+                Label = L("Reimport assets"),
                 Kind = BackgroundTaskKind.Import,
                 Locks = EditorLocks.Assets,
                 BlocksUi = true,
@@ -368,7 +368,7 @@ static class StudioCommands
                 progress.Report(0, settings.AssetsAbsoluteDir);
                 await importer.GenerateMetaFilesAsync(settings.AssetsAbsoluteDir, progress, force: true)
                     .ConfigureAwait(false);
-                progress.Report(1, "Reimport complete");
+                progress.Report(1, L("Reimport complete"));
             });
     }
 
@@ -388,14 +388,14 @@ static class StudioCommands
         services.GetRequiredService<BackgroundTaskRunner>().Run(
             new BackgroundTaskSpec
             {
-                Label = "Regenerate project files",
+                Label = L("Regenerate project files"),
                 Kind = BackgroundTaskKind.Build,
                 Locks = EditorLocks.Project,
                 Policy = DuplicatePolicy.Drop,
             },
             (progress, _) =>
             {
-                progress.Report(0, "Generating the projects");
+                progress.Report(0, L("Generating the projects"));
                 var files = ProjectRegeneration.Regenerate(settings, log);
                 log.LogInformation("{State}: {Solution}",
                     files.Changed ? "Project files regenerated" : "Project files up to date", files.Solution);
@@ -414,14 +414,14 @@ static class StudioCommands
         services.GetRequiredService<BackgroundTaskRunner>().RunWithResult(
             new BackgroundTaskSpec
             {
-                Label = "Open C# project",
+                Label = OpenCSharpProjectLabel,
                 Kind = BackgroundTaskKind.Build,
                 Locks = EditorLocks.Project,
                 Policy = DuplicatePolicy.Drop,
             },
             async (progress, cancellation) =>
             {
-                progress.Report(0, "Generating the projects");
+                progress.Report(0, L("Generating the projects"));
                 var opened = await code.OpenProjectAsync(cancellation).ConfigureAwait(false);
                 return new BackgroundTaskResult(opened, opened ? string.Empty : "The C# project was not opened");
             });
@@ -438,7 +438,7 @@ static class StudioCommands
         {
             if (processPlay.IsActive)
             {
-                RunProcessTask(services, "Stopping Play", _ => processPlay.StopAsync());
+                RunProcessTask(services, L("Stopping Play"), _ => processPlay.StopAsync());
                 return;
             }
             StartProcessPlay(services, processPlay);
@@ -510,7 +510,7 @@ static class StudioCommands
         }
         var documentId = services.GetRequiredService<IDocumentService>().Active?.Id;
         var sceneId = services.GetRequiredService<SceneTreeController>().CurrentAsset?.Id;
-        RunProcessTask(services, "Starting Play", cancellation => processPlay.StartFromEditorAsync(
+        RunProcessTask(services, L("Starting Play"), cancellation => processPlay.StartFromEditorAsync(
             services.GetRequiredService<SettingsService>(), scene, documentId, sceneId, cancellationToken: cancellation));
     }
 
@@ -527,7 +527,7 @@ static class StudioCommands
     {
         if (services.GetService<StudioPlayProcessSession>() is { IsActive: true } processPlay)
         {
-            RunProcessTask(services, "Updating Play", _ => processPlay.SetPausedAsync(processPlay.State == PlayState.Playing));
+            RunProcessTask(services, L("Updating Play"), _ => processPlay.SetPausedAsync(processPlay.State == PlayState.Playing));
             return;
         }
         var playMode = services.GetRequiredService<PlayModeService>();
@@ -545,7 +545,7 @@ static class StudioCommands
     {
         if (services.GetService<StudioPlayProcessSession>() is { IsActive: true } processPlay)
         {
-            RunProcessTask(services, "Stepping Play", _ => processPlay.StepAsync());
+            RunProcessTask(services, L("Stepping Play"), _ => processPlay.StepAsync());
             return;
         }
 
@@ -600,7 +600,7 @@ static class StudioCommands
         services.GetRequiredService<BackgroundTaskRunner>().Run(
             new BackgroundTaskSpec
             {
-                Label = "Build & run",
+                Label = L("Build & run"),
                 Kind = BackgroundTaskKind.Build,
                 Locks = EditorLocks.Project,
                 BlocksUi = true,
@@ -608,9 +608,9 @@ static class StudioCommands
             },
             async (progress, _) =>
             {
-                progress.Report(0, "Building the standalone runtime");
+                progress.Report(0, L("Building the standalone runtime"));
                 await build.PlayAsync().ConfigureAwait(false);
-                progress.Report(1, "Standalone launched");
+                progress.Report(1, L("Standalone launched"));
             });
     }
 
@@ -638,7 +638,7 @@ static class StudioCommands
         runner.Run(
             new BackgroundTaskSpec
             {
-                Label = "Export",
+                Label = L("Export"),
                 Kind = BackgroundTaskKind.Package,
                 Locks = EditorLocks.Project,
                 BlocksUi = true,
@@ -646,7 +646,7 @@ static class StudioCommands
             },
             async (progress, _) =>
             {
-                progress.Report(0, "Packaging the project");
+                progress.Report(0, L("Packaging the project"));
                 var status = await export().ConfigureAwait(false);
                 if (status.State != BuildTaskState.Succeeded)
                 {

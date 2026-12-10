@@ -14,12 +14,12 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
 
     static readonly Dictionary<string, string> MenuLabels = new()
     {
-        [MenuIds.File] = "File",
-        [MenuIds.Edit] = "Edit",
-        [MenuIds.View] = "View",
-        [MenuIds.Project] = "Project",
-        [MenuIds.Run] = "Run",
-        [MenuIds.Help] = "Help",
+        [MenuIds.File] = L("File"),
+        [MenuIds.Edit] = L("Edit"),
+        [MenuIds.View] = L("View"),
+        [MenuIds.Project] = L("Project"),
+        [MenuIds.Run] = L("Run"),
+        [MenuIds.Help] = L("Help"),
     };
 
     readonly GayaApplication app;

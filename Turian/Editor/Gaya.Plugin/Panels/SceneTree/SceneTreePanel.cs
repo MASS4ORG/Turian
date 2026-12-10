@@ -37,6 +37,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
 
     Node? builtFor;
     bool stale = true;
+    string? builtLocale;
 
     bool menuOpen;
     Vector2 menuAt;
@@ -134,6 +135,12 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
         if (gui.Pass == Pass.Pass1Build)
         {
             frameSearch = search.Trim();
+            if (builtLocale != localization.ActiveLocale)
+            {
+                builtLocale = localization.ActiveLocale;
+                stale = true;
+            }
+
             if (adornmentRevision != adornments.Revision)
             {
                 frameAdornments = [.. adornments.Entries];
@@ -453,6 +460,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
         };
     }
 
-    static string DisplayName(Node node) =>
-        string.IsNullOrWhiteSpace(node.Name) ? $"({node.GetType().Name})" : node.Name;
+    // An unnamed node shows its type in brackets; the template and the type name are translated, the node is not.
+    string DisplayName(Node node) =>
+        string.IsNullOrWhiteSpace(node.Name) ? localization.T("({0})", localization.T(node.GetType().Name)) : node.Name;
 }

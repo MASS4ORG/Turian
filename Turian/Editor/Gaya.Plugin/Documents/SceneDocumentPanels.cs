@@ -16,7 +16,7 @@ static class SceneDocumentPanels
         context.DocumentKinds.Register(AssetDocument.AssetKind);
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
-            GayaPlugin.SceneTreePanelId, "Scene Tree", PanelPlacement.Left, Kinds,
+            GayaPlugin.SceneTreePanelId, L("Scene Tree"), PanelPlacement.Left, Kinds,
             static (sp, document) => new SceneTreePanel(
                 sp.GetRequiredService<SceneTreeController>(),
                 sp.GetRequiredService<NodeInspectorController>(),
@@ -34,7 +34,7 @@ static class SceneDocumentPanels
                 sp.GetService<RuntimeInspection>(), document.Id)));
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
-            GayaPlugin.ViewportPanelId, "Scene", PanelPlacement.Center, Kinds,
+            GayaPlugin.ViewportPanelId, L("Scene"), PanelPlacement.Center, Kinds,
             static (sp, document) =>
             {
                 var documents = sp.GetRequiredService<IDocumentService>();
@@ -53,7 +53,8 @@ static class SceneDocumentPanels
                         sp.GetRequiredService<UndoService>(),
                         sp.GetRequiredService<LocaleService>(),
                         isActive: () => ReferenceEquals(documents.Active, document),
-                        pickers: sp.GetRequiredService<ViewportPickerCatalog>()),
+                        pickers: sp.GetRequiredService<ViewportPickerCatalog>(),
+                        localization: sp.GetRequiredService<StudioLocalization>()),
                     tree,
                     inspector,
                     (SceneDocument)document,
@@ -61,7 +62,7 @@ static class SceneDocumentPanels
             }));
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
-            GayaPlugin.GamePanelId, "Game", PanelPlacement.Center, Kinds,
+            GayaPlugin.GamePanelId, L("Game"), PanelPlacement.Center, Kinds,
             static (sp, document) =>
             {
                 var playMode = sp.GetRequiredService<PlayModeService>();
@@ -75,7 +76,8 @@ static class SceneDocumentPanels
                         sp.GetRequiredService<EditorCameraSettings>(),
                         keyboard: sp.GetRequiredService<GameKeyboardInput>(),
                         pickers: sp.GetRequiredService<ViewportPickerCatalog>(),
-                        processPlay: sp.GetService<StudioPlayProcessSession>()),
+                        processPlay: sp.GetService<StudioPlayProcessSession>(),
+                        localization: sp.GetRequiredService<StudioLocalization>()),
                     document,
                     sp.GetRequiredService<PlayingDocument>(),
                     playMode,

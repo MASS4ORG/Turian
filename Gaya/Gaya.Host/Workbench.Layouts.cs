@@ -313,12 +313,12 @@ public sealed partial class Workbench
     /// <summary>Contributes the layout reset commands and their View menu entries; they act on this workbench.</summary>
     void RegisterLayoutCommands()
     {
-        app.Commands.Register(new CommandDescriptor(ShellCommands.ResetLayout, "View: Reset Layout",
+        app.Commands.Register(new CommandDescriptor(ShellCommands.ResetLayout, L("View: Reset Layout"),
             _ => ResetLayout())
-        { MenuLabel = "Reset Layout" });
-        app.Commands.Register(new CommandDescriptor(ShellCommands.ResetAllLayouts, "View: Reset All Layouts",
+        { MenuLabel = L("Reset Layout") });
+        app.Commands.Register(new CommandDescriptor(ShellCommands.ResetAllLayouts, L("View: Reset All Layouts"),
             _ => ResetAllLayouts())
-        { MenuLabel = "Reset All Layouts" });
+        { MenuLabel = L("Reset All Layouts") });
         app.Menus.Add(new MenuItemDescriptor(MenuIds.View, ShellCommands.ResetLayout, "zz-layout"));
         app.Menus.Add(new MenuItemDescriptor(MenuIds.View, ShellCommands.ResetAllLayouts, "zz-layout", 1));
     }

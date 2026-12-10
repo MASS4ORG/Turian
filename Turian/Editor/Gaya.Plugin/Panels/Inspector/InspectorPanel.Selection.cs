@@ -225,7 +225,7 @@ sealed partial class InspectorPanel
         if (gui.Pass == Pass.Pass2Render && bindings.Any(static binding => binding.CanReset && binding.IsSet)
             && gui.GetInteractable().OnClick(MouseButton.Right))
         {
-            OpenOverrideMenu(gui, menu => menu.Item("Reset", () => Reset(bindings)));
+            OpenOverrideMenu(gui, menu => menu.Item(T("Reset"), () => Reset(bindings)));
         }
     }
 

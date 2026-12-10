@@ -20,20 +20,20 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     static readonly (BrickCategoryFilter Category, string Label, float Width)[] Categories =
     [
-        (BrickCategoryFilter.All, "Everything", 72f),
-        (BrickCategoryFilter.Looks, "Looks", 48f),
-        (BrickCategoryFilter.Themes, "Themes", 58f),
-        (BrickCategoryFilter.IconThemes, "Icon Themes", 82f),
-        (BrickCategoryFilter.Fonts, "Fonts", 48f),
+        (BrickCategoryFilter.All, L("Everything"), 72f),
+        (BrickCategoryFilter.Looks, L("Looks"), 48f),
+        (BrickCategoryFilter.Themes, L("Themes"), 58f),
+        (BrickCategoryFilter.IconThemes, L("Icon Themes"), 82f),
+        (BrickCategoryFilter.Fonts, L("Fonts"), 48f),
     ];
 
     static readonly (BrickFilter Filter, string Label, float Width)[] Filters =
     [
-        (BrickFilter.All, "All", 36f),
-        (BrickFilter.Installed, "Installed", 62f),
-        (BrickFilter.Available, "Available", 66f),
-        (BrickFilter.Updates, "Updates", 58f),
-        (BrickFilter.BuiltIn, "Built-in", 58f),
+        (BrickFilter.All, L("All"), 36f),
+        (BrickFilter.Installed, L("Installed"), 62f),
+        (BrickFilter.Available, L("Available"), 66f),
+        (BrickFilter.Updates, L("Updates"), 58f),
+        (BrickFilter.BuiltIn, L("Built-in"), 58f),
     ];
 
     string addInput = "";
@@ -185,7 +185,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
         {
             if (now.HasWorkspace)
             {
-                foreach (var (tab, label, width) in new[] { (BricksTab.Bricks, "Bricks", 56f), (BricksTab.Registries, "Registries", 76f) })
+                foreach (var (tab, label, width) in new[] { (BricksTab.Bricks, L("Bricks"), 56f), (BricksTab.Registries, L("Registries"), 76f) })
                 {
                     if (Chip(gui, T(label), $"bricks/tab/{tab}", width, now.Tab == tab) && controller.Tab != tab)
                     {
@@ -221,7 +221,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void Scopes(Gui gui, Frame now)
     {
-        foreach (var (scope, label, width) in new[] { (BrickScope.Studio, "Studio", 56f), (BrickScope.Project, "Project", 60f) })
+        foreach (var (scope, label, width) in new[] { (BrickScope.Studio, L("Studio"), 56f), (BrickScope.Project, L("Project"), 60f) })
         {
             if (!Chip(gui, T(label), $"bricks/scope/{scope}", width, now.Scope == scope) || controller.Scope == scope)
             {

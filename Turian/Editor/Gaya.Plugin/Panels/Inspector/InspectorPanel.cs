@@ -11,9 +11,10 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     InspectorSettings settings, Vulkan vulkan, AssetPreviewCatalog previews, UndoService undo, AssetAutoSave autoSave,
     PrefabOverrideOperations prefabOperations, PrefabStage prefabStage, AssetDatabase database,
     LayerFilter? layers = null, InspectorSourceCatalog? sources = null, IDocumentService? documents = null,
-    RuntimeInspection? runtimeInspection = null)
+    RuntimeInspection? runtimeInspection = null, StudioLocalization? localization = null)
     : IPanel, IDisposable
 {
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
     readonly ReferenceDrawer referenceDrawer = new(references, inspector, reveal);
     readonly LayerFilter layerFilter = layers ?? new LayerFilter();
     readonly AssetPreviewView preview = new(vulkan, database, previews);
@@ -23,6 +24,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     IReadOnlyList<string> validationWarnings = [];
 
     static ThemeTokens Theme => ThemeTokens.Current;
+
+    string T(string source) => text.T(source);
 
     readonly HashSet<string> collapsed = [];
     bool foldedSigning;
@@ -130,6 +133,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             Collapsed = collapsed,
             CanInline = TurianForms.CanInline,
             IsModified = _ => fieldOverridden,
+            Translate = T,
         };
     }
 
@@ -205,7 +209,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         }
     }
 
-    /// <summary>A labelled button, dimmed and inert while it has nothing to do.</summary>
+    /// <summary>A labelled button, dimmed and inert while it has nothing to do; the caller translates the label.</summary>
     static bool TextButton(Gui gui, string label, string id, bool enabled)
     {
         using (gui.Node(Theme.Scale(70f), Theme.Scale(20f), id).BlockInput().AlignContentX(0.5f)
@@ -255,11 +259,12 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             }
             else
             {
-                gui.DrawText(section.Title, Theme.Text(13), Theme.Ink, centerInRect: false);
+                gui.DrawText(T(section.Title), Theme.Text(13), Theme.Ink, centerInRect: false);
             }
             if (frameNodes.Count > 1)
             {
-                gui.DrawText($"{frameNodes.Count} Objects", Theme.Text(11), Theme.InkDim);
+                gui.DrawText(text.T("{0, plural, one {# Object} other {# Objects}}", frameNodes.Count), Theme.Text(11),
+                    Theme.InkDim);
             }
         }
 
@@ -372,7 +377,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             }
 
             // A component the instance added reads "+ Title"; one with overridden values has a bold title.
-            var title = overrides.IsAdded(section.Target) ? $"+ {section.Title}" : section.Title;
+            var title = overrides.IsAdded(section.Target) ? $"+ {T(section.Title)}" : T(section.Title);
             var overridden = section.Target is IdObject owner && overrides.Diff?.HasOverrides(owner.Id) == true;
             gui.DrawText(title, Theme.Text(12), Theme.Ink, centerInRect: false,
                 effects: FormControls.Emphasis(overridden, Theme.Ink));
@@ -424,8 +429,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                 {
                     OpenOverrideMenu(gui, menu =>
                     {
-                        menu.Item("Revert", () => Edited(prefabOperations.RevertMember(target, member)));
-                        menu.Item("Apply to Prefab", () => Edited(prefabOperations.ApplyMember(target, member)));
+                        menu.Item(T("Revert"), () => Edited(prefabOperations.RevertMember(target, member)));
+                        menu.Item(T("Apply to Prefab"), () => Edited(prefabOperations.ApplyMember(target, member)));
                     });
                 }
 
@@ -451,7 +456,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         var prefabId = instance.PrefabInstance?.Source.AssetId ?? Guid.Empty;
         var name = database.TryGetAsset(prefabId, out var record) && record is not null
             ? Path.GetFileNameWithoutExtension(record.SourceRelativePath)
-            : "Missing Prefab";
+            : T("Missing Prefab");
 
         using (gui.Node(-1, Theme.Scale(26f), "inspector/prefab").ExpandWidth().Direction(Axis.Horizontal)
                    .Padding(6, 3).Gap(6f).AlignContentY(0.5f).Enter())
@@ -465,18 +470,18 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             gui.DrawText(name, Theme.Text(12), Theme.Ink, centerInRect: false);
             using (gui.Node().Expand().Enter()) { }
 
-            if (TextButton(gui, "Open", "inspector/prefab/open", record is not null))
+            if (TextButton(gui, T("Open"), "inspector/prefab/open", record is not null))
             {
                 prefabStage.OpenPrefab(instance);
             }
 
-            if (TextButton(gui, "Revert All", "inspector/prefab/revert", differs))
+            if (TextButton(gui, T("Revert All"), "inspector/prefab/revert", differs))
             {
                 prefabOperations.RevertAll(instance);
                 Edited(true);
             }
 
-            if (TextButton(gui, "Apply All", "inspector/prefab/apply", differs))
+            if (TextButton(gui, T("Apply All"), "inspector/prefab/apply", differs))
             {
                 Edited(prefabOperations.ApplyAll(instance));
             }
@@ -497,8 +502,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
 
         OpenOverrideMenu(gui, menu =>
         {
-            menu.Item("Move Up", () => MoveComponent(component, up: true), enabled: !prefabOwned && index > 0);
-            menu.Item("Move Down", () => MoveComponent(component, up: false),
+            menu.Item(T("Move Up"), () => MoveComponent(component, up: true), enabled: !prefabOwned && index > 0);
+            menu.Item(T("Move Down"), () => MoveComponent(component, up: false),
                 enabled: !prefabOwned && index >= 0 && index < count - 1);
             menu.Separator();
             BuildComponentClipboardMenu(menu, component);
@@ -514,14 +519,14 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         }
 
         menu.Separator();
-        menu.Item(added ? "Remove Added Component" : "Revert Component", () =>
+        menu.Item(added ? T("Remove Added Component") : T("Revert Component"), () =>
         {
             prefabOperations.RevertComponent(component);
             Edited(true);
         });
         if (!added)
         {
-            menu.Item("Apply Component to Prefab", () =>
+            menu.Item(T("Apply Component to Prefab"), () =>
             {
                 prefabOperations.ApplyComponent(component);
                 Edited(true);
@@ -532,10 +537,10 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     void BuildComponentClipboardMenu(FlyoutBuilder menu, Component component)
     {
         var copied = ReadClipboardComponent();
-        menu.Item("Copy Component", () => CopyComponent(component));
-        menu.Item("Paste Component Values", () => PasteComponentValues(component, copied),
+        menu.Item(T("Copy Component"), () => CopyComponent(component));
+        menu.Item(T("Paste Component Values"), () => PasteComponentValues(component, copied),
             enabled: copied?.GetType() == component.GetType());
-        menu.Item("Paste Component as New", () => PasteComponentAsNew(copied), enabled: copied is not null);
+        menu.Item(T("Paste Component as New"), () => PasteComponentAsNew(copied), enabled: copied is not null);
     }
 
     void OpenOverrideMenu(Gui gui, Action<FlyoutBuilder> build)
@@ -571,12 +576,12 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     /// The <c>[Button]</c> methods under a section's fields, each invoking its action the frame it is
     /// pressed.
     /// </summary>
-    static void DrawButtons(Gui gui, IReadOnlyList<Button> buttons, string id)
+    void DrawButtons(Gui gui, IReadOnlyList<Button> buttons, string id)
     {
         for (var b = 0; b < buttons.Count; b++)
         {
             var buttonId = $"{id}{b}";
-            if (FormControls.TextButton(gui, buttons[b].Label, buttonId, buttons[b].IsEnabled))
+            if (FormControls.TextButton(gui, T(buttons[b].Label), buttonId, buttons[b].IsEnabled))
             {
                 buttons[b].Invoke();
             }

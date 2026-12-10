@@ -10,8 +10,10 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
     readonly List<TreeItem> rows = [];
     readonly TableState detailsState = new();
     readonly ListTableSource<AssetBrowserTableRow> detailsSource = new([], static row => row.Entry.AbsolutePath);
-    readonly TableColumns<AssetBrowserTableRow> detailsColumns;
+    TableColumns<AssetBrowserTableRow> detailsColumns;
     readonly TableOptions<AssetBrowserTableRow> detailsOptions;
+    readonly StudioLocalization localization;
+    string? builtLocale;
     readonly IReadOnlyList<TreeViewColumn> assetTreeColumns;
     IReadOnlyList<AssetBrowserTableRow> detailsRows = [];
     readonly Dictionary<string, (long? Size, long? Modified)> fileDetails = new(StringComparer.Ordinal);
@@ -93,15 +95,18 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
     /// <param name="labelService">Persists undoable label edits.</param>
     /// <param name="database">Provides imported thumbnail revision hashes.</param>
     /// <param name="fileDialogs">Selects source files to import into the current folder.</param>
+    /// <param name="localization">Translates the panel's text; English when omitted.</param>
     public AssetBrowserPanel(AssetFileSystem fileSystem, SettingsService settings, AssetOpenService opener,
         AssetInspectionService inspections, NodeInspectorController inspector, AssetRevealService reveal,
         AssetCreationCatalog creation, AssetBrowserSettings browserSettings, IEditorSettings editorSettings,
         AssetTypeCatalog types, PrefabAuthoring prefabs, AssetFileOperations operations,
         BricksController bricks, ConfirmDialogChrome confirm, BuildManager build,
         IAssetThumbnailRenderer? thumbnailRenderer = null, AssetImporter? importer = null,
-        AssetLabelService? labelService = null, AssetDatabase? database = null, FileDialogChrome? fileDialogs = null)
+        AssetLabelService? labelService = null, AssetDatabase? database = null, FileDialogChrome? fileDialogs = null,
+        StudioLocalization? localization = null)
     {
         this.build = build;
+        this.localization = localization ?? new StudioLocalization();
         ArgumentNullException.ThrowIfNull(reveal);
 
         this.fileSystem = fileSystem;
@@ -123,7 +128,7 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         this.importer = importer;
         this.labelService = labelService;
         this.database = database;
-        detailsColumns = AssetBrowserDetailsTable.CreateColumns(this);
+        detailsColumns = AssetBrowserDetailsTable.CreateColumns(this, this.localization);
         detailsOptions = AssetBrowserDetailsTable.CreateOptions(this);
         assetTreeColumns = [new("favorite", FavoriteCell) { Interactive = true, Width = 24f }];
         thumbnails = new AssetThumbnailCache<SKImage>((entry, size) => thumbnailRenderer?.Render(entry, size)?.ToSkImage());
@@ -239,8 +244,29 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         dropAccept: BrowserPayload, onDrop: OnDrop,
         columns: frameMode == AssetBrowserViewMode.Tree ? assetTreeColumns : null);
 
+    string T(string source) => localization.T(source);
+
+    // Retained text (table headers, the details' type column, the tree's section names) is rebuilt when the language changes.
+    void FollowLocale()
+    {
+        if (builtLocale == localization.ActiveLocale)
+        {
+            return;
+        }
+
+        if (builtLocale is not null)
+        {
+            detailsColumns = AssetBrowserDetailsTable.CreateColumns(this, localization);
+            detailsDirty = true;
+            treeDirty = true;
+        }
+
+        builtLocale = localization.ActiveLocale;
+    }
+
     void PrepareTree(string root)
     {
+        FollowLocale();
         thumbnails.BeginFrame();
         if (thumbnailDirty) { thumbnails.Clear(); thumbnailDirty = false; }
         if (root != scannedRoot || bricksChanged || Interlocked.Exchange(ref scanDirty, 0) != 0)
@@ -364,7 +390,7 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
     {
         if (browserSettings.ShowFavoritesInTree && favorites is { Paths.Count: > 0 })
         {
-            rows.Add(new TreeItem("assets/favorites", "Favorites", 0, true,
+            rows.Add(new TreeItem("assets/favorites", T("Favorites"), 0, true,
                 Icon: gui => gui.ThemedIcon(Icons.Favorite, ThemeTokens.Current.Text(12))));
             foreach (var entry in entries.Where(entry => favorites.Paths.Contains(entry.AbsolutePath)))
             {

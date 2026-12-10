@@ -5,12 +5,15 @@ namespace Gaya.Plugin.Turian;
 /// disruptive operation as one aggregate bar, however many nested phases it is made of; clicking it
 /// shows the Background Tasks panel, which lists every task and its phases.
 /// </summary>
-sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null) : IChromeItem
+sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null,
+    StudioLocalization? localization = null) : IChromeItem
 {
     /// <summary>Row height, also reported to the workbench through the descriptor.</summary>
     public const float Height = 22f;
 
     const float barWidth = 120f;
+
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
 
     static ThemeTokens Theme => ThemeTokens.Current;
 
@@ -45,12 +48,12 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
         if (primary is null)
         {
             var finished = BackgroundTaskTree.Roots(snapshot).Count(static t => t.IsFinished);
-            Label(gui, finished == 1 ? "1 finished task" : $"{finished} finished tasks", Theme.InkDim);
+            Label(gui, text.T("{0, plural, one {# finished task} other {# finished tasks}}", finished), Theme.InkDim);
         }
         else
         {
             var rollup = BackgroundTaskTree.Rollup(snapshot, primary);
-            Label(gui, BackgroundTaskTree.Describe(primary, rollup), Theme.Ink);
+            Label(gui, TaskText.Describe(text, primary, rollup), Theme.Ink);
 
             // Work that has not reported yet has nothing honest to show, so it animates rather than
             // sitting at an unmoving zero.

@@ -3,8 +3,9 @@ using System.Text.Json;
 namespace Gaya.Plugin.Turian;
 
 /// <summary>Draws and edits the playing hierarchy using only data received from its worker.</summary>
-sealed class RuntimeInspection(StudioPlayProcessSession session)
+sealed class RuntimeInspection(StudioPlayProcessSession session, StudioLocalization? localization = null)
 {
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
     readonly List<TreeItem> rows = [];
     TreeViewState tree = new();
     PlayRuntimeResult? frameResult;
@@ -23,7 +24,7 @@ sealed class RuntimeInspection(StudioPlayProcessSession session)
 
         if (frameResult is null)
         {
-            DrawLine(gui, "Loading runtime hierarchy", "runtime/hierarchy/status");
+            DrawLine(gui, text.T("Loading runtime hierarchy"), "runtime/hierarchy/status");
             return true;
         }
 
@@ -53,7 +54,7 @@ sealed class RuntimeInspection(StudioPlayProcessSession session)
         var snapshot = frameResult?.Snapshot;
         if (snapshot is null || selected is not { } id || Find(snapshot.Root, id) is not { } node)
         {
-            DrawLine(gui, "Select a runtime node", "runtime/inspector/status");
+            DrawLine(gui, text.T("Select a runtime node"), "runtime/inspector/status");
             return true;
         }
 
@@ -70,7 +71,8 @@ sealed class RuntimeInspection(StudioPlayProcessSession session)
                 }
                 else
                 {
-                    DrawLine(gui, $"{property.Name}: {property.JsonValue}", $"runtime/{component.Id}/{property.Name}");
+                    DrawLine(gui, text.T("{0}: {1}", text.T(property.Name), property.JsonValue),
+                        $"runtime/{component.Id}/{property.Name}");
                 }
             }
         }
@@ -78,12 +80,12 @@ sealed class RuntimeInspection(StudioPlayProcessSession session)
         if (edit is { } draft)
         {
             gui.TextInput(ref value, id: "runtime/inspector/value").ExpandWidth();
-            if (gui.Button("Apply runtime edit", id: "runtime/inspector/apply").Clicked)
+            if (gui.Button(text.T("Apply runtime edit"), id: "runtime/inspector/apply").Clicked)
             {
                 _ = session.EditRuntimeAsync(draft.Revision, draft.NodeId, draft.ComponentId, draft.Member, value);
                 edit = null;
             }
-            if (gui.Button("Cancel", id: "runtime/inspector/cancel").Clicked)
+            if (gui.Button(text.T("Cancel"), id: "runtime/inspector/cancel").Clicked)
             {
                 edit = null;
             }
@@ -133,7 +135,7 @@ sealed class RuntimeInspection(StudioPlayProcessSession session)
 
     void DrawMember(Gui gui, long revision, Guid nodeId, Guid? componentId, string member, string json)
     {
-        if (gui.Button($"{member}: {json}", id: $"runtime/{nodeId}/{componentId}/{member}").Clicked)
+        if (gui.Button(text.T("{0}: {1}", text.T(member), json), id: $"runtime/{nodeId}/{componentId}/{member}").Clicked)
         {
             edit = new Edit(revision, nodeId, componentId, member);
             value = json;

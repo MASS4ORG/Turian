@@ -8,8 +8,9 @@ namespace Gaya.Plugin.Turian;
 /// <param name="picker">Supplies and validates the candidates for a field.</param>
 /// <param name="inspector">Receives a revealed node, which is what selects it in the scene tree.</param>
 /// <param name="reveal">Asks the asset browser to show a revealed asset.</param>
+/// <param name="localization">Translates the picker; null means English.</param>
 sealed class ReferenceDrawer(ReferencePicker picker, NodeInspectorController inspector,
-    AssetRevealService reveal) : IPropertyDrawer
+    AssetRevealService reveal, StudioLocalization? localization = null) : IPropertyDrawer
 {
     const float pickerWidth = 280f;
     const float pickerHeight = 240f;
@@ -18,6 +19,7 @@ sealed class ReferenceDrawer(ReferencePicker picker, NodeInspectorController ins
 
     static float RowHeight => Theme.Scale(18f);
 
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
     string? openFieldId;
     ReferenceField? openField;
     string search = string.Empty;
@@ -134,7 +136,7 @@ sealed class ReferenceDrawer(ReferencePicker picker, NodeInspectorController ins
         gui.Popup(ref open, () =>
         {
             if (reference is not null) { PickerContent(gui, reference); }
-        }, title: reference is null ? "Select reference" : $"Select {reference.TargetType.Name}",
+        }, title: reference is null ? text.T("Select reference") : text.T("Select {0}", reference.TargetType.Name),
             position: PopupAnchor.Below(gui, openAnchor, pickerWidth, pickerHeight))
             .Width(pickerWidth).Height(pickerHeight);
 
@@ -151,13 +153,13 @@ sealed class ReferenceDrawer(ReferencePicker picker, NodeInspectorController ins
     {
         using (gui.Node().Expand().Direction(Axis.Vertical).Gap(4).Padding(6).Enter())
         {
-            gui.TextInput(ref search, placeholder: "Search…").Width(pickerWidth - 24).Height(RowHeight);
+            gui.TextInput(ref search, placeholder: text.T("Search…")).Width(pickerWidth - 24).Height(RowHeight);
 
             using (gui.Node().Expand().Direction(Axis.Vertical).Enter())
             {
                 gui.ScrollY();
 
-                if (CandidateRow(gui, $"None ({reference.TargetType.Name})", string.Empty, "none"))
+                if (CandidateRow(gui, text.T("None ({0})", reference.TargetType.Name), string.Empty, "none"))
                 {
                     reference.Clear();
                     openFieldId = null;

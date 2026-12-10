@@ -30,7 +30,7 @@ public sealed class CustomEditor : CommandLineEditor
     /// <summary>The solution-aware switch: off, the program receives the project folder; on, the generated solution.</summary>
     public override IReadOnlyList<ExternalEditorOption> Options { get; } =
     [
-        new ExternalEditorOption(SolutionAwareKey, "Solution-aware", ExternalEditorOptionKind.Toggle, "false",
+        new ExternalEditorOption(SolutionAwareKey, L("Solution-aware"), ExternalEditorOptionKind.Toggle, "false",
             "Turn on for a program that opens a solution file as a project; otherwise it is given the project folder."),
     ];
 

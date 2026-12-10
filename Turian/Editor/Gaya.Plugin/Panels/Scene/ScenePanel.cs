@@ -77,8 +77,8 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
 
         gui.DrawText(document.Wrapper.DisplayTitle, Theme.Text(14), Theme.Ink, centerInRect: false);
         gui.DrawText(asset.RelativePath, Theme.Text(11), Theme.InkDim, centerInRect: false);
-        gui.DrawText(asset is Prefab ? "Loading the scene…" : "Asset editor (S4)", Theme.Text(11), Theme.InkDim,
-            centerInRect: false);
+        gui.DrawText(asset is Prefab ? viewport.Text.T("Loading the scene…") : viewport.Text.T("Asset editor (S4)"), Theme.Text(11),
+            Theme.InkDim, centerInRect: false);
     }
 
     /// <summary>The documents prefab mode came from, each a way back, then the prefab being edited.</summary>

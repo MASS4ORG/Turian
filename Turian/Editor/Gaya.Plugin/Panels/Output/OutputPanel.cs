@@ -159,7 +159,7 @@ sealed partial class OutputPanel(
 
             if (dropped > 0)
             {
-                gui.DrawText($"{localization.T("Dropped")}: {dropped}", Theme.Text(11f), Theme.InkDim);
+                gui.DrawText(localization.T("Dropped: {0}", dropped), Theme.Text(11f), Theme.InkDim);
             }
 
             SeverityGroup(gui, height);

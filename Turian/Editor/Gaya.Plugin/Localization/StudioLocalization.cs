@@ -102,6 +102,24 @@ sealed class StudioLocalization : IShellLocalization
         }
     }
 
+    /// <summary>
+    /// Translates a command title the way the host's menus and palette do: whole when the language has an entry for it,
+    /// else around the <c>Area: Name</c> separator so the shared area names are translated once.
+    /// </summary>
+    /// <param name="title">The command's authored English title.</param>
+    /// <returns>The title in the shell language.</returns>
+    public string CommandTitle(string title)
+    {
+        var whole = T(title);
+        if (!string.Equals(whole, title, StringComparison.Ordinal))
+        {
+            return whole;
+        }
+
+        var split = title.IndexOf(": ", StringComparison.Ordinal);
+        return split > 0 ? $"{T(title[..split])}: {T(title[(split + 2)..])}" : title;
+    }
+
     /// <summary>Switches the shell language.</summary>
     /// <param name="localeName">A BCP-47 locale the shell ships, or <c>en</c>.</param>
     /// <returns><c>true</c> when the language actually changed.</returns>

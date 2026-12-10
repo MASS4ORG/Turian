@@ -6,13 +6,15 @@ namespace Gaya.Plugin.Turian;
 /// change. Profiles are added, switched to and built from here.
 /// </summary>
 sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectionService inspections, AssetAutoSave autoSave,
-    UndoService undo, ReferenceDrawer references, BuildManager build, BackgroundTaskRunner tasks, UnsavedWork unsaved)
+    UndoService undo, ReferenceDrawer references, BuildManager build, BackgroundTaskRunner tasks, UnsavedWork unsaved,
+    StudioLocalization? localization = null)
     : IPanel, IDisposable
 {
     const float listWidth = 220f;
     const float rowHeight = 34f;
     const string undoLabel = "Edit Build Profile";
 
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
     readonly FormDrawers drawers = new(TurianForms.Drawers);
     readonly HashSet<string> collapsed = [];
     IDisposable? referenceRegistration;
@@ -117,7 +119,7 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
                 gui.ScrollY();
                 if (profiles.Count == 0)
                 {
-                    Line(gui, "No build profiles", Theme.InkDim);
+                    Line(gui, T("No build profiles"), Theme.InkDim);
                 }
 
                 foreach (var profile in profiles)
@@ -126,7 +128,7 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
                 }
             }
 
-            if (StudioControls.SmallTextButton(gui, "Add Build Profile", "buildProfiles/add", Theme.Scale(listWidth)))
+            if (StudioControls.SmallTextButton(gui, T("Add Build Profile"), "buildProfiles/add", Theme.Scale(listWidth)))
             {
                 addAt = gui.Input.MousePosition;
                 addOpen = true;
@@ -170,7 +172,7 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
 
             if (profile.IsActive)
             {
-                gui.DrawText("Active", Theme.Text(10f), Theme.Accent);
+                gui.DrawText(T("Active"), Theme.Text(10f), Theme.Accent);
             }
         }
     }
@@ -182,8 +184,8 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
             ? name.Trim()
             : profile.Profile.Name;
 
-    static string Summary(BuildProfile profile) =>
-        $"{BuildPlatformName(profile.Platform)} · {profile.Target}";
+    string Summary(BuildProfile profile) =>
+        text.T("{0} · {1}", T(BuildPlatformName(profile.Platform)), T(StudioEnumText.Name(profile.Target)));
 
     static string BuildPlatformName(string? id)
     {
@@ -222,7 +224,7 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
             gui.DrawText(NameOf(profile), Theme.Text(14f), Theme.Ink, centerInRect: false);
             if (profile.IsActive)
             {
-                gui.DrawText("Active", Theme.Text(11f), Theme.Accent, centerInRect: false);
+                gui.DrawText(T("Active"), Theme.Text(11f), Theme.Accent, centerInRect: false);
             }
         }
     }
@@ -262,8 +264,8 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
         using (gui.Node(-1, Theme.Scale(Theme.RowHeight + 8f), "buildProfiles/actions").ExpandWidth()
                    .Direction(Axis.Horizontal).Gap(Theme.Gap).Padding(6f, 4f).Enter())
         {
-            if (StudioControls.SmallTextButton(gui, "Remove Profile", "buildProfiles/remove", Theme.Scale(110f),
-                    "Remove this profile from the project; keep its asset for reuse"))
+            if (StudioControls.SmallTextButton(gui, T("Remove Profile"), "buildProfiles/remove", Theme.Scale(110f),
+                    T("Remove this profile from the project; keep its asset for reuse")))
             {
                 pending = () => Remove(profile.Id);
             }
@@ -271,21 +273,21 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
             using (gui.Node().Expand().Enter()) { }
 
             if (!profile.IsActive
-                && StudioControls.SmallTextButton(gui, "Switch Profile", "buildProfiles/switch", Theme.Scale(100f),
-                    "Build & Run, exports and play mode follow this profile"))
+                && StudioControls.SmallTextButton(gui, T("Switch Profile"), "buildProfiles/switch", Theme.Scale(100f),
+                    T("Build & Run, exports and play mode follow this profile")))
             {
                 pending = () => Switch(profile.Id);
             }
 
-            if (StudioControls.SmallTextButton(gui, "Build", "buildProfiles/build", Theme.Scale(70f),
-                    "Export the game with this profile"))
+            if (StudioControls.SmallTextButton(gui, T("Build"), "buildProfiles/build", Theme.Scale(70f),
+                    T("Export the game with this profile")))
             {
                 pending = () => Build(profile.Id);
             }
 
             if (platform?.Deploys == true
-                && StudioControls.SmallTextButton(gui, "Build & Run", "buildProfiles/run", Theme.Scale(100f),
-                    "Build a Development player and run it on the selected device"))
+                && StudioControls.SmallTextButton(gui, T("Build & Run"), "buildProfiles/run", Theme.Scale(100f),
+                    T("Build a Development player and run it on the selected device")))
             {
                 pending = () => Build(profile.Id, install: true);
             }
@@ -319,7 +321,7 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
         {
             foreach (var target in platform.Targets)
             {
-                menu.Item($"{platform.DisplayName} {target}", () => pending = () => Add(project, platform, target));
+                menu.Item(text.T("{0} {1}", T(platform.DisplayName), T(StudioEnumText.Name(target))), () => pending = () => Add(project, platform, target));
             }
         }
     }
@@ -375,6 +377,8 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
         StudioCommands.RunExport(tasks, () => build.ExportAsync(profile.Profile, install));
     }
 
+    string T(string source) => text.T(source);
+
     FormRenderContext FormContext => formContext ??= CreateFormContext();
 
     FormRenderContext CreateFormContext()
@@ -385,6 +389,7 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
             Drawers = drawers,
             Collapsed = collapsed,
             CanInline = TurianForms.CanInline,
+            Translate = T,
         };
     }
 

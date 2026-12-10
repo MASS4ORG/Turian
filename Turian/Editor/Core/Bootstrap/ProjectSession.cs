@@ -78,7 +78,7 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
     {
         progress ??= NullProgressSink.Instance;
         progress.PlanChildren(5);
-        using (progress.BeginChild(BackgroundTaskKind.Scan, "Loading project packages"))
+        using (progress.BeginChild(BackgroundTaskKind.Scan, L("Loading project packages")))
         {
             LoadProjectPackages();
         }
@@ -86,14 +86,14 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         RestoreAssetCatalog(services.GetRequiredService<AssetDatabase>(), Settings!, progress);
         services.GetRequiredService<AssetImporter>().StartMonitoring(progress);
         bool compiled;
-        using (var phase = progress.BeginChild(BackgroundTaskKind.Compile, "Compiling scripts"))
+        using (var phase = progress.BeginChild(BackgroundTaskKind.Compile, L("Compiling scripts")))
         {
             // A recovered start leaves the scripts off until the user fixes them (see RecoveredStart).
             compiled = services.GetService<RecoveredStart>() is null && CompileUserScripts();
             phase.Finish(compiled);
         }
 
-        using (progress.BeginChild(BackgroundTaskKind.Scan, "Starting file monitoring"))
+        using (progress.BeginChild(BackgroundTaskKind.Scan, L("Starting file monitoring")))
         {
             services.GetRequiredService<BuildManager>().EnableHotReload();
         }
@@ -246,7 +246,7 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         return services.GetRequiredService<BackgroundTaskRunner>().RunWithResult(
             new BackgroundTaskSpec
             {
-                Label = "Compile scripts",
+                Label = L("Compile scripts"),
                 Kind = BackgroundTaskKind.Compile,
                 Locks = EditorLocks.Scripts,
                 BlocksUi = true,
@@ -254,7 +254,7 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
             },
             async (progress, _) =>
             {
-                progress.Report(0, "Building user assembly");
+                progress.Report(0, L("Building user assembly"));
                 var status = await build.CompileAndLoadAssemblyAsync().ConfigureAwait(false);
                 progress.Report(status.State == BuildTaskState.Succeeded ? 1 : 0, status.Message);
                 return new BackgroundTaskResult(status.State == BuildTaskState.Succeeded, status.Message);

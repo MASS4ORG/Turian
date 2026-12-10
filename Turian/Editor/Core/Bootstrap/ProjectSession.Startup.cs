@@ -36,13 +36,13 @@ public sealed partial class ProjectSession
             var runner = services.GetRequiredService<BackgroundTaskRunner>();
             startupTask = runner.RunAsync(new BackgroundTaskSpec
             {
-                Label = "Opening project",
+                Label = L("Opening project"),
                 Locks = EditorLocks.Assets | EditorLocks.Scripts | EditorLocks.Scene | EditorLocks.Project,
                 BlocksUi = true,
             }, async (progress, _) =>
             {
                 var compiled = await Task.Run(() => ImportAndCompile(progress)).ConfigureAwait(false);
-                progress.Report(1, compiled ? "Project ready" : "Project opened with script errors; see Output");
+                progress.Report(1, compiled ? L("Project ready") : L("Project opened with script errors; see Output"));
             });
         }
         if (startupTask is not { IsCompleted: true } completed)

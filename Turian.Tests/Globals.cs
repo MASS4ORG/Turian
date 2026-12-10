@@ -23,6 +23,7 @@ global using Gaya.Storage;
 global using Gaya.Tests;
 global using Guinevere;
 global using Ktx2;
+global using Mass4.ShellStrings;
 global using MASS4.Attributes;
 global using MASS4.Bricks;
 global using MASS4.Localization;

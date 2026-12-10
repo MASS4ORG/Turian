@@ -208,12 +208,12 @@ public static class BackgroundTaskText
     /// <summary>The word shown for a status.</summary>
     public static string Text(this BackgroundTaskStatus status) => status switch
     {
-        BackgroundTaskStatus.Blocked => "Waiting",
-        BackgroundTaskStatus.Queued => "Queued",
-        BackgroundTaskStatus.Running => "Running",
-        BackgroundTaskStatus.Completed => "Completed",
-        BackgroundTaskStatus.Failed => "Failed",
-        BackgroundTaskStatus.Cancelled => "Cancelled",
+        BackgroundTaskStatus.Blocked => L("Waiting"),
+        BackgroundTaskStatus.Queued => L("Queued"),
+        BackgroundTaskStatus.Running => L("Running"),
+        BackgroundTaskStatus.Completed => L("Completed"),
+        BackgroundTaskStatus.Failed => L("Failed"),
+        BackgroundTaskStatus.Cancelled => L("Cancelled"),
         _ => status.ToString(),
     };
 

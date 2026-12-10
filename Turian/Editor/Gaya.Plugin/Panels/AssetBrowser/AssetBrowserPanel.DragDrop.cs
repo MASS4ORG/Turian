@@ -38,9 +38,10 @@ sealed partial class AssetBrowserPanel
 
     void ConfirmBrickCopy(AssetDrop request)
     {
-        confirm.Ask("Copy into project",
-            $"Copy {request.Entries.Count} item(s) from a brick? Copies get new ids and do not follow brick updates.",
-            "Copy", () => operations.CopyIntoMany(request.Entries, request.Directory));
+        confirm.Ask(T("Copy into project"),
+            localization.T("Copy {0, plural, one {# item} other {# items}} from a brick? Copies get new ids and do not follow brick updates.",
+                request.Entries.Count),
+            T("Copy"), () => operations.CopyIntoMany(request.Entries, request.Directory));
     }
 
     void GridDropTarget(Gui gui, AssetEntry target, string id)

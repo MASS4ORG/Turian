@@ -212,29 +212,29 @@ sealed partial class AssetBrowserPanel
         var rules = AssetContextMenu.Rules(selection, destination, CanPaste,
             path => importer?.ImporterFor(path) is not null);
 
-        menu.Item(selection.Count > 1 ? "Open all selected" : "Open", () =>
+        menu.Item(selection.Count > 1 ? T("Open all selected") : T("Open"), () =>
         {
             foreach (var selected in SelectedEntries) { Activate(selected); }
         }, rules.HasSelection);
-        menu.Item("Open externally", () =>
+        menu.Item(T("Open externally"), () =>
         {
             foreach (var selected in SelectedEntries) { opener.OpenExternally(selected.AbsolutePath); }
         }, rules.CanOpen);
-        menu.Item("Rename", () => BeginRename(entry), rules.CanRename);
-        menu.Item("Delete", DeleteSelected, rules.Writable);
-        menu.Item("Duplicate", DuplicateSelected, rules.Writable);
+        menu.Item(T("Rename"), () => BeginRename(entry), rules.CanRename);
+        menu.Item(T("Delete"), DeleteSelected, rules.Writable);
+        menu.Item(T("Duplicate"), DuplicateSelected, rules.Writable);
         menu.Separator();
-        menu.Item("Cut", CutSelected, rules.Writable);
-        menu.Item("Copy", CopySelected, rules.HasSelection);
-        menu.Item("Paste", () => PasteSelection(entry), rules.CanPaste);
-        menu.Item("Select all", SelectAll);
+        menu.Item(T("Cut"), CutSelected, rules.Writable);
+        menu.Item(T("Copy"), CopySelected, rules.HasSelection);
+        menu.Item(T("Paste"), () => PasteSelection(entry), rules.CanPaste);
+        menu.Item(T("Select all"), SelectAll);
         menu.Separator();
-        menu.Item("Copy Path", () => CopySelectedPath(relative: false), rules.HasSelection);
-        menu.Item("Copy Relative Path", () => CopySelectedPath(relative: true), rules.HasSelection);
+        menu.Item(T("Copy Path"), () => CopySelectedPath(relative: false), rules.HasSelection);
+        menu.Item(T("Copy Relative Path"), () => CopySelectedPath(relative: true), rules.HasSelection);
         var allFavorite = selection.Count > 0 && selection.All(selected => favorites!.Paths.Contains(selected.AbsolutePath));
-        menu.Item(allFavorite ? "Remove Favorite" : "Add Favorite", () => SetFavorites(selection, !allFavorite),
+        menu.Item(allFavorite ? T("Remove Favorite") : T("Add Favorite"), () => SetFavorites(selection, !allFavorite),
             rules.HasSelection);
-        menu.Item("More…", () =>
+        menu.Item(T("More…"), () =>
         {
             menuEntry = entry;
             menuAt = pointer;
