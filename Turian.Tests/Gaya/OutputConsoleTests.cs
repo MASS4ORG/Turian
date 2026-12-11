@@ -183,7 +183,7 @@ public sealed class OutputConsoleTests
     [Fact]
     public void StudioMessagesAreAStoredSetting()
     {
-        Assert.True(new OutputPanelSettings().ShowStudio);
+        Assert.True(new OutputPanelSettings().ShowEngineLogs);
         Assert.Null(typeof(OutputPanel).GetField("showStudio", instanceFields));
     }
 
@@ -224,7 +224,7 @@ public sealed class OutputConsoleTests
             var rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
             Assert.Equal(4, rows.Count);
 
-            settings.ShowStudio = false;
+            settings.ShowEngineLogs = false;
             Frame();
             rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
             Assert.Equal(3, rows.Count);

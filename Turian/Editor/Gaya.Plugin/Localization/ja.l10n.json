@@ -4904,12 +4904,6 @@
             "state": "translated"
         },
         {
-            "key": "Select a runtime node",
-            "source": "Select a runtime node",
-            "translation": "ランタイムノードを選択",
-            "state": "translated"
-        },
-        {
             "key": "Select all",
             "source": "Select all",
             "translation": "すべて選択",

@@ -163,7 +163,11 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
             dock-icon { width = {{theme.Scale(12)}}; }
             splitter.dock.horizontal { width = {{theme.Gap}}; }
             splitter.dock.vertical { height = {{theme.Gap}}; }
-            treeview { font-size = {{theme.Text(theme.FontSize)}}; }
+            // Guinevere's look sheets fix these sizes in points, so the Appearance text size is applied here.
+            treeview, label, slider, table, color-channel > label, button.color-mode
+            {
+                font-size = {{theme.Text(theme.FontSize)}};
+            }
             tree-row { height = {{theme.Scale(theme.RowHeight)}}; indent = {{theme.Scale(14)}}; }
             tree-expander { width = {{theme.Scale(10)}}; }
             tree-icon { width = {{theme.Scale(12)}}; }

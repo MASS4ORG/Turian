@@ -26,9 +26,9 @@ sealed partial class OutputPanel
                 break;
         }
 
-        if (wanted.IsInternal && !settings.ShowStudio)
+        if (wanted.IsInternal && !settings.ShowEngineLogs)
         {
-            settings.ShowStudio = true;
+            settings.ShowEngineLogs = true;
         }
     }
 

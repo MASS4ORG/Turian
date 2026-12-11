@@ -4236,11 +4236,6 @@
             "translation": "Ferramenta Selecionar"
         },
         {
-            "key": "Select a runtime node",
-            "source": "Select a runtime node",
-            "translation": "Selecione um nó em execução"
-        },
-        {
             "key": "Select all",
             "source": "Select all",
             "translation": "Selecionar tudo"

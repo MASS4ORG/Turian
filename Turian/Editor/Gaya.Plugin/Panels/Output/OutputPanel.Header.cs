@@ -77,8 +77,8 @@ sealed partial class OutputPanel
                 () => settings.ShowTimestamp, value => settings.ShowTimestamp = value);
             changed |= Toggle(gui, "monospace", localization.T("Monospace"), entryHeight,
                 () => settings.Monospace, value => settings.Monospace = value);
-            changed |= Toggle(gui, "showStudio", localization.T("Studio"), entryHeight,
-                () => settings.ShowStudio, value => settings.ShowStudio = value);
+            changed |= Toggle(gui, "showStudio", localization.T("Show Engine Logs"), entryHeight,
+                () => settings.ShowEngineLogs, value => settings.ShowEngineLogs = value);
             var autoFollow = settings.AutoFollow;
             if (gui.Toggle(ref autoFollow, localization.T("Follow"), id: "output/preferences/autoFollow").Changed)
             {

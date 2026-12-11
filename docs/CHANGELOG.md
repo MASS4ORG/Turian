@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added: Studio survives crashing scripts
 - Changed: Studio Play runs the game in its own process
 - Changed: external MASS4.Localization #302 #464
+- Changed: several small Studio QoL
 
 ## [5.9.0] - 2026-12-04
 

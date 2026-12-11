@@ -76,6 +76,7 @@ static class LogOrigin
 
     internal static bool IsInternal(string origin) => origin == "Editor" || origin == "Turian"
         || origin.StartsWith("Turian.", StringComparison.Ordinal)
+        || origin.StartsWith("Studio.", StringComparison.Ordinal)
         || origin.StartsWith("Gaya.", StringComparison.Ordinal)
         || origin.StartsWith("Guinevere", StringComparison.Ordinal)
         || origin.StartsWith("MASS4.Turian", StringComparison.Ordinal)

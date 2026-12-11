@@ -2,11 +2,15 @@ namespace Turian.Tests;
 
 /// <summary>
 /// Localization lives in its own repository. Turian consumes the MASS4.Localization package (or the local checkout
-/// named by <c>LocalizationLocalPath</c>) and never carries its source.
+/// named by <c>LocalizationLocalPath</c>) and never carries its source. Only the projects in
+/// <c>AllowedDirectReferences</c> may reference it directly.
 /// </summary>
 public sealed class LocalizationBoundaryTests
 {
     static readonly string[] Roots = ["Turian", "Gaya", "Turian.Tests", "Guinevere.Chart"];
+
+    // Adding a project to this allowlist is an owner-visible change.
+    static readonly string[] AllowedDirectReferences = ["Turian.Editor.Core.csproj", "Gaya.Plugin.Turian.csproj"];
 
     /// <summary>No project in the repository defines a MASS4.Localization package or is named after one.</summary>
     [Fact]
@@ -36,6 +40,32 @@ public sealed class LocalizationBoundaryTests
             .ToArray();
 
         Assert.True(offenders.Length == 0, $"Unexpected localization reference: {string.Join("; ", offenders)}.");
+    }
+
+    /// <summary>Only the allowlisted projects reference localization directly, and each one still does.</summary>
+    [Fact]
+    public void OnlyAllowlistedProjectsReferenceLocalizationDirectly()
+    {
+        var references = Files("*.csproj")
+            .SelectMany(static path => XDocument.Load(path).Descendants()
+                .Where(static element => element.Name.LocalName is "ProjectReference" or "PackageReference")
+                .Select(static element => element.Attribute("Include")?.Value ?? string.Empty)
+                .Where(static include => include.StartsWith("MASS4.Localization", StringComparison.Ordinal)
+                                         || include.StartsWith("$(LocalizationLocalPath)/", StringComparison.Ordinal))
+                .Select(include => (Project: Path.GetFileName(path), Include: include)))
+            .ToArray();
+
+        var offenders = references
+            .Where(reference => !AllowedDirectReferences.Contains(reference.Project))
+            .Select(reference => $"{reference.Project} → {reference.Include}")
+            .ToArray();
+        Assert.True(offenders.Length == 0,
+            $"Not allowed to reference localization directly; ask the owner to extend AllowedDirectReferences: {string.Join("; ", offenders)}.");
+
+        var referencing = references.Select(reference => reference.Project).ToHashSet();
+        var stale = AllowedDirectReferences.Where(name => !referencing.Contains(name)).ToArray();
+        Assert.True(stale.Length == 0,
+            $"Allowlisted projects no longer reference localization; remove them from AllowedDirectReferences: {string.Join("; ", stale)}.");
     }
 
     /// <summary>No source file declares the library's namespace.</summary>
