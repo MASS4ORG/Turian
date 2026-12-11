@@ -1,3 +1,5 @@
+using System.Runtime.Loader;
+
 namespace Turian.Tests;
 
 /// <summary>Exercises package registration, designer-authored rules, and per-session overrides.</summary>
@@ -88,5 +90,57 @@ public class EngineServiceModulesTests
         var services = new ServiceCollection().AddEngineModules(assembly, assembly);
 
         Assert.Single(services, static descriptor => descriptor.ServiceType == typeof(IBagManager));
+    }
+
+    const string ModuleSource = """
+        using Microsoft.Extensions.DependencyInjection;
+        using Turian.Engine.Core;
+        public sealed class Module : IEngineServiceModule
+        {
+            public void ConfigureServices(IServiceCollection services) => services.AddSingleton("registered by {0}");
+        }
+        """;
+
+    static Assembly Load(AssemblyLoadContext context, string name, string source)
+    {
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Select(static path => MetadataReference.CreateFromFile(path));
+        var compilation = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(source)], references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using var stream = new MemoryStream();
+        var result = compilation.Emit(stream);
+        Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+        stream.Position = 0;
+        return context.LoadFromStream(stream);
+    }
+
+    /// <summary>
+    /// An editor loads a source brick only into the game's collectible context, and the compiler drops the game's
+    /// references to bricks it never names; the brick's services must register anyway, the editor's must not.
+    /// </summary>
+    [Fact]
+    public void Graph_IncludesUnreferencedModulesOfTheCollectibleContextButNotEditorOnes()
+    {
+        var context = new AssemblyLoadContext("source-bricks", isCollectible: true);
+        try
+        {
+            var brick = Load(context, $"SourceBrick{Guid.NewGuid():N}", ModuleSource.Replace("{0}", "brick"));
+            var editor = Load(context, $"EditorBrick{Guid.NewGuid():N}", ModuleSource.Replace("{0}", "editor")
+                + "\npublic static class Probe { public static object Type => typeof(Turian.Editor.Core.LocaleSelection); }");
+            var game = Load(context, $"Game{Guid.NewGuid():N}", "public sealed class Game { }");
+
+            var graph = EngineServiceModules.Graph(game);
+
+            Assert.Contains(brick, graph);
+            Assert.DoesNotContain(editor, graph);
+            Assert.Same(game, graph[^1]);
+            Assert.Equal(graph.Count, graph.Distinct().Count());
+            using var provider = new ServiceCollection().AddEngineModules([.. graph]).BuildServiceProvider();
+            Assert.Equal("registered by brick", provider.GetRequiredService<string>());
+        }
+        finally
+        {
+            context.Unload();
+        }
     }
 }

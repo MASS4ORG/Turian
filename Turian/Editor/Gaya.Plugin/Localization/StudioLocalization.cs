@@ -2,8 +2,7 @@ namespace Gaya.Plugin.Turian;
 
 /// <summary>
 /// The studio shell's own language service, kept apart from the game's localization: the editor's
-/// labels come from its embedded tables and the project's <c>LocaleService</c> translates the UI
-/// documents being edited. Its keys are the authored English shell strings themselves, so
+/// labels come from its embedded tables. Its keys are the authored English shell strings themselves, so
 /// <see cref="T(string)"/> needs no key catalog.
 /// </summary>
 sealed class StudioLocalization : IShellLocalization
@@ -29,7 +28,7 @@ sealed class StudioLocalization : IShellLocalization
     [ThreadStatic]
     static bool logDiagnosed;
 
-    readonly LocaleService locale = ProjectStringTables.CreateService();
+    readonly LocaleService locale = CreateService();
     readonly string[] embeddedLocales;
     readonly Dictionary<long, string?> logText = [];
 
@@ -62,9 +61,58 @@ sealed class StudioLocalization : IShellLocalization
             using var stream = assembly.GetManifestResourceStream(resource)
                 ?? throw new InvalidDataException($"Unable to load localization resource '{resource}'.");
             using var reader = new StreamReader(stream);
-            locale.AddTable(ProjectStringTables.Validated(
+            locale.AddTable(Validated(
                 StringTableJson.Load(reader.ReadToEnd()), log, StrictByDefault, resource));
         }
+    }
+
+    // English source text, and an entry without a usable translation renders its source.
+    internal static LocaleService CreateService() => new(new LocaleFallbackOptions("en"),
+        policies: new CatalogPolicies
+        {
+            Empty = EmptyTranslationPolicy.UseSource,
+            Untranslated = UntranslatedEntryPolicy.UseSource,
+        });
+
+    /// <summary>
+    /// Checks every message of a table. A strict check throws on the first invalid entry; otherwise each invalid entry is
+    /// logged and dropped, so it renders its source text.
+    /// </summary>
+    /// <param name="table">The table to check.</param>
+    /// <param name="log">Where a dropped entry is reported.</param>
+    /// <param name="strict">Whether an invalid message throws instead of being dropped.</param>
+    /// <param name="origin">The resource the table came from, named in the report.</param>
+    /// <returns>A table holding only the valid entries.</returns>
+    internal static StringTable Validated(StringTable table, ILogger log, bool strict, string origin)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(log);
+
+        var formatter = new MessageFormatter();
+        var valid = new StringTable(table.Locale);
+        foreach (var entry in table.Entries)
+        {
+            var problems = new[] { entry.Source, entry.Translation }
+                .OfType<string>()
+                .SelectMany(formatter.Validate)
+                .Select(static diagnostic => diagnostic.Message)
+                .ToArray();
+            if (problems.Length == 0)
+            {
+                valid.Add(entry);
+                continue;
+            }
+
+            var message = $"Invalid string '{entry.Key}' in {table.Locale} ({origin}): {string.Join("; ", problems)}";
+            if (strict)
+            {
+                throw new InvalidDataException(message);
+            }
+
+            log.LogError("{Message}", message);
+        }
+
+        return valid;
     }
 
     /// <summary>Raised after the active shell language changes.</summary>

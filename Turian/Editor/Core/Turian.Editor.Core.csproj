@@ -23,16 +23,14 @@
         <ProjectReference Include="../CLI/Platform/Turian.Editor.Build.Platform.Desktop.csproj"
                           ReferenceOutputAssembly="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true"/>
         <ProjectReference Include="$(GuinevereLocalPath)/Autoformers/Autoformers.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
-        <ProjectReference Include="$(LocalizationLocalPath)/Localization/Localization.csproj" Condition="'$(LocalizationLocalPath)' != ''"/>
-        <ProjectReference Include="$(LocalizationLocalPath)/Localization.Data.Locales/Localization.Data.Locales.csproj" Condition="'$(LocalizationLocalPath)' != ''"/>
+        <ProjectReference Include="$(LocalizationLocalPath)/Localization.Abstractions/Localization.Abstractions.csproj" Condition="'$(LocalizationLocalPath)' != ''"/>
     </ItemGroup>
 
     <!-- External libraries -->
     <ItemGroup>
         <PackageReference Include="Codeuctivity.SanitizeFilename" Version="3.0.230"/>
         <PackageReference Include="MASS4.Autoformers" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
-        <PackageReference Include="MASS4.Localization" Version="6.*" Condition="'$(LocalizationLocalPath)' == ''" />
-        <PackageReference Include="MASS4.Localization.Data.Locales" Version="6.*" Condition="'$(LocalizationLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Localization.Abstractions" Version="6.*" Condition="'$(LocalizationLocalPath)' == ''" />
         <PackageReference Include="Microsoft.Build" Version="18.12.2" ExcludeAssets="runtime" PrivateAssets="all" NoWarn="NU1701">
             <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>

@@ -50,6 +50,23 @@ public sealed class LocalizationBoundaryTests
         Assert.True(offenders.Length == 0, $"Localization source found in Turian: {string.Join("; ", offenders)}.");
     }
 
+    /// <summary>The engine, the editor core and the CLI know no project string-table format; the localization brick does.</summary>
+    [Fact]
+    public void CoreKnowsNoStringTableFormat()
+    {
+        // The OAP audio header has its own StringTableOffset/Size fields, which are unrelated.
+        var format = new Regex("StringTable(?!Offset|Size)|l10n\\.json|xliff", RegexOptions.IgnoreCase);
+        var core = new[] { "Engine", "Editor/Core", "Editor/CLI" }
+            .Select(static name => Path.Combine("Turian", name).Replace('/', Path.DirectorySeparatorChar));
+        var offenders = Files("*.cs")
+            .Where(path => core.Any(name => path.Contains(Path.DirectorySeparatorChar + name + Path.DirectorySeparatorChar,
+                StringComparison.Ordinal)))
+            .Where(path => format.IsMatch(File.ReadAllText(path)))
+            .ToArray();
+
+        Assert.True(offenders.Length == 0, $"String tables belong to the localization brick: {string.Join("; ", offenders)}.");
+    }
+
     static IEnumerable<string> Files(string pattern)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);

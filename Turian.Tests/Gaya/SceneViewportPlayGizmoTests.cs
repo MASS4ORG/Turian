@@ -32,7 +32,7 @@ public sealed class SceneViewportPlayGizmoTests(VulkanFixture fixture) : IClassF
         settings.Gizmos.ShowOrientation = false;
         settings.Gizmos.Visible = false;
         using var viewport = new SceneViewport(fixture.Vulkan, database, tree, inspector,
-            new GizmoDrawerCatalog(build), play, settings, NullLogger.Instance, undo, new LocaleService("en"));
+            new GizmoDrawerCatalog(build), play, settings, NullLogger.Instance, undo);
         Assert.True(play.Start());
         try
         {

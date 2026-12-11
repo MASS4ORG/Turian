@@ -94,7 +94,14 @@ public static partial class Program
                                       or MASS4.Bricks.PackageException or ArgumentException)
         {
             // The short reason at Error; the stack trace only at Debug (ExportCliTests).
-            Log.Logger.LogError("{Message}", error.Message);
+            // The wrapped causes too: "Failed to load ..." alone does not say what failed.
+            var message = error.Message;
+            for (var inner = error.InnerException; inner is not null; inner = inner.InnerException)
+            {
+                message += $": {inner.Message}";
+            }
+
+            Log.Logger.LogError("{Message}", message);
             Log.Logger.LogDebug(error, "Command failed");
             return 1;
         }

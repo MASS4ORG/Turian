@@ -3,6 +3,8 @@ namespace Turian.Engine.Core;
 /// <summary>Discovers and runs service modules in a game's resolved assembly graph.</summary>
 public static class EngineServiceModules
 {
+    const string EditorCore = "Turian.Editor.Core";
+
     /// <summary>
     /// Registers modules in graph order, then by type name within each assembly. Repeated assemblies
     /// are scanned only once; later registrations of the same service type take precedence.
@@ -36,7 +38,8 @@ public static class EngineServiceModules
 
     /// <summary>
     /// The assemblies whose modules a game registers: every engine-referencing assembly <paramref name="root"/>
-    /// reaches, plus loaded brick assemblies, each after its own references, with <paramref name="root"/> last so the
+    /// reaches, plus loaded brick assemblies and, when <paramref name="root"/> is in a collectible context, that
+    /// context's other engine assemblies (source bricks), each after its own references, with <paramref name="root"/> last so the
     /// game's registrations win. Core itself is left out.
     /// </summary>
     /// <param name="root">The game's assembly.</param>
@@ -64,6 +67,17 @@ public static class EngineServiceModules
 
         if (root is not null)
         {
+            // An editor compiles source bricks into the game's collectible context, where the compiler drops
+            // references the game never names. An exported game has no editor-only assemblies, so those are skipped.
+            if (System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(root) is { IsCollectible: true } context)
+            {
+                foreach (var assembly in context.Assemblies.Where(assembly => assembly != root
+                             && ReferencesCore(assembly, core) && !ReferencesCore(assembly, EditorCore)))
+                {
+                    Visit(assembly, core, visited, ordered);
+                }
+            }
+
             Visit(root, core, visited, ordered);
             ordered.Remove(root);
             ordered.Add(root);

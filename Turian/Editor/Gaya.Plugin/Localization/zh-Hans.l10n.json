@@ -14,7 +14,12 @@
             "translation": "\"{0}\" 属于预制件实例 \"{1}\"。要解包此实例并进行修改吗？",
             "state": "translated"
         },
-        { "key": "({0})", "source": "({0})", "translation": "（{0}）", "state": "translated" },
+        {
+            "key": "({0})",
+            "source": "({0})",
+            "translation": "（{0}）",
+            "state": "translated"
+        },
         {
             "key": "A contributed document could not be saved",
             "source": "A contributed document could not be saved",
@@ -39,7 +44,12 @@
             "translation": "名为 {0} 的注册表已存在。",
             "state": "translated"
         },
-        { "key": "About", "source": "About", "translation": "关于", "state": "translated" },
+        {
+            "key": "About",
+            "source": "About",
+            "translation": "关于",
+            "state": "translated"
+        },
         {
             "key": "About Turian Studio",
             "source": "About Turian Studio",
@@ -52,16 +62,36 @@
             "translation": "删除资源元数据文件 {MetaFilePath} 时访问被拒绝",
             "state": "translated"
         },
-        { "key": "Active", "source": "Active", "translation": "启用", "state": "translated" },
-        { "key": "Add", "source": "Add", "translation": "添加", "state": "translated" },
+        {
+            "key": "Active",
+            "source": "Active",
+            "translation": "启用",
+            "state": "translated"
+        },
+        {
+            "key": "Add",
+            "source": "Add",
+            "translation": "添加",
+            "state": "translated"
+        },
         {
             "key": "Add Build Profile",
             "source": "Add Build Profile",
             "translation": "添加构建配置",
             "state": "translated"
         },
-        { "key": "Add Component", "source": "Add Component", "translation": "添加组件", "state": "translated" },
-        { "key": "Add Favorite", "source": "Add Favorite", "translation": "添加收藏", "state": "translated" },
+        {
+            "key": "Add Component",
+            "source": "Add Component",
+            "translation": "添加组件",
+            "state": "translated"
+        },
+        {
+            "key": "Add Favorite",
+            "source": "Add Favorite",
+            "translation": "添加收藏",
+            "state": "translated"
+        },
         {
             "key": "Add a brick by name, from a git repository, a folder or a .brick file.",
             "source": "Add a brick by name, from a git repository, a folder or a .brick file.",
@@ -92,8 +122,18 @@
             "translation": "从 {0} 添加扩展包",
             "state": "translated"
         },
-        { "key": "Add by name…", "source": "Add by name…", "translation": "按名称添加…", "state": "translated" },
-        { "key": "Add favorite", "source": "Add favorite", "translation": "添加收藏", "state": "translated" },
+        {
+            "key": "Add by name…",
+            "source": "Add by name…",
+            "translation": "按名称添加…",
+            "state": "translated"
+        },
+        {
+            "key": "Add favorite",
+            "source": "Add favorite",
+            "translation": "添加收藏",
+            "state": "translated"
+        },
         {
             "key": "Add from .brick file…",
             "source": "Add from .brick file…",
@@ -112,10 +152,30 @@
             "translation": "从 Git URL 添加…",
             "state": "translated"
         },
-        { "key": "Add label", "source": "Add label", "translation": "添加标签", "state": "translated" },
-        { "key": "All", "source": "All", "translation": "全部", "state": "translated" },
-        { "key": "All Tool", "source": "All Tool", "translation": "全工具", "state": "translated" },
-        { "key": "All transforms", "source": "All transforms", "translation": "所有变换", "state": "translated" },
+        {
+            "key": "Add label",
+            "source": "Add label",
+            "translation": "添加标签",
+            "state": "translated"
+        },
+        {
+            "key": "All",
+            "source": "All",
+            "translation": "全部",
+            "state": "translated"
+        },
+        {
+            "key": "All Tool",
+            "source": "All Tool",
+            "translation": "全工具",
+            "state": "translated"
+        },
+        {
+            "key": "All transforms",
+            "source": "All transforms",
+            "translation": "所有变换",
+            "state": "translated"
+        },
         {
             "key": "Allow Unsafe Code",
             "source": "Allow Unsafe Code",
@@ -142,9 +202,24 @@
             "translation": "程序集 {Assembly} 中的编辑器插件停用失败",
             "state": "translated"
         },
-        { "key": "Appearance", "source": "Appearance", "translation": "外观", "state": "translated" },
-        { "key": "Apply", "source": "Apply", "translation": "应用", "state": "translated" },
-        { "key": "Apply All", "source": "Apply All", "translation": "全部应用", "state": "translated" },
+        {
+            "key": "Appearance",
+            "source": "Appearance",
+            "translation": "外观",
+            "state": "translated"
+        },
+        {
+            "key": "Apply",
+            "source": "Apply",
+            "translation": "应用",
+            "state": "translated"
+        },
+        {
+            "key": "Apply All",
+            "source": "Apply All",
+            "translation": "全部应用",
+            "state": "translated"
+        },
         {
             "key": "Apply Component to Prefab",
             "source": "Apply Component to Prefab",
@@ -163,7 +238,12 @@
             "translation": "应用运行时编辑",
             "state": "translated"
         },
-        { "key": "Apply to Prefab", "source": "Apply to Prefab", "translation": "应用到预制件", "state": "translated" },
+        {
+            "key": "Apply to Prefab",
+            "source": "Apply to Prefab",
+            "translation": "应用到预制件",
+            "state": "translated"
+        },
         {
             "key": "Apply {0, plural, one {# brick change} other {# brick changes}}",
             "source": "Apply {0, plural, one {# brick change} other {# brick changes}}",
@@ -177,7 +257,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Arguments: {0}", "source": "Arguments: {0}", "translation": "参数：{0}", "state": "translated" },
+        {
+            "key": "Arguments: {0}",
+            "source": "Arguments: {0}",
+            "translation": "参数：{0}",
+            "state": "translated"
+        },
         {
             "key": "Assemblies",
             "source": "Assemblies",
@@ -209,7 +294,12 @@
             "translation": "程序集已卸载",
             "state": "translated"
         },
-        { "key": "Asset Browser", "source": "Asset Browser", "translation": "资源浏览器", "state": "translated" },
+        {
+            "key": "Asset Browser",
+            "source": "Asset Browser",
+            "translation": "资源浏览器",
+            "state": "translated"
+        },
         {
             "key": "Asset catalog not found at {Path}. Skipping asset packaging",
             "source": "Asset catalog not found at {Path}. Skipping asset packaging",
@@ -234,7 +324,12 @@
             "translation": "资源 ID {AssetId} 同时被 {First} 和 {Second} 占用；已忽略后者",
             "state": "translated"
         },
-        { "key": "Asset label", "source": "Asset label", "translation": "资源标签", "state": "translated" },
+        {
+            "key": "Asset label",
+            "source": "Asset label",
+            "translation": "资源标签",
+            "state": "translated"
+        },
         {
             "key": "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. Fix the error, then reimport",
             "source": "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. Fix the error, then reimport",
@@ -271,7 +366,12 @@
             "translation": "上次会话中的资源 {AssetId} 已不在目录中",
             "state": "translated"
         },
-        { "key": "Assets", "source": "Assets", "translation": "资源", "state": "translated" },
+        {
+            "key": "Assets",
+            "source": "Assets",
+            "translation": "资源",
+            "state": "translated"
+        },
         {
             "key": "Assets directory not found: {Dir}. Type manifest will be empty",
             "source": "Assets directory not found: {Dir}. Type manifest will be empty",
@@ -284,7 +384,12 @@
             "translation": "资源：清除筛选器",
             "state": "translated"
         },
-        { "key": "Assets: Copy", "source": "Assets: Copy", "translation": "资源：复制", "state": "translated" },
+        {
+            "key": "Assets: Copy",
+            "source": "Assets: Copy",
+            "translation": "资源：复制",
+            "state": "translated"
+        },
         {
             "key": "Assets: Copy Path",
             "source": "Assets: Copy Path",
@@ -297,15 +402,30 @@
             "translation": "资源：复制相对路径",
             "state": "translated"
         },
-        { "key": "Assets: Cut", "source": "Assets: Cut", "translation": "资源：剪切", "state": "translated" },
-        { "key": "Assets: Delete", "source": "Assets: Delete", "translation": "资源：删除", "state": "translated" },
+        {
+            "key": "Assets: Cut",
+            "source": "Assets: Cut",
+            "translation": "资源：剪切",
+            "state": "translated"
+        },
+        {
+            "key": "Assets: Delete",
+            "source": "Assets: Delete",
+            "translation": "资源：删除",
+            "state": "translated"
+        },
         {
             "key": "Assets: Duplicate",
             "source": "Assets: Duplicate",
             "translation": "资源：创建副本",
             "state": "translated"
         },
-        { "key": "Assets: Paste", "source": "Assets: Paste", "translation": "资源：粘贴", "state": "translated" },
+        {
+            "key": "Assets: Paste",
+            "source": "Assets: Paste",
+            "translation": "资源：粘贴",
+            "state": "translated"
+        },
         {
             "key": "Assets: Recompile Scripts",
             "source": "Assets: Recompile Scripts",
@@ -318,8 +438,18 @@
             "translation": "资源：全部重新导入",
             "state": "translated"
         },
-        { "key": "Assets: Rename", "source": "Assets: Rename", "translation": "资源：重命名", "state": "translated" },
-        { "key": "Assets: Search", "source": "Assets: Search", "translation": "资源：搜索", "state": "translated" },
+        {
+            "key": "Assets: Rename",
+            "source": "Assets: Rename",
+            "translation": "资源：重命名",
+            "state": "translated"
+        },
+        {
+            "key": "Assets: Search",
+            "source": "Assets: Search",
+            "translation": "资源：搜索",
+            "state": "translated"
+        },
         {
             "key": "Assets: Select All",
             "source": "Assets: Select All",
@@ -346,11 +476,36 @@
             "translation": "自动展开组件",
             "state": "translated"
         },
-        { "key": "Automatic", "source": "Automatic", "translation": "自动", "state": "translated" },
-        { "key": "Available", "source": "Available", "translation": "可用", "state": "translated" },
-        { "key": "Axis Opacity", "source": "Axis Opacity", "translation": "坐标轴不透明度", "state": "translated" },
-        { "key": "Axis Thickness", "source": "Axis Thickness", "translation": "坐标轴粗细", "state": "translated" },
-        { "key": "Background Tasks", "source": "Background Tasks", "translation": "后台任务", "state": "translated" },
+        {
+            "key": "Automatic",
+            "source": "Automatic",
+            "translation": "自动",
+            "state": "translated"
+        },
+        {
+            "key": "Available",
+            "source": "Available",
+            "translation": "可用",
+            "state": "translated"
+        },
+        {
+            "key": "Axis Opacity",
+            "source": "Axis Opacity",
+            "translation": "坐标轴不透明度",
+            "state": "translated"
+        },
+        {
+            "key": "Axis Thickness",
+            "source": "Axis Thickness",
+            "translation": "坐标轴粗细",
+            "state": "translated"
+        },
+        {
+            "key": "Background Tasks",
+            "source": "Background Tasks",
+            "translation": "后台任务",
+            "state": "translated"
+        },
         {
             "key": "Background color for the Scene view.",
             "source": "Background color for the Scene view.",
@@ -377,8 +532,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Baked for {0}", "source": "Baked for {0}", "translation": "为 {0} 烘焙", "state": "translated" },
-        { "key": "Baked twin", "source": "Baked twin", "translation": "烘焙副本", "state": "translated" },
+        {
+            "key": "Baked for {0}",
+            "source": "Baked for {0}",
+            "translation": "为 {0} 烘焙",
+            "state": "translated"
+        },
+        {
+            "key": "Baked twin",
+            "source": "Baked twin",
+            "translation": "烘焙副本",
+            "state": "translated"
+        },
         {
             "key": "Baked {Count} asset(s) of {Brick} into {Folder}",
             "source": "Baked {Count} asset(s) of {Brick} into {Folder}",
@@ -391,7 +556,12 @@
             "translation": "界面基础字号（磅）。",
             "state": "translated"
         },
-        { "key": "Blog", "source": "Blog", "translation": "博客", "state": "translated" },
+        {
+            "key": "Blog",
+            "source": "Blog",
+            "translation": "博客",
+            "state": "translated"
+        },
         {
             "key": "Brick",
             "source": "Brick",
@@ -435,27 +605,72 @@
             "translation": "扩展包 {Brick}：类型 {Type} 不在其预构建程序集中",
             "state": "translated"
         },
-        { "key": "Bricks", "source": "Bricks", "translation": "扩展包", "state": "translated" },
-        { "key": "Bricks settings", "source": "Bricks settings", "translation": "扩展包设置", "state": "translated" },
+        {
+            "key": "Bricks",
+            "source": "Bricks",
+            "translation": "扩展包",
+            "state": "translated"
+        },
+        {
+            "key": "Bricks settings",
+            "source": "Bricks settings",
+            "translation": "扩展包设置",
+            "state": "translated"
+        },
         {
             "key": "Bricks: {Message}",
             "source": "Bricks: {Message}",
             "translation": "扩展包：{Message}",
             "state": "translated"
         },
-        { "key": "Browse…", "source": "Browse…", "translation": "浏览…", "state": "translated" },
-        { "key": "Build", "source": "Build", "translation": "构建", "state": "translated" },
-        { "key": "Build & Run", "source": "Build & Run", "translation": "构建并运行", "state": "translated" },
+        {
+            "key": "Browse…",
+            "source": "Browse…",
+            "translation": "浏览…",
+            "state": "translated"
+        },
+        {
+            "key": "Build",
+            "source": "Build",
+            "translation": "构建",
+            "state": "translated"
+        },
+        {
+            "key": "Build & Run",
+            "source": "Build & Run",
+            "translation": "构建并运行",
+            "state": "translated"
+        },
         {
             "key": "Build & Run, exports and play mode follow this profile",
             "source": "Build & Run, exports and play mode follow this profile",
             "translation": "构建并运行、导出和播放模式均使用此配置",
             "state": "translated"
         },
-        { "key": "Build & run", "source": "Build & run", "translation": "构建并运行", "state": "translated" },
-        { "key": "Build Profile", "source": "Build Profile", "translation": "构建配置", "state": "translated" },
-        { "key": "Build Profiles", "source": "Build Profiles", "translation": "构建配置", "state": "translated" },
-        { "key": "Build Profiles…", "source": "Build Profiles…", "translation": "构建配置…", "state": "translated" },
+        {
+            "key": "Build & run",
+            "source": "Build & run",
+            "translation": "构建并运行",
+            "state": "translated"
+        },
+        {
+            "key": "Build Profile",
+            "source": "Build Profile",
+            "translation": "构建配置",
+            "state": "translated"
+        },
+        {
+            "key": "Build Profiles",
+            "source": "Build Profiles",
+            "translation": "构建配置",
+            "state": "translated"
+        },
+        {
+            "key": "Build Profiles…",
+            "source": "Build Profiles…",
+            "translation": "构建配置…",
+            "state": "translated"
+        },
         {
             "key": "Build a Development player and run it on the selected device",
             "source": "Build a Development player and run it on the selected device",
@@ -493,18 +708,48 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Built {0}", "source": "Built {0}", "translation": "已构建 {0}", "state": "translated" },
-        { "key": "Built-in", "source": "Built-in", "translation": "内置", "state": "translated" },
+        {
+            "key": "Built {0}",
+            "source": "Built {0}",
+            "translation": "已构建 {0}",
+            "state": "translated"
+        },
+        {
+            "key": "Built-in",
+            "source": "Built-in",
+            "translation": "内置",
+            "state": "translated"
+        },
         {
             "key": "Built-in icons could not be written to {Folder}",
             "source": "Built-in icons could not be written to {Folder}",
             "translation": "无法将内置图标写入 {Folder}",
             "state": "translated"
         },
-        { "key": "Camera", "source": "Camera", "translation": "相机", "state": "translated" },
-        { "key": "Camera options…", "source": "Camera options…", "translation": "相机选项…", "state": "translated" },
-        { "key": "Cancel", "source": "Cancel", "translation": "取消", "state": "translated" },
-        { "key": "Cancelled", "source": "Cancelled", "translation": "已取消", "state": "translated" },
+        {
+            "key": "Camera",
+            "source": "Camera",
+            "translation": "相机",
+            "state": "translated"
+        },
+        {
+            "key": "Camera options…",
+            "source": "Camera options…",
+            "translation": "相机选项…",
+            "state": "translated"
+        },
+        {
+            "key": "Cancel",
+            "source": "Cancel",
+            "translation": "取消",
+            "state": "translated"
+        },
+        {
+            "key": "Cancelled",
+            "source": "Cancelled",
+            "translation": "已取消",
+            "state": "translated"
+        },
         {
             "key": "Cannot copy the scene for Play",
             "source": "Cannot copy the scene for Play",
@@ -577,7 +822,12 @@
             "translation": "无法{Operation}：项目尚未加载，请先打开项目文件夹",
             "state": "translated"
         },
-        { "key": "Cap FPS", "source": "Cap FPS", "translation": "限制帧率", "state": "translated" },
+        {
+            "key": "Cap FPS",
+            "source": "Cap FPS",
+            "translation": "限制帧率",
+            "state": "translated"
+        },
         {
             "key": "Caption",
             "source": "Caption",
@@ -592,13 +842,48 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Category: {0}", "source": "Category: {0}", "translation": "类别：{0}", "state": "translated" },
-        { "key": "Cell Size", "source": "Cell Size", "translation": "单元格大小", "state": "translated" },
-        { "key": "Center", "source": "Center", "translation": "居中", "state": "translated" },
-        { "key": "Center Pivot", "source": "Center Pivot", "translation": "中心枢轴", "state": "translated" },
-        { "key": "Changelog", "source": "Changelog", "translation": "更新日志", "state": "translated" },
-        { "key": "Check Again", "source": "Check Again", "translation": "重新检查", "state": "translated" },
-        { "key": "Checking assets", "source": "Checking assets", "translation": "正在检查资源", "state": "translated" },
+        {
+            "key": "Category: {0}",
+            "source": "Category: {0}",
+            "translation": "类别：{0}",
+            "state": "translated"
+        },
+        {
+            "key": "Cell Size",
+            "source": "Cell Size",
+            "translation": "单元格大小",
+            "state": "translated"
+        },
+        {
+            "key": "Center",
+            "source": "Center",
+            "translation": "居中",
+            "state": "translated"
+        },
+        {
+            "key": "Center Pivot",
+            "source": "Center Pivot",
+            "translation": "中心枢轴",
+            "state": "translated"
+        },
+        {
+            "key": "Changelog",
+            "source": "Changelog",
+            "translation": "更新日志",
+            "state": "translated"
+        },
+        {
+            "key": "Check Again",
+            "source": "Check Again",
+            "translation": "重新检查",
+            "state": "translated"
+        },
+        {
+            "key": "Checking assets",
+            "source": "Checking assets",
+            "translation": "正在检查资源",
+            "state": "translated"
+        },
         {
             "key": "Checking toolchain…",
             "source": "Checking toolchain…",
@@ -617,7 +902,12 @@
             "translation": "请选择新的文件名。",
             "state": "translated"
         },
-        { "key": "Choose again…", "source": "Choose again…", "translation": "重新选择…", "state": "translated" },
+        {
+            "key": "Choose again…",
+            "source": "Choose again…",
+            "translation": "重新选择…",
+            "state": "translated"
+        },
         {
             "key": "Choose an installed editor, browse for one, or describe your own.",
             "source": "Choose an installed editor, browse for one, or describe your own.",
@@ -654,20 +944,60 @@
             "translation": "清理下载…",
             "state": "translated"
         },
-        { "key": "Clear", "source": "Clear", "translation": "清除", "state": "translated" },
-        { "key": "Clear Filters", "source": "Clear Filters", "translation": "清除筛选器", "state": "translated" },
-        { "key": "Clear filters", "source": "Clear filters", "translation": "清除筛选器", "state": "translated" },
-        { "key": "Clear finished", "source": "Clear finished", "translation": "清除已完成项", "state": "translated" },
-        { "key": "Clear on Build", "source": "Clear on Build", "translation": "构建时清除", "state": "translated" },
-        { "key": "Clear on Play", "source": "Clear on Play", "translation": "播放时清除", "state": "translated" },
+        {
+            "key": "Clear",
+            "source": "Clear",
+            "translation": "清除",
+            "state": "translated"
+        },
+        {
+            "key": "Clear Filters",
+            "source": "Clear Filters",
+            "translation": "清除筛选器",
+            "state": "translated"
+        },
+        {
+            "key": "Clear filters",
+            "source": "Clear filters",
+            "translation": "清除筛选器",
+            "state": "translated"
+        },
+        {
+            "key": "Clear finished",
+            "source": "Clear finished",
+            "translation": "清除已完成项",
+            "state": "translated"
+        },
+        {
+            "key": "Clear on Build",
+            "source": "Clear on Build",
+            "translation": "构建时清除",
+            "state": "translated"
+        },
+        {
+            "key": "Clear on Play",
+            "source": "Clear on Play",
+            "translation": "播放时清除",
+            "state": "translated"
+        },
         {
             "key": "Clear on Recompile",
             "source": "Clear on Recompile",
             "translation": "重新编译时清除",
             "state": "translated"
         },
-        { "key": "Clear search", "source": "Clear search", "translation": "清除搜索", "state": "translated" },
-        { "key": "Client", "source": "Client", "translation": "客户端", "state": "translated" },
+        {
+            "key": "Clear search",
+            "source": "Clear search",
+            "translation": "清除搜索",
+            "state": "translated"
+        },
+        {
+            "key": "Client",
+            "source": "Client",
+            "translation": "客户端",
+            "state": "translated"
+        },
         {
             "key": "Client Only",
             "source": "Client Only",
@@ -675,9 +1005,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Close", "source": "Close", "translation": "关闭", "state": "translated" },
-        { "key": "Close options", "source": "Close options", "translation": "关闭选项", "state": "translated" },
-        { "key": "Collapse", "source": "Collapse", "translation": "折叠", "state": "translated" },
+        {
+            "key": "Close",
+            "source": "Close",
+            "translation": "关闭",
+            "state": "translated"
+        },
+        {
+            "key": "Close options",
+            "source": "Close options",
+            "translation": "关闭选项",
+            "state": "translated"
+        },
+        {
+            "key": "Collapse",
+            "source": "Collapse",
+            "translation": "折叠",
+            "state": "translated"
+        },
         {
             "key": "Colors used throughout the workbench.",
             "source": "Colors used throughout the workbench.",
@@ -691,7 +1036,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Command Palette", "source": "Command Palette", "translation": "命令面板", "state": "translated" },
+        {
+            "key": "Command Palette",
+            "source": "Command Palette",
+            "translation": "命令面板",
+            "state": "translated"
+        },
         {
             "key": "Command {CommandId} is not registered",
             "source": "Command {CommandId} is not registered",
@@ -704,7 +1054,12 @@
             "translation": "命令 {CommandId} 引发异常",
             "state": "translated"
         },
-        { "key": "Commands ({0})", "source": "Commands ({0})", "translation": "命令（{0}）", "state": "translated" },
+        {
+            "key": "Commands ({0})",
+            "source": "Commands ({0})",
+            "translation": "命令（{0}）",
+            "state": "translated"
+        },
         {
             "key": "Compilation of {Assembly} failed: {ErrorCount} error(s), {WarningCount} warning(s)",
             "source": "Compilation of {Assembly} failed: {ErrorCount} error(s), {WarningCount} warning(s)",
@@ -730,15 +1085,30 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Compile scripts", "source": "Compile scripts", "translation": "编译脚本", "state": "translated" },
+        {
+            "key": "Compile scripts",
+            "source": "Compile scripts",
+            "translation": "编译脚本",
+            "state": "translated"
+        },
         {
             "key": "Compiling scripts",
             "source": "Compiling scripts",
             "translation": "正在编译脚本",
             "state": "translated"
         },
-        { "key": "Completed", "source": "Completed", "translation": "已完成", "state": "translated" },
-        { "key": "Component tests", "source": "Component tests", "translation": "组件测试", "state": "translated" },
+        {
+            "key": "Completed",
+            "source": "Completed",
+            "translation": "已完成",
+            "state": "translated"
+        },
+        {
+            "key": "Component tests",
+            "source": "Component tests",
+            "translation": "组件测试",
+            "state": "translated"
+        },
         {
             "key": "Configuration",
             "source": "Configuration",
@@ -746,7 +1116,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Contributors", "source": "Contributors", "translation": "贡献者", "state": "translated" },
+        {
+            "key": "Contributors",
+            "source": "Contributors",
+            "translation": "贡献者",
+            "state": "translated"
+        },
         {
             "key": "Copied {Count} managed assemblies of {Package} into Precast~/lib",
             "source": "Copied {Count} managed assemblies of {Package} into Precast~/lib",
@@ -759,14 +1134,54 @@
             "translation": "已将 {File} 复制到导出输出：{Path}",
             "state": "translated"
         },
-        { "key": "Copy", "source": "Copy", "translation": "复制", "state": "translated" },
-        { "key": "Copy All", "source": "Copy All", "translation": "全部复制", "state": "translated" },
-        { "key": "Copy Asset ID", "source": "Copy Asset ID", "translation": "复制资源 ID", "state": "translated" },
-        { "key": "Copy Component", "source": "Copy Component", "translation": "复制组件", "state": "translated" },
-        { "key": "Copy Line", "source": "Copy Line", "translation": "复制行", "state": "translated" },
-        { "key": "Copy Name", "source": "Copy Name", "translation": "复制名称", "state": "translated" },
-        { "key": "Copy Node", "source": "Copy Node", "translation": "复制节点", "state": "translated" },
-        { "key": "Copy Path", "source": "Copy Path", "translation": "复制路径", "state": "translated" },
+        {
+            "key": "Copy",
+            "source": "Copy",
+            "translation": "复制",
+            "state": "translated"
+        },
+        {
+            "key": "Copy All",
+            "source": "Copy All",
+            "translation": "全部复制",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Asset ID",
+            "source": "Copy Asset ID",
+            "translation": "复制资源 ID",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Component",
+            "source": "Copy Component",
+            "translation": "复制组件",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Line",
+            "source": "Copy Line",
+            "translation": "复制行",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Name",
+            "source": "Copy Name",
+            "translation": "复制名称",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Node",
+            "source": "Copy Node",
+            "translation": "复制节点",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Path",
+            "source": "Copy Path",
+            "translation": "复制路径",
+            "state": "translated"
+        },
         {
             "key": "Copy Relative Path",
             "source": "Copy Relative Path",
@@ -1025,33 +1440,78 @@
             "translation": "无法{Action}上一次更改",
             "state": "translated"
         },
-        { "key": "Create", "source": "Create", "translation": "创建", "state": "translated" },
-        { "key": "Create Prefab", "source": "Create Prefab", "translation": "创建预制件", "state": "translated" },
+        {
+            "key": "Create",
+            "source": "Create",
+            "translation": "创建",
+            "state": "translated"
+        },
+        {
+            "key": "Create Prefab",
+            "source": "Create Prefab",
+            "translation": "创建预制件",
+            "state": "translated"
+        },
         {
             "key": "Create Prefab Variant",
             "source": "Create Prefab Variant",
             "translation": "创建预制件变体",
             "state": "translated"
         },
-        { "key": "Critical", "source": "Critical", "translation": "严重", "state": "translated" },
-        { "key": "Custom…", "source": "Custom…", "translation": "自定义…", "state": "translated" },
-        { "key": "Cut", "source": "Cut", "translation": "剪切", "state": "translated" },
-        { "key": "Cut Node", "source": "Cut Node", "translation": "剪切节点", "state": "translated" },
+        {
+            "key": "Critical",
+            "source": "Critical",
+            "translation": "严重",
+            "state": "translated"
+        },
+        {
+            "key": "Custom…",
+            "source": "Custom…",
+            "translation": "自定义…",
+            "state": "translated"
+        },
+        {
+            "key": "Cut",
+            "source": "Cut",
+            "translation": "剪切",
+            "state": "translated"
+        },
+        {
+            "key": "Cut Node",
+            "source": "Cut Node",
+            "translation": "剪切节点",
+            "state": "translated"
+        },
         {
             "key": "DDS declares {Declared} mip levels but only {Present} fit in the file; using those",
             "source": "DDS declares {Declared} mip levels but only {Present} fit in the file; using those",
             "translation": "DDS 声明有 {Declared} 个 mip 层级，但文件中仅容纳 {Present} 个；将使用这些层级",
             "state": "translated"
         },
-        { "key": "Data Asset", "source": "Data Asset", "translation": "数据资源", "state": "translated" },
-        { "key": "Debug", "source": "Debug", "translation": "调试", "state": "translated" },
+        {
+            "key": "Data Asset",
+            "source": "Data Asset",
+            "translation": "数据资源",
+            "state": "translated"
+        },
+        {
+            "key": "Debug",
+            "source": "Debug",
+            "translation": "调试",
+            "state": "translated"
+        },
         {
             "key": "Declared by the project, but its source could not be resolved.",
             "source": "Declared by the project, but its source could not be resolved.",
             "translation": "项目中已声明此项，但无法解析其来源。",
             "state": "translated"
         },
-        { "key": "Default", "source": "Default", "translation": "默认", "state": "translated" },
+        {
+            "key": "Default",
+            "source": "Default",
+            "translation": "默认",
+            "state": "translated"
+        },
         {
             "key": "Definition",
             "source": "Definition",
@@ -1059,8 +1519,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Delete", "source": "Delete", "translation": "删除", "state": "translated" },
-        { "key": "Delete Node", "source": "Delete Node", "translation": "删除节点", "state": "translated" },
+        {
+            "key": "Delete",
+            "source": "Delete",
+            "translation": "删除",
+            "state": "translated"
+        },
+        {
+            "key": "Delete Node",
+            "source": "Delete Node",
+            "translation": "删除节点",
+            "state": "translated"
+        },
         {
             "key": "Dependencies",
             "source": "Dependencies",
@@ -1075,7 +1545,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Desktop", "source": "Desktop", "translation": "桌面", "state": "translated" },
+        {
+            "key": "Desktop",
+            "source": "Desktop",
+            "translation": "桌面",
+            "state": "translated"
+        },
         {
             "key": "Destroying {Component} threw",
             "source": "Destroying {Component} threw",
@@ -1088,8 +1563,18 @@
             "translation": "销毁 {Node} 时引发异常",
             "state": "translated"
         },
-        { "key": "Details", "source": "Details", "translation": "详细信息", "state": "translated" },
-        { "key": "Details Table", "source": "Details Table", "translation": "详细信息表", "state": "translated" },
+        {
+            "key": "Details",
+            "source": "Details",
+            "translation": "详细信息",
+            "state": "translated"
+        },
+        {
+            "key": "Details Table",
+            "source": "Details Table",
+            "translation": "详细信息表",
+            "state": "translated"
+        },
         {
             "key": "Dev Dependencies",
             "source": "Dev Dependencies",
@@ -1117,16 +1602,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Disable", "source": "Disable", "translation": "禁用", "state": "translated" },
+        {
+            "key": "Disable",
+            "source": "Disable",
+            "translation": "禁用",
+            "state": "translated"
+        },
         {
             "key": "Disable brick {0}",
             "source": "Disable brick {0}",
             "translation": "禁用扩展包 {0}",
             "state": "translated"
         },
-        { "key": "Discard", "source": "Discard", "translation": "放弃", "state": "translated" },
-        { "key": "Discord", "source": "Discord", "translation": "Discord", "state": "translated" },
-        { "key": "Discover", "source": "Discover", "translation": "发现", "state": "translated" },
+        {
+            "key": "Discard",
+            "source": "Discard",
+            "translation": "放弃",
+            "state": "translated"
+        },
+        {
+            "key": "Discord",
+            "source": "Discord",
+            "translation": "Discord",
+            "state": "translated"
+        },
+        {
+            "key": "Discover",
+            "source": "Discover",
+            "translation": "发现",
+            "state": "translated"
+        },
         {
             "key": "Discovering {Editor} failed",
             "source": "Discovering {Editor} failed",
@@ -1170,37 +1675,102 @@
             "translation": "文档类型 {Kind} 无法打开 {Path}",
             "state": "translated"
         },
-        { "key": "Documentation", "source": "Documentation", "translation": "文档", "state": "translated" },
+        {
+            "key": "Documentation",
+            "source": "Documentation",
+            "translation": "文档",
+            "state": "translated"
+        },
         {
             "key": "Documentation & Community",
             "source": "Documentation & Community",
             "translation": "文档与社区",
             "state": "translated"
         },
-        { "key": "Documents", "source": "Documents", "translation": "文档", "state": "translated" },
-        { "key": "Don't Save", "source": "Don't Save", "translation": "不保存", "state": "translated" },
+        {
+            "key": "Documents",
+            "source": "Documents",
+            "translation": "文档",
+            "state": "translated"
+        },
+        {
+            "key": "Don't Save",
+            "source": "Don't Save",
+            "translation": "不保存",
+            "state": "translated"
+        },
         {
             "key": "Downloaded, not in use",
             "source": "Downloaded, not in use",
             "translation": "已下载，未使用",
             "state": "translated"
         },
-        { "key": "Downloads", "source": "Downloads", "translation": "下载", "state": "translated" },
-        { "key": "Dropped: {0}", "source": "Dropped: {0}", "translation": "已放下：{0}", "state": "translated" },
-        { "key": "Duplicate", "source": "Duplicate", "translation": "创建副本", "state": "translated" },
-        { "key": "Duplicate Node", "source": "Duplicate Node", "translation": "复制节点", "state": "translated" },
-        { "key": "Edit", "source": "Edit", "translation": "编辑", "state": "translated" },
-        { "key": "Edit Source", "source": "Edit Source", "translation": "编辑源文件", "state": "translated" },
+        {
+            "key": "Downloads",
+            "source": "Downloads",
+            "translation": "下载",
+            "state": "translated"
+        },
+        {
+            "key": "Dropped: {0}",
+            "source": "Dropped: {0}",
+            "translation": "已放下：{0}",
+            "state": "translated"
+        },
+        {
+            "key": "Duplicate",
+            "source": "Duplicate",
+            "translation": "创建副本",
+            "state": "translated"
+        },
+        {
+            "key": "Duplicate Node",
+            "source": "Duplicate Node",
+            "translation": "复制节点",
+            "state": "translated"
+        },
+        {
+            "key": "Edit",
+            "source": "Edit",
+            "translation": "编辑",
+            "state": "translated"
+        },
+        {
+            "key": "Edit Source",
+            "source": "Edit Source",
+            "translation": "编辑源文件",
+            "state": "translated"
+        },
         {
             "key": "Edit: Keyboard Shortcuts…",
             "source": "Edit: Keyboard Shortcuts…",
             "translation": "编辑：键盘快捷键…",
             "state": "translated"
         },
-        { "key": "Edit: Redo", "source": "Edit: Redo", "translation": "编辑：重做", "state": "translated" },
-        { "key": "Edit: Settings…", "source": "Edit: Settings…", "translation": "编辑：设置…", "state": "translated" },
-        { "key": "Edit: Undo", "source": "Edit: Undo", "translation": "编辑：撤销", "state": "translated" },
-        { "key": "Editor", "source": "Editor", "translation": "编辑器", "state": "translated" },
+        {
+            "key": "Edit: Redo",
+            "source": "Edit: Redo",
+            "translation": "编辑：重做",
+            "state": "translated"
+        },
+        {
+            "key": "Edit: Settings…",
+            "source": "Edit: Settings…",
+            "translation": "编辑：设置…",
+            "state": "translated"
+        },
+        {
+            "key": "Edit: Undo",
+            "source": "Edit: Undo",
+            "translation": "编辑：撤销",
+            "state": "translated"
+        },
+        {
+            "key": "Editor",
+            "source": "Editor",
+            "translation": "编辑器",
+            "state": "translated"
+        },
         {
             "key": "Editor Assemblies",
             "source": "Editor Assemblies",
@@ -1246,7 +1816,12 @@
             "translation": "编辑器扩展包 {Brick} 没有已编译的实时插件",
             "state": "translated"
         },
-        { "key": "Editor only", "source": "Editor only", "translation": "仅编辑器", "state": "translated" },
+        {
+            "key": "Editor only",
+            "source": "Editor only",
+            "translation": "仅编辑器",
+            "state": "translated"
+        },
         {
             "key": "Editor plugin {Plugin} activated; document kinds added: {Kinds}",
             "source": "Editor plugin {Plugin} activated; document kinds added: {Kinds}",
@@ -1291,8 +1866,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Empty Sky Color", "source": "Empty Sky Color", "translation": "空天空颜色", "state": "translated" },
-        { "key": "Enable", "source": "Enable", "translation": "启用", "state": "translated" },
+        {
+            "key": "Empty Sky Color",
+            "source": "Empty Sky Color",
+            "translation": "空天空颜色",
+            "state": "translated"
+        },
+        {
+            "key": "Enable",
+            "source": "Enable",
+            "translation": "启用",
+            "state": "translated"
+        },
         {
             "key": "Engines",
             "source": "Engines",
@@ -1300,7 +1885,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "English", "source": "English", "translation": "English", "state": "translated" },
+        {
+            "key": "English",
+            "source": "English",
+            "translation": "English",
+            "state": "translated"
+        },
         {
             "key": "Entitlement",
             "source": "Entitlement",
@@ -1308,8 +1898,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Entry lines", "source": "Entry lines", "translation": "条目行", "state": "translated" },
-        { "key": "Error", "source": "Error", "translation": "错误", "state": "translated" },
+        {
+            "key": "Entry lines",
+            "source": "Entry lines",
+            "translation": "条目行",
+            "state": "translated"
+        },
+        {
+            "key": "Error",
+            "source": "Error",
+            "translation": "错误",
+            "state": "translated"
+        },
         {
             "key": "Error scanning {Path}",
             "source": "Error scanning {Path}",
@@ -1322,7 +1922,12 @@
             "translation": "卸载上一个程序集上下文时出错",
             "state": "translated"
         },
-        { "key": "Errors", "source": "Errors", "translation": "错误", "state": "translated" },
+        {
+            "key": "Errors",
+            "source": "Errors",
+            "translation": "错误",
+            "state": "translated"
+        },
         {
             "key": "Eula",
             "source": "Eula",
@@ -1330,8 +1935,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Event: {0}", "source": "Event: {0}", "translation": "事件：{0}", "state": "translated" },
-        { "key": "Everything", "source": "Everything", "translation": "全部内容", "state": "translated" },
+        {
+            "key": "Event: {0}",
+            "source": "Event: {0}",
+            "translation": "事件：{0}",
+            "state": "translated"
+        },
+        {
+            "key": "Everything",
+            "source": "Everything",
+            "translation": "全部内容",
+            "state": "translated"
+        },
         {
             "key": "Exclude",
             "source": "Exclude",
@@ -1346,16 +1961,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Exit", "source": "Exit", "translation": "退出", "state": "translated" },
+        {
+            "key": "Exit",
+            "source": "Exit",
+            "translation": "退出",
+            "state": "translated"
+        },
         {
             "key": "Exiting without saving documents with unsaved changes: {Documents}",
             "source": "Exiting without saving documents with unsaved changes: {Documents}",
             "translation": "退出时未保存存在未保存更改的文档：{Documents}",
             "state": "translated"
         },
-        { "key": "Export", "source": "Export", "translation": "导出", "state": "translated" },
-        { "key": "Export JSON", "source": "Export JSON", "translation": "导出 JSON", "state": "translated" },
-        { "key": "Export Output", "source": "Export Output", "translation": "导出输出", "state": "translated" },
+        {
+            "key": "Export",
+            "source": "Export",
+            "translation": "导出",
+            "state": "translated"
+        },
+        {
+            "key": "Export JSON",
+            "source": "Export JSON",
+            "translation": "导出 JSON",
+            "state": "translated"
+        },
+        {
+            "key": "Export Output",
+            "source": "Export Output",
+            "translation": "导出输出",
+            "state": "translated"
+        },
         {
             "key": "Export failed: {Output}\n{Error}",
             "source": "Export failed: {Output}\n{Error}",
@@ -1368,23 +2003,48 @@
             "translation": "导出输出路径：{Path}",
             "state": "translated"
         },
-        { "key": "Export succeeded", "source": "Export succeeded", "translation": "导出成功", "state": "translated" },
-        { "key": "Export text", "source": "Export text", "translation": "导出文本", "state": "translated" },
+        {
+            "key": "Export succeeded",
+            "source": "Export succeeded",
+            "translation": "导出成功",
+            "state": "translated"
+        },
+        {
+            "key": "Export text",
+            "source": "Export text",
+            "translation": "导出文本",
+            "state": "translated"
+        },
         {
             "key": "Export the game with this profile",
             "source": "Export the game with this profile",
             "translation": "使用此配置导出游戏",
             "state": "translated"
         },
-        { "key": "External Editor", "source": "External Editor", "translation": "外部编辑器", "state": "translated" },
-        { "key": "External Tools", "source": "External Tools", "translation": "外部工具", "state": "translated" },
+        {
+            "key": "External Editor",
+            "source": "External Editor",
+            "translation": "外部编辑器",
+            "state": "translated"
+        },
+        {
+            "key": "External Tools",
+            "source": "External Tools",
+            "translation": "外部工具",
+            "state": "translated"
+        },
         {
             "key": "External editor {Type} could not be created",
             "source": "External editor {Type} could not be created",
             "translation": "无法创建外部编辑器 {Type}",
             "state": "translated"
         },
-        { "key": "Failed", "source": "Failed", "translation": "失败", "state": "translated" },
+        {
+            "key": "Failed",
+            "source": "Failed",
+            "translation": "失败",
+            "state": "translated"
+        },
         {
             "key": "Failed to add component {Type}",
             "source": "Failed to add component {Type}",
@@ -1631,25 +2291,60 @@
             "translation": "回退加载资源 {AssetId} 的场景失败：文件不存在于 {AbsolutePath}",
             "state": "translated"
         },
-        { "key": "Far Clip", "source": "Far Clip", "translation": "远裁剪面", "state": "translated" },
-        { "key": "Far clip", "source": "Far clip", "translation": "远裁剪面", "state": "translated" },
-        { "key": "Fav", "source": "Fav", "translation": "收藏", "state": "translated" },
-        { "key": "Favorites", "source": "Favorites", "translation": "收藏夹", "state": "translated" },
+        {
+            "key": "Far Clip",
+            "source": "Far Clip",
+            "translation": "远裁剪面",
+            "state": "translated"
+        },
+        {
+            "key": "Far clip",
+            "source": "Far clip",
+            "translation": "远裁剪面",
+            "state": "translated"
+        },
+        {
+            "key": "Fav",
+            "source": "Fav",
+            "translation": "收藏",
+            "state": "translated"
+        },
+        {
+            "key": "Favorites",
+            "source": "Favorites",
+            "translation": "收藏夹",
+            "state": "translated"
+        },
         {
             "key": "Favorites in tree",
             "source": "Favorites in tree",
             "translation": "树中的收藏",
             "state": "translated"
         },
-        { "key": "Field Of View", "source": "Field Of View", "translation": "视野", "state": "translated" },
+        {
+            "key": "Field Of View",
+            "source": "Field Of View",
+            "translation": "视野",
+            "state": "translated"
+        },
         {
             "key": "Field of view (°)",
             "source": "Field of view (°)",
             "translation": "视野（°）",
             "state": "translated"
         },
-        { "key": "File", "source": "File", "translation": "文件", "state": "translated" },
-        { "key": "File: Exit", "source": "File: Exit", "translation": "文件：退出", "state": "translated" },
+        {
+            "key": "File",
+            "source": "File",
+            "translation": "文件",
+            "state": "translated"
+        },
+        {
+            "key": "File: Exit",
+            "source": "File: Exit",
+            "translation": "文件：退出",
+            "state": "translated"
+        },
         {
             "key": "File: New Project…",
             "source": "File: New Project…",
@@ -1668,9 +2363,24 @@
             "translation": "文件：打开项目…",
             "state": "translated"
         },
-        { "key": "File: Save", "source": "File: Save", "translation": "文件：保存", "state": "translated" },
-        { "key": "File: Save All", "source": "File: Save All", "translation": "文件：全部保存", "state": "translated" },
-        { "key": "Filter tests", "source": "Filter tests", "translation": "筛选测试", "state": "translated" },
+        {
+            "key": "File: Save",
+            "source": "File: Save",
+            "translation": "文件：保存",
+            "state": "translated"
+        },
+        {
+            "key": "File: Save All",
+            "source": "File: Save All",
+            "translation": "文件：全部保存",
+            "state": "translated"
+        },
+        {
+            "key": "Filter tests",
+            "source": "Filter tests",
+            "translation": "筛选测试",
+            "state": "translated"
+        },
         {
             "key": "Final fallback deserialization failed for scene asset {AssetId} from {AbsolutePath}",
             "source": "Final fallback deserialization failed for scene asset {AssetId} from {AbsolutePath}",
@@ -1683,18 +2393,48 @@
             "translation": "查找可作为扩展包安装的主题。",
             "state": "translated"
         },
-        { "key": "Folder", "source": "Folder", "translation": "文件夹", "state": "translated" },
-        { "key": "Follow", "source": "Follow", "translation": "跟随", "state": "translated" },
-        { "key": "Fonts", "source": "Fonts", "translation": "字体", "state": "translated" },
+        {
+            "key": "Folder",
+            "source": "Folder",
+            "translation": "文件夹",
+            "state": "translated"
+        },
+        {
+            "key": "Follow",
+            "source": "Follow",
+            "translation": "跟随",
+            "state": "translated"
+        },
+        {
+            "key": "Fonts",
+            "source": "Fonts",
+            "translation": "字体",
+            "state": "translated"
+        },
         {
             "key": "Fraction of the move speed one scroll notch travels.",
             "source": "Fraction of the move speed one scroll notch travels.",
             "translation": "滚动一格移动的距离占移动速度的比例。",
             "state": "translated"
         },
-        { "key": "Frame Selected", "source": "Frame Selected", "translation": "聚焦所选项", "state": "translated" },
-        { "key": "Frame selected", "source": "Frame selected", "translation": "聚焦所选项", "state": "translated" },
-        { "key": "Game", "source": "Game", "translation": "游戏", "state": "translated" },
+        {
+            "key": "Frame Selected",
+            "source": "Frame Selected",
+            "translation": "聚焦所选项",
+            "state": "translated"
+        },
+        {
+            "key": "Frame selected",
+            "source": "Frame selected",
+            "translation": "聚焦所选项",
+            "state": "translated"
+        },
+        {
+            "key": "Game",
+            "source": "Game",
+            "translation": "游戏",
+            "state": "translated"
+        },
         {
             "key": "Game rendering failed — see the log.",
             "source": "Game rendering failed — see the log.",
@@ -1719,7 +2459,12 @@
             "translation": "Gaya 已加载 {Count} 个插件：{Plugins}",
             "state": "translated"
         },
-        { "key": "General", "source": "General", "translation": "常规", "state": "translated" },
+        {
+            "key": "General",
+            "source": "General",
+            "translation": "常规",
+            "state": "translated"
+        },
         {
             "key": "Generating the projects",
             "source": "Generating the projects",
@@ -1732,23 +2477,78 @@
             "translation": "Git 仓库，可选以 #tag 或 #branch 指定版本",
             "state": "translated"
         },
-        { "key": "Gizmos", "source": "Gizmos", "translation": "辅助图标", "state": "translated" },
-        { "key": "Global", "source": "Global", "translation": "全局", "state": "translated" },
-        { "key": "Graphics Settings", "source": "Graphics Settings", "translation": "图形设置", "state": "translated" },
-        { "key": "Grid", "source": "Grid", "translation": "网格", "state": "translated" },
-        { "key": "Grid zoom", "source": "Grid zoom", "translation": "网格缩放", "state": "translated" },
-        { "key": "Group", "source": "Group", "translation": "组", "state": "translated" },
-        { "key": "Half Extent", "source": "Half Extent", "translation": "半范围", "state": "translated" },
-        { "key": "Help", "source": "Help", "translation": "帮助", "state": "translated" },
-        { "key": "Help: About", "source": "Help: About", "translation": "帮助：关于", "state": "translated" },
-        { "key": "Hidden by parent", "source": "Hidden by parent", "translation": "被父级隐藏", "state": "translated" },
+        {
+            "key": "Gizmos",
+            "source": "Gizmos",
+            "translation": "辅助图标",
+            "state": "translated"
+        },
+        {
+            "key": "Global",
+            "source": "Global",
+            "translation": "全局",
+            "state": "translated"
+        },
+        {
+            "key": "Graphics Settings",
+            "source": "Graphics Settings",
+            "translation": "图形设置",
+            "state": "translated"
+        },
+        {
+            "key": "Grid",
+            "source": "Grid",
+            "translation": "网格",
+            "state": "translated"
+        },
+        {
+            "key": "Grid zoom",
+            "source": "Grid zoom",
+            "translation": "网格缩放",
+            "state": "translated"
+        },
+        {
+            "key": "Group",
+            "source": "Group",
+            "translation": "组",
+            "state": "translated"
+        },
+        {
+            "key": "Half Extent",
+            "source": "Half Extent",
+            "translation": "半范围",
+            "state": "translated"
+        },
+        {
+            "key": "Help",
+            "source": "Help",
+            "translation": "帮助",
+            "state": "translated"
+        },
+        {
+            "key": "Help: About",
+            "source": "Help: About",
+            "translation": "帮助：关于",
+            "state": "translated"
+        },
+        {
+            "key": "Hidden by parent",
+            "source": "Hidden by parent",
+            "translation": "被父级隐藏",
+            "state": "translated"
+        },
         {
             "key": "Hide in Scene view",
             "source": "Hide in Scene view",
             "translation": "在场景视图中隐藏",
             "state": "translated"
         },
-        { "key": "Home", "source": "Home", "translation": "主页", "state": "translated" },
+        {
+            "key": "Home",
+            "source": "Home",
+            "translation": "主页",
+            "state": "translated"
+        },
         {
             "key": "Hot-reload triggered by change in {Directory}",
             "source": "Hot-reload triggered by change in {Directory}",
@@ -1761,8 +2561,18 @@
             "translation": "输出控制台如何显示条目以及何时清除条目。",
             "state": "translated"
         },
-        { "key": "Icon Themes", "source": "Icon Themes", "translation": "图标主题", "state": "translated" },
-        { "key": "Icons", "source": "Icons", "translation": "图标", "state": "translated" },
+        {
+            "key": "Icon Themes",
+            "source": "Icon Themes",
+            "translation": "图标主题",
+            "state": "translated"
+        },
+        {
+            "key": "Icons",
+            "source": "Icons",
+            "translation": "图标",
+            "state": "translated"
+        },
         {
             "key": "Id",
             "source": "Id",
@@ -1789,26 +2599,24 @@
             "state": "translated"
         },
         {
-            "key": "Ignoring malformed project locale {Locale}; using the English source",
-            "source": "Ignoring malformed project locale {Locale}; using the English source",
-            "translation": "正在忽略格式错误的项目区域设置 {Locale}；使用英语源文本",
-            "state": "translated"
-        },
-        {
-            "key": "Ignoring the project's locale fallback policy; using the English source",
-            "source": "Ignoring the project's locale fallback policy; using the English source",
-            "translation": "正在忽略项目的区域设置回退策略；使用英语源文本",
-            "state": "translated"
-        },
-        {
             "key": "Images",
             "source": "Images",
             "translation": null,
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Import", "source": "Import", "translation": "导入", "state": "translated" },
-        { "key": "Import asset", "source": "Import asset", "translation": "导入资源", "state": "translated" },
+        {
+            "key": "Import",
+            "source": "Import",
+            "translation": "导入",
+            "state": "translated"
+        },
+        {
+            "key": "Import asset",
+            "source": "Import asset",
+            "translation": "导入资源",
+            "state": "translated"
+        },
         {
             "key": "Import timing per stage:\n{Table}",
             "source": "Import timing per stage:\n{Table}",
@@ -1839,8 +2647,18 @@
             "translation": "导入器 {ImporterId} 无法枚举 {Source} 的子资源",
             "state": "translated"
         },
-        { "key": "Import…", "source": "Import…", "translation": "导入…", "state": "translated" },
-        { "key": "In use", "source": "In use", "translation": "正在使用", "state": "translated" },
+        {
+            "key": "Import…",
+            "source": "Import…",
+            "translation": "导入…",
+            "state": "translated"
+        },
+        {
+            "key": "In use",
+            "source": "In use",
+            "translation": "正在使用",
+            "state": "translated"
+        },
         {
             "key": "In use, local to the project",
             "source": "In use, local to the project",
@@ -1853,11 +2671,36 @@
             "translation": "正在为资源编制索引",
             "state": "translated"
         },
-        { "key": "Information", "source": "Information", "translation": "信息", "state": "translated" },
-        { "key": "Inherited from", "source": "Inherited from", "translation": "继承自", "state": "translated" },
-        { "key": "Input", "source": "Input", "translation": "输入", "state": "translated" },
-        { "key": "Input Actions", "source": "Input Actions", "translation": "输入操作", "state": "translated" },
-        { "key": "Input Settings", "source": "Input Settings", "translation": "输入设置", "state": "translated" },
+        {
+            "key": "Information",
+            "source": "Information",
+            "translation": "信息",
+            "state": "translated"
+        },
+        {
+            "key": "Inherited from",
+            "source": "Inherited from",
+            "translation": "继承自",
+            "state": "translated"
+        },
+        {
+            "key": "Input",
+            "source": "Input",
+            "translation": "输入",
+            "state": "translated"
+        },
+        {
+            "key": "Input Actions",
+            "source": "Input Actions",
+            "translation": "输入操作",
+            "state": "translated"
+        },
+        {
+            "key": "Input Settings",
+            "source": "Input Settings",
+            "translation": "输入设置",
+            "state": "translated"
+        },
         {
             "key": "Input actions asset {AssetId} could not be loaded",
             "source": "Input actions asset {AssetId} could not be loaded",
@@ -1882,7 +2725,12 @@
             "translation": "无法将输入绑定保存到 {Path}",
             "state": "translated"
         },
-        { "key": "Inspector", "source": "Inspector", "translation": "检视器", "state": "translated" },
+        {
+            "key": "Inspector",
+            "source": "Inspector",
+            "translation": "检视器",
+            "state": "translated"
+        },
         {
             "key": "Inspector button {Method} failed on {Target}",
             "source": "Inspector button {Method} failed on {Target}",
@@ -1907,8 +2755,18 @@
             "translation": "安装 {0} 平台扩展包。",
             "state": "translated"
         },
-        { "key": "Installed", "source": "Installed", "translation": "已安装", "state": "translated" },
-        { "key": "Instanced Model", "source": "Instanced Model", "translation": "实例化模型", "state": "translated" },
+        {
+            "key": "Installed",
+            "source": "Installed",
+            "translation": "已安装",
+            "state": "translated"
+        },
+        {
+            "key": "Instanced Model",
+            "source": "Instanced Model",
+            "translation": "实例化模型",
+            "state": "translated"
+        },
         {
             "key": "Integrity",
             "source": "Integrity",
@@ -1934,7 +2792,12 @@
             "translation": "中间线粗细",
             "state": "translated"
         },
-        { "key": "Issues", "source": "Issues", "translation": "问题", "state": "translated" },
+        {
+            "key": "Issues",
+            "source": "Issues",
+            "translation": "问题",
+            "state": "translated"
+        },
         {
             "key": "Japanese and Simplified Chinese interface translations are available.",
             "source": "Japanese and Simplified Chinese interface translations are available.",
@@ -1967,9 +2830,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Label name", "source": "Label name", "translation": "标签名称", "state": "translated" },
-        { "key": "Labels", "source": "Labels", "translation": "标签", "state": "translated" },
-        { "key": "Language", "source": "Language", "translation": "语言", "state": "translated" },
+        {
+            "key": "Label name",
+            "source": "Label name",
+            "translation": "标签名称",
+            "state": "translated"
+        },
+        {
+            "key": "Labels",
+            "source": "Labels",
+            "translation": "标签",
+            "state": "translated"
+        },
+        {
+            "key": "Language",
+            "source": "Language",
+            "translation": "语言",
+            "state": "translated"
+        },
         {
             "key": "Launching play runtime: {File} {Args}",
             "source": "Launching play runtime: {File} {Args}",
@@ -1982,8 +2860,18 @@
             "translation": "会话布局中缺少图层引用 {GroupId}/{ValueId}",
             "state": "translated"
         },
-        { "key": "Layers", "source": "Layers", "translation": "图层", "state": "translated" },
-        { "key": "Level: {0}", "source": "Level: {0}", "translation": "级别：{0}", "state": "translated" },
+        {
+            "key": "Layers",
+            "source": "Layers",
+            "translation": "图层",
+            "state": "translated"
+        },
+        {
+            "key": "Level: {0}",
+            "source": "Level: {0}",
+            "translation": "级别：{0}",
+            "state": "translated"
+        },
         {
             "key": "License",
             "source": "License",
@@ -1991,8 +2879,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Light", "source": "Light", "translation": "光源", "state": "translated" },
-        { "key": "Line Renderer", "source": "Line Renderer", "translation": "线条渲染器", "state": "translated" },
+        {
+            "key": "Light",
+            "source": "Light",
+            "translation": "光源",
+            "state": "translated"
+        },
+        {
+            "key": "Line Renderer",
+            "source": "Line Renderer",
+            "translation": "线条渲染器",
+            "state": "translated"
+        },
         {
             "key": "Links",
             "source": "Links",
@@ -2037,22 +2935,72 @@
             "translation": "正在加载场景…",
             "state": "translated"
         },
-        { "key": "Local", "source": "Local", "translation": "本地", "state": "translated" },
-        { "key": "Local axes", "source": "Local axes", "translation": "局部坐标轴", "state": "translated" },
-        { "key": "Lock node", "source": "Lock node", "translation": "锁定节点", "state": "translated" },
-        { "key": "Locked Layers", "source": "Locked Layers", "translation": "已锁定图层", "state": "translated" },
-        { "key": "Locked by parent", "source": "Locked by parent", "translation": "被父级锁定", "state": "translated" },
-        { "key": "Locked layers", "source": "Locked layers", "translation": "已锁定图层", "state": "translated" },
-        { "key": "Look", "source": "Look", "translation": "视角", "state": "translated" },
-        { "key": "Look Sensitivity", "source": "Look Sensitivity", "translation": "视角灵敏度", "state": "translated" },
-        { "key": "Look sensitivity", "source": "Look sensitivity", "translation": "视角灵敏度", "state": "translated" },
+        {
+            "key": "Local",
+            "source": "Local",
+            "translation": "本地",
+            "state": "translated"
+        },
+        {
+            "key": "Local axes",
+            "source": "Local axes",
+            "translation": "局部坐标轴",
+            "state": "translated"
+        },
+        {
+            "key": "Lock node",
+            "source": "Lock node",
+            "translation": "锁定节点",
+            "state": "translated"
+        },
+        {
+            "key": "Locked Layers",
+            "source": "Locked Layers",
+            "translation": "已锁定图层",
+            "state": "translated"
+        },
+        {
+            "key": "Locked by parent",
+            "source": "Locked by parent",
+            "translation": "被父级锁定",
+            "state": "translated"
+        },
+        {
+            "key": "Locked layers",
+            "source": "Locked layers",
+            "translation": "已锁定图层",
+            "state": "translated"
+        },
+        {
+            "key": "Look",
+            "source": "Look",
+            "translation": "视角",
+            "state": "translated"
+        },
+        {
+            "key": "Look Sensitivity",
+            "source": "Look Sensitivity",
+            "translation": "视角灵敏度",
+            "state": "translated"
+        },
+        {
+            "key": "Look sensitivity",
+            "source": "Look sensitivity",
+            "translation": "视角灵敏度",
+            "state": "translated"
+        },
         {
             "key": "Look, theme, icons, interface size and window decorations.",
             "source": "Look, theme, icons, interface size and window decorations.",
             "translation": "管理外观、主题、图标、界面大小和窗口装饰。",
             "state": "translated"
         },
-        { "key": "Looks", "source": "Looks", "translation": "外观", "state": "translated" },
+        {
+            "key": "Looks",
+            "source": "Looks",
+            "translation": "外观",
+            "state": "translated"
+        },
         {
             "key": "Major",
             "source": "Major",
@@ -2060,19 +3008,54 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Major Every", "source": "Major Every", "translation": "主网格间隔", "state": "translated" },
-        { "key": "Major Opacity", "source": "Major Opacity", "translation": "主网格不透明度", "state": "translated" },
-        { "key": "Major Thickness", "source": "Major Thickness", "translation": "主网格粗细", "state": "translated" },
-        { "key": "Make Local", "source": "Make Local", "translation": "设为本地", "state": "translated" },
-        { "key": "Material", "source": "Material", "translation": "材质", "state": "translated" },
-        { "key": "Matrix", "source": "Matrix", "translation": "矩阵", "state": "translated" },
+        {
+            "key": "Major Every",
+            "source": "Major Every",
+            "translation": "主网格间隔",
+            "state": "translated"
+        },
+        {
+            "key": "Major Opacity",
+            "source": "Major Opacity",
+            "translation": "主网格不透明度",
+            "state": "translated"
+        },
+        {
+            "key": "Major Thickness",
+            "source": "Major Thickness",
+            "translation": "主网格粗细",
+            "state": "translated"
+        },
+        {
+            "key": "Make Local",
+            "source": "Make Local",
+            "translation": "设为本地",
+            "state": "translated"
+        },
+        {
+            "key": "Material",
+            "source": "Material",
+            "translation": "材质",
+            "state": "translated"
+        },
+        {
+            "key": "Matrix",
+            "source": "Matrix",
+            "translation": "矩阵",
+            "state": "translated"
+        },
         {
             "key": "Maximum editor frames per second. Set to 0 for uncapped rendering.",
             "source": "Maximum editor frames per second. Set to 0 for uncapped rendering.",
             "translation": "编辑器的最大帧率。设为 0 可不限制渲染帧率。",
             "state": "translated"
         },
-        { "key": "Mesh", "source": "Mesh", "translation": "网格", "state": "translated" },
+        {
+            "key": "Mesh",
+            "source": "Mesh",
+            "translation": "网格",
+            "state": "translated"
+        },
         {
             "key": "Metres per second with the navigation shortcuts. Shift is four times this.",
             "source": "Metres per second with the navigation shortcuts. Shift is four times this.",
@@ -2086,8 +3069,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Minor Opacity", "source": "Minor Opacity", "translation": "次网格不透明度", "state": "translated" },
-        { "key": "Minor Thickness", "source": "Minor Thickness", "translation": "次网格粗细", "state": "translated" },
+        {
+            "key": "Minor Opacity",
+            "source": "Minor Opacity",
+            "translation": "次网格不透明度",
+            "state": "translated"
+        },
+        {
+            "key": "Minor Thickness",
+            "source": "Minor Thickness",
+            "translation": "次网格粗细",
+            "state": "translated"
+        },
         {
             "key": "Mirrors",
             "source": "Mirrors",
@@ -2095,32 +3088,102 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Missing Prefab", "source": "Missing Prefab", "translation": "缺失的预制件", "state": "translated" },
-        { "key": "Missing tools", "source": "Missing tools", "translation": "缺少工具", "state": "translated" },
-        { "key": "Model", "source": "Model", "translation": "模型", "state": "translated" },
-        { "key": "Modified", "source": "Modified", "translation": "已修改", "state": "translated" },
-        { "key": "Monospace", "source": "Monospace", "translation": "等宽字体", "state": "translated" },
-        { "key": "More…", "source": "More…", "translation": "更多…", "state": "translated" },
+        {
+            "key": "Missing Prefab",
+            "source": "Missing Prefab",
+            "translation": "缺失的预制件",
+            "state": "translated"
+        },
+        {
+            "key": "Missing tools",
+            "source": "Missing tools",
+            "translation": "缺少工具",
+            "state": "translated"
+        },
+        {
+            "key": "Model",
+            "source": "Model",
+            "translation": "模型",
+            "state": "translated"
+        },
+        {
+            "key": "Modified",
+            "source": "Modified",
+            "translation": "已修改",
+            "state": "translated"
+        },
+        {
+            "key": "Monospace",
+            "source": "Monospace",
+            "translation": "等宽字体",
+            "state": "translated"
+        },
+        {
+            "key": "More…",
+            "source": "More…",
+            "translation": "更多…",
+            "state": "translated"
+        },
         {
             "key": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "source": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "translation": "已从烘焙副本挂载 {Count} 个烘焙导入项，而未重新导入",
             "state": "translated"
         },
-        { "key": "Move", "source": "Move", "translation": "移动", "state": "translated" },
-        { "key": "Move (units)", "source": "Move (units)", "translation": "移动（单位）", "state": "translated" },
-        { "key": "Move Down", "source": "Move Down", "translation": "下移", "state": "translated" },
-        { "key": "Move Speed", "source": "Move Speed", "translation": "移动速度", "state": "translated" },
-        { "key": "Move Tool", "source": "Move Tool", "translation": "移动工具", "state": "translated" },
-        { "key": "Move Up", "source": "Move Up", "translation": "上移", "state": "translated" },
-        { "key": "Move speed", "source": "Move speed", "translation": "移动速度", "state": "translated" },
+        {
+            "key": "Move",
+            "source": "Move",
+            "translation": "移动",
+            "state": "translated"
+        },
+        {
+            "key": "Move (units)",
+            "source": "Move (units)",
+            "translation": "移动（单位）",
+            "state": "translated"
+        },
+        {
+            "key": "Move Down",
+            "source": "Move Down",
+            "translation": "下移",
+            "state": "translated"
+        },
+        {
+            "key": "Move Speed",
+            "source": "Move Speed",
+            "translation": "移动速度",
+            "state": "translated"
+        },
+        {
+            "key": "Move Tool",
+            "source": "Move Tool",
+            "translation": "移动工具",
+            "state": "translated"
+        },
+        {
+            "key": "Move Up",
+            "source": "Move Up",
+            "translation": "上移",
+            "state": "translated"
+        },
+        {
+            "key": "Move speed",
+            "source": "Move speed",
+            "translation": "移动速度",
+            "state": "translated"
+        },
         {
             "key": "Moved the settings in {Path} into Assets/{Folder}; the project is now its folder",
             "source": "Moved the settings in {Path} into Assets/{Folder}; the project is now its folder",
             "translation": "已将 {Path} 中的设置移至 Assets/{Folder}；项目现在位于该文件夹中",
             "state": "translated"
         },
-        { "key": "Name", "source": "Name", "translation": "名称", "state": "translated" },
+        {
+            "key": "Name",
+            "source": "Name",
+            "translation": "名称",
+            "state": "translated"
+        },
         {
             "key": "Native Aot",
             "source": "Native Aot",
@@ -2128,23 +3191,78 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Native Title Bar", "source": "Native Title Bar", "translation": "系统标题栏", "state": "translated" },
+        {
+            "key": "Native Title Bar",
+            "source": "Native Title Bar",
+            "translation": "系统标题栏",
+            "state": "translated"
+        },
         {
             "key": "NativeAOT publish: {Output}\n{Error}",
             "source": "NativeAOT publish: {Output}\n{Error}",
             "translation": "NativeAOT 发布：{Output}\n{Error}",
             "state": "translated"
         },
-        { "key": "Near Clip", "source": "Near Clip", "translation": "近裁剪面", "state": "translated" },
-        { "key": "Near clip", "source": "Near clip", "translation": "近裁剪面", "state": "translated" },
-        { "key": "New", "source": "New", "translation": "新建", "state": "translated" },
-        { "key": "New Child Node", "source": "New Child Node", "translation": "新建子节点", "state": "translated" },
-        { "key": "New Inspector", "source": "New Inspector", "translation": "新建检查器", "state": "translated" },
-        { "key": "New Node", "source": "New Node", "translation": "新建节点", "state": "translated" },
-        { "key": "New Project", "source": "New Project", "translation": "新建项目", "state": "translated" },
-        { "key": "New Project…", "source": "New Project…", "translation": "新建项目…", "state": "translated" },
-        { "key": "New Scene", "source": "New Scene", "translation": "新建场景", "state": "translated" },
-        { "key": "New label…", "source": "New label…", "translation": "新建标签…", "state": "translated" },
+        {
+            "key": "Near Clip",
+            "source": "Near Clip",
+            "translation": "近裁剪面",
+            "state": "translated"
+        },
+        {
+            "key": "Near clip",
+            "source": "Near clip",
+            "translation": "近裁剪面",
+            "state": "translated"
+        },
+        {
+            "key": "New",
+            "source": "New",
+            "translation": "新建",
+            "state": "translated"
+        },
+        {
+            "key": "New Child Node",
+            "source": "New Child Node",
+            "translation": "新建子节点",
+            "state": "translated"
+        },
+        {
+            "key": "New Inspector",
+            "source": "New Inspector",
+            "translation": "新建检查器",
+            "state": "translated"
+        },
+        {
+            "key": "New Node",
+            "source": "New Node",
+            "translation": "新建节点",
+            "state": "translated"
+        },
+        {
+            "key": "New Project",
+            "source": "New Project",
+            "translation": "新建项目",
+            "state": "translated"
+        },
+        {
+            "key": "New Project…",
+            "source": "New Project…",
+            "translation": "新建项目…",
+            "state": "translated"
+        },
+        {
+            "key": "New Scene",
+            "source": "New Scene",
+            "translation": "新建场景",
+            "state": "translated"
+        },
+        {
+            "key": "New label…",
+            "source": "New label…",
+            "translation": "新建标签…",
+            "state": "translated"
+        },
         {
             "key": "New menu: {Provider} could not list its entries",
             "source": "New menu: {Provider} could not list its entries",
@@ -2224,7 +3342,12 @@
             "translation": "没有程序打开 {Path}",
             "state": "translated"
         },
-        { "key": "No project", "source": "No project", "translation": "没有项目", "state": "translated" },
+        {
+            "key": "No project",
+            "source": "No project",
+            "translation": "没有项目",
+            "state": "translated"
+        },
         {
             "key": "No render brick is installed, so this client build runs headless. Add {Brick} to play it in a window",
             "source": "No render brick is installed, so this client build runs headless. Add {Brick} to play it in a window",
@@ -2249,11 +3372,36 @@
             "translation": "元数据文件 {MetaPath} 中没有有效的 'Id' 字段",
             "state": "translated"
         },
-        { "key": "Node Layers", "source": "Node Layers", "translation": "节点图层", "state": "translated" },
-        { "key": "None", "source": "None", "translation": "无", "state": "translated" },
-        { "key": "None ({0})", "source": "None ({0})", "translation": "无（{0}）", "state": "translated" },
-        { "key": "Not found: {0}", "source": "Not found: {0}", "translation": "未找到：{0}", "state": "translated" },
-        { "key": "NotRun", "source": "NotRun", "translation": "未运行", "state": "translated" },
+        {
+            "key": "Node Layers",
+            "source": "Node Layers",
+            "translation": "节点图层",
+            "state": "translated"
+        },
+        {
+            "key": "None",
+            "source": "None",
+            "translation": "无",
+            "state": "translated"
+        },
+        {
+            "key": "None ({0})",
+            "source": "None ({0})",
+            "translation": "无（{0}）",
+            "state": "translated"
+        },
+        {
+            "key": "Not found: {0}",
+            "source": "Not found: {0}",
+            "translation": "未找到：{0}",
+            "state": "translated"
+        },
+        {
+            "key": "NotRun",
+            "source": "NotRun",
+            "translation": "未运行",
+            "state": "translated"
+        },
         {
             "key": "Nothing is registered in this scope.",
             "source": "Nothing is registered in this scope.",
@@ -2279,12 +3427,42 @@
             "translation": "已在 {OapFilePath} 创建 OAP 包，包含 {EntryCount} 个资源",
             "state": "translated"
         },
-        { "key": "Open", "source": "Open", "translation": "打开", "state": "translated" },
-        { "key": "Open C# Project", "source": "Open C# Project", "translation": "打开 C# 项目", "state": "translated" },
-        { "key": "Open Prefab", "source": "Open Prefab", "translation": "打开预制件", "state": "translated" },
-        { "key": "Open Project", "source": "Open Project", "translation": "打开项目", "state": "translated" },
-        { "key": "Open Project…", "source": "Open Project…", "translation": "打开项目…", "state": "translated" },
-        { "key": "Open Source", "source": "Open Source", "translation": "打开源文件", "state": "translated" },
+        {
+            "key": "Open",
+            "source": "Open",
+            "translation": "打开",
+            "state": "translated"
+        },
+        {
+            "key": "Open C# Project",
+            "source": "Open C# Project",
+            "translation": "打开 C# 项目",
+            "state": "translated"
+        },
+        {
+            "key": "Open Prefab",
+            "source": "Open Prefab",
+            "translation": "打开预制件",
+            "state": "translated"
+        },
+        {
+            "key": "Open Project",
+            "source": "Open Project",
+            "translation": "打开项目",
+            "state": "translated"
+        },
+        {
+            "key": "Open Project…",
+            "source": "Open Project…",
+            "translation": "打开项目…",
+            "state": "translated"
+        },
+        {
+            "key": "Open Source",
+            "source": "Open Source",
+            "translation": "打开源文件",
+            "state": "translated"
+        },
         {
             "key": "Open a project first.",
             "source": "Open a project first.",
@@ -2321,9 +3499,24 @@
             "translation": "已打开项目 {Project}",
             "state": "translated"
         },
-        { "key": "Opened {Asset}", "source": "Opened {Asset}", "translation": "已打开 {Asset}", "state": "translated" },
-        { "key": "Opening project", "source": "Opening project", "translation": "正在打开项目", "state": "translated" },
-        { "key": "Open…", "source": "Open…", "translation": "打开…", "state": "translated" },
+        {
+            "key": "Opened {Asset}",
+            "source": "Opened {Asset}",
+            "translation": "已打开 {Asset}",
+            "state": "translated"
+        },
+        {
+            "key": "Opening project",
+            "source": "Opening project",
+            "translation": "正在打开项目",
+            "state": "translated"
+        },
+        {
+            "key": "Open…",
+            "source": "Open…",
+            "translation": "打开…",
+            "state": "translated"
+        },
         {
             "key": "Options",
             "source": "Options",
@@ -2331,10 +3524,30 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Original: {0}", "source": "Original: {0}", "translation": "原始内容：{0}", "state": "translated" },
-        { "key": "Orthographic", "source": "Orthographic", "translation": "正交", "state": "translated" },
-        { "key": "Other", "source": "Other", "translation": "其他", "state": "translated" },
-        { "key": "Output", "source": "Output", "translation": "输出", "state": "translated" },
+        {
+            "key": "Original: {0}",
+            "source": "Original: {0}",
+            "translation": "原始内容：{0}",
+            "state": "translated"
+        },
+        {
+            "key": "Orthographic",
+            "source": "Orthographic",
+            "translation": "正交",
+            "state": "translated"
+        },
+        {
+            "key": "Other",
+            "source": "Other",
+            "translation": "其他",
+            "state": "translated"
+        },
+        {
+            "key": "Output",
+            "source": "Output",
+            "translation": "输出",
+            "state": "translated"
+        },
         {
             "key": "Output export is unavailable because the save dialog is not registered",
             "source": "Output export is unavailable because the save dialog is not registered",
@@ -2365,7 +3578,12 @@
             "translation": "输出：{Path} 不是源文件，无法跳转到第 {Line} 行",
             "state": "translated"
         },
-        { "key": "Overridden in", "source": "Overridden in", "translation": "已在此处覆盖", "state": "translated" },
+        {
+            "key": "Overridden in",
+            "source": "Overridden in",
+            "translation": "已在此处覆盖",
+            "state": "translated"
+        },
         {
             "key": "Package asset {FilePath} has no meta file and cannot be given one; it is skipped",
             "source": "Package asset {FilePath} has no meta file and cannot be given one; it is skipped",
@@ -2402,7 +3620,12 @@
             "translation": "正在打包项目",
             "state": "translated"
         },
-        { "key": "Panel", "source": "Panel", "translation": "面板", "state": "translated" },
+        {
+            "key": "Panel",
+            "source": "Panel",
+            "translation": "面板",
+            "state": "translated"
+        },
         {
             "key": "Panel {PanelId} could not be created",
             "source": "Panel {PanelId} could not be created",
@@ -2433,8 +3656,18 @@
             "translation": "面板 {PanelId} 在挂起时引发异常",
             "state": "translated"
         },
-        { "key": "Passed", "source": "Passed", "translation": "已通过", "state": "translated" },
-        { "key": "Paste", "source": "Paste", "translation": "粘贴", "state": "translated" },
+        {
+            "key": "Passed",
+            "source": "Passed",
+            "translation": "已通过",
+            "state": "translated"
+        },
+        {
+            "key": "Paste",
+            "source": "Paste",
+            "translation": "粘贴",
+            "state": "translated"
+        },
         {
             "key": "Paste Component Values",
             "source": "Paste Component Values",
@@ -2447,8 +3680,18 @@
             "translation": "将组件作为新组件粘贴",
             "state": "translated"
         },
-        { "key": "Paste Node", "source": "Paste Node", "translation": "粘贴节点", "state": "translated" },
-        { "key": "Paste as Child", "source": "Paste as Child", "translation": "粘贴为子级", "state": "translated" },
+        {
+            "key": "Paste Node",
+            "source": "Paste Node",
+            "translation": "粘贴节点",
+            "state": "translated"
+        },
+        {
+            "key": "Paste as Child",
+            "source": "Paste as Child",
+            "translation": "粘贴为子级",
+            "state": "translated"
+        },
         {
             "key": "Patch",
             "source": "Patch",
@@ -2469,18 +3712,48 @@
             "translation": "程序路径",
             "state": "translated"
         },
-        { "key": "Pause", "source": "Pause", "translation": "暂停", "state": "translated" },
-        { "key": "Paused", "source": "Paused", "translation": "已暂停", "state": "translated" },
-        { "key": "Performance", "source": "Performance", "translation": "性能", "state": "translated" },
+        {
+            "key": "Pause",
+            "source": "Pause",
+            "translation": "暂停",
+            "state": "translated"
+        },
+        {
+            "key": "Paused",
+            "source": "Paused",
+            "translation": "已暂停",
+            "state": "translated"
+        },
+        {
+            "key": "Performance",
+            "source": "Performance",
+            "translation": "性能",
+            "state": "translated"
+        },
         {
             "key": "Personal Workspace",
             "source": "Personal Workspace",
             "translation": "个人工作区",
             "state": "translated"
         },
-        { "key": "Pivot", "source": "Pivot", "translation": "枢轴", "state": "translated" },
-        { "key": "Plane", "source": "Plane", "translation": "平面", "state": "translated" },
-        { "key": "Platform", "source": "Platform", "translation": "平台", "state": "translated" },
+        {
+            "key": "Pivot",
+            "source": "Pivot",
+            "translation": "枢轴",
+            "state": "translated"
+        },
+        {
+            "key": "Plane",
+            "source": "Plane",
+            "translation": "平面",
+            "state": "translated"
+        },
+        {
+            "key": "Platform",
+            "source": "Platform",
+            "translation": "平台",
+            "state": "translated"
+        },
         {
             "key": "Platform Nuget",
             "source": "Platform Nuget",
@@ -2495,7 +3768,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Play", "source": "Play", "translation": "运行", "state": "translated" },
+        {
+            "key": "Play",
+            "source": "Play",
+            "translation": "运行",
+            "state": "translated"
+        },
         {
             "key": "Play Startup Scene",
             "source": "Play Startup Scene",
@@ -2580,7 +3858,12 @@
             "translation": "播放工作进程卡住 — 已释放输入。",
             "state": "translated"
         },
-        { "key": "Player Settings", "source": "Player Settings", "translation": "播放器设置", "state": "translated" },
+        {
+            "key": "Player Settings",
+            "source": "Player Settings",
+            "translation": "播放器设置",
+            "state": "translated"
+        },
         {
             "key": "Player profiler listening on loopback port {Port}",
             "source": "Player profiler listening on loopback port {Port}",
@@ -2663,9 +3946,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Press a key…", "source": "Press a key…", "translation": "请按任意键…", "state": "translated" },
-        { "key": "Project", "source": "Project", "translation": "项目", "state": "translated" },
-        { "key": "Project Settings", "source": "Project Settings", "translation": "项目设置", "state": "translated" },
+        {
+            "key": "Press a key…",
+            "source": "Press a key…",
+            "translation": "请按任意键…",
+            "state": "translated"
+        },
+        {
+            "key": "Project",
+            "source": "Project",
+            "translation": "项目",
+            "state": "translated"
+        },
+        {
+            "key": "Project Settings",
+            "source": "Project Settings",
+            "translation": "项目设置",
+            "state": "translated"
+        },
         {
             "key": "Project creation failed",
             "source": "Project creation failed",
@@ -2678,7 +3976,12 @@
             "translation": "项目已打开，但脚本存在错误；请查看“输出”面板",
             "state": "translated"
         },
-        { "key": "Project ready", "source": "Project ready", "translation": "项目已就绪", "state": "translated" },
+        {
+            "key": "Project ready",
+            "source": "Project ready",
+            "translation": "项目已就绪",
+            "state": "translated"
+        },
         {
             "key": "Project settings index not found at {Path}. Skipping its copy",
             "source": "Project settings index not found at {Path}. Skipping its copy",
@@ -2721,7 +4024,12 @@
             "translation": "项目：{Message}",
             "state": "translated"
         },
-        { "key": "Queued", "source": "Queued", "translation": "已排队", "state": "translated" },
+        {
+            "key": "Queued",
+            "source": "Queued",
+            "translation": "已排队",
+            "state": "translated"
+        },
         {
             "key": "Radians the view turns per pixel of pointer travel.",
             "source": "Radians the view turns per pixel of pointer travel.",
@@ -2741,7 +4049,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Ready", "source": "Ready", "translation": "就绪", "state": "translated" },
+        {
+            "key": "Ready",
+            "source": "Ready",
+            "translation": "就绪",
+            "state": "translated"
+        },
         {
             "key": "RebindLoadedScenes: failed to rebind scene for asset {AssetId}",
             "source": "RebindLoadedScenes: failed to rebind scene for asset {AssetId}",
@@ -2760,7 +4073,12 @@
             "translation": "最近打开的项目",
             "state": "translated"
         },
-        { "key": "Recompile", "source": "Recompile", "translation": "重新编译", "state": "translated" },
+        {
+            "key": "Recompile",
+            "source": "Recompile",
+            "translation": "重新编译",
+            "state": "translated"
+        },
         {
             "key": "Redistribute",
             "source": "Redistribute",
@@ -2768,7 +4086,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Redo", "source": "Redo", "translation": "重做", "state": "translated" },
+        {
+            "key": "Redo",
+            "source": "Redo",
+            "translation": "重做",
+            "state": "translated"
+        },
         {
             "key": "Reduce idle CPU use while keeping active content smooth.",
             "source": "Reduce idle CPU use while keeping active content smooth.",
@@ -2782,7 +4105,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Refresh", "source": "Refresh", "translation": "刷新", "state": "translated" },
+        {
+            "key": "Refresh",
+            "source": "Refresh",
+            "translation": "刷新",
+            "state": "translated"
+        },
         {
             "key": "Refresh registries",
             "source": "Refresh registries",
@@ -2837,16 +4165,36 @@
             "translation": "已从清单注册 {Count}/{Total} 个用户类型",
             "state": "translated"
         },
-        { "key": "Registries", "source": "Registries", "translation": "注册表", "state": "translated" },
+        {
+            "key": "Registries",
+            "source": "Registries",
+            "translation": "注册表",
+            "state": "translated"
+        },
         {
             "key": "Registry {Registry}: trusting key {Fingerprint} it publishes",
             "source": "Registry {Registry}: trusting key {Fingerprint} it publishes",
             "translation": "注册表 {Registry}：正在信任其发布的密钥 {Fingerprint}",
             "state": "translated"
         },
-        { "key": "Reimport", "source": "Reimport", "translation": "重新导入", "state": "translated" },
-        { "key": "Reimport Assets", "source": "Reimport Assets", "translation": "重新导入资源", "state": "translated" },
-        { "key": "Reimport assets", "source": "Reimport assets", "translation": "重新导入资源", "state": "translated" },
+        {
+            "key": "Reimport",
+            "source": "Reimport",
+            "translation": "重新导入",
+            "state": "translated"
+        },
+        {
+            "key": "Reimport Assets",
+            "source": "Reimport Assets",
+            "translation": "重新导入资源",
+            "state": "translated"
+        },
+        {
+            "key": "Reimport assets",
+            "source": "Reimport assets",
+            "translation": "重新导入资源",
+            "state": "translated"
+        },
         {
             "key": "Reimport complete",
             "source": "Reimport complete",
@@ -2859,24 +4207,54 @@
             "translation": "已拒绝 GPU ''{DeviceName}''：其支持 Vulkan {Major}.{Minor}，但引擎要求 1.3",
             "state": "translated"
         },
-        { "key": "Reload", "source": "Reload", "translation": "重新加载", "state": "translated" },
-        { "key": "Remove", "source": "Remove", "translation": "删除", "state": "translated" },
+        {
+            "key": "Reload",
+            "source": "Reload",
+            "translation": "重新加载",
+            "state": "translated"
+        },
+        {
+            "key": "Remove",
+            "source": "Remove",
+            "translation": "删除",
+            "state": "translated"
+        },
         {
             "key": "Remove Added Component",
             "source": "Remove Added Component",
             "translation": "移除已添加的组件",
             "state": "translated"
         },
-        { "key": "Remove Favorite", "source": "Remove Favorite", "translation": "移除收藏", "state": "translated" },
-        { "key": "Remove Link", "source": "Remove Link", "translation": "移除链接", "state": "translated" },
-        { "key": "Remove Profile", "source": "Remove Profile", "translation": "移除配置", "state": "translated" },
+        {
+            "key": "Remove Favorite",
+            "source": "Remove Favorite",
+            "translation": "移除收藏",
+            "state": "translated"
+        },
+        {
+            "key": "Remove Link",
+            "source": "Remove Link",
+            "translation": "移除链接",
+            "state": "translated"
+        },
+        {
+            "key": "Remove Profile",
+            "source": "Remove Profile",
+            "translation": "移除配置",
+            "state": "translated"
+        },
         {
             "key": "Remove brick {0}",
             "source": "Remove brick {0}",
             "translation": "移除扩展包 {0}",
             "state": "translated"
         },
-        { "key": "Remove favorite", "source": "Remove favorite", "translation": "移除收藏", "state": "translated" },
+        {
+            "key": "Remove favorite",
+            "source": "Remove favorite",
+            "translation": "移除收藏",
+            "state": "translated"
+        },
         {
             "key": "Remove old downloads of {0}",
             "source": "Remove old downloads of {0}",
@@ -2913,25 +4291,60 @@
             "translation": "已从导出输出中移除 {Count} 个构建产物",
             "state": "translated"
         },
-        { "key": "Rename", "source": "Rename", "translation": "重命名", "state": "translated" },
-        { "key": "Rename Node", "source": "Rename Node", "translation": "重命名节点", "state": "translated" },
+        {
+            "key": "Rename",
+            "source": "Rename",
+            "translation": "重命名",
+            "state": "translated"
+        },
+        {
+            "key": "Rename Node",
+            "source": "Rename Node",
+            "translation": "重命名节点",
+            "state": "translated"
+        },
         {
             "key": "Render only when needed",
             "source": "Render only when needed",
             "translation": "仅在需要时渲染",
             "state": "translated"
         },
-        { "key": "Rendering", "source": "Rendering", "translation": "正在渲染", "state": "translated" },
-        { "key": "Rescan", "source": "Rescan", "translation": "重新扫描", "state": "translated" },
-        { "key": "Reset", "source": "Reset", "translation": "重置", "state": "translated" },
-        { "key": "Reset All", "source": "Reset All", "translation": "全部重置", "state": "translated" },
+        {
+            "key": "Rendering",
+            "source": "Rendering",
+            "translation": "正在渲染",
+            "state": "translated"
+        },
+        {
+            "key": "Rescan",
+            "source": "Rescan",
+            "translation": "重新扫描",
+            "state": "translated"
+        },
+        {
+            "key": "Reset",
+            "source": "Reset",
+            "translation": "重置",
+            "state": "translated"
+        },
+        {
+            "key": "Reset All",
+            "source": "Reset All",
+            "translation": "全部重置",
+            "state": "translated"
+        },
         {
             "key": "Reset All Layouts",
             "source": "Reset All Layouts",
             "translation": "重置所有布局",
             "state": "translated"
         },
-        { "key": "Reset Layout", "source": "Reset Layout", "translation": "重置布局", "state": "translated" },
+        {
+            "key": "Reset Layout",
+            "source": "Reset Layout",
+            "translation": "重置布局",
+            "state": "translated"
+        },
         {
             "key": "Reset snap intervals",
             "source": "Reset snap intervals",
@@ -2944,8 +4357,18 @@
             "translation": "请重启 Studio，以启用已更改的插件程序集、菜单和面板。",
             "state": "translated"
         },
-        { "key": "Restore", "source": "Restore", "translation": "还原", "state": "translated" },
-        { "key": "Restore bricks", "source": "Restore bricks", "translation": "还原扩展包", "state": "translated" },
+        {
+            "key": "Restore",
+            "source": "Restore",
+            "translation": "还原",
+            "state": "translated"
+        },
+        {
+            "key": "Restore bricks",
+            "source": "Restore bricks",
+            "translation": "还原扩展包",
+            "state": "translated"
+        },
         {
             "key": "Restore refreshed bricks",
             "source": "Restore refreshed bricks",
@@ -2982,7 +4405,12 @@
             "translation": "正在还原包：{Path}",
             "state": "translated"
         },
-        { "key": "Resume", "source": "Resume", "translation": "继续", "state": "translated" },
+        {
+            "key": "Resume",
+            "source": "Resume",
+            "translation": "继续",
+            "state": "translated"
+        },
         {
             "key": "Reuse the last window",
             "source": "Reuse the last window",
@@ -2995,10 +4423,30 @@
             "translation": "在浏览器中显示",
             "state": "translated"
         },
-        { "key": "Revert", "source": "Revert", "translation": "还原", "state": "translated" },
-        { "key": "Revert All", "source": "Revert All", "translation": "全部还原", "state": "translated" },
-        { "key": "Revert Component", "source": "Revert Component", "translation": "还原组件", "state": "translated" },
-        { "key": "Revert To Global", "source": "Revert To Global", "translation": "还原为全局", "state": "translated" },
+        {
+            "key": "Revert",
+            "source": "Revert",
+            "translation": "还原",
+            "state": "translated"
+        },
+        {
+            "key": "Revert All",
+            "source": "Revert All",
+            "translation": "全部还原",
+            "state": "translated"
+        },
+        {
+            "key": "Revert Component",
+            "source": "Revert Component",
+            "translation": "还原组件",
+            "state": "translated"
+        },
+        {
+            "key": "Revert To Global",
+            "source": "Revert To Global",
+            "translation": "还原为全局",
+            "state": "translated"
+        },
         {
             "key": "Revert brick {0} to global",
             "source": "Revert brick {0} to global",
@@ -3019,11 +4467,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Rotate", "source": "Rotate", "translation": "旋转", "state": "translated" },
-        { "key": "Rotate (°)", "source": "Rotate (°)", "translation": "旋转（°）", "state": "translated" },
-        { "key": "Rotate Tool", "source": "Rotate Tool", "translation": "旋转工具", "state": "translated" },
-        { "key": "Rotation Snap", "source": "Rotation Snap", "translation": "旋转吸附", "state": "translated" },
-        { "key": "Run", "source": "Run", "translation": "执行", "state": "translated" },
+        {
+            "key": "Rotate",
+            "source": "Rotate",
+            "translation": "旋转",
+            "state": "translated"
+        },
+        {
+            "key": "Rotate (°)",
+            "source": "Rotate (°)",
+            "translation": "旋转（°）",
+            "state": "translated"
+        },
+        {
+            "key": "Rotate Tool",
+            "source": "Rotate Tool",
+            "translation": "旋转工具",
+            "state": "translated"
+        },
+        {
+            "key": "Rotation Snap",
+            "source": "Rotation Snap",
+            "translation": "旋转吸附",
+            "state": "translated"
+        },
+        {
+            "key": "Run",
+            "source": "Run",
+            "translation": "执行",
+            "state": "translated"
+        },
         {
             "key": "Run: Build Profiles…",
             "source": "Run: Build Profiles…",
@@ -3036,28 +4509,48 @@
             "translation": "运行：构建并运行",
             "state": "translated"
         },
-        { "key": "Run: Export", "source": "Run: Export", "translation": "运行：导出", "state": "translated" },
+        {
+            "key": "Run: Export",
+            "source": "Run: Export",
+            "translation": "运行：导出",
+            "state": "translated"
+        },
         {
             "key": "Run: Pause / Resume",
             "source": "Run: Pause / Resume",
             "translation": "运行：暂停 / 继续",
             "state": "translated"
         },
-        { "key": "Run: Play", "source": "Run: Play", "translation": "运行：播放", "state": "translated" },
+        {
+            "key": "Run: Play",
+            "source": "Run: Play",
+            "translation": "运行：播放",
+            "state": "translated"
+        },
         {
             "key": "Run: Play Startup Scene",
             "source": "Run: Play Startup Scene",
             "translation": "运行：播放启动场景",
             "state": "translated"
         },
-        { "key": "Run: Step Frame", "source": "Run: Step Frame", "translation": "运行：逐帧", "state": "translated" },
+        {
+            "key": "Run: Step Frame",
+            "source": "Run: Step Frame",
+            "translation": "运行：逐帧",
+            "state": "translated"
+        },
         {
             "key": "Run: Test Runner…",
             "source": "Run: Test Runner…",
             "translation": "运行：测试运行器…",
             "state": "translated"
         },
-        { "key": "Running", "source": "Running", "translation": "正在运行", "state": "translated" },
+        {
+            "key": "Running",
+            "source": "Running",
+            "translation": "正在运行",
+            "state": "translated"
+        },
         {
             "key": "Running component tests…",
             "source": "Running component tests…",
@@ -3083,8 +4576,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Save", "source": "Save", "translation": "保存", "state": "translated" },
-        { "key": "Save All", "source": "Save All", "translation": "全部保存", "state": "translated" },
+        {
+            "key": "Save",
+            "source": "Save",
+            "translation": "保存",
+            "state": "translated"
+        },
+        {
+            "key": "Save All",
+            "source": "Save All",
+            "translation": "全部保存",
+            "state": "translated"
+        },
         {
             "key": "Save brick settings",
             "source": "Save brick settings",
@@ -3097,17 +4600,42 @@
             "translation": "保存注册表 {0}",
             "state": "translated"
         },
-        { "key": "Scale", "source": "Scale", "translation": "缩放", "state": "translated" },
-        { "key": "Scale Snap", "source": "Scale Snap", "translation": "缩放吸附", "state": "translated" },
-        { "key": "Scale Tool", "source": "Scale Tool", "translation": "缩放工具", "state": "translated" },
+        {
+            "key": "Scale",
+            "source": "Scale",
+            "translation": "缩放",
+            "state": "translated"
+        },
+        {
+            "key": "Scale Snap",
+            "source": "Scale Snap",
+            "translation": "缩放吸附",
+            "state": "translated"
+        },
+        {
+            "key": "Scale Tool",
+            "source": "Scale Tool",
+            "translation": "缩放工具",
+            "state": "translated"
+        },
         {
             "key": "Scales button, row and tab heights.",
             "source": "Scales button, row and tab heights.",
             "translation": "调整按钮、行和标签页的高度。",
             "state": "translated"
         },
-        { "key": "Scene", "source": "Scene", "translation": "场景", "state": "translated" },
-        { "key": "Scene Tree", "source": "Scene Tree", "translation": "场景树", "state": "translated" },
+        {
+            "key": "Scene",
+            "source": "Scene",
+            "translation": "场景",
+            "state": "translated"
+        },
+        {
+            "key": "Scene Tree",
+            "source": "Scene Tree",
+            "translation": "场景树",
+            "state": "translated"
+        },
         {
             "key": "Scene Tree: Copy Node",
             "source": "Scene Tree: Copy Node",
@@ -3222,7 +4750,12 @@
             "translation": "场景视图：选择工具",
             "state": "translated"
         },
-        { "key": "Scene Viewer", "source": "Scene Viewer", "translation": "场景查看器", "state": "translated" },
+        {
+            "key": "Scene Viewer",
+            "source": "Scene Viewer",
+            "translation": "场景查看器",
+            "state": "translated"
+        },
         {
             "key": "Scene rendering failed — see the log.",
             "source": "Scene rendering failed — see the log.",
@@ -3267,14 +4800,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Script", "source": "Script", "translation": "脚本", "state": "translated" },
+        {
+            "key": "Script",
+            "source": "Script",
+            "translation": "脚本",
+            "state": "translated"
+        },
         {
             "key": "Script compile failed: {Reason}",
             "source": "Script compile failed: {Reason}",
             "translation": "脚本编译失败：{Reason}",
             "state": "translated"
         },
-        { "key": "Scripting", "source": "Scripting", "translation": "脚本编写", "state": "translated" },
+        {
+            "key": "Scripting",
+            "source": "Scripting",
+            "translation": "脚本编写",
+            "state": "translated"
+        },
         {
             "key": "Scripting Defines",
             "source": "Scripting Defines",
@@ -3282,7 +4825,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Search", "source": "Search", "translation": "搜索", "state": "translated" },
+        {
+            "key": "Search",
+            "source": "Search",
+            "translation": "搜索",
+            "state": "translated"
+        },
         {
             "key": "Search (category:, source:)",
             "source": "Search (category:, source:)",
@@ -3295,31 +4843,96 @@
             "translation": "搜索（type:、label:、is:favorite）",
             "state": "translated"
         },
-        { "key": "Search bricks", "source": "Search bricks", "translation": "搜索扩展包", "state": "translated" },
-        { "key": "Search commands", "source": "Search commands", "translation": "搜索命令", "state": "translated" },
-        { "key": "Search scene", "source": "Search scene", "translation": "搜索场景", "state": "translated" },
-        { "key": "Search settings", "source": "Search settings", "translation": "搜索设置", "state": "translated" },
-        { "key": "Search…", "source": "Search…", "translation": "搜索…", "state": "translated" },
-        { "key": "Select", "source": "Select", "translation": "选择", "state": "translated" },
-        { "key": "Select All", "source": "Select All", "translation": "全选", "state": "translated" },
-        { "key": "Select Tool", "source": "Select Tool", "translation": "选择工具", "state": "translated" },
+        {
+            "key": "Search bricks",
+            "source": "Search bricks",
+            "translation": "搜索扩展包",
+            "state": "translated"
+        },
+        {
+            "key": "Search commands",
+            "source": "Search commands",
+            "translation": "搜索命令",
+            "state": "translated"
+        },
+        {
+            "key": "Search scene",
+            "source": "Search scene",
+            "translation": "搜索场景",
+            "state": "translated"
+        },
+        {
+            "key": "Search settings",
+            "source": "Search settings",
+            "translation": "搜索设置",
+            "state": "translated"
+        },
+        {
+            "key": "Search…",
+            "source": "Search…",
+            "translation": "搜索…",
+            "state": "translated"
+        },
+        {
+            "key": "Select",
+            "source": "Select",
+            "translation": "选择",
+            "state": "translated"
+        },
+        {
+            "key": "Select All",
+            "source": "Select All",
+            "translation": "全选",
+            "state": "translated"
+        },
+        {
+            "key": "Select Tool",
+            "source": "Select Tool",
+            "translation": "选择工具",
+            "state": "translated"
+        },
         {
             "key": "Select a runtime node",
             "source": "Select a runtime node",
             "translation": "选择运行时节点",
             "state": "translated"
         },
-        { "key": "Select all", "source": "Select all", "translation": "全选", "state": "translated" },
-        { "key": "Select reference", "source": "Select reference", "translation": "选择引用", "state": "translated" },
-        { "key": "Select {0}", "source": "Select {0}", "translation": "选择 {0}", "state": "translated" },
+        {
+            "key": "Select all",
+            "source": "Select all",
+            "translation": "全选",
+            "state": "translated"
+        },
+        {
+            "key": "Select reference",
+            "source": "Select reference",
+            "translation": "选择引用",
+            "state": "translated"
+        },
+        {
+            "key": "Select {0}",
+            "source": "Select {0}",
+            "translation": "选择 {0}",
+            "state": "translated"
+        },
         {
             "key": "Serializer.LoadData returned null during final fallback for scene asset {AssetId} from {AbsolutePath}",
             "source": "Serializer.LoadData returned null during final fallback for scene asset {AssetId} from {AbsolutePath}",
             "translation": "Serializer.LoadData 从 {AbsolutePath} 最终回退加载场景资源 {AssetId} 时返回了 null",
             "state": "translated"
         },
-        { "key": "Server", "source": "Server", "translation": "服务器", "state": "translated" },
-        { "key": "Settings", "source": "Settings", "translation": "设置", "state": "translated" },
+        {
+            "key": "Server",
+            "source": "Server",
+            "translation": "服务器",
+            "state": "translated"
+        },
+        {
+            "key": "Settings",
+            "source": "Settings",
+            "translation": "设置",
+            "state": "translated"
+        },
         {
             "key": "Settings: could not be saved to {Path}",
             "source": "Settings: could not be saved to {Path}",
@@ -3362,7 +4975,12 @@
             "translation": "设置：{Scope} 作用域没有可打开的文件",
             "state": "translated"
         },
-        { "key": "Settings…", "source": "Settings…", "translation": "设置…", "state": "translated" },
+        {
+            "key": "Settings…",
+            "source": "Settings…",
+            "translation": "设置…",
+            "state": "translated"
+        },
         {
             "key": "Shape, borders and motion of controls. Choosing one applies its suggested theme.",
             "source": "Shape, borders and motion of controls. Choosing one applies its suggested theme.",
@@ -3375,31 +4993,66 @@
             "translation": "Shell 字符串 {Pattern}：{Message}",
             "state": "translated"
         },
-        { "key": "Shortcuts", "source": "Shortcuts", "translation": "快捷键", "state": "translated" },
+        {
+            "key": "Shortcuts",
+            "source": "Shortcuts",
+            "translation": "快捷键",
+            "state": "translated"
+        },
         {
             "key": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "source": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "translation": "快捷键：绑定到 {CommandId} 的 {Sequence} 不是有效按键序列",
             "state": "translated"
         },
-        { "key": "Show Normal Axis", "source": "Show Normal Axis", "translation": "显示法线轴", "state": "translated" },
-        { "key": "Show Orientation", "source": "Show Orientation", "translation": "显示方向", "state": "translated" },
-        { "key": "Show Overlay", "source": "Show Overlay", "translation": "显示叠加层", "state": "translated" },
+        {
+            "key": "Show Normal Axis",
+            "source": "Show Normal Axis",
+            "translation": "显示法线轴",
+            "state": "translated"
+        },
+        {
+            "key": "Show Orientation",
+            "source": "Show Orientation",
+            "translation": "显示方向",
+            "state": "translated"
+        },
+        {
+            "key": "Show Overlay",
+            "source": "Show Overlay",
+            "translation": "显示叠加层",
+            "state": "translated"
+        },
         {
             "key": "Show Plane Axes",
             "source": "Show Plane Axes",
             "translation": "显示平面坐标轴",
             "state": "translated"
         },
-        { "key": "Show Timestamp", "source": "Show Timestamp", "translation": "显示时间戳", "state": "translated" },
+        {
+            "key": "Show Timestamp",
+            "source": "Show Timestamp",
+            "translation": "显示时间戳",
+            "state": "translated"
+        },
         {
             "key": "Show file extensions",
             "source": "Show file extensions",
             "translation": "显示文件扩展名",
             "state": "translated"
         },
-        { "key": "Show gizmos", "source": "Show gizmos", "translation": "显示辅助图标", "state": "translated" },
-        { "key": "Show grid", "source": "Show grid", "translation": "显示网格", "state": "translated" },
+        {
+            "key": "Show gizmos",
+            "source": "Show gizmos",
+            "translation": "显示辅助图标",
+            "state": "translated"
+        },
+        {
+            "key": "Show grid",
+            "source": "Show grid",
+            "translation": "显示网格",
+            "state": "translated"
+        },
         {
             "key": "Show in Scene view",
             "source": "Show in Scene view",
@@ -3412,14 +5065,24 @@
             "translation": "在文件管理器中显示",
             "state": "translated"
         },
-        { "key": "Show orientation", "source": "Show orientation", "translation": "显示方向", "state": "translated" },
+        {
+            "key": "Show orientation",
+            "source": "Show orientation",
+            "translation": "显示方向",
+            "state": "translated"
+        },
         {
             "key": "Show screen overlay",
             "source": "Show screen overlay",
             "translation": "显示屏幕叠加层",
             "state": "translated"
         },
-        { "key": "Size", "source": "Size", "translation": "大小", "state": "translated" },
+        {
+            "key": "Size",
+            "source": "Size",
+            "translation": "大小",
+            "state": "translated"
+        },
         {
             "key": "Skipping assembly {Assembly}: it needs {Missing}, which cannot be loaded",
             "source": "Skipping assembly {Assembly}: it needs {Missing}, which cannot be loaded",
@@ -3430,12 +5093,6 @@
             "key": "Skipping asset {Source}: imported payload could not be resolved ({Target})",
             "source": "Skipping asset {Source}: imported payload could not be resolved ({Target})",
             "translation": "正在跳过资源 {Source}：无法解析导入的数据（{Target}）",
-            "state": "translated"
-        },
-        {
-            "key": "Skipping locale policy {Type}",
-            "source": "Skipping locale policy {Type}",
-            "translation": "正在跳过区域设置策略 {Type}",
             "state": "translated"
         },
         {
@@ -3457,15 +5114,29 @@
             "state": "translated"
         },
         {
-            "key": "Skipping unreadable string table {Asset} ({RelativePath})",
-            "source": "Skipping unreadable string table {Asset} ({RelativePath})",
-            "translation": "正在跳过无法读取的字符串表 {Asset}（{RelativePath}）",
+            "key": "Snap Enabled",
+            "source": "Snap Enabled",
+            "translation": "启用吸附",
             "state": "translated"
         },
-        { "key": "Snap Enabled", "source": "Snap Enabled", "translation": "启用吸附", "state": "translated" },
-        { "key": "Snap options…", "source": "Snap options…", "translation": "吸附选项…", "state": "translated" },
-        { "key": "Snapping", "source": "Snapping", "translation": "吸附", "state": "translated" },
-        { "key": "Solution-aware", "source": "Solution-aware", "translation": "识别解决方案", "state": "translated" },
+        {
+            "key": "Snap options…",
+            "source": "Snap options…",
+            "translation": "吸附选项…",
+            "state": "translated"
+        },
+        {
+            "key": "Snapping",
+            "source": "Snapping",
+            "translation": "吸附",
+            "state": "translated"
+        },
+        {
+            "key": "Solution-aware",
+            "source": "Solution-aware",
+            "translation": "识别解决方案",
+            "state": "translated"
+        },
         {
             "key": "Some documents have unsaved changes. Save them before exiting?",
             "source": "Some documents have unsaved changes. Save them before exiting?",
@@ -3485,7 +5156,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Source", "source": "Source", "translation": "源文件", "state": "translated" },
+        {
+            "key": "Source",
+            "source": "Source",
+            "translation": "源文件",
+            "state": "translated"
+        },
         {
             "key": "Source change detected during play mode. Recompile deferred for {Directory}. Stop play to apply it",
             "source": "Source change detected during play mode. Recompile deferred for {Directory}. Stop play to apply it",
@@ -3511,7 +5187,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Split", "source": "Split", "translation": "拆分", "state": "translated" },
+        {
+            "key": "Split",
+            "source": "Split",
+            "translation": "拆分",
+            "state": "translated"
+        },
         {
             "key": "Standalone launched",
             "source": "Standalone launched",
@@ -3524,26 +5205,66 @@
             "translation": "选择新节点时自动展开其组件。",
             "state": "translated"
         },
-        { "key": "Starting Play", "source": "Starting Play", "translation": "正在启动播放", "state": "translated" },
-        { "key": "Starting Play…", "source": "Starting Play…", "translation": "正在启动播放…", "state": "translated" },
+        {
+            "key": "Starting Play",
+            "source": "Starting Play",
+            "translation": "正在启动播放",
+            "state": "translated"
+        },
+        {
+            "key": "Starting Play…",
+            "source": "Starting Play…",
+            "translation": "正在启动播放…",
+            "state": "translated"
+        },
         {
             "key": "Starting file monitoring",
             "source": "Starting file monitoring",
             "translation": "正在启动文件监视",
             "state": "translated"
         },
-        { "key": "Stats", "source": "Stats", "translation": "统计信息", "state": "translated" },
-        { "key": "Step Frame", "source": "Step Frame", "translation": "逐帧", "state": "translated" },
-        { "key": "Stepping Play", "source": "Stepping Play", "translation": "正在逐帧播放", "state": "translated" },
-        { "key": "Stop", "source": "Stop", "translation": "停止", "state": "translated" },
-        { "key": "Stop Standalone", "source": "Stop Standalone", "translation": "停止独立程序", "state": "translated" },
+        {
+            "key": "Stats",
+            "source": "Stats",
+            "translation": "统计信息",
+            "state": "translated"
+        },
+        {
+            "key": "Step Frame",
+            "source": "Step Frame",
+            "translation": "逐帧",
+            "state": "translated"
+        },
+        {
+            "key": "Stepping Play",
+            "source": "Stepping Play",
+            "translation": "正在逐帧播放",
+            "state": "translated"
+        },
+        {
+            "key": "Stop",
+            "source": "Stop",
+            "translation": "停止",
+            "state": "translated"
+        },
+        {
+            "key": "Stop Standalone",
+            "source": "Stop Standalone",
+            "translation": "停止独立程序",
+            "state": "translated"
+        },
         {
             "key": "Stop taking bricks from this registry.",
             "source": "Stop taking bricks from this registry.",
             "translation": "停止从此注册表获取扩展包。",
             "state": "translated"
         },
-        { "key": "Stopping Play", "source": "Stopping Play", "translation": "正在停止播放", "state": "translated" },
+        {
+            "key": "Stopping Play",
+            "source": "Stopping Play",
+            "translation": "正在停止播放",
+            "state": "translated"
+        },
         {
             "key": "Store",
             "source": "Store",
@@ -3551,7 +5272,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Studio", "source": "Studio", "translation": "Studio", "state": "translated" },
+        {
+            "key": "Studio",
+            "source": "Studio",
+            "translation": "Studio",
+            "state": "translated"
+        },
         {
             "key": "Studio brick {Package} adds plugins; restart to load them",
             "source": "Studio brick {Package} adds plugins; restart to load them",
@@ -3570,7 +5296,12 @@
             "translation": "Studio 意外关闭后已重新打开。项目脚本已停用：请修复代码（或使用“资源：重新编译脚本”）以重新加载脚本。\n{CrashLines}",
             "state": "translated"
         },
-        { "key": "Studio exited", "source": "Studio exited", "translation": "Studio 已退出", "state": "translated" },
+        {
+            "key": "Studio exited",
+            "source": "Studio exited",
+            "translation": "Studio 已退出",
+            "state": "translated"
+        },
         {
             "key": "Studio package {Package} {Version} loaded",
             "source": "Studio package {Package} {Version} loaded",
@@ -3589,8 +5320,18 @@
             "translation": "Studio，适用于所有项目",
             "state": "translated"
         },
-        { "key": "Swap brick {0}", "source": "Swap brick {0}", "translation": "切换扩展包 {0}", "state": "translated" },
-        { "key": "Switch Profile", "source": "Switch Profile", "translation": "切换配置", "state": "translated" },
+        {
+            "key": "Swap brick {0}",
+            "source": "Swap brick {0}",
+            "translation": "切换扩展包 {0}",
+            "state": "translated"
+        },
+        {
+            "key": "Switch Profile",
+            "source": "Switch Profile",
+            "translation": "切换配置",
+            "state": "translated"
+        },
         {
             "key": "Switch global / local axes",
             "source": "Switch global / local axes",
@@ -3603,28 +5344,78 @@
             "translation": "切换选择中心 / 活动对象枢轴",
             "state": "translated"
         },
-        { "key": "System", "source": "System", "translation": "系统", "state": "translated" },
+        {
+            "key": "System",
+            "source": "System",
+            "translation": "系统",
+            "state": "translated"
+        },
         {
             "key": "System default program",
             "source": "System default program",
             "translation": "系统默认程序",
             "state": "translated"
         },
-        { "key": "Tag", "source": "Tag", "translation": "标签", "state": "translated" },
+        {
+            "key": "Tag",
+            "source": "Tag",
+            "translation": "标签",
+            "state": "translated"
+        },
         {
             "key": "Tag reference {TagId} is missing in the session layout",
             "source": "Tag reference {TagId} is missing in the session layout",
             "translation": "会话布局中缺少标签引用 {TagId}",
             "state": "translated"
         },
-        { "key": "Tags and Layers", "source": "Tags and Layers", "translation": "标签和图层", "state": "translated" },
-        { "key": "Target", "source": "Target", "translation": "目标", "state": "translated" },
-        { "key": "Test", "source": "Test", "translation": "测试", "state": "translated" },
-        { "key": "Test Runner", "source": "Test Runner", "translation": "测试运行器", "state": "translated" },
-        { "key": "Test Runner…", "source": "Test Runner…", "translation": "测试运行器…", "state": "translated" },
-        { "key": "Text", "source": "Text", "translation": "文本", "state": "translated" },
-        { "key": "Text Size", "source": "Text Size", "translation": "文本大小", "state": "translated" },
-        { "key": "Texture", "source": "Texture", "translation": "纹理", "state": "translated" },
+        {
+            "key": "Tags and Layers",
+            "source": "Tags and Layers",
+            "translation": "标签和图层",
+            "state": "translated"
+        },
+        {
+            "key": "Target",
+            "source": "Target",
+            "translation": "目标",
+            "state": "translated"
+        },
+        {
+            "key": "Test",
+            "source": "Test",
+            "translation": "测试",
+            "state": "translated"
+        },
+        {
+            "key": "Test Runner",
+            "source": "Test Runner",
+            "translation": "测试运行器",
+            "state": "translated"
+        },
+        {
+            "key": "Test Runner…",
+            "source": "Test Runner…",
+            "translation": "测试运行器…",
+            "state": "translated"
+        },
+        {
+            "key": "Text",
+            "source": "Text",
+            "translation": "文本",
+            "state": "translated"
+        },
+        {
+            "key": "Text Size",
+            "source": "Text Size",
+            "translation": "文本大小",
+            "state": "translated"
+        },
+        {
+            "key": "Texture",
+            "source": "Texture",
+            "translation": "纹理",
+            "state": "translated"
+        },
         {
             "key": "Texture asset {AssetId} ({RelativePath}) decoded to no data",
             "source": "Texture asset {AssetId} ({RelativePath}) decoded to no data",
@@ -3811,7 +5602,12 @@
             "translation": "工作区未声明注册表 {0}。",
             "state": "translated"
         },
-        { "key": "Theme", "source": "Theme", "translation": "主题", "state": "translated" },
+        {
+            "key": "Theme",
+            "source": "Theme",
+            "translation": "主题",
+            "state": "translated"
+        },
         {
             "key": "Theme error: {Message}",
             "source": "Theme error: {Message}",
@@ -3830,7 +5626,12 @@
             "translation": "来自 {Source} 的主题 {Id} 替换了来自 {Previous} 的主题",
             "state": "translated"
         },
-        { "key": "Themes", "source": "Themes", "translation": "主题", "state": "translated" },
+        {
+            "key": "Themes",
+            "source": "Themes",
+            "translation": "主题",
+            "state": "translated"
+        },
         {
             "key": "This application has no studio bricks.",
             "source": "This application has no studio bricks.",
@@ -3855,9 +5656,24 @@
             "translation": "此工作区不支持烘焙副本。",
             "state": "translated"
         },
-        { "key": "Time Settings", "source": "Time Settings", "translation": "时间设置", "state": "translated" },
-        { "key": "Timestamp: {0}", "source": "Timestamp: {0}", "translation": "时间戳：{0}", "state": "translated" },
-        { "key": "Toggle lock", "source": "Toggle lock", "translation": "切换锁定状态", "state": "translated" },
+        {
+            "key": "Time Settings",
+            "source": "Time Settings",
+            "translation": "时间设置",
+            "state": "translated"
+        },
+        {
+            "key": "Timestamp: {0}",
+            "source": "Timestamp: {0}",
+            "translation": "时间戳：{0}",
+            "state": "translated"
+        },
+        {
+            "key": "Toggle lock",
+            "source": "Toggle lock",
+            "translation": "切换锁定状态",
+            "state": "translated"
+        },
         {
             "key": "Toggle perspective / orthographic",
             "source": "Toggle perspective / orthographic",
@@ -3876,17 +5692,42 @@
             "translation": "切换可见性",
             "state": "translated"
         },
-        { "key": "Trace", "source": "Trace", "translation": "轨迹", "state": "translated" },
-        { "key": "Trail Renderer", "source": "Trail Renderer", "translation": "拖尾渲染器", "state": "translated" },
-        { "key": "Transform", "source": "Transform", "translation": "变换", "state": "translated" },
-        { "key": "Translation Snap", "source": "Translation Snap", "translation": "平移吸附", "state": "translated" },
+        {
+            "key": "Trace",
+            "source": "Trace",
+            "translation": "轨迹",
+            "state": "translated"
+        },
+        {
+            "key": "Trail Renderer",
+            "source": "Trail Renderer",
+            "translation": "拖尾渲染器",
+            "state": "translated"
+        },
+        {
+            "key": "Transform",
+            "source": "Transform",
+            "translation": "变换",
+            "state": "translated"
+        },
+        {
+            "key": "Translation Snap",
+            "source": "Translation Snap",
+            "translation": "平移吸附",
+            "state": "translated"
+        },
         {
             "key": "Translation, rotation and scale snap intervals",
             "source": "Translation, rotation and scale snap intervals",
             "translation": "平移、旋转和缩放的吸附间隔",
             "state": "translated"
         },
-        { "key": "Tree", "source": "Tree", "translation": "树", "state": "translated" },
+        {
+            "key": "Tree",
+            "source": "Tree",
+            "translation": "树",
+            "state": "translated"
+        },
         {
             "key": "Trusted Bakers",
             "source": "Trusted Bakers",
@@ -3907,15 +5748,30 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Type", "source": "Type", "translation": "类型", "state": "translated" },
+        {
+            "key": "Type",
+            "source": "Type",
+            "translation": "类型",
+            "state": "translated"
+        },
         {
             "key": "Type manifest generated: {Count} entry(ies)",
             "source": "Type manifest generated: {Count} entry(ies)",
             "translation": "类型清单已生成：{Count} 个条目",
             "state": "translated"
         },
-        { "key": "UI Document", "source": "UI Document", "translation": "UI 文档", "state": "translated" },
-        { "key": "UI Style Sheet", "source": "UI Style Sheet", "translation": "UI 样式表", "state": "translated" },
+        {
+            "key": "UI Document",
+            "source": "UI Document",
+            "translation": "UI 文档",
+            "state": "translated"
+        },
+        {
+            "key": "UI Style Sheet",
+            "source": "UI Style Sheet",
+            "translation": "UI 样式表",
+            "state": "translated"
+        },
         {
             "key": "Unable to initialize asset importer. Asset folder does not exist: {AssetFolderPath}",
             "source": "Unable to initialize asset importer. Asset folder does not exist: {AssetFolderPath}",
@@ -3934,23 +5790,48 @@
             "translation": "节点 {Node} 上的组件 {Component} 有未处理的游戏逻辑等待 {Kind}：{CreationStack}",
             "state": "translated"
         },
-        { "key": "Undo", "source": "Undo", "translation": "撤销", "state": "translated" },
-        { "key": "Undo Change", "source": "Undo Change", "translation": "撤销更改", "state": "translated" },
+        {
+            "key": "Undo",
+            "source": "Undo",
+            "translation": "撤销",
+            "state": "translated"
+        },
+        {
+            "key": "Undo Change",
+            "source": "Undo Change",
+            "translation": "撤销更改",
+            "state": "translated"
+        },
         {
             "key": "Unhandled exception in play mode. Stopping play",
             "source": "Unhandled exception in play mode. Stopping play",
             "translation": "播放模式中出现未处理的异常。正在停止播放",
             "state": "translated"
         },
-        { "key": "Uninstall", "source": "Uninstall", "translation": "卸载", "state": "translated" },
+        {
+            "key": "Uninstall",
+            "source": "Uninstall",
+            "translation": "卸载",
+            "state": "translated"
+        },
         {
             "key": "Uninstall brick {0}",
             "source": "Uninstall brick {0}",
             "translation": "卸载扩展包 {0}",
             "state": "translated"
         },
-        { "key": "Unlock node", "source": "Unlock node", "translation": "解锁节点", "state": "translated" },
-        { "key": "Unpack Prefab", "source": "Unpack Prefab", "translation": "解包预制件", "state": "translated" },
+        {
+            "key": "Unlock node",
+            "source": "Unlock node",
+            "translation": "解锁节点",
+            "state": "translated"
+        },
+        {
+            "key": "Unpack Prefab",
+            "source": "Unpack Prefab",
+            "translation": "解包预制件",
+            "state": "translated"
+        },
         {
             "key": "Unpack Prefab Completely",
             "source": "Unpack Prefab Completely",
@@ -3963,24 +5844,54 @@
             "translation": "解包并继续",
             "state": "translated"
         },
-        { "key": "Unsaved Changes", "source": "Unsaved Changes", "translation": "未保存的更改", "state": "translated" },
+        {
+            "key": "Unsaved Changes",
+            "source": "Unsaved Changes",
+            "translation": "未保存的更改",
+            "state": "translated"
+        },
         {
             "key": "Unsaved changes in {Path} match no scene of this project; the file is kept",
             "source": "Unsaved changes in {Path} match no scene of this project; the file is kept",
             "translation": "{Path} 中未保存的更改与此项目中的任何场景都不匹配；文件已保留",
             "state": "translated"
         },
-        { "key": "Update", "source": "Update", "translation": "更新", "state": "translated" },
-        { "key": "Update all", "source": "Update all", "translation": "全部更新", "state": "translated" },
+        {
+            "key": "Update",
+            "source": "Update",
+            "translation": "更新",
+            "state": "translated"
+        },
+        {
+            "key": "Update all",
+            "source": "Update all",
+            "translation": "全部更新",
+            "state": "translated"
+        },
         {
             "key": "Update brick {0}",
             "source": "Update brick {0}",
             "translation": "更新扩展包 {0}",
             "state": "translated"
         },
-        { "key": "Update bricks", "source": "Update bricks", "translation": "更新扩展包", "state": "translated" },
-        { "key": "Updates", "source": "Updates", "translation": "更新", "state": "translated" },
-        { "key": "Updating Play", "source": "Updating Play", "translation": "正在更新播放内容", "state": "translated" },
+        {
+            "key": "Update bricks",
+            "source": "Update bricks",
+            "translation": "更新扩展包",
+            "state": "translated"
+        },
+        {
+            "key": "Updates",
+            "source": "Updates",
+            "translation": "更新",
+            "state": "translated"
+        },
+        {
+            "key": "Updating Play",
+            "source": "Updating Play",
+            "translation": "正在更新播放内容",
+            "state": "translated"
+        },
         {
             "key": "Upgraded the project from Turian {Previous} to {Current}",
             "source": "Upgraded the project from Turian {Previous} to {Current}",
@@ -4001,7 +5912,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Use Baked Twin", "source": "Use Baked Twin", "translation": "使用烘焙副本", "state": "translated" },
+        {
+            "key": "Use Baked Twin",
+            "source": "Use Baked Twin",
+            "translation": "使用烘焙副本",
+            "state": "translated"
+        },
         {
             "key": "Use Selected Version",
             "source": "Use Selected Version",
@@ -4147,7 +6063,12 @@
             "translation": "正在使用上次正常工作的脚本。",
             "state": "translated"
         },
-        { "key": "Value", "source": "Value", "translation": "值", "state": "translated" },
+        {
+            "key": "Value",
+            "source": "Value",
+            "translation": "值",
+            "state": "translated"
+        },
         {
             "key": "Variant",
             "source": "Variant",
@@ -4162,7 +6083,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Version {0}", "source": "Version {0}", "translation": "版本 {0}", "state": "translated" },
+        {
+            "key": "Version {0}",
+            "source": "Version {0}",
+            "translation": "版本 {0}",
+            "state": "translated"
+        },
         {
             "key": "Vertical angle in degrees the Scene camera sees.",
             "source": "Vertical angle in degrees the Scene camera sees.",
@@ -4176,9 +6102,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "View", "source": "View", "translation": "视图", "state": "translated" },
-        { "key": "View mode", "source": "View mode", "translation": "视图模式", "state": "translated" },
-        { "key": "View: Bricks", "source": "View: Bricks", "translation": "视图：扩展包", "state": "translated" },
+        {
+            "key": "View",
+            "source": "View",
+            "translation": "视图",
+            "state": "translated"
+        },
+        {
+            "key": "View mode",
+            "source": "View mode",
+            "translation": "视图模式",
+            "state": "translated"
+        },
+        {
+            "key": "View: Bricks",
+            "source": "View: Bricks",
+            "translation": "视图：扩展包",
+            "state": "translated"
+        },
         {
             "key": "View: Command Palette",
             "source": "View: Command Palette",
@@ -4197,9 +6138,24 @@
             "translation": "视图：重置布局",
             "state": "translated"
         },
-        { "key": "Visible", "source": "Visible", "translation": "可见", "state": "translated" },
-        { "key": "Visible Layers", "source": "Visible Layers", "translation": "可见图层", "state": "translated" },
-        { "key": "Visible layers", "source": "Visible layers", "translation": "可见图层", "state": "translated" },
+        {
+            "key": "Visible",
+            "source": "Visible",
+            "translation": "可见",
+            "state": "translated"
+        },
+        {
+            "key": "Visible Layers",
+            "source": "Visible Layers",
+            "translation": "可见图层",
+            "state": "translated"
+        },
+        {
+            "key": "Visible layers",
+            "source": "Visible layers",
+            "translation": "可见图层",
+            "state": "translated"
+        },
         {
             "key": "Vulkan validation layers were requested but are not installed; running without them",
             "source": "Vulkan validation layers were requested but are not installed; running without them",
@@ -4212,9 +6168,24 @@
             "translation": "Vulkan 验证：{Message}",
             "state": "translated"
         },
-        { "key": "Waiting", "source": "Waiting", "translation": "等待中", "state": "translated" },
-        { "key": "Warning", "source": "Warning", "translation": "警告", "state": "translated" },
-        { "key": "Warnings", "source": "Warnings", "translation": "警告", "state": "translated" },
+        {
+            "key": "Waiting",
+            "source": "Waiting",
+            "translation": "等待中",
+            "state": "translated"
+        },
+        {
+            "key": "Warning",
+            "source": "Warning",
+            "translation": "警告",
+            "state": "translated"
+        },
+        {
+            "key": "Warnings",
+            "source": "Warnings",
+            "translation": "警告",
+            "state": "translated"
+        },
         {
             "key": "Width Kind",
             "source": "Width Kind",
@@ -4229,16 +6200,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Window", "source": "Window", "translation": "窗口", "state": "translated" },
+        {
+            "key": "Window",
+            "source": "Window",
+            "translation": "窗口",
+            "state": "translated"
+        },
         {
             "key": "Window: New Inspector",
             "source": "Window: New Inspector",
             "translation": "窗口：新建检查器",
             "state": "translated"
         },
-        { "key": "Working…", "source": "Working…", "translation": "正在处理…", "state": "translated" },
-        { "key": "Workspace", "source": "Workspace", "translation": "工作区", "state": "translated" },
-        { "key": "World Text", "source": "World Text", "translation": "世界文本", "state": "translated" },
+        {
+            "key": "Working…",
+            "source": "Working…",
+            "translation": "正在处理…",
+            "state": "translated"
+        },
+        {
+            "key": "Workspace",
+            "source": "Workspace",
+            "translation": "工作区",
+            "state": "translated"
+        },
+        {
+            "key": "World Text",
+            "source": "World Text",
+            "translation": "世界文本",
+            "state": "translated"
+        },
         {
             "key": "WorldUiRenderSystem: more than {Max} distinct panel textures; extra panels skipped",
             "source": "WorldUiRenderSystem: more than {Max} distinct panel textures; extra panels skipped",
@@ -4251,11 +6242,36 @@
             "translation": "已将工作台帧 {Width}x{Height} 写入 {Path}",
             "state": "translated"
         },
-        { "key": "X Axis Color", "source": "X Axis Color", "translation": "X 轴颜色", "state": "translated" },
-        { "key": "Y Axis Color", "source": "Y Axis Color", "translation": "Y 轴颜色", "state": "translated" },
-        { "key": "Z Axis Color", "source": "Z Axis Color", "translation": "Z 轴颜色", "state": "translated" },
-        { "key": "Zoom", "source": "Zoom", "translation": "缩放", "state": "translated" },
-        { "key": "Zoom Fraction", "source": "Zoom Fraction", "translation": "缩放比例", "state": "translated" },
+        {
+            "key": "X Axis Color",
+            "source": "X Axis Color",
+            "translation": "X 轴颜色",
+            "state": "translated"
+        },
+        {
+            "key": "Y Axis Color",
+            "source": "Y Axis Color",
+            "translation": "Y 轴颜色",
+            "state": "translated"
+        },
+        {
+            "key": "Z Axis Color",
+            "source": "Z Axis Color",
+            "translation": "Z 轴颜色",
+            "state": "translated"
+        },
+        {
+            "key": "Zoom",
+            "source": "Zoom",
+            "translation": "缩放",
+            "state": "translated"
+        },
+        {
+            "key": "Zoom Fraction",
+            "source": "Zoom Fraction",
+            "translation": "缩放比例",
+            "state": "translated"
+        },
         {
             "key": "[BuildTask] Cancelled: {TaskName}",
             "source": "[BuildTask] Cancelled: {TaskName}",
@@ -4292,15 +6308,30 @@
             "translation": "csproj 生成返回了空路径",
             "state": "translated"
         },
-        { "key": "disabled", "source": "disabled", "translation": "已禁用", "state": "translated" },
+        {
+            "key": "disabled",
+            "source": "disabled",
+            "translation": "已禁用",
+            "state": "translated"
+        },
         {
             "key": "glTF referenced file not found, skipping: {Reference}",
             "source": "glTF referenced file not found, skipping: {Reference}",
             "translation": "未找到 glTF 引用的文件，正在跳过：{Reference}",
             "state": "translated"
         },
-        { "key": "newest", "source": "newest", "translation": "最新", "state": "translated" },
-        { "key": "none", "source": "none", "translation": "无", "state": "translated" },
+        {
+            "key": "newest",
+            "source": "newest",
+            "translation": "最新",
+            "state": "translated"
+        },
+        {
+            "key": "none",
+            "source": "none",
+            "translation": "无",
+            "state": "translated"
+        },
         {
             "key": "{0, plural, one {# Asset} other {# Assets}}",
             "source": "{0, plural, one {# Asset} other {# Assets}}",
@@ -4385,8 +6416,18 @@
             "translation": "{0}（{1} 个可用）",
             "state": "translated"
         },
-        { "key": "{0} ({1})", "source": "{0} ({1})", "translation": "{0}（{1}）", "state": "translated" },
-        { "key": "{0} ({1}/{2})", "source": "{0} ({1}/{2})", "translation": "{0}（{1}/{2}）", "state": "translated" },
+        {
+            "key": "{0} ({1})",
+            "source": "{0} ({1})",
+            "translation": "{0}（{1}）",
+            "state": "translated"
+        },
+        {
+            "key": "{0} ({1}/{2})",
+            "source": "{0} ({1}/{2})",
+            "translation": "{0}（{1}/{2}）",
+            "state": "translated"
+        },
         {
             "key": "{0} Import Settings",
             "source": "{0} Import Settings",
@@ -4399,7 +6440,12 @@
             "translation": "{0} 已存在且不为空。",
             "state": "translated"
         },
-        { "key": "{0} failed", "source": "{0} failed", "translation": "{0} 失败", "state": "translated" },
+        {
+            "key": "{0} failed",
+            "source": "{0} failed",
+            "translation": "{0} 失败",
+            "state": "translated"
+        },
         {
             "key": "{0} failed to load — see the log.",
             "source": "{0} failed to load — see the log.",
@@ -4454,7 +6500,12 @@
             "translation": "此计算机上的 {0}（{1}）：{2}",
             "state": "translated"
         },
-        { "key": "{0} options", "source": "{0} options", "translation": "{0} 选项", "state": "translated" },
+        {
+            "key": "{0} options",
+            "source": "{0} options",
+            "translation": "{0} 选项",
+            "state": "translated"
+        },
         {
             "key": "{0} running, {1} finished",
             "source": "{0} running, {1} finished",
@@ -4485,9 +6536,24 @@
             "translation": "下载 {0} 时尚未记录其来源；请刷新注册表或从来源添加。",
             "state": "translated"
         },
-        { "key": "{0} {1}", "source": "{0} {1}", "translation": "{0} {1}", "state": "translated" },
-        { "key": "{0} · {1}", "source": "{0} · {1}", "translation": "{0} · {1}", "state": "translated" },
-        { "key": "{0} — {1}", "source": "{0} — {1}", "translation": "{0} — {1}", "state": "translated" },
+        {
+            "key": "{0} {1}",
+            "source": "{0} {1}",
+            "translation": "{0} {1}",
+            "state": "translated"
+        },
+        {
+            "key": "{0} · {1}",
+            "source": "{0} · {1}",
+            "translation": "{0} · {1}",
+            "state": "translated"
+        },
+        {
+            "key": "{0} — {1}",
+            "source": "{0} — {1}",
+            "translation": "{0} — {1}",
+            "state": "translated"
+        },
         {
             "key": "{0} — {1} ({2}/{3})",
             "source": "{0} — {1} ({2}/{3})",
@@ -4500,8 +6566,18 @@
             "translation": "{0}，因为它需要 {1}",
             "state": "translated"
         },
-        { "key": "{0}, …", "source": "{0}, …", "translation": "{0}，…", "state": "translated" },
-        { "key": "{0}: {1}", "source": "{0}: {1}", "translation": "{0}：{1}", "state": "translated" },
+        {
+            "key": "{0}, …",
+            "source": "{0}, …",
+            "translation": "{0}，…",
+            "state": "translated"
+        },
+        {
+            "key": "{0}: {1}",
+            "source": "{0}: {1}",
+            "translation": "{0}：{1}",
+            "state": "translated"
+        },
         {
             "key": "{0}: {1} in Studio",
             "source": "{0}: {1} in Studio",
@@ -4616,7 +6692,17 @@
             "translation": "{WatcherType} 已停止",
             "state": "translated"
         },
-        { "key": "日本語", "source": "日本語", "translation": "日本語", "state": "translated" },
-        { "key": "简体中文", "source": "简体中文", "translation": "简体中文", "state": "translated" }
+        {
+            "key": "日本語",
+            "source": "日本語",
+            "translation": "日本語",
+            "state": "translated"
+        },
+        {
+            "key": "简体中文",
+            "source": "简体中文",
+            "translation": "简体中文",
+            "state": "translated"
+        }
     ]
 }

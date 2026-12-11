@@ -34,11 +34,13 @@
     <ItemGroup>
         <ProjectReference Include="$(GuinevereLocalPath)/Guinevere.Excalibur/Guinevere.Excalibur.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
         <ProjectReference Include="$(GuinevereLocalPath)/Autoformers.Excalibur/Autoformers.Excalibur.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+        <ProjectReference Include="$(LocalizationLocalPath)/Localization/Localization.csproj" Condition="'$(LocalizationLocalPath)' != ''"/>
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="MASS4.Autoformers.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Localization" Version="6.*" Condition="'$(LocalizationLocalPath)' == ''" />
     </ItemGroup>
 
 </Project>

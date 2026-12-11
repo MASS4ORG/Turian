@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added: Studio survives crashing scripts
 - Changed: Studio Play runs the game in its own process
 - Changed: external MASS4.Localization #464
+- Changed: project string tables load through the localization brick; `.strings` files no longer load #302 #464
+- Fixed: play mode registers the services and reads the settings of source bricks
+- Fixed: a project switched between source and precast brick no longer reuses a stale compiled slot
+- Fixed: component tests can use the types of the project's bricks
 
 ## [5.9.0] - 2026-12-04
 

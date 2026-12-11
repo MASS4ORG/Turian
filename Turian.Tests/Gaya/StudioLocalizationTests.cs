@@ -27,6 +27,22 @@ public sealed class StudioLocalizationTests
         ];
     }
 
+    /// <summary>One invalid message drops only its entry; a strict check throws instead.</summary>
+    [Fact]
+    public void Validated_DropsOnlyTheInvalidEntry()
+    {
+        var table = StringTableJson.Load("""
+            {"formatVersion":1,"locale":"fr","entries":[
+              {"key":"play","source":"Play","translation":"Jouer"},
+              {"key":"open","source":"Open {0","translation":"Ouvrir {0"}]}
+            """);
+
+        var valid = StudioLocalization.Validated(table, NullLogger.Instance, strict: false, "fr");
+
+        Assert.Equal(["play"], valid.Entries.Select(static entry => entry.Key));
+        Assert.Throws<InvalidDataException>(() => StudioLocalization.Validated(table, NullLogger.Instance, strict: true, "fr"));
+    }
+
     /// <summary>The locale of every embedded table, so each test runs once per language the studio ships.</summary>
     public static TheoryData<string> Locales()
     {
@@ -58,7 +74,7 @@ public sealed class StudioLocalizationTests
         var table = LoadTable(locale);
 
         Assert.Equal(table.Entries.Count,
-            ProjectStringTables.Validated(table, NullLogger.Instance, strict: true, $"{locale}.l10n.json").Entries.Count);
+            StudioLocalization.Validated(table, NullLogger.Instance, strict: true, $"{locale}.l10n.json").Entries.Count);
     }
 
     /// <summary>Every translated entry of every table translates its source when its locale is active.</summary>
@@ -67,7 +83,7 @@ public sealed class StudioLocalizationTests
     public void EveryEntryTranslatesItsSourceInItsLocale(string locale)
     {
         var table = LoadTable(locale);
-        var lenient = ProjectStringTables.Validated(table, NullLogger.Instance, strict: false, $"{locale}.l10n.json");
+        var lenient = StudioLocalization.Validated(table, NullLogger.Instance, strict: false, $"{locale}.l10n.json");
         var english = new StudioLocalization();
         var localization = new StudioLocalization();
         localization.SetLocale(locale);
@@ -283,8 +299,8 @@ public sealed class StudioLocalizationTests
         table.Add(new StringTableEntry { Key = "ok", Source = "Fine", Translation = "Bom" });
         table.Add(new StringTableEntry { Key = "bad", Source = "Open {0", Translation = "Abrir {0" });
 
-        Assert.Throws<InvalidDataException>(() => ProjectStringTables.Validated(table, NullLogger.Instance, strict: true, "test"));
-        var lenient = ProjectStringTables.Validated(table, NullLogger.Instance, strict: false, "test");
+        Assert.Throws<InvalidDataException>(() => StudioLocalization.Validated(table, NullLogger.Instance, strict: true, "test"));
+        var lenient = StudioLocalization.Validated(table, NullLogger.Instance, strict: false, "test");
 
         Assert.Equal(["ok"], lenient.Entries.Select(static entry => entry.Key));
     }

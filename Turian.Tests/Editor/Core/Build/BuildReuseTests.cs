@@ -77,6 +77,30 @@ public sealed class BuildReuseTests : IDisposable
         Assert.Empty(Directory.GetFiles(inactive, "*.dll"));
     }
 
+    /// <summary>A slot holding an assembly the project no longer builds, such as a brick's source build, is not reused.</summary>
+    [Fact]
+    public async Task CompilationIgnoresASlotWithLeftoverAssemblies()
+    {
+        var settings = new BuildAppSettings { ProjectAbsoluteDir = root, Title = "Example" };
+        Directory.CreateDirectory(settings.AssetsAbsoluteDir);
+        settings.Get<PlayerSettings>().StartupScene = new AssetReference<Prefab>(Guid.NewGuid());
+        var active = Path.Combine(root, ".Cache", "bin", "SlotA");
+        var inactive = Path.Combine(root, ".Cache", "bin", "SlotB");
+        Directory.CreateDirectory(active);
+        var assembly = Path.Combine(active, "Example.dll");
+        File.WriteAllText(assembly, "cached output");
+        File.WriteAllText(Path.Combine(active, "Leftover.dll"), "an old brick build");
+        var project = Path.Combine(settings.CacheAbsoluteDir, settings.SourceSubDir, "Example.csproj");
+        var cache = new UserCodeCompileCache(NullLogger.Instance);
+        cache.SaveManifest(root, assembly, cache.CreateManifest(settings, assembly, project));
+
+        var compiled = await new CompileUserCode(settings, NullLogger.Instance, inactive, reuseDirectory: active)
+            .ExecuteAsync();
+
+        Assert.NotEqual(assembly, compiled);
+        Assert.StartsWith(inactive, compiled, StringComparison.Ordinal);
+    }
+
     /// <summary>Reloading an unchanged active DLL keeps the persisted slot and next compilation directory.</summary>
     [Fact]
     public void ReloadingTheActiveSlotKeepsItsIdentity()

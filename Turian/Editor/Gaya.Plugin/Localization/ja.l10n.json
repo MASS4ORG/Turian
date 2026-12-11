@@ -14,7 +14,12 @@
             "translation": "「{0}」はプレハブインスタンス「{1}」の一部です。変更するにはインスタンスを展開しますか？",
             "state": "translated"
         },
-        { "key": "({0})", "source": "({0})", "translation": "（{0}）", "state": "translated" },
+        {
+            "key": "({0})",
+            "source": "({0})",
+            "translation": "（{0}）",
+            "state": "translated"
+        },
         {
             "key": "A contributed document could not be saved",
             "source": "A contributed document could not be saved",
@@ -39,7 +44,12 @@
             "translation": "{0}という名前のレジストリはすでに存在します。",
             "state": "translated"
         },
-        { "key": "About", "source": "About", "translation": "概要", "state": "translated" },
+        {
+            "key": "About",
+            "source": "About",
+            "translation": "概要",
+            "state": "translated"
+        },
         {
             "key": "About Turian Studio",
             "source": "About Turian Studio",
@@ -52,8 +62,18 @@
             "translation": "アセットメタファイル{MetaFilePath}の削除が拒否されました",
             "state": "translated"
         },
-        { "key": "Active", "source": "Active", "translation": "有効", "state": "translated" },
-        { "key": "Add", "source": "Add", "translation": "追加", "state": "translated" },
+        {
+            "key": "Active",
+            "source": "Active",
+            "translation": "有効",
+            "state": "translated"
+        },
+        {
+            "key": "Add",
+            "source": "Add",
+            "translation": "追加",
+            "state": "translated"
+        },
         {
             "key": "Add Build Profile",
             "source": "Add Build Profile",
@@ -66,7 +86,12 @@
             "translation": "コンポーネントを追加",
             "state": "translated"
         },
-        { "key": "Add Favorite", "source": "Add Favorite", "translation": "お気に入りに追加", "state": "translated" },
+        {
+            "key": "Add Favorite",
+            "source": "Add Favorite",
+            "translation": "お気に入りに追加",
+            "state": "translated"
+        },
         {
             "key": "Add a brick by name, from a git repository, a folder or a .brick file.",
             "source": "Add a brick by name, from a git repository, a folder or a .brick file.",
@@ -103,7 +128,12 @@
             "translation": "名前を指定して追加…",
             "state": "translated"
         },
-        { "key": "Add favorite", "source": "Add favorite", "translation": "お気に入りに追加", "state": "translated" },
+        {
+            "key": "Add favorite",
+            "source": "Add favorite",
+            "translation": "お気に入りに追加",
+            "state": "translated"
+        },
         {
             "key": "Add from .brick file…",
             "source": "Add from .brick file…",
@@ -122,9 +152,24 @@
             "translation": "Git URLから追加…",
             "state": "translated"
         },
-        { "key": "Add label", "source": "Add label", "translation": "ラベルを追加", "state": "translated" },
-        { "key": "All", "source": "All", "translation": "すべて", "state": "translated" },
-        { "key": "All Tool", "source": "All Tool", "translation": "すべてのツール", "state": "translated" },
+        {
+            "key": "Add label",
+            "source": "Add label",
+            "translation": "ラベルを追加",
+            "state": "translated"
+        },
+        {
+            "key": "All",
+            "source": "All",
+            "translation": "すべて",
+            "state": "translated"
+        },
+        {
+            "key": "All Tool",
+            "source": "All Tool",
+            "translation": "すべてのツール",
+            "state": "translated"
+        },
         {
             "key": "All transforms",
             "source": "All transforms",
@@ -157,9 +202,24 @@
             "translation": "{Assembly}のエディタープラグインを無効化できませんでした",
             "state": "translated"
         },
-        { "key": "Appearance", "source": "Appearance", "translation": "外観", "state": "translated" },
-        { "key": "Apply", "source": "Apply", "translation": "適用", "state": "translated" },
-        { "key": "Apply All", "source": "Apply All", "translation": "すべて適用", "state": "translated" },
+        {
+            "key": "Appearance",
+            "source": "Appearance",
+            "translation": "外観",
+            "state": "translated"
+        },
+        {
+            "key": "Apply",
+            "source": "Apply",
+            "translation": "適用",
+            "state": "translated"
+        },
+        {
+            "key": "Apply All",
+            "source": "Apply All",
+            "translation": "すべて適用",
+            "state": "translated"
+        },
         {
             "key": "Apply Component to Prefab",
             "source": "Apply Component to Prefab",
@@ -197,7 +257,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Arguments: {0}", "source": "Arguments: {0}", "translation": "引数: {0}", "state": "translated" },
+        {
+            "key": "Arguments: {0}",
+            "source": "Arguments: {0}",
+            "translation": "引数: {0}",
+            "state": "translated"
+        },
         {
             "key": "Assemblies",
             "source": "Assemblies",
@@ -259,7 +324,12 @@
             "translation": "アセットID {AssetId}は{First}と{Second}の両方に割り当てられています。後者を無視します",
             "state": "translated"
         },
-        { "key": "Asset label", "source": "Asset label", "translation": "アセットラベル", "state": "translated" },
+        {
+            "key": "Asset label",
+            "source": "Asset label",
+            "translation": "アセットラベル",
+            "state": "translated"
+        },
         {
             "key": "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. Fix the error, then reimport",
             "source": "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. Fix the error, then reimport",
@@ -296,7 +366,12 @@
             "translation": "前回のセッションのアセット{AssetId}はカタログにありません",
             "state": "translated"
         },
-        { "key": "Assets", "source": "Assets", "translation": "アセット", "state": "translated" },
+        {
+            "key": "Assets",
+            "source": "Assets",
+            "translation": "アセット",
+            "state": "translated"
+        },
         {
             "key": "Assets directory not found: {Dir}. Type manifest will be empty",
             "source": "Assets directory not found: {Dir}. Type manifest will be empty",
@@ -309,7 +384,12 @@
             "translation": "アセット: フィルターをクリア",
             "state": "translated"
         },
-        { "key": "Assets: Copy", "source": "Assets: Copy", "translation": "アセット: コピー", "state": "translated" },
+        {
+            "key": "Assets: Copy",
+            "source": "Assets: Copy",
+            "translation": "アセット: コピー",
+            "state": "translated"
+        },
         {
             "key": "Assets: Copy Path",
             "source": "Assets: Copy Path",
@@ -322,8 +402,18 @@
             "translation": "アセット: 相対パスをコピー",
             "state": "translated"
         },
-        { "key": "Assets: Cut", "source": "Assets: Cut", "translation": "アセット: 切り取り", "state": "translated" },
-        { "key": "Assets: Delete", "source": "Assets: Delete", "translation": "アセット: 削除", "state": "translated" },
+        {
+            "key": "Assets: Cut",
+            "source": "Assets: Cut",
+            "translation": "アセット: 切り取り",
+            "state": "translated"
+        },
+        {
+            "key": "Assets: Delete",
+            "source": "Assets: Delete",
+            "translation": "アセット: 削除",
+            "state": "translated"
+        },
         {
             "key": "Assets: Duplicate",
             "source": "Assets: Duplicate",
@@ -354,7 +444,12 @@
             "translation": "アセット: 名前を変更",
             "state": "translated"
         },
-        { "key": "Assets: Search", "source": "Assets: Search", "translation": "アセット: 検索", "state": "translated" },
+        {
+            "key": "Assets: Search",
+            "source": "Assets: Search",
+            "translation": "アセット: 検索",
+            "state": "translated"
+        },
         {
             "key": "Assets: Select All",
             "source": "Assets: Select All",
@@ -381,10 +476,30 @@
             "translation": "コンポーネントを自動展開",
             "state": "translated"
         },
-        { "key": "Automatic", "source": "Automatic", "translation": "自動", "state": "translated" },
-        { "key": "Available", "source": "Available", "translation": "利用可能", "state": "translated" },
-        { "key": "Axis Opacity", "source": "Axis Opacity", "translation": "軸の不透明度", "state": "translated" },
-        { "key": "Axis Thickness", "source": "Axis Thickness", "translation": "軸の太さ", "state": "translated" },
+        {
+            "key": "Automatic",
+            "source": "Automatic",
+            "translation": "自動",
+            "state": "translated"
+        },
+        {
+            "key": "Available",
+            "source": "Available",
+            "translation": "利用可能",
+            "state": "translated"
+        },
+        {
+            "key": "Axis Opacity",
+            "source": "Axis Opacity",
+            "translation": "軸の不透明度",
+            "state": "translated"
+        },
+        {
+            "key": "Axis Thickness",
+            "source": "Axis Thickness",
+            "translation": "軸の太さ",
+            "state": "translated"
+        },
         {
             "key": "Background Tasks",
             "source": "Background Tasks",
@@ -441,7 +556,12 @@
             "translation": "インターフェースの基本文字サイズ（ポイント）。",
             "state": "translated"
         },
-        { "key": "Blog", "source": "Blog", "translation": "ブログ", "state": "translated" },
+        {
+            "key": "Blog",
+            "source": "Blog",
+            "translation": "ブログ",
+            "state": "translated"
+        },
         {
             "key": "Brick",
             "source": "Brick",
@@ -485,24 +605,54 @@
             "translation": "ブリック{Brick}: 型{Type}はプリビルド済みアセンブリにありません",
             "state": "translated"
         },
-        { "key": "Bricks", "source": "Bricks", "translation": "ブリック", "state": "translated" },
-        { "key": "Bricks settings", "source": "Bricks settings", "translation": "ブリック設定", "state": "translated" },
+        {
+            "key": "Bricks",
+            "source": "Bricks",
+            "translation": "ブリック",
+            "state": "translated"
+        },
+        {
+            "key": "Bricks settings",
+            "source": "Bricks settings",
+            "translation": "ブリック設定",
+            "state": "translated"
+        },
         {
             "key": "Bricks: {Message}",
             "source": "Bricks: {Message}",
             "translation": "ブリック: {Message}",
             "state": "translated"
         },
-        { "key": "Browse…", "source": "Browse…", "translation": "参照…", "state": "translated" },
-        { "key": "Build", "source": "Build", "translation": "ビルド", "state": "translated" },
-        { "key": "Build & Run", "source": "Build & Run", "translation": "ビルドして実行", "state": "translated" },
+        {
+            "key": "Browse…",
+            "source": "Browse…",
+            "translation": "参照…",
+            "state": "translated"
+        },
+        {
+            "key": "Build",
+            "source": "Build",
+            "translation": "ビルド",
+            "state": "translated"
+        },
+        {
+            "key": "Build & Run",
+            "source": "Build & Run",
+            "translation": "ビルドして実行",
+            "state": "translated"
+        },
         {
             "key": "Build & Run, exports and play mode follow this profile",
             "source": "Build & Run, exports and play mode follow this profile",
             "translation": "ビルドと実行、エクスポート、プレイモードではこのプロファイルを使用します",
             "state": "translated"
         },
-        { "key": "Build & run", "source": "Build & run", "translation": "ビルドして実行", "state": "translated" },
+        {
+            "key": "Build & run",
+            "source": "Build & run",
+            "translation": "ビルドして実行",
+            "state": "translated"
+        },
         {
             "key": "Build Profile",
             "source": "Build Profile",
@@ -558,23 +708,48 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Built {0}", "source": "Built {0}", "translation": "{0}をビルドしました", "state": "translated" },
-        { "key": "Built-in", "source": "Built-in", "translation": "組み込み", "state": "translated" },
+        {
+            "key": "Built {0}",
+            "source": "Built {0}",
+            "translation": "{0}をビルドしました",
+            "state": "translated"
+        },
+        {
+            "key": "Built-in",
+            "source": "Built-in",
+            "translation": "組み込み",
+            "state": "translated"
+        },
         {
             "key": "Built-in icons could not be written to {Folder}",
             "source": "Built-in icons could not be written to {Folder}",
             "translation": "組み込みアイコンを{Folder}に書き込めませんでした",
             "state": "translated"
         },
-        { "key": "Camera", "source": "Camera", "translation": "カメラ", "state": "translated" },
+        {
+            "key": "Camera",
+            "source": "Camera",
+            "translation": "カメラ",
+            "state": "translated"
+        },
         {
             "key": "Camera options…",
             "source": "Camera options…",
             "translation": "カメラのオプション…",
             "state": "translated"
         },
-        { "key": "Cancel", "source": "Cancel", "translation": "キャンセル", "state": "translated" },
-        { "key": "Cancelled", "source": "Cancelled", "translation": "キャンセルしました", "state": "translated" },
+        {
+            "key": "Cancel",
+            "source": "Cancel",
+            "translation": "キャンセル",
+            "state": "translated"
+        },
+        {
+            "key": "Cancelled",
+            "source": "Cancelled",
+            "translation": "キャンセルしました",
+            "state": "translated"
+        },
         {
             "key": "Cannot copy the scene for Play",
             "source": "Cannot copy the scene for Play",
@@ -647,7 +822,12 @@
             "translation": "{Operation}できません: プロジェクトが読み込まれていません。先にプロジェクトフォルダーを開いてください",
             "state": "translated"
         },
-        { "key": "Cap FPS", "source": "Cap FPS", "translation": "FPS上限", "state": "translated" },
+        {
+            "key": "Cap FPS",
+            "source": "Cap FPS",
+            "translation": "FPS上限",
+            "state": "translated"
+        },
         {
             "key": "Caption",
             "source": "Caption",
@@ -662,12 +842,42 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Category: {0}", "source": "Category: {0}", "translation": "カテゴリ: {0}", "state": "translated" },
-        { "key": "Cell Size", "source": "Cell Size", "translation": "セルサイズ", "state": "translated" },
-        { "key": "Center", "source": "Center", "translation": "中央", "state": "translated" },
-        { "key": "Center Pivot", "source": "Center Pivot", "translation": "ピボットを中央に", "state": "translated" },
-        { "key": "Changelog", "source": "Changelog", "translation": "変更履歴", "state": "translated" },
-        { "key": "Check Again", "source": "Check Again", "translation": "再確認", "state": "translated" },
+        {
+            "key": "Category: {0}",
+            "source": "Category: {0}",
+            "translation": "カテゴリ: {0}",
+            "state": "translated"
+        },
+        {
+            "key": "Cell Size",
+            "source": "Cell Size",
+            "translation": "セルサイズ",
+            "state": "translated"
+        },
+        {
+            "key": "Center",
+            "source": "Center",
+            "translation": "中央",
+            "state": "translated"
+        },
+        {
+            "key": "Center Pivot",
+            "source": "Center Pivot",
+            "translation": "ピボットを中央に",
+            "state": "translated"
+        },
+        {
+            "key": "Changelog",
+            "source": "Changelog",
+            "translation": "変更履歴",
+            "state": "translated"
+        },
+        {
+            "key": "Check Again",
+            "source": "Check Again",
+            "translation": "再確認",
+            "state": "translated"
+        },
         {
             "key": "Checking assets",
             "source": "Checking assets",
@@ -692,7 +902,12 @@
             "translation": "新しいファイル名を選択してください。",
             "state": "translated"
         },
-        { "key": "Choose again…", "source": "Choose again…", "translation": "もう一度選択…", "state": "translated" },
+        {
+            "key": "Choose again…",
+            "source": "Choose again…",
+            "translation": "もう一度選択…",
+            "state": "translated"
+        },
         {
             "key": "Choose an installed editor, browse for one, or describe your own.",
             "source": "Choose an installed editor, browse for one, or describe your own.",
@@ -729,7 +944,12 @@
             "translation": "ダウンロードを整理…",
             "state": "translated"
         },
-        { "key": "Clear", "source": "Clear", "translation": "クリア", "state": "translated" },
+        {
+            "key": "Clear",
+            "source": "Clear",
+            "translation": "クリア",
+            "state": "translated"
+        },
         {
             "key": "Clear Filters",
             "source": "Clear Filters",
@@ -754,15 +974,30 @@
             "translation": "ビルド時にクリア",
             "state": "translated"
         },
-        { "key": "Clear on Play", "source": "Clear on Play", "translation": "プレイ時にクリア", "state": "translated" },
+        {
+            "key": "Clear on Play",
+            "source": "Clear on Play",
+            "translation": "プレイ時にクリア",
+            "state": "translated"
+        },
         {
             "key": "Clear on Recompile",
             "source": "Clear on Recompile",
             "translation": "再コンパイル時にクリア",
             "state": "translated"
         },
-        { "key": "Clear search", "source": "Clear search", "translation": "検索をクリア", "state": "translated" },
-        { "key": "Client", "source": "Client", "translation": "クライアント", "state": "translated" },
+        {
+            "key": "Clear search",
+            "source": "Clear search",
+            "translation": "検索をクリア",
+            "state": "translated"
+        },
+        {
+            "key": "Client",
+            "source": "Client",
+            "translation": "クライアント",
+            "state": "translated"
+        },
         {
             "key": "Client Only",
             "source": "Client Only",
@@ -770,14 +1005,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Close", "source": "Close", "translation": "閉じる", "state": "translated" },
+        {
+            "key": "Close",
+            "source": "Close",
+            "translation": "閉じる",
+            "state": "translated"
+        },
         {
             "key": "Close options",
             "source": "Close options",
             "translation": "オプションを閉じる",
             "state": "translated"
         },
-        { "key": "Collapse", "source": "Collapse", "translation": "折りたたむ", "state": "translated" },
+        {
+            "key": "Collapse",
+            "source": "Collapse",
+            "translation": "折りたたむ",
+            "state": "translated"
+        },
         {
             "key": "Colors used throughout the workbench.",
             "source": "Colors used throughout the workbench.",
@@ -809,7 +1054,12 @@
             "translation": "コマンド{CommandId}で例外が発生しました",
             "state": "translated"
         },
-        { "key": "Commands ({0})", "source": "Commands ({0})", "translation": "コマンド ({0})", "state": "translated" },
+        {
+            "key": "Commands ({0})",
+            "source": "Commands ({0})",
+            "translation": "コマンド ({0})",
+            "state": "translated"
+        },
         {
             "key": "Compilation of {Assembly} failed: {ErrorCount} error(s), {WarningCount} warning(s)",
             "source": "Compilation of {Assembly} failed: {ErrorCount} error(s), {WarningCount} warning(s)",
@@ -847,7 +1097,12 @@
             "translation": "スクリプトをコンパイル中",
             "state": "translated"
         },
-        { "key": "Completed", "source": "Completed", "translation": "完了", "state": "translated" },
+        {
+            "key": "Completed",
+            "source": "Completed",
+            "translation": "完了",
+            "state": "translated"
+        },
         {
             "key": "Component tests",
             "source": "Component tests",
@@ -861,7 +1116,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Contributors", "source": "Contributors", "translation": "貢献者", "state": "translated" },
+        {
+            "key": "Contributors",
+            "source": "Contributors",
+            "translation": "貢献者",
+            "state": "translated"
+        },
         {
             "key": "Copied {Count} managed assemblies of {Package} into Precast~/lib",
             "source": "Copied {Count} managed assemblies of {Package} into Precast~/lib",
@@ -874,8 +1134,18 @@
             "translation": "{File}をエクスポート先にコピーしました: {Path}",
             "state": "translated"
         },
-        { "key": "Copy", "source": "Copy", "translation": "コピー", "state": "translated" },
-        { "key": "Copy All", "source": "Copy All", "translation": "すべてコピー", "state": "translated" },
+        {
+            "key": "Copy",
+            "source": "Copy",
+            "translation": "コピー",
+            "state": "translated"
+        },
+        {
+            "key": "Copy All",
+            "source": "Copy All",
+            "translation": "すべてコピー",
+            "state": "translated"
+        },
         {
             "key": "Copy Asset ID",
             "source": "Copy Asset ID",
@@ -888,10 +1158,30 @@
             "translation": "コンポーネントをコピー",
             "state": "translated"
         },
-        { "key": "Copy Line", "source": "Copy Line", "translation": "行をコピー", "state": "translated" },
-        { "key": "Copy Name", "source": "Copy Name", "translation": "名前をコピー", "state": "translated" },
-        { "key": "Copy Node", "source": "Copy Node", "translation": "ノードをコピー", "state": "translated" },
-        { "key": "Copy Path", "source": "Copy Path", "translation": "パスをコピー", "state": "translated" },
+        {
+            "key": "Copy Line",
+            "source": "Copy Line",
+            "translation": "行をコピー",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Name",
+            "source": "Copy Name",
+            "translation": "名前をコピー",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Node",
+            "source": "Copy Node",
+            "translation": "ノードをコピー",
+            "state": "translated"
+        },
+        {
+            "key": "Copy Path",
+            "source": "Copy Path",
+            "translation": "パスをコピー",
+            "state": "translated"
+        },
         {
             "key": "Copy Relative Path",
             "source": "Copy Relative Path",
@@ -1150,33 +1440,78 @@
             "translation": "直前の変更を{Action}できませんでした",
             "state": "translated"
         },
-        { "key": "Create", "source": "Create", "translation": "作成", "state": "translated" },
-        { "key": "Create Prefab", "source": "Create Prefab", "translation": "プレハブを作成", "state": "translated" },
+        {
+            "key": "Create",
+            "source": "Create",
+            "translation": "作成",
+            "state": "translated"
+        },
+        {
+            "key": "Create Prefab",
+            "source": "Create Prefab",
+            "translation": "プレハブを作成",
+            "state": "translated"
+        },
         {
             "key": "Create Prefab Variant",
             "source": "Create Prefab Variant",
             "translation": "プレハブバリアントを作成",
             "state": "translated"
         },
-        { "key": "Critical", "source": "Critical", "translation": "重大", "state": "translated" },
-        { "key": "Custom…", "source": "Custom…", "translation": "カスタム…", "state": "translated" },
-        { "key": "Cut", "source": "Cut", "translation": "切り取り", "state": "translated" },
-        { "key": "Cut Node", "source": "Cut Node", "translation": "ノードを切り取り", "state": "translated" },
+        {
+            "key": "Critical",
+            "source": "Critical",
+            "translation": "重大",
+            "state": "translated"
+        },
+        {
+            "key": "Custom…",
+            "source": "Custom…",
+            "translation": "カスタム…",
+            "state": "translated"
+        },
+        {
+            "key": "Cut",
+            "source": "Cut",
+            "translation": "切り取り",
+            "state": "translated"
+        },
+        {
+            "key": "Cut Node",
+            "source": "Cut Node",
+            "translation": "ノードを切り取り",
+            "state": "translated"
+        },
         {
             "key": "DDS declares {Declared} mip levels but only {Present} fit in the file; using those",
             "source": "DDS declares {Declared} mip levels but only {Present} fit in the file; using those",
             "translation": "DDSはミップレベルを{Declared}個と宣言していますが、ファイル内に収まるのは{Present}個です。収まる分を使用します",
             "state": "translated"
         },
-        { "key": "Data Asset", "source": "Data Asset", "translation": "データアセット", "state": "translated" },
-        { "key": "Debug", "source": "Debug", "translation": "デバッグ", "state": "translated" },
+        {
+            "key": "Data Asset",
+            "source": "Data Asset",
+            "translation": "データアセット",
+            "state": "translated"
+        },
+        {
+            "key": "Debug",
+            "source": "Debug",
+            "translation": "デバッグ",
+            "state": "translated"
+        },
         {
             "key": "Declared by the project, but its source could not be resolved.",
             "source": "Declared by the project, but its source could not be resolved.",
             "translation": "プロジェクトで宣言されていますが、ソースを解決できませんでした。",
             "state": "translated"
         },
-        { "key": "Default", "source": "Default", "translation": "既定", "state": "translated" },
+        {
+            "key": "Default",
+            "source": "Default",
+            "translation": "既定",
+            "state": "translated"
+        },
         {
             "key": "Definition",
             "source": "Definition",
@@ -1184,8 +1519,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Delete", "source": "Delete", "translation": "削除", "state": "translated" },
-        { "key": "Delete Node", "source": "Delete Node", "translation": "ノードを削除", "state": "translated" },
+        {
+            "key": "Delete",
+            "source": "Delete",
+            "translation": "削除",
+            "state": "translated"
+        },
+        {
+            "key": "Delete Node",
+            "source": "Delete Node",
+            "translation": "ノードを削除",
+            "state": "translated"
+        },
         {
             "key": "Dependencies",
             "source": "Dependencies",
@@ -1200,7 +1545,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Desktop", "source": "Desktop", "translation": "デスクトップ", "state": "translated" },
+        {
+            "key": "Desktop",
+            "source": "Desktop",
+            "translation": "デスクトップ",
+            "state": "translated"
+        },
         {
             "key": "Destroying {Component} threw",
             "source": "Destroying {Component} threw",
@@ -1213,8 +1563,18 @@
             "translation": "{Node}の破棄中に例外が発生しました",
             "state": "translated"
         },
-        { "key": "Details", "source": "Details", "translation": "詳細", "state": "translated" },
-        { "key": "Details Table", "source": "Details Table", "translation": "詳細テーブル", "state": "translated" },
+        {
+            "key": "Details",
+            "source": "Details",
+            "translation": "詳細",
+            "state": "translated"
+        },
+        {
+            "key": "Details Table",
+            "source": "Details Table",
+            "translation": "詳細テーブル",
+            "state": "translated"
+        },
         {
             "key": "Dev Dependencies",
             "source": "Dev Dependencies",
@@ -1242,16 +1602,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Disable", "source": "Disable", "translation": "無効化", "state": "translated" },
+        {
+            "key": "Disable",
+            "source": "Disable",
+            "translation": "無効化",
+            "state": "translated"
+        },
         {
             "key": "Disable brick {0}",
             "source": "Disable brick {0}",
             "translation": "ブリック{0}を無効化",
             "state": "translated"
         },
-        { "key": "Discard", "source": "Discard", "translation": "破棄", "state": "translated" },
-        { "key": "Discord", "source": "Discord", "translation": "Discord", "state": "translated" },
-        { "key": "Discover", "source": "Discover", "translation": "検出", "state": "translated" },
+        {
+            "key": "Discard",
+            "source": "Discard",
+            "translation": "破棄",
+            "state": "translated"
+        },
+        {
+            "key": "Discord",
+            "source": "Discord",
+            "translation": "Discord",
+            "state": "translated"
+        },
+        {
+            "key": "Discover",
+            "source": "Discover",
+            "translation": "検出",
+            "state": "translated"
+        },
         {
             "key": "Discovering {Editor} failed",
             "source": "Discovering {Editor} failed",
@@ -1295,42 +1675,102 @@
             "translation": "ドキュメント種別{Kind}は{Path}を開けませんでした",
             "state": "translated"
         },
-        { "key": "Documentation", "source": "Documentation", "translation": "ドキュメント", "state": "translated" },
+        {
+            "key": "Documentation",
+            "source": "Documentation",
+            "translation": "ドキュメント",
+            "state": "translated"
+        },
         {
             "key": "Documentation & Community",
             "source": "Documentation & Community",
             "translation": "ドキュメントとコミュニティ",
             "state": "translated"
         },
-        { "key": "Documents", "source": "Documents", "translation": "ドキュメント", "state": "translated" },
-        { "key": "Don't Save", "source": "Don't Save", "translation": "保存しない", "state": "translated" },
+        {
+            "key": "Documents",
+            "source": "Documents",
+            "translation": "ドキュメント",
+            "state": "translated"
+        },
+        {
+            "key": "Don't Save",
+            "source": "Don't Save",
+            "translation": "保存しない",
+            "state": "translated"
+        },
         {
             "key": "Downloaded, not in use",
             "source": "Downloaded, not in use",
             "translation": "ダウンロード済み・未使用",
             "state": "translated"
         },
-        { "key": "Downloads", "source": "Downloads", "translation": "ダウンロード", "state": "translated" },
+        {
+            "key": "Downloads",
+            "source": "Downloads",
+            "translation": "ダウンロード",
+            "state": "translated"
+        },
         {
             "key": "Dropped: {0}",
             "source": "Dropped: {0}",
             "translation": "ドロップしました: {0}",
             "state": "translated"
         },
-        { "key": "Duplicate", "source": "Duplicate", "translation": "複製", "state": "translated" },
-        { "key": "Duplicate Node", "source": "Duplicate Node", "translation": "ノードを複製", "state": "translated" },
-        { "key": "Edit", "source": "Edit", "translation": "編集", "state": "translated" },
-        { "key": "Edit Source", "source": "Edit Source", "translation": "ソースを編集", "state": "translated" },
+        {
+            "key": "Duplicate",
+            "source": "Duplicate",
+            "translation": "複製",
+            "state": "translated"
+        },
+        {
+            "key": "Duplicate Node",
+            "source": "Duplicate Node",
+            "translation": "ノードを複製",
+            "state": "translated"
+        },
+        {
+            "key": "Edit",
+            "source": "Edit",
+            "translation": "編集",
+            "state": "translated"
+        },
+        {
+            "key": "Edit Source",
+            "source": "Edit Source",
+            "translation": "ソースを編集",
+            "state": "translated"
+        },
         {
             "key": "Edit: Keyboard Shortcuts…",
             "source": "Edit: Keyboard Shortcuts…",
             "translation": "編集: キーボードショートカット…",
             "state": "translated"
         },
-        { "key": "Edit: Redo", "source": "Edit: Redo", "translation": "編集: やり直し", "state": "translated" },
-        { "key": "Edit: Settings…", "source": "Edit: Settings…", "translation": "編集: 設定…", "state": "translated" },
-        { "key": "Edit: Undo", "source": "Edit: Undo", "translation": "編集: 元に戻す", "state": "translated" },
-        { "key": "Editor", "source": "Editor", "translation": "エディター", "state": "translated" },
+        {
+            "key": "Edit: Redo",
+            "source": "Edit: Redo",
+            "translation": "編集: やり直し",
+            "state": "translated"
+        },
+        {
+            "key": "Edit: Settings…",
+            "source": "Edit: Settings…",
+            "translation": "編集: 設定…",
+            "state": "translated"
+        },
+        {
+            "key": "Edit: Undo",
+            "source": "Edit: Undo",
+            "translation": "編集: 元に戻す",
+            "state": "translated"
+        },
+        {
+            "key": "Editor",
+            "source": "Editor",
+            "translation": "エディター",
+            "state": "translated"
+        },
         {
             "key": "Editor Assemblies",
             "source": "Editor Assemblies",
@@ -1376,7 +1816,12 @@
             "translation": "エディターブリック{Brick}にはコンパイル済みのライブプラグインがありません",
             "state": "translated"
         },
-        { "key": "Editor only", "source": "Editor only", "translation": "エディター専用", "state": "translated" },
+        {
+            "key": "Editor only",
+            "source": "Editor only",
+            "translation": "エディター専用",
+            "state": "translated"
+        },
         {
             "key": "Editor plugin {Plugin} activated; document kinds added: {Kinds}",
             "source": "Editor plugin {Plugin} activated; document kinds added: {Kinds}",
@@ -1421,8 +1866,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Empty Sky Color", "source": "Empty Sky Color", "translation": "空の色", "state": "translated" },
-        { "key": "Enable", "source": "Enable", "translation": "有効化", "state": "translated" },
+        {
+            "key": "Empty Sky Color",
+            "source": "Empty Sky Color",
+            "translation": "空の色",
+            "state": "translated"
+        },
+        {
+            "key": "Enable",
+            "source": "Enable",
+            "translation": "有効化",
+            "state": "translated"
+        },
         {
             "key": "Engines",
             "source": "Engines",
@@ -1430,7 +1885,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "English", "source": "English", "translation": "English", "state": "translated" },
+        {
+            "key": "English",
+            "source": "English",
+            "translation": "English",
+            "state": "translated"
+        },
         {
             "key": "Entitlement",
             "source": "Entitlement",
@@ -1438,8 +1898,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Entry lines", "source": "Entry lines", "translation": "エントリー行", "state": "translated" },
-        { "key": "Error", "source": "Error", "translation": "エラー", "state": "translated" },
+        {
+            "key": "Entry lines",
+            "source": "Entry lines",
+            "translation": "エントリー行",
+            "state": "translated"
+        },
+        {
+            "key": "Error",
+            "source": "Error",
+            "translation": "エラー",
+            "state": "translated"
+        },
         {
             "key": "Error scanning {Path}",
             "source": "Error scanning {Path}",
@@ -1452,7 +1922,12 @@
             "translation": "前のアセンブリコンテキストのアンロード中にエラーが発生しました",
             "state": "translated"
         },
-        { "key": "Errors", "source": "Errors", "translation": "エラー", "state": "translated" },
+        {
+            "key": "Errors",
+            "source": "Errors",
+            "translation": "エラー",
+            "state": "translated"
+        },
         {
             "key": "Eula",
             "source": "Eula",
@@ -1460,8 +1935,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Event: {0}", "source": "Event: {0}", "translation": "イベント: {0}", "state": "translated" },
-        { "key": "Everything", "source": "Everything", "translation": "すべて", "state": "translated" },
+        {
+            "key": "Event: {0}",
+            "source": "Event: {0}",
+            "translation": "イベント: {0}",
+            "state": "translated"
+        },
+        {
+            "key": "Everything",
+            "source": "Everything",
+            "translation": "すべて",
+            "state": "translated"
+        },
         {
             "key": "Exclude",
             "source": "Exclude",
@@ -1476,16 +1961,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Exit", "source": "Exit", "translation": "終了", "state": "translated" },
+        {
+            "key": "Exit",
+            "source": "Exit",
+            "translation": "終了",
+            "state": "translated"
+        },
         {
             "key": "Exiting without saving documents with unsaved changes: {Documents}",
             "source": "Exiting without saving documents with unsaved changes: {Documents}",
             "translation": "未保存の変更があるドキュメントを保存せずに終了します: {Documents}",
             "state": "translated"
         },
-        { "key": "Export", "source": "Export", "translation": "エクスポート", "state": "translated" },
-        { "key": "Export JSON", "source": "Export JSON", "translation": "JSONをエクスポート", "state": "translated" },
-        { "key": "Export Output", "source": "Export Output", "translation": "エクスポート出力", "state": "translated" },
+        {
+            "key": "Export",
+            "source": "Export",
+            "translation": "エクスポート",
+            "state": "translated"
+        },
+        {
+            "key": "Export JSON",
+            "source": "Export JSON",
+            "translation": "JSONをエクスポート",
+            "state": "translated"
+        },
+        {
+            "key": "Export Output",
+            "source": "Export Output",
+            "translation": "エクスポート出力",
+            "state": "translated"
+        },
         {
             "key": "Export failed: {Output}\n{Error}",
             "source": "Export failed: {Output}\n{Error}",
@@ -1522,14 +2027,24 @@
             "translation": "外部エディター",
             "state": "translated"
         },
-        { "key": "External Tools", "source": "External Tools", "translation": "外部ツール", "state": "translated" },
+        {
+            "key": "External Tools",
+            "source": "External Tools",
+            "translation": "外部ツール",
+            "state": "translated"
+        },
         {
             "key": "External editor {Type} could not be created",
             "source": "External editor {Type} could not be created",
             "translation": "外部エディター{Type}を作成できませんでした",
             "state": "translated"
         },
-        { "key": "Failed", "source": "Failed", "translation": "失敗", "state": "translated" },
+        {
+            "key": "Failed",
+            "source": "Failed",
+            "translation": "失敗",
+            "state": "translated"
+        },
         {
             "key": "Failed to add component {Type}",
             "source": "Failed to add component {Type}",
@@ -1776,25 +2291,60 @@
             "translation": "アセット{AssetId}の代替シーン読み込みに失敗しました: {AbsolutePath}にファイルがありません",
             "state": "translated"
         },
-        { "key": "Far Clip", "source": "Far Clip", "translation": "遠クリップ", "state": "translated" },
-        { "key": "Far clip", "source": "Far clip", "translation": "遠クリップ", "state": "translated" },
-        { "key": "Fav", "source": "Fav", "translation": "お気に入り", "state": "translated" },
-        { "key": "Favorites", "source": "Favorites", "translation": "お気に入り", "state": "translated" },
+        {
+            "key": "Far Clip",
+            "source": "Far Clip",
+            "translation": "遠クリップ",
+            "state": "translated"
+        },
+        {
+            "key": "Far clip",
+            "source": "Far clip",
+            "translation": "遠クリップ",
+            "state": "translated"
+        },
+        {
+            "key": "Fav",
+            "source": "Fav",
+            "translation": "お気に入り",
+            "state": "translated"
+        },
+        {
+            "key": "Favorites",
+            "source": "Favorites",
+            "translation": "お気に入り",
+            "state": "translated"
+        },
         {
             "key": "Favorites in tree",
             "source": "Favorites in tree",
             "translation": "ツリー内のお気に入り",
             "state": "translated"
         },
-        { "key": "Field Of View", "source": "Field Of View", "translation": "視野角", "state": "translated" },
+        {
+            "key": "Field Of View",
+            "source": "Field Of View",
+            "translation": "視野角",
+            "state": "translated"
+        },
         {
             "key": "Field of view (°)",
             "source": "Field of view (°)",
             "translation": "視野角 (°)",
             "state": "translated"
         },
-        { "key": "File", "source": "File", "translation": "ファイル", "state": "translated" },
-        { "key": "File: Exit", "source": "File: Exit", "translation": "ファイル: 終了", "state": "translated" },
+        {
+            "key": "File",
+            "source": "File",
+            "translation": "ファイル",
+            "state": "translated"
+        },
+        {
+            "key": "File: Exit",
+            "source": "File: Exit",
+            "translation": "ファイル: 終了",
+            "state": "translated"
+        },
         {
             "key": "File: New Project…",
             "source": "File: New Project…",
@@ -1813,14 +2363,24 @@
             "translation": "ファイル: プロジェクトを開く…",
             "state": "translated"
         },
-        { "key": "File: Save", "source": "File: Save", "translation": "ファイル: 保存", "state": "translated" },
+        {
+            "key": "File: Save",
+            "source": "File: Save",
+            "translation": "ファイル: 保存",
+            "state": "translated"
+        },
         {
             "key": "File: Save All",
             "source": "File: Save All",
             "translation": "ファイル: すべて保存",
             "state": "translated"
         },
-        { "key": "Filter tests", "source": "Filter tests", "translation": "テストを絞り込む", "state": "translated" },
+        {
+            "key": "Filter tests",
+            "source": "Filter tests",
+            "translation": "テストを絞り込む",
+            "state": "translated"
+        },
         {
             "key": "Final fallback deserialization failed for scene asset {AssetId} from {AbsolutePath}",
             "source": "Final fallback deserialization failed for scene asset {AssetId} from {AbsolutePath}",
@@ -1833,9 +2393,24 @@
             "translation": "ブリックとしてインストールするテーマを検索します。",
             "state": "translated"
         },
-        { "key": "Folder", "source": "Folder", "translation": "フォルダー", "state": "translated" },
-        { "key": "Follow", "source": "Follow", "translation": "追従", "state": "translated" },
-        { "key": "Fonts", "source": "Fonts", "translation": "フォント", "state": "translated" },
+        {
+            "key": "Folder",
+            "source": "Folder",
+            "translation": "フォルダー",
+            "state": "translated"
+        },
+        {
+            "key": "Follow",
+            "source": "Follow",
+            "translation": "追従",
+            "state": "translated"
+        },
+        {
+            "key": "Fonts",
+            "source": "Fonts",
+            "translation": "フォント",
+            "state": "translated"
+        },
         {
             "key": "Fraction of the move speed one scroll notch travels.",
             "source": "Fraction of the move speed one scroll notch travels.",
@@ -1854,7 +2429,12 @@
             "translation": "選択項目にフォーカス",
             "state": "translated"
         },
-        { "key": "Game", "source": "Game", "translation": "ゲーム", "state": "translated" },
+        {
+            "key": "Game",
+            "source": "Game",
+            "translation": "ゲーム",
+            "state": "translated"
+        },
         {
             "key": "Game rendering failed — see the log.",
             "source": "Game rendering failed — see the log.",
@@ -1879,7 +2459,12 @@
             "translation": "Gayaがプラグイン{Count}件を読み込みました: {Plugins}",
             "state": "translated"
         },
-        { "key": "General", "source": "General", "translation": "一般", "state": "translated" },
+        {
+            "key": "General",
+            "source": "General",
+            "translation": "一般",
+            "state": "translated"
+        },
         {
             "key": "Generating the projects",
             "source": "Generating the projects",
@@ -1892,19 +2477,54 @@
             "translation": "Gitリポジトリ（末尾に#タグまたは#ブランチを指定できます）",
             "state": "translated"
         },
-        { "key": "Gizmos", "source": "Gizmos", "translation": "ギズモ", "state": "translated" },
-        { "key": "Global", "source": "Global", "translation": "グローバル", "state": "translated" },
+        {
+            "key": "Gizmos",
+            "source": "Gizmos",
+            "translation": "ギズモ",
+            "state": "translated"
+        },
+        {
+            "key": "Global",
+            "source": "Global",
+            "translation": "グローバル",
+            "state": "translated"
+        },
         {
             "key": "Graphics Settings",
             "source": "Graphics Settings",
             "translation": "グラフィックス設定",
             "state": "translated"
         },
-        { "key": "Grid", "source": "Grid", "translation": "グリッド", "state": "translated" },
-        { "key": "Grid zoom", "source": "Grid zoom", "translation": "グリッドのズーム", "state": "translated" },
-        { "key": "Group", "source": "Group", "translation": "グループ", "state": "translated" },
-        { "key": "Half Extent", "source": "Half Extent", "translation": "半範囲", "state": "translated" },
-        { "key": "Help", "source": "Help", "translation": "ヘルプ", "state": "translated" },
+        {
+            "key": "Grid",
+            "source": "Grid",
+            "translation": "グリッド",
+            "state": "translated"
+        },
+        {
+            "key": "Grid zoom",
+            "source": "Grid zoom",
+            "translation": "グリッドのズーム",
+            "state": "translated"
+        },
+        {
+            "key": "Group",
+            "source": "Group",
+            "translation": "グループ",
+            "state": "translated"
+        },
+        {
+            "key": "Half Extent",
+            "source": "Half Extent",
+            "translation": "半範囲",
+            "state": "translated"
+        },
+        {
+            "key": "Help",
+            "source": "Help",
+            "translation": "ヘルプ",
+            "state": "translated"
+        },
         {
             "key": "Help: About",
             "source": "Help: About",
@@ -1923,7 +2543,12 @@
             "translation": "シーンビューで非表示",
             "state": "translated"
         },
-        { "key": "Home", "source": "Home", "translation": "ホーム", "state": "translated" },
+        {
+            "key": "Home",
+            "source": "Home",
+            "translation": "ホーム",
+            "state": "translated"
+        },
         {
             "key": "Hot-reload triggered by change in {Directory}",
             "source": "Hot-reload triggered by change in {Directory}",
@@ -1936,8 +2561,18 @@
             "translation": "出力コンソールの項目の表示方法とクリアするタイミング。",
             "state": "translated"
         },
-        { "key": "Icon Themes", "source": "Icon Themes", "translation": "アイコンテーマ", "state": "translated" },
-        { "key": "Icons", "source": "Icons", "translation": "アイコン", "state": "translated" },
+        {
+            "key": "Icon Themes",
+            "source": "Icon Themes",
+            "translation": "アイコンテーマ",
+            "state": "translated"
+        },
+        {
+            "key": "Icons",
+            "source": "Icons",
+            "translation": "アイコン",
+            "state": "translated"
+        },
         {
             "key": "Id",
             "source": "Id",
@@ -1964,25 +2599,18 @@
             "state": "translated"
         },
         {
-            "key": "Ignoring malformed project locale {Locale}; using the English source",
-            "source": "Ignoring malformed project locale {Locale}; using the English source",
-            "translation": "不正なプロジェクトロケール{Locale}を無視し、英語のソースを使用します",
-            "state": "translated"
-        },
-        {
-            "key": "Ignoring the project's locale fallback policy; using the English source",
-            "source": "Ignoring the project's locale fallback policy; using the English source",
-            "translation": "プロジェクトのロケールフォールバック設定を無視し、英語のソースを使用します",
-            "state": "translated"
-        },
-        {
             "key": "Images",
             "source": "Images",
             "translation": null,
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Import", "source": "Import", "translation": "インポート", "state": "translated" },
+        {
+            "key": "Import",
+            "source": "Import",
+            "translation": "インポート",
+            "state": "translated"
+        },
         {
             "key": "Import asset",
             "source": "Import asset",
@@ -2019,8 +2647,18 @@
             "translation": "インポーター{ImporterId}は{Source}の子アセットを列挙できませんでした",
             "state": "translated"
         },
-        { "key": "Import…", "source": "Import…", "translation": "インポート…", "state": "translated" },
-        { "key": "In use", "source": "In use", "translation": "使用中", "state": "translated" },
+        {
+            "key": "Import…",
+            "source": "Import…",
+            "translation": "インポート…",
+            "state": "translated"
+        },
+        {
+            "key": "In use",
+            "source": "In use",
+            "translation": "使用中",
+            "state": "translated"
+        },
         {
             "key": "In use, local to the project",
             "source": "In use, local to the project",
@@ -2033,11 +2671,36 @@
             "translation": "アセットを索引中",
             "state": "translated"
         },
-        { "key": "Information", "source": "Information", "translation": "情報", "state": "translated" },
-        { "key": "Inherited from", "source": "Inherited from", "translation": "継承元", "state": "translated" },
-        { "key": "Input", "source": "Input", "translation": "入力", "state": "translated" },
-        { "key": "Input Actions", "source": "Input Actions", "translation": "入力アクション", "state": "translated" },
-        { "key": "Input Settings", "source": "Input Settings", "translation": "入力設定", "state": "translated" },
+        {
+            "key": "Information",
+            "source": "Information",
+            "translation": "情報",
+            "state": "translated"
+        },
+        {
+            "key": "Inherited from",
+            "source": "Inherited from",
+            "translation": "継承元",
+            "state": "translated"
+        },
+        {
+            "key": "Input",
+            "source": "Input",
+            "translation": "入力",
+            "state": "translated"
+        },
+        {
+            "key": "Input Actions",
+            "source": "Input Actions",
+            "translation": "入力アクション",
+            "state": "translated"
+        },
+        {
+            "key": "Input Settings",
+            "source": "Input Settings",
+            "translation": "入力設定",
+            "state": "translated"
+        },
         {
             "key": "Input actions asset {AssetId} could not be loaded",
             "source": "Input actions asset {AssetId} could not be loaded",
@@ -2062,7 +2725,12 @@
             "translation": "入力バインドを{Path}に保存できませんでした",
             "state": "translated"
         },
-        { "key": "Inspector", "source": "Inspector", "translation": "インスペクター", "state": "translated" },
+        {
+            "key": "Inspector",
+            "source": "Inspector",
+            "translation": "インスペクター",
+            "state": "translated"
+        },
         {
             "key": "Inspector button {Method} failed on {Target}",
             "source": "Inspector button {Method} failed on {Target}",
@@ -2087,7 +2755,12 @@
             "translation": "{0}プラットフォームブリックをインストールします。",
             "state": "translated"
         },
-        { "key": "Installed", "source": "Installed", "translation": "インストール済み", "state": "translated" },
+        {
+            "key": "Installed",
+            "source": "Installed",
+            "translation": "インストール済み",
+            "state": "translated"
+        },
         {
             "key": "Instanced Model",
             "source": "Instanced Model",
@@ -2119,7 +2792,12 @@
             "translation": "中間線の太さ",
             "state": "translated"
         },
-        { "key": "Issues", "source": "Issues", "translation": "問題", "state": "translated" },
+        {
+            "key": "Issues",
+            "source": "Issues",
+            "translation": "問題",
+            "state": "translated"
+        },
         {
             "key": "Japanese and Simplified Chinese interface translations are available.",
             "source": "Japanese and Simplified Chinese interface translations are available.",
@@ -2152,9 +2830,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Label name", "source": "Label name", "translation": "ラベル名", "state": "translated" },
-        { "key": "Labels", "source": "Labels", "translation": "ラベル", "state": "translated" },
-        { "key": "Language", "source": "Language", "translation": "言語", "state": "translated" },
+        {
+            "key": "Label name",
+            "source": "Label name",
+            "translation": "ラベル名",
+            "state": "translated"
+        },
+        {
+            "key": "Labels",
+            "source": "Labels",
+            "translation": "ラベル",
+            "state": "translated"
+        },
+        {
+            "key": "Language",
+            "source": "Language",
+            "translation": "言語",
+            "state": "translated"
+        },
         {
             "key": "Launching play runtime: {File} {Args}",
             "source": "Launching play runtime: {File} {Args}",
@@ -2167,8 +2860,18 @@
             "translation": "セッションレイアウトにレイヤー参照{GroupId}/{ValueId}がありません",
             "state": "translated"
         },
-        { "key": "Layers", "source": "Layers", "translation": "レイヤー", "state": "translated" },
-        { "key": "Level: {0}", "source": "Level: {0}", "translation": "レベル: {0}", "state": "translated" },
+        {
+            "key": "Layers",
+            "source": "Layers",
+            "translation": "レイヤー",
+            "state": "translated"
+        },
+        {
+            "key": "Level: {0}",
+            "source": "Level: {0}",
+            "translation": "レベル: {0}",
+            "state": "translated"
+        },
         {
             "key": "License",
             "source": "License",
@@ -2176,8 +2879,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Light", "source": "Light", "translation": "ライト", "state": "translated" },
-        { "key": "Line Renderer", "source": "Line Renderer", "translation": "ラインレンダラー", "state": "translated" },
+        {
+            "key": "Light",
+            "source": "Light",
+            "translation": "ライト",
+            "state": "translated"
+        },
+        {
+            "key": "Line Renderer",
+            "source": "Line Renderer",
+            "translation": "ラインレンダラー",
+            "state": "translated"
+        },
         {
             "key": "Links",
             "source": "Links",
@@ -2222,9 +2935,24 @@
             "translation": "シーンを読み込み中…",
             "state": "translated"
         },
-        { "key": "Local", "source": "Local", "translation": "ローカル", "state": "translated" },
-        { "key": "Local axes", "source": "Local axes", "translation": "ローカル軸", "state": "translated" },
-        { "key": "Lock node", "source": "Lock node", "translation": "ノードをロック", "state": "translated" },
+        {
+            "key": "Local",
+            "source": "Local",
+            "translation": "ローカル",
+            "state": "translated"
+        },
+        {
+            "key": "Local axes",
+            "source": "Local axes",
+            "translation": "ローカル軸",
+            "state": "translated"
+        },
+        {
+            "key": "Lock node",
+            "source": "Lock node",
+            "translation": "ノードをロック",
+            "state": "translated"
+        },
         {
             "key": "Locked Layers",
             "source": "Locked Layers",
@@ -2243,7 +2971,12 @@
             "translation": "ロックされたレイヤー",
             "state": "translated"
         },
-        { "key": "Look", "source": "Look", "translation": "視点移動", "state": "translated" },
+        {
+            "key": "Look",
+            "source": "Look",
+            "translation": "視点移動",
+            "state": "translated"
+        },
         {
             "key": "Look Sensitivity",
             "source": "Look Sensitivity",
@@ -2262,7 +2995,12 @@
             "translation": "外観、テーマ、アイコン、インターフェースのサイズ、ウィンドウ装飾。",
             "state": "translated"
         },
-        { "key": "Looks", "source": "Looks", "translation": "外観", "state": "translated" },
+        {
+            "key": "Looks",
+            "source": "Looks",
+            "translation": "外観",
+            "state": "translated"
+        },
         {
             "key": "Major",
             "source": "Major",
@@ -2270,19 +3008,54 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Major Every", "source": "Major Every", "translation": "主線の間隔", "state": "translated" },
-        { "key": "Major Opacity", "source": "Major Opacity", "translation": "主線の不透明度", "state": "translated" },
-        { "key": "Major Thickness", "source": "Major Thickness", "translation": "主線の太さ", "state": "translated" },
-        { "key": "Make Local", "source": "Make Local", "translation": "ローカル化", "state": "translated" },
-        { "key": "Material", "source": "Material", "translation": "マテリアル", "state": "translated" },
-        { "key": "Matrix", "source": "Matrix", "translation": "行列", "state": "translated" },
+        {
+            "key": "Major Every",
+            "source": "Major Every",
+            "translation": "主線の間隔",
+            "state": "translated"
+        },
+        {
+            "key": "Major Opacity",
+            "source": "Major Opacity",
+            "translation": "主線の不透明度",
+            "state": "translated"
+        },
+        {
+            "key": "Major Thickness",
+            "source": "Major Thickness",
+            "translation": "主線の太さ",
+            "state": "translated"
+        },
+        {
+            "key": "Make Local",
+            "source": "Make Local",
+            "translation": "ローカル化",
+            "state": "translated"
+        },
+        {
+            "key": "Material",
+            "source": "Material",
+            "translation": "マテリアル",
+            "state": "translated"
+        },
+        {
+            "key": "Matrix",
+            "source": "Matrix",
+            "translation": "行列",
+            "state": "translated"
+        },
         {
             "key": "Maximum editor frames per second. Set to 0 for uncapped rendering.",
             "source": "Maximum editor frames per second. Set to 0 for uncapped rendering.",
             "translation": "エディターの最大フレームレート。0にすると上限なしで描画します。",
             "state": "translated"
         },
-        { "key": "Mesh", "source": "Mesh", "translation": "メッシュ", "state": "translated" },
+        {
+            "key": "Mesh",
+            "source": "Mesh",
+            "translation": "メッシュ",
+            "state": "translated"
+        },
         {
             "key": "Metres per second with the navigation shortcuts. Shift is four times this.",
             "source": "Metres per second with the navigation shortcuts. Shift is four times this.",
@@ -2296,8 +3069,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Minor Opacity", "source": "Minor Opacity", "translation": "補助線の不透明度", "state": "translated" },
-        { "key": "Minor Thickness", "source": "Minor Thickness", "translation": "補助線の太さ", "state": "translated" },
+        {
+            "key": "Minor Opacity",
+            "source": "Minor Opacity",
+            "translation": "補助線の不透明度",
+            "state": "translated"
+        },
+        {
+            "key": "Minor Thickness",
+            "source": "Minor Thickness",
+            "translation": "補助線の太さ",
+            "state": "translated"
+        },
         {
             "key": "Mirrors",
             "source": "Mirrors",
@@ -2317,30 +3100,90 @@
             "translation": "ツールがありません",
             "state": "translated"
         },
-        { "key": "Model", "source": "Model", "translation": "モデル", "state": "translated" },
-        { "key": "Modified", "source": "Modified", "translation": "変更済み", "state": "translated" },
-        { "key": "Monospace", "source": "Monospace", "translation": "等幅", "state": "translated" },
-        { "key": "More…", "source": "More…", "translation": "さらに表示…", "state": "translated" },
+        {
+            "key": "Model",
+            "source": "Model",
+            "translation": "モデル",
+            "state": "translated"
+        },
+        {
+            "key": "Modified",
+            "source": "Modified",
+            "translation": "変更済み",
+            "state": "translated"
+        },
+        {
+            "key": "Monospace",
+            "source": "Monospace",
+            "translation": "等幅",
+            "state": "translated"
+        },
+        {
+            "key": "More…",
+            "source": "More…",
+            "translation": "さらに表示…",
+            "state": "translated"
+        },
         {
             "key": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "source": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "translation": "インポートせずにベイク済み対応アセットからベイク済みインポートを{Count}件マウントしました",
             "state": "translated"
         },
-        { "key": "Move", "source": "Move", "translation": "移動", "state": "translated" },
-        { "key": "Move (units)", "source": "Move (units)", "translation": "移動 (単位)", "state": "translated" },
-        { "key": "Move Down", "source": "Move Down", "translation": "下へ移動", "state": "translated" },
-        { "key": "Move Speed", "source": "Move Speed", "translation": "移動速度", "state": "translated" },
-        { "key": "Move Tool", "source": "Move Tool", "translation": "移動ツール", "state": "translated" },
-        { "key": "Move Up", "source": "Move Up", "translation": "上へ移動", "state": "translated" },
-        { "key": "Move speed", "source": "Move speed", "translation": "移動速度", "state": "translated" },
+        {
+            "key": "Move",
+            "source": "Move",
+            "translation": "移動",
+            "state": "translated"
+        },
+        {
+            "key": "Move (units)",
+            "source": "Move (units)",
+            "translation": "移動 (単位)",
+            "state": "translated"
+        },
+        {
+            "key": "Move Down",
+            "source": "Move Down",
+            "translation": "下へ移動",
+            "state": "translated"
+        },
+        {
+            "key": "Move Speed",
+            "source": "Move Speed",
+            "translation": "移動速度",
+            "state": "translated"
+        },
+        {
+            "key": "Move Tool",
+            "source": "Move Tool",
+            "translation": "移動ツール",
+            "state": "translated"
+        },
+        {
+            "key": "Move Up",
+            "source": "Move Up",
+            "translation": "上へ移動",
+            "state": "translated"
+        },
+        {
+            "key": "Move speed",
+            "source": "Move speed",
+            "translation": "移動速度",
+            "state": "translated"
+        },
         {
             "key": "Moved the settings in {Path} into Assets/{Folder}; the project is now its folder",
             "source": "Moved the settings in {Path} into Assets/{Folder}; the project is now its folder",
             "translation": "{Path}内の設定をAssets/{Folder}に移動しました。これがプロジェクトフォルダーになりました",
             "state": "translated"
         },
-        { "key": "Name", "source": "Name", "translation": "名前", "state": "translated" },
+        {
+            "key": "Name",
+            "source": "Name",
+            "translation": "名前",
+            "state": "translated"
+        },
         {
             "key": "Native Aot",
             "source": "Native Aot",
@@ -2360,26 +3203,66 @@
             "translation": "NativeAOT発行: {Output}\n{Error}",
             "state": "translated"
         },
-        { "key": "Near Clip", "source": "Near Clip", "translation": "近クリップ", "state": "translated" },
-        { "key": "Near clip", "source": "Near clip", "translation": "近クリップ", "state": "translated" },
-        { "key": "New", "source": "New", "translation": "新規", "state": "translated" },
-        { "key": "New Child Node", "source": "New Child Node", "translation": "子ノードを追加", "state": "translated" },
+        {
+            "key": "Near Clip",
+            "source": "Near Clip",
+            "translation": "近クリップ",
+            "state": "translated"
+        },
+        {
+            "key": "Near clip",
+            "source": "Near clip",
+            "translation": "近クリップ",
+            "state": "translated"
+        },
+        {
+            "key": "New",
+            "source": "New",
+            "translation": "新規",
+            "state": "translated"
+        },
+        {
+            "key": "New Child Node",
+            "source": "New Child Node",
+            "translation": "子ノードを追加",
+            "state": "translated"
+        },
         {
             "key": "New Inspector",
             "source": "New Inspector",
             "translation": "新しいインスペクター",
             "state": "translated"
         },
-        { "key": "New Node", "source": "New Node", "translation": "新しいノード", "state": "translated" },
-        { "key": "New Project", "source": "New Project", "translation": "新規プロジェクト", "state": "translated" },
+        {
+            "key": "New Node",
+            "source": "New Node",
+            "translation": "新しいノード",
+            "state": "translated"
+        },
+        {
+            "key": "New Project",
+            "source": "New Project",
+            "translation": "新規プロジェクト",
+            "state": "translated"
+        },
         {
             "key": "New Project…",
             "source": "New Project…",
             "translation": "新しいプロジェクト…",
             "state": "translated"
         },
-        { "key": "New Scene", "source": "New Scene", "translation": "新規シーン", "state": "translated" },
-        { "key": "New label…", "source": "New label…", "translation": "新しいラベル…", "state": "translated" },
+        {
+            "key": "New Scene",
+            "source": "New Scene",
+            "translation": "新規シーン",
+            "state": "translated"
+        },
+        {
+            "key": "New label…",
+            "source": "New label…",
+            "translation": "新しいラベル…",
+            "state": "translated"
+        },
         {
             "key": "New menu: {Provider} could not list its entries",
             "source": "New menu: {Provider} could not list its entries",
@@ -2489,16 +3372,36 @@
             "translation": "メタファイル{MetaPath}に有効な「Id」フィールドがありません",
             "state": "translated"
         },
-        { "key": "Node Layers", "source": "Node Layers", "translation": "ノードレイヤー", "state": "translated" },
-        { "key": "None", "source": "None", "translation": "なし", "state": "translated" },
-        { "key": "None ({0})", "source": "None ({0})", "translation": "なし ({0})", "state": "translated" },
+        {
+            "key": "Node Layers",
+            "source": "Node Layers",
+            "translation": "ノードレイヤー",
+            "state": "translated"
+        },
+        {
+            "key": "None",
+            "source": "None",
+            "translation": "なし",
+            "state": "translated"
+        },
+        {
+            "key": "None ({0})",
+            "source": "None ({0})",
+            "translation": "なし ({0})",
+            "state": "translated"
+        },
         {
             "key": "Not found: {0}",
             "source": "Not found: {0}",
             "translation": "見つかりません: {0}",
             "state": "translated"
         },
-        { "key": "NotRun", "source": "NotRun", "translation": "未実行", "state": "translated" },
+        {
+            "key": "NotRun",
+            "source": "NotRun",
+            "translation": "未実行",
+            "state": "translated"
+        },
         {
             "key": "Nothing is registered in this scope.",
             "source": "Nothing is registered in this scope.",
@@ -2524,22 +3427,42 @@
             "translation": "アセット{EntryCount}件を含むOAPパッケージを{OapFilePath}に作成しました",
             "state": "translated"
         },
-        { "key": "Open", "source": "Open", "translation": "開く", "state": "translated" },
+        {
+            "key": "Open",
+            "source": "Open",
+            "translation": "開く",
+            "state": "translated"
+        },
         {
             "key": "Open C# Project",
             "source": "Open C# Project",
             "translation": "C#プロジェクトを開く",
             "state": "translated"
         },
-        { "key": "Open Prefab", "source": "Open Prefab", "translation": "プレハブを開く", "state": "translated" },
-        { "key": "Open Project", "source": "Open Project", "translation": "プロジェクトを開く", "state": "translated" },
+        {
+            "key": "Open Prefab",
+            "source": "Open Prefab",
+            "translation": "プレハブを開く",
+            "state": "translated"
+        },
+        {
+            "key": "Open Project",
+            "source": "Open Project",
+            "translation": "プロジェクトを開く",
+            "state": "translated"
+        },
         {
             "key": "Open Project…",
             "source": "Open Project…",
             "translation": "プロジェクトを開く…",
             "state": "translated"
         },
-        { "key": "Open Source", "source": "Open Source", "translation": "ソースを開く", "state": "translated" },
+        {
+            "key": "Open Source",
+            "source": "Open Source",
+            "translation": "ソースを開く",
+            "state": "translated"
+        },
         {
             "key": "Open a project first.",
             "source": "Open a project first.",
@@ -2558,7 +3481,12 @@
             "translation": "選択した項目をすべて開く",
             "state": "translated"
         },
-        { "key": "Open externally", "source": "Open externally", "translation": "外部で開く", "state": "translated" },
+        {
+            "key": "Open externally",
+            "source": "Open externally",
+            "translation": "外部で開く",
+            "state": "translated"
+        },
         {
             "key": "Open settings.json",
             "source": "Open settings.json",
@@ -2583,7 +3511,12 @@
             "translation": "プロジェクトを開いています",
             "state": "translated"
         },
-        { "key": "Open…", "source": "Open…", "translation": "開く…", "state": "translated" },
+        {
+            "key": "Open…",
+            "source": "Open…",
+            "translation": "開く…",
+            "state": "translated"
+        },
         {
             "key": "Options",
             "source": "Options",
@@ -2591,10 +3524,30 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Original: {0}", "source": "Original: {0}", "translation": "元: {0}", "state": "translated" },
-        { "key": "Orthographic", "source": "Orthographic", "translation": "正投影", "state": "translated" },
-        { "key": "Other", "source": "Other", "translation": "その他", "state": "translated" },
-        { "key": "Output", "source": "Output", "translation": "出力", "state": "translated" },
+        {
+            "key": "Original: {0}",
+            "source": "Original: {0}",
+            "translation": "元: {0}",
+            "state": "translated"
+        },
+        {
+            "key": "Orthographic",
+            "source": "Orthographic",
+            "translation": "正投影",
+            "state": "translated"
+        },
+        {
+            "key": "Other",
+            "source": "Other",
+            "translation": "その他",
+            "state": "translated"
+        },
+        {
+            "key": "Output",
+            "source": "Output",
+            "translation": "出力",
+            "state": "translated"
+        },
         {
             "key": "Output export is unavailable because the save dialog is not registered",
             "source": "Output export is unavailable because the save dialog is not registered",
@@ -2625,7 +3578,12 @@
             "translation": "出力: {Path}はソースファイルではないため、行{Line}に移動できません",
             "state": "translated"
         },
-        { "key": "Overridden in", "source": "Overridden in", "translation": "上書き元", "state": "translated" },
+        {
+            "key": "Overridden in",
+            "source": "Overridden in",
+            "translation": "上書き元",
+            "state": "translated"
+        },
         {
             "key": "Package asset {FilePath} has no meta file and cannot be given one; it is skipped",
             "source": "Package asset {FilePath} has no meta file and cannot be given one; it is skipped",
@@ -2662,7 +3620,12 @@
             "translation": "プロジェクトをパッケージ化中",
             "state": "translated"
         },
-        { "key": "Panel", "source": "Panel", "translation": "パネル", "state": "translated" },
+        {
+            "key": "Panel",
+            "source": "Panel",
+            "translation": "パネル",
+            "state": "translated"
+        },
         {
             "key": "Panel {PanelId} could not be created",
             "source": "Panel {PanelId} could not be created",
@@ -2693,8 +3656,18 @@
             "translation": "パネル{PanelId}の一時停止中に例外が発生しました",
             "state": "translated"
         },
-        { "key": "Passed", "source": "Passed", "translation": "合格", "state": "translated" },
-        { "key": "Paste", "source": "Paste", "translation": "貼り付け", "state": "translated" },
+        {
+            "key": "Passed",
+            "source": "Passed",
+            "translation": "合格",
+            "state": "translated"
+        },
+        {
+            "key": "Paste",
+            "source": "Paste",
+            "translation": "貼り付け",
+            "state": "translated"
+        },
         {
             "key": "Paste Component Values",
             "source": "Paste Component Values",
@@ -2707,7 +3680,12 @@
             "translation": "コンポーネントを新規として貼り付け",
             "state": "translated"
         },
-        { "key": "Paste Node", "source": "Paste Node", "translation": "ノードを貼り付け", "state": "translated" },
+        {
+            "key": "Paste Node",
+            "source": "Paste Node",
+            "translation": "ノードを貼り付け",
+            "state": "translated"
+        },
         {
             "key": "Paste as Child",
             "source": "Paste as Child",
@@ -2734,18 +3712,48 @@
             "translation": "プログラムのパス",
             "state": "translated"
         },
-        { "key": "Pause", "source": "Pause", "translation": "一時停止", "state": "translated" },
-        { "key": "Paused", "source": "Paused", "translation": "一時停止中", "state": "translated" },
-        { "key": "Performance", "source": "Performance", "translation": "パフォーマンス", "state": "translated" },
+        {
+            "key": "Pause",
+            "source": "Pause",
+            "translation": "一時停止",
+            "state": "translated"
+        },
+        {
+            "key": "Paused",
+            "source": "Paused",
+            "translation": "一時停止中",
+            "state": "translated"
+        },
+        {
+            "key": "Performance",
+            "source": "Performance",
+            "translation": "パフォーマンス",
+            "state": "translated"
+        },
         {
             "key": "Personal Workspace",
             "source": "Personal Workspace",
             "translation": "個人のワークスペース",
             "state": "translated"
         },
-        { "key": "Pivot", "source": "Pivot", "translation": "ピボット", "state": "translated" },
-        { "key": "Plane", "source": "Plane", "translation": "平面", "state": "translated" },
-        { "key": "Platform", "source": "Platform", "translation": "プラットフォーム", "state": "translated" },
+        {
+            "key": "Pivot",
+            "source": "Pivot",
+            "translation": "ピボット",
+            "state": "translated"
+        },
+        {
+            "key": "Plane",
+            "source": "Plane",
+            "translation": "平面",
+            "state": "translated"
+        },
+        {
+            "key": "Platform",
+            "source": "Platform",
+            "translation": "プラットフォーム",
+            "state": "translated"
+        },
         {
             "key": "Platform Nuget",
             "source": "Platform Nuget",
@@ -2760,7 +3768,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Play", "source": "Play", "translation": "再生", "state": "translated" },
+        {
+            "key": "Play",
+            "source": "Play",
+            "translation": "再生",
+            "state": "translated"
+        },
         {
             "key": "Play Startup Scene",
             "source": "Play Startup Scene",
@@ -2863,7 +3876,12 @@
             "translation": "プレイヤープロファイラーには有効なループバックポートと32～128文字のトークンが必要です",
             "state": "translated"
         },
-        { "key": "Playing in {0}", "source": "Playing in {0}", "translation": "{0}で再生中", "state": "translated" },
+        {
+            "key": "Playing in {0}",
+            "source": "Playing in {0}",
+            "translation": "{0}で再生中",
+            "state": "translated"
+        },
         {
             "key": "Plugin {PluginId} failed to start",
             "source": "Plugin {PluginId} failed to start",
@@ -2934,7 +3952,12 @@
             "translation": "キーを押してください…",
             "state": "translated"
         },
-        { "key": "Project", "source": "Project", "translation": "プロジェクト", "state": "translated" },
+        {
+            "key": "Project",
+            "source": "Project",
+            "translation": "プロジェクト",
+            "state": "translated"
+        },
         {
             "key": "Project Settings",
             "source": "Project Settings",
@@ -3001,7 +4024,12 @@
             "translation": "プロジェクト: {Message}",
             "state": "translated"
         },
-        { "key": "Queued", "source": "Queued", "translation": "キューに追加済み", "state": "translated" },
+        {
+            "key": "Queued",
+            "source": "Queued",
+            "translation": "キューに追加済み",
+            "state": "translated"
+        },
         {
             "key": "Radians the view turns per pixel of pointer travel.",
             "source": "Radians the view turns per pixel of pointer travel.",
@@ -3021,7 +4049,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Ready", "source": "Ready", "translation": "準備完了", "state": "translated" },
+        {
+            "key": "Ready",
+            "source": "Ready",
+            "translation": "準備完了",
+            "state": "translated"
+        },
         {
             "key": "RebindLoadedScenes: failed to rebind scene for asset {AssetId}",
             "source": "RebindLoadedScenes: failed to rebind scene for asset {AssetId}",
@@ -3040,7 +4073,12 @@
             "translation": "最近使ったプロジェクト",
             "state": "translated"
         },
-        { "key": "Recompile", "source": "Recompile", "translation": "再コンパイル", "state": "translated" },
+        {
+            "key": "Recompile",
+            "source": "Recompile",
+            "translation": "再コンパイル",
+            "state": "translated"
+        },
         {
             "key": "Redistribute",
             "source": "Redistribute",
@@ -3048,7 +4086,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Redo", "source": "Redo", "translation": "やり直し", "state": "translated" },
+        {
+            "key": "Redo",
+            "source": "Redo",
+            "translation": "やり直し",
+            "state": "translated"
+        },
         {
             "key": "Reduce idle CPU use while keeping active content smooth.",
             "source": "Reduce idle CPU use while keeping active content smooth.",
@@ -3062,7 +4105,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Refresh", "source": "Refresh", "translation": "更新", "state": "translated" },
+        {
+            "key": "Refresh",
+            "source": "Refresh",
+            "translation": "更新",
+            "state": "translated"
+        },
         {
             "key": "Refresh registries",
             "source": "Refresh registries",
@@ -3117,14 +4165,24 @@
             "translation": "マニフェストからユーザー型を{Count}/{Total}件登録しました",
             "state": "translated"
         },
-        { "key": "Registries", "source": "Registries", "translation": "レジストリ", "state": "translated" },
+        {
+            "key": "Registries",
+            "source": "Registries",
+            "translation": "レジストリ",
+            "state": "translated"
+        },
         {
             "key": "Registry {Registry}: trusting key {Fingerprint} it publishes",
             "source": "Registry {Registry}: trusting key {Fingerprint} it publishes",
             "translation": "レジストリ{Registry}: 公開された鍵{Fingerprint}を信頼します",
             "state": "translated"
         },
-        { "key": "Reimport", "source": "Reimport", "translation": "再インポート", "state": "translated" },
+        {
+            "key": "Reimport",
+            "source": "Reimport",
+            "translation": "再インポート",
+            "state": "translated"
+        },
         {
             "key": "Reimport Assets",
             "source": "Reimport Assets",
@@ -3149,8 +4207,18 @@
             "translation": "GPU「{DeviceName}」を使用しません: Vulkan {Major}.{Minor}に対応していますが、エンジンには1.3が必要です",
             "state": "translated"
         },
-        { "key": "Reload", "source": "Reload", "translation": "再読み込み", "state": "translated" },
-        { "key": "Remove", "source": "Remove", "translation": "削除", "state": "translated" },
+        {
+            "key": "Reload",
+            "source": "Reload",
+            "translation": "再読み込み",
+            "state": "translated"
+        },
+        {
+            "key": "Remove",
+            "source": "Remove",
+            "translation": "削除",
+            "state": "translated"
+        },
         {
             "key": "Remove Added Component",
             "source": "Remove Added Component",
@@ -3163,7 +4231,12 @@
             "translation": "お気に入りから削除",
             "state": "translated"
         },
-        { "key": "Remove Link", "source": "Remove Link", "translation": "リンクを削除", "state": "translated" },
+        {
+            "key": "Remove Link",
+            "source": "Remove Link",
+            "translation": "リンクを削除",
+            "state": "translated"
+        },
         {
             "key": "Remove Profile",
             "source": "Remove Profile",
@@ -3218,18 +4291,48 @@
             "translation": "エクスポート出力からビルド成果物を{Count}件削除しました",
             "state": "translated"
         },
-        { "key": "Rename", "source": "Rename", "translation": "名前を変更", "state": "translated" },
-        { "key": "Rename Node", "source": "Rename Node", "translation": "ノード名を変更", "state": "translated" },
+        {
+            "key": "Rename",
+            "source": "Rename",
+            "translation": "名前を変更",
+            "state": "translated"
+        },
+        {
+            "key": "Rename Node",
+            "source": "Rename Node",
+            "translation": "ノード名を変更",
+            "state": "translated"
+        },
         {
             "key": "Render only when needed",
             "source": "Render only when needed",
             "translation": "必要な場合のみ描画",
             "state": "translated"
         },
-        { "key": "Rendering", "source": "Rendering", "translation": "描画中", "state": "translated" },
-        { "key": "Rescan", "source": "Rescan", "translation": "再スキャン", "state": "translated" },
-        { "key": "Reset", "source": "Reset", "translation": "リセット", "state": "translated" },
-        { "key": "Reset All", "source": "Reset All", "translation": "すべてリセット", "state": "translated" },
+        {
+            "key": "Rendering",
+            "source": "Rendering",
+            "translation": "描画中",
+            "state": "translated"
+        },
+        {
+            "key": "Rescan",
+            "source": "Rescan",
+            "translation": "再スキャン",
+            "state": "translated"
+        },
+        {
+            "key": "Reset",
+            "source": "Reset",
+            "translation": "リセット",
+            "state": "translated"
+        },
+        {
+            "key": "Reset All",
+            "source": "Reset All",
+            "translation": "すべてリセット",
+            "state": "translated"
+        },
         {
             "key": "Reset All Layouts",
             "source": "Reset All Layouts",
@@ -3254,8 +4357,18 @@
             "translation": "変更されたプラグインアセンブリ、メニュー、パネルを有効にするにはStudioを再起動してください。",
             "state": "translated"
         },
-        { "key": "Restore", "source": "Restore", "translation": "復元", "state": "translated" },
-        { "key": "Restore bricks", "source": "Restore bricks", "translation": "ブリックを復元", "state": "translated" },
+        {
+            "key": "Restore",
+            "source": "Restore",
+            "translation": "復元",
+            "state": "translated"
+        },
+        {
+            "key": "Restore bricks",
+            "source": "Restore bricks",
+            "translation": "ブリックを復元",
+            "state": "translated"
+        },
         {
             "key": "Restore refreshed bricks",
             "source": "Restore refreshed bricks",
@@ -3292,7 +4405,12 @@
             "translation": "パッケージを復元中: {Path}",
             "state": "translated"
         },
-        { "key": "Resume", "source": "Resume", "translation": "再開", "state": "translated" },
+        {
+            "key": "Resume",
+            "source": "Resume",
+            "translation": "再開",
+            "state": "translated"
+        },
         {
             "key": "Reuse the last window",
             "source": "Reuse the last window",
@@ -3305,8 +4423,18 @@
             "translation": "ブラウザーで表示",
             "state": "translated"
         },
-        { "key": "Revert", "source": "Revert", "translation": "元に戻す", "state": "translated" },
-        { "key": "Revert All", "source": "Revert All", "translation": "すべて元に戻す", "state": "translated" },
+        {
+            "key": "Revert",
+            "source": "Revert",
+            "translation": "元に戻す",
+            "state": "translated"
+        },
+        {
+            "key": "Revert All",
+            "source": "Revert All",
+            "translation": "すべて元に戻す",
+            "state": "translated"
+        },
         {
             "key": "Revert Component",
             "source": "Revert Component",
@@ -3339,11 +4467,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Rotate", "source": "Rotate", "translation": "回転", "state": "translated" },
-        { "key": "Rotate (°)", "source": "Rotate (°)", "translation": "回転 (°)", "state": "translated" },
-        { "key": "Rotate Tool", "source": "Rotate Tool", "translation": "回転ツール", "state": "translated" },
-        { "key": "Rotation Snap", "source": "Rotation Snap", "translation": "回転スナップ", "state": "translated" },
-        { "key": "Run", "source": "Run", "translation": "実行", "state": "translated" },
+        {
+            "key": "Rotate",
+            "source": "Rotate",
+            "translation": "回転",
+            "state": "translated"
+        },
+        {
+            "key": "Rotate (°)",
+            "source": "Rotate (°)",
+            "translation": "回転 (°)",
+            "state": "translated"
+        },
+        {
+            "key": "Rotate Tool",
+            "source": "Rotate Tool",
+            "translation": "回転ツール",
+            "state": "translated"
+        },
+        {
+            "key": "Rotation Snap",
+            "source": "Rotation Snap",
+            "translation": "回転スナップ",
+            "state": "translated"
+        },
+        {
+            "key": "Run",
+            "source": "Run",
+            "translation": "実行",
+            "state": "translated"
+        },
         {
             "key": "Run: Build Profiles…",
             "source": "Run: Build Profiles…",
@@ -3356,14 +4509,24 @@
             "translation": "実行: ビルドして実行",
             "state": "translated"
         },
-        { "key": "Run: Export", "source": "Run: Export", "translation": "実行: エクスポート", "state": "translated" },
+        {
+            "key": "Run: Export",
+            "source": "Run: Export",
+            "translation": "実行: エクスポート",
+            "state": "translated"
+        },
         {
             "key": "Run: Pause / Resume",
             "source": "Run: Pause / Resume",
             "translation": "実行: 一時停止 / 再開",
             "state": "translated"
         },
-        { "key": "Run: Play", "source": "Run: Play", "translation": "実行: 再生", "state": "translated" },
+        {
+            "key": "Run: Play",
+            "source": "Run: Play",
+            "translation": "実行: 再生",
+            "state": "translated"
+        },
         {
             "key": "Run: Play Startup Scene",
             "source": "Run: Play Startup Scene",
@@ -3382,7 +4545,12 @@
             "translation": "実行: テストランナー…",
             "state": "translated"
         },
-        { "key": "Running", "source": "Running", "translation": "実行中", "state": "translated" },
+        {
+            "key": "Running",
+            "source": "Running",
+            "translation": "実行中",
+            "state": "translated"
+        },
         {
             "key": "Running component tests…",
             "source": "Running component tests…",
@@ -3408,8 +4576,18 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Save", "source": "Save", "translation": "保存", "state": "translated" },
-        { "key": "Save All", "source": "Save All", "translation": "すべて保存", "state": "translated" },
+        {
+            "key": "Save",
+            "source": "Save",
+            "translation": "保存",
+            "state": "translated"
+        },
+        {
+            "key": "Save All",
+            "source": "Save All",
+            "translation": "すべて保存",
+            "state": "translated"
+        },
         {
             "key": "Save brick settings",
             "source": "Save brick settings",
@@ -3422,17 +4600,42 @@
             "translation": "レジストリ{0}を保存",
             "state": "translated"
         },
-        { "key": "Scale", "source": "Scale", "translation": "拡大縮小", "state": "translated" },
-        { "key": "Scale Snap", "source": "Scale Snap", "translation": "拡大縮小スナップ", "state": "translated" },
-        { "key": "Scale Tool", "source": "Scale Tool", "translation": "拡大縮小ツール", "state": "translated" },
+        {
+            "key": "Scale",
+            "source": "Scale",
+            "translation": "拡大縮小",
+            "state": "translated"
+        },
+        {
+            "key": "Scale Snap",
+            "source": "Scale Snap",
+            "translation": "拡大縮小スナップ",
+            "state": "translated"
+        },
+        {
+            "key": "Scale Tool",
+            "source": "Scale Tool",
+            "translation": "拡大縮小ツール",
+            "state": "translated"
+        },
         {
             "key": "Scales button, row and tab heights.",
             "source": "Scales button, row and tab heights.",
             "translation": "ボタン、行、タブの高さを拡大縮小します。",
             "state": "translated"
         },
-        { "key": "Scene", "source": "Scene", "translation": "シーン", "state": "translated" },
-        { "key": "Scene Tree", "source": "Scene Tree", "translation": "シーンツリー", "state": "translated" },
+        {
+            "key": "Scene",
+            "source": "Scene",
+            "translation": "シーン",
+            "state": "translated"
+        },
+        {
+            "key": "Scene Tree",
+            "source": "Scene Tree",
+            "translation": "シーンツリー",
+            "state": "translated"
+        },
         {
             "key": "Scene Tree: Copy Node",
             "source": "Scene Tree: Copy Node",
@@ -3547,7 +4750,12 @@
             "translation": "シーンビュー: 選択ツール",
             "state": "translated"
         },
-        { "key": "Scene Viewer", "source": "Scene Viewer", "translation": "シーンビューアー", "state": "translated" },
+        {
+            "key": "Scene Viewer",
+            "source": "Scene Viewer",
+            "translation": "シーンビューアー",
+            "state": "translated"
+        },
         {
             "key": "Scene rendering failed — see the log.",
             "source": "Scene rendering failed — see the log.",
@@ -3592,14 +4800,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Script", "source": "Script", "translation": "スクリプト", "state": "translated" },
+        {
+            "key": "Script",
+            "source": "Script",
+            "translation": "スクリプト",
+            "state": "translated"
+        },
         {
             "key": "Script compile failed: {Reason}",
             "source": "Script compile failed: {Reason}",
             "translation": "スクリプトのコンパイルに失敗しました: {Reason}",
             "state": "translated"
         },
-        { "key": "Scripting", "source": "Scripting", "translation": "スクリプト", "state": "translated" },
+        {
+            "key": "Scripting",
+            "source": "Scripting",
+            "translation": "スクリプト",
+            "state": "translated"
+        },
         {
             "key": "Scripting Defines",
             "source": "Scripting Defines",
@@ -3607,7 +4825,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Search", "source": "Search", "translation": "検索", "state": "translated" },
+        {
+            "key": "Search",
+            "source": "Search",
+            "translation": "検索",
+            "state": "translated"
+        },
         {
             "key": "Search (category:, source:)",
             "source": "Search (category:, source:)",
@@ -3620,36 +4843,96 @@
             "translation": "検索 (type:, label:, is:favorite)",
             "state": "translated"
         },
-        { "key": "Search bricks", "source": "Search bricks", "translation": "ブリックを検索", "state": "translated" },
+        {
+            "key": "Search bricks",
+            "source": "Search bricks",
+            "translation": "ブリックを検索",
+            "state": "translated"
+        },
         {
             "key": "Search commands",
             "source": "Search commands",
             "translation": "コマンドを検索",
             "state": "translated"
         },
-        { "key": "Search scene", "source": "Search scene", "translation": "シーンを検索", "state": "translated" },
-        { "key": "Search settings", "source": "Search settings", "translation": "設定を検索", "state": "translated" },
-        { "key": "Search…", "source": "Search…", "translation": "検索…", "state": "translated" },
-        { "key": "Select", "source": "Select", "translation": "選択", "state": "translated" },
-        { "key": "Select All", "source": "Select All", "translation": "すべて選択", "state": "translated" },
-        { "key": "Select Tool", "source": "Select Tool", "translation": "選択ツール", "state": "translated" },
+        {
+            "key": "Search scene",
+            "source": "Search scene",
+            "translation": "シーンを検索",
+            "state": "translated"
+        },
+        {
+            "key": "Search settings",
+            "source": "Search settings",
+            "translation": "設定を検索",
+            "state": "translated"
+        },
+        {
+            "key": "Search…",
+            "source": "Search…",
+            "translation": "検索…",
+            "state": "translated"
+        },
+        {
+            "key": "Select",
+            "source": "Select",
+            "translation": "選択",
+            "state": "translated"
+        },
+        {
+            "key": "Select All",
+            "source": "Select All",
+            "translation": "すべて選択",
+            "state": "translated"
+        },
+        {
+            "key": "Select Tool",
+            "source": "Select Tool",
+            "translation": "選択ツール",
+            "state": "translated"
+        },
         {
             "key": "Select a runtime node",
             "source": "Select a runtime node",
             "translation": "ランタイムノードを選択",
             "state": "translated"
         },
-        { "key": "Select all", "source": "Select all", "translation": "すべて選択", "state": "translated" },
-        { "key": "Select reference", "source": "Select reference", "translation": "参照を選択", "state": "translated" },
-        { "key": "Select {0}", "source": "Select {0}", "translation": "{0}を選択", "state": "translated" },
+        {
+            "key": "Select all",
+            "source": "Select all",
+            "translation": "すべて選択",
+            "state": "translated"
+        },
+        {
+            "key": "Select reference",
+            "source": "Select reference",
+            "translation": "参照を選択",
+            "state": "translated"
+        },
+        {
+            "key": "Select {0}",
+            "source": "Select {0}",
+            "translation": "{0}を選択",
+            "state": "translated"
+        },
         {
             "key": "Serializer.LoadData returned null during final fallback for scene asset {AssetId} from {AbsolutePath}",
             "source": "Serializer.LoadData returned null during final fallback for scene asset {AssetId} from {AbsolutePath}",
             "translation": "シーンアセット{AssetId}の最終代替読み込み中にSerializer.LoadDataがnullを返しました ({AbsolutePath})",
             "state": "translated"
         },
-        { "key": "Server", "source": "Server", "translation": "サーバー", "state": "translated" },
-        { "key": "Settings", "source": "Settings", "translation": "設定", "state": "translated" },
+        {
+            "key": "Server",
+            "source": "Server",
+            "translation": "サーバー",
+            "state": "translated"
+        },
+        {
+            "key": "Settings",
+            "source": "Settings",
+            "translation": "設定",
+            "state": "translated"
+        },
         {
             "key": "Settings: could not be saved to {Path}",
             "source": "Settings: could not be saved to {Path}",
@@ -3692,7 +4975,12 @@
             "translation": "設定: {Scope}スコープには開くファイルがありません",
             "state": "translated"
         },
-        { "key": "Settings…", "source": "Settings…", "translation": "設定…", "state": "translated" },
+        {
+            "key": "Settings…",
+            "source": "Settings…",
+            "translation": "設定…",
+            "state": "translated"
+        },
         {
             "key": "Shape, borders and motion of controls. Choosing one applies its suggested theme.",
             "source": "Shape, borders and motion of controls. Choosing one applies its suggested theme.",
@@ -3705,7 +4993,12 @@
             "translation": "シェル文字列{Pattern}: {Message}",
             "state": "translated"
         },
-        { "key": "Shortcuts", "source": "Shortcuts", "translation": "ショートカット", "state": "translated" },
+        {
+            "key": "Shortcuts",
+            "source": "Shortcuts",
+            "translation": "ショートカット",
+            "state": "translated"
+        },
         {
             "key": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "source": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
@@ -3718,9 +5011,24 @@
             "translation": "法線軸を表示",
             "state": "translated"
         },
-        { "key": "Show Orientation", "source": "Show Orientation", "translation": "向きを表示", "state": "translated" },
-        { "key": "Show Overlay", "source": "Show Overlay", "translation": "オーバーレイを表示", "state": "translated" },
-        { "key": "Show Plane Axes", "source": "Show Plane Axes", "translation": "平面軸を表示", "state": "translated" },
+        {
+            "key": "Show Orientation",
+            "source": "Show Orientation",
+            "translation": "向きを表示",
+            "state": "translated"
+        },
+        {
+            "key": "Show Overlay",
+            "source": "Show Overlay",
+            "translation": "オーバーレイを表示",
+            "state": "translated"
+        },
+        {
+            "key": "Show Plane Axes",
+            "source": "Show Plane Axes",
+            "translation": "平面軸を表示",
+            "state": "translated"
+        },
         {
             "key": "Show Timestamp",
             "source": "Show Timestamp",
@@ -3733,8 +5041,18 @@
             "translation": "ファイル拡張子を表示",
             "state": "translated"
         },
-        { "key": "Show gizmos", "source": "Show gizmos", "translation": "ギズモを表示", "state": "translated" },
-        { "key": "Show grid", "source": "Show grid", "translation": "グリッドを表示", "state": "translated" },
+        {
+            "key": "Show gizmos",
+            "source": "Show gizmos",
+            "translation": "ギズモを表示",
+            "state": "translated"
+        },
+        {
+            "key": "Show grid",
+            "source": "Show grid",
+            "translation": "グリッドを表示",
+            "state": "translated"
+        },
         {
             "key": "Show in Scene view",
             "source": "Show in Scene view",
@@ -3747,14 +5065,24 @@
             "translation": "ファイルマネージャーで表示",
             "state": "translated"
         },
-        { "key": "Show orientation", "source": "Show orientation", "translation": "向きを表示", "state": "translated" },
+        {
+            "key": "Show orientation",
+            "source": "Show orientation",
+            "translation": "向きを表示",
+            "state": "translated"
+        },
         {
             "key": "Show screen overlay",
             "source": "Show screen overlay",
             "translation": "画面オーバーレイを表示",
             "state": "translated"
         },
-        { "key": "Size", "source": "Size", "translation": "サイズ", "state": "translated" },
+        {
+            "key": "Size",
+            "source": "Size",
+            "translation": "サイズ",
+            "state": "translated"
+        },
         {
             "key": "Skipping assembly {Assembly}: it needs {Missing}, which cannot be loaded",
             "source": "Skipping assembly {Assembly}: it needs {Missing}, which cannot be loaded",
@@ -3765,12 +5093,6 @@
             "key": "Skipping asset {Source}: imported payload could not be resolved ({Target})",
             "source": "Skipping asset {Source}: imported payload could not be resolved ({Target})",
             "translation": "アセット{Source}をスキップします: インポート済みペイロードを解決できません ({Target})",
-            "state": "translated"
-        },
-        {
-            "key": "Skipping locale policy {Type}",
-            "source": "Skipping locale policy {Type}",
-            "translation": "ロケールポリシー{Type}をスキップします",
             "state": "translated"
         },
         {
@@ -3792,19 +5114,23 @@
             "state": "translated"
         },
         {
-            "key": "Skipping unreadable string table {Asset} ({RelativePath})",
-            "source": "Skipping unreadable string table {Asset} ({RelativePath})",
-            "translation": "読み取れない文字列テーブル{Asset}をスキップします ({RelativePath})",
+            "key": "Snap Enabled",
+            "source": "Snap Enabled",
+            "translation": "スナップ有効",
             "state": "translated"
         },
-        { "key": "Snap Enabled", "source": "Snap Enabled", "translation": "スナップ有効", "state": "translated" },
         {
             "key": "Snap options…",
             "source": "Snap options…",
             "translation": "スナップのオプション…",
             "state": "translated"
         },
-        { "key": "Snapping", "source": "Snapping", "translation": "スナップ", "state": "translated" },
+        {
+            "key": "Snapping",
+            "source": "Snapping",
+            "translation": "スナップ",
+            "state": "translated"
+        },
         {
             "key": "Solution-aware",
             "source": "Solution-aware",
@@ -3830,7 +5156,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Source", "source": "Source", "translation": "ソース", "state": "translated" },
+        {
+            "key": "Source",
+            "source": "Source",
+            "translation": "ソース",
+            "state": "translated"
+        },
         {
             "key": "Source change detected during play mode. Recompile deferred for {Directory}. Stop play to apply it",
             "source": "Source change detected during play mode. Recompile deferred for {Directory}. Stop play to apply it",
@@ -3856,7 +5187,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Split", "source": "Split", "translation": "分割", "state": "translated" },
+        {
+            "key": "Split",
+            "source": "Split",
+            "translation": "分割",
+            "state": "translated"
+        },
         {
             "key": "Standalone launched",
             "source": "Standalone launched",
@@ -3869,7 +5205,12 @@
             "translation": "新しく選択したノードのコンポーネントを開いた状態にします。",
             "state": "translated"
         },
-        { "key": "Starting Play", "source": "Starting Play", "translation": "プレイを開始中", "state": "translated" },
+        {
+            "key": "Starting Play",
+            "source": "Starting Play",
+            "translation": "プレイを開始中",
+            "state": "translated"
+        },
         {
             "key": "Starting Play…",
             "source": "Starting Play…",
@@ -3882,15 +5223,30 @@
             "translation": "ファイル監視を開始中",
             "state": "translated"
         },
-        { "key": "Stats", "source": "Stats", "translation": "統計", "state": "translated" },
-        { "key": "Step Frame", "source": "Step Frame", "translation": "フレームを進める", "state": "translated" },
+        {
+            "key": "Stats",
+            "source": "Stats",
+            "translation": "統計",
+            "state": "translated"
+        },
+        {
+            "key": "Step Frame",
+            "source": "Step Frame",
+            "translation": "フレームを進める",
+            "state": "translated"
+        },
         {
             "key": "Stepping Play",
             "source": "Stepping Play",
             "translation": "プレイを1ステップ進行中",
             "state": "translated"
         },
-        { "key": "Stop", "source": "Stop", "translation": "停止", "state": "translated" },
+        {
+            "key": "Stop",
+            "source": "Stop",
+            "translation": "停止",
+            "state": "translated"
+        },
         {
             "key": "Stop Standalone",
             "source": "Stop Standalone",
@@ -3903,7 +5259,12 @@
             "translation": "このレジストリからのブリック取得を停止します。",
             "state": "translated"
         },
-        { "key": "Stopping Play", "source": "Stopping Play", "translation": "プレイを停止中", "state": "translated" },
+        {
+            "key": "Stopping Play",
+            "source": "Stopping Play",
+            "translation": "プレイを停止中",
+            "state": "translated"
+        },
         {
             "key": "Store",
             "source": "Store",
@@ -3911,7 +5272,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Studio", "source": "Studio", "translation": "Studio", "state": "translated" },
+        {
+            "key": "Studio",
+            "source": "Studio",
+            "translation": "Studio",
+            "state": "translated"
+        },
         {
             "key": "Studio brick {Package} adds plugins; restart to load them",
             "source": "Studio brick {Package} adds plugins; restart to load them",
@@ -3978,14 +5344,24 @@
             "translation": "選択範囲の中心 / アクティブオブジェクトのピボットを切り替え",
             "state": "translated"
         },
-        { "key": "System", "source": "System", "translation": "システム", "state": "translated" },
+        {
+            "key": "System",
+            "source": "System",
+            "translation": "システム",
+            "state": "translated"
+        },
         {
             "key": "System default program",
             "source": "System default program",
             "translation": "システムの既定プログラム",
             "state": "translated"
         },
-        { "key": "Tag", "source": "Tag", "translation": "タグ", "state": "translated" },
+        {
+            "key": "Tag",
+            "source": "Tag",
+            "translation": "タグ",
+            "state": "translated"
+        },
         {
             "key": "Tag reference {TagId} is missing in the session layout",
             "source": "Tag reference {TagId} is missing in the session layout",
@@ -3998,13 +5374,48 @@
             "translation": "タグとレイヤー",
             "state": "translated"
         },
-        { "key": "Target", "source": "Target", "translation": "ターゲット", "state": "translated" },
-        { "key": "Test", "source": "Test", "translation": "テスト", "state": "translated" },
-        { "key": "Test Runner", "source": "Test Runner", "translation": "テストランナー", "state": "translated" },
-        { "key": "Test Runner…", "source": "Test Runner…", "translation": "テストランナー…", "state": "translated" },
-        { "key": "Text", "source": "Text", "translation": "テキスト", "state": "translated" },
-        { "key": "Text Size", "source": "Text Size", "translation": "文字サイズ", "state": "translated" },
-        { "key": "Texture", "source": "Texture", "translation": "テクスチャ", "state": "translated" },
+        {
+            "key": "Target",
+            "source": "Target",
+            "translation": "ターゲット",
+            "state": "translated"
+        },
+        {
+            "key": "Test",
+            "source": "Test",
+            "translation": "テスト",
+            "state": "translated"
+        },
+        {
+            "key": "Test Runner",
+            "source": "Test Runner",
+            "translation": "テストランナー",
+            "state": "translated"
+        },
+        {
+            "key": "Test Runner…",
+            "source": "Test Runner…",
+            "translation": "テストランナー…",
+            "state": "translated"
+        },
+        {
+            "key": "Text",
+            "source": "Text",
+            "translation": "テキスト",
+            "state": "translated"
+        },
+        {
+            "key": "Text Size",
+            "source": "Text Size",
+            "translation": "文字サイズ",
+            "state": "translated"
+        },
+        {
+            "key": "Texture",
+            "source": "Texture",
+            "translation": "テクスチャ",
+            "state": "translated"
+        },
         {
             "key": "Texture asset {AssetId} ({RelativePath}) decoded to no data",
             "source": "Texture asset {AssetId} ({RelativePath}) decoded to no data",
@@ -4191,7 +5602,12 @@
             "translation": "ワークスペースにレジストリ{0}の宣言がありません。",
             "state": "translated"
         },
-        { "key": "Theme", "source": "Theme", "translation": "テーマ", "state": "translated" },
+        {
+            "key": "Theme",
+            "source": "Theme",
+            "translation": "テーマ",
+            "state": "translated"
+        },
         {
             "key": "Theme error: {Message}",
             "source": "Theme error: {Message}",
@@ -4210,7 +5626,12 @@
             "translation": "{Source}のテーマ{Id}が{Previous}のテーマを置き換えます",
             "state": "translated"
         },
-        { "key": "Themes", "source": "Themes", "translation": "テーマ", "state": "translated" },
+        {
+            "key": "Themes",
+            "source": "Themes",
+            "translation": "テーマ",
+            "state": "translated"
+        },
         {
             "key": "This application has no studio bricks.",
             "source": "This application has no studio bricks.",
@@ -4235,14 +5656,24 @@
             "translation": "このワークスペースはベイク済み対応アセットをサポートしていません。",
             "state": "translated"
         },
-        { "key": "Time Settings", "source": "Time Settings", "translation": "時間設定", "state": "translated" },
+        {
+            "key": "Time Settings",
+            "source": "Time Settings",
+            "translation": "時間設定",
+            "state": "translated"
+        },
         {
             "key": "Timestamp: {0}",
             "source": "Timestamp: {0}",
             "translation": "タイムスタンプ: {0}",
             "state": "translated"
         },
-        { "key": "Toggle lock", "source": "Toggle lock", "translation": "ロックを切り替え", "state": "translated" },
+        {
+            "key": "Toggle lock",
+            "source": "Toggle lock",
+            "translation": "ロックを切り替え",
+            "state": "translated"
+        },
         {
             "key": "Toggle perspective / orthographic",
             "source": "Toggle perspective / orthographic",
@@ -4261,14 +5692,24 @@
             "translation": "表示状態を切り替え",
             "state": "translated"
         },
-        { "key": "Trace", "source": "Trace", "translation": "トレース", "state": "translated" },
+        {
+            "key": "Trace",
+            "source": "Trace",
+            "translation": "トレース",
+            "state": "translated"
+        },
         {
             "key": "Trail Renderer",
             "source": "Trail Renderer",
             "translation": "トレイルレンダラー",
             "state": "translated"
         },
-        { "key": "Transform", "source": "Transform", "translation": "トランスフォーム", "state": "translated" },
+        {
+            "key": "Transform",
+            "source": "Transform",
+            "translation": "トランスフォーム",
+            "state": "translated"
+        },
         {
             "key": "Translation Snap",
             "source": "Translation Snap",
@@ -4281,7 +5722,12 @@
             "translation": "移動、回転、拡大縮小のスナップ間隔",
             "state": "translated"
         },
-        { "key": "Tree", "source": "Tree", "translation": "ツリー", "state": "translated" },
+        {
+            "key": "Tree",
+            "source": "Tree",
+            "translation": "ツリー",
+            "state": "translated"
+        },
         {
             "key": "Trusted Bakers",
             "source": "Trusted Bakers",
@@ -4302,14 +5748,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Type", "source": "Type", "translation": "型", "state": "translated" },
+        {
+            "key": "Type",
+            "source": "Type",
+            "translation": "型",
+            "state": "translated"
+        },
         {
             "key": "Type manifest generated: {Count} entry(ies)",
             "source": "Type manifest generated: {Count} entry(ies)",
             "translation": "型マニフェストを生成しました: {Count}件",
             "state": "translated"
         },
-        { "key": "UI Document", "source": "UI Document", "translation": "UIドキュメント", "state": "translated" },
+        {
+            "key": "UI Document",
+            "source": "UI Document",
+            "translation": "UIドキュメント",
+            "state": "translated"
+        },
         {
             "key": "UI Style Sheet",
             "source": "UI Style Sheet",
@@ -4334,23 +5790,48 @@
             "translation": "{Node}上の{Component}に未消費のゲームプレイ待機{Kind}があります: {CreationStack}",
             "state": "translated"
         },
-        { "key": "Undo", "source": "Undo", "translation": "元に戻す", "state": "translated" },
-        { "key": "Undo Change", "source": "Undo Change", "translation": "変更を元に戻す", "state": "translated" },
+        {
+            "key": "Undo",
+            "source": "Undo",
+            "translation": "元に戻す",
+            "state": "translated"
+        },
+        {
+            "key": "Undo Change",
+            "source": "Undo Change",
+            "translation": "変更を元に戻す",
+            "state": "translated"
+        },
         {
             "key": "Unhandled exception in play mode. Stopping play",
             "source": "Unhandled exception in play mode. Stopping play",
             "translation": "プレイモードで未処理の例外が発生しました。再生を停止します",
             "state": "translated"
         },
-        { "key": "Uninstall", "source": "Uninstall", "translation": "アンインストール", "state": "translated" },
+        {
+            "key": "Uninstall",
+            "source": "Uninstall",
+            "translation": "アンインストール",
+            "state": "translated"
+        },
         {
             "key": "Uninstall brick {0}",
             "source": "Uninstall brick {0}",
             "translation": "ブリック{0}をアンインストール",
             "state": "translated"
         },
-        { "key": "Unlock node", "source": "Unlock node", "translation": "ノードのロックを解除", "state": "translated" },
-        { "key": "Unpack Prefab", "source": "Unpack Prefab", "translation": "プレハブを展開", "state": "translated" },
+        {
+            "key": "Unlock node",
+            "source": "Unlock node",
+            "translation": "ノードのロックを解除",
+            "state": "translated"
+        },
+        {
+            "key": "Unpack Prefab",
+            "source": "Unpack Prefab",
+            "translation": "プレハブを展開",
+            "state": "translated"
+        },
         {
             "key": "Unpack Prefab Completely",
             "source": "Unpack Prefab Completely",
@@ -4363,24 +5844,54 @@
             "translation": "展開して続行",
             "state": "translated"
         },
-        { "key": "Unsaved Changes", "source": "Unsaved Changes", "translation": "未保存の変更", "state": "translated" },
+        {
+            "key": "Unsaved Changes",
+            "source": "Unsaved Changes",
+            "translation": "未保存の変更",
+            "state": "translated"
+        },
         {
             "key": "Unsaved changes in {Path} match no scene of this project; the file is kept",
             "source": "Unsaved changes in {Path} match no scene of this project; the file is kept",
             "translation": "{Path}の未保存の変更はこのプロジェクトのどのシーンにも一致しません。ファイルは保持されます",
             "state": "translated"
         },
-        { "key": "Update", "source": "Update", "translation": "更新", "state": "translated" },
-        { "key": "Update all", "source": "Update all", "translation": "すべて更新", "state": "translated" },
+        {
+            "key": "Update",
+            "source": "Update",
+            "translation": "更新",
+            "state": "translated"
+        },
+        {
+            "key": "Update all",
+            "source": "Update all",
+            "translation": "すべて更新",
+            "state": "translated"
+        },
         {
             "key": "Update brick {0}",
             "source": "Update brick {0}",
             "translation": "ブリック{0}を更新",
             "state": "translated"
         },
-        { "key": "Update bricks", "source": "Update bricks", "translation": "ブリックを更新", "state": "translated" },
-        { "key": "Updates", "source": "Updates", "translation": "更新", "state": "translated" },
-        { "key": "Updating Play", "source": "Updating Play", "translation": "プレイを更新中", "state": "translated" },
+        {
+            "key": "Update bricks",
+            "source": "Update bricks",
+            "translation": "ブリックを更新",
+            "state": "translated"
+        },
+        {
+            "key": "Updates",
+            "source": "Updates",
+            "translation": "更新",
+            "state": "translated"
+        },
+        {
+            "key": "Updating Play",
+            "source": "Updating Play",
+            "translation": "プレイを更新中",
+            "state": "translated"
+        },
         {
             "key": "Upgraded the project from Turian {Previous} to {Current}",
             "source": "Upgraded the project from Turian {Previous} to {Current}",
@@ -4552,7 +6063,12 @@
             "translation": "最後に動作したスクリプトを使用します。",
             "state": "translated"
         },
-        { "key": "Value", "source": "Value", "translation": "値", "state": "translated" },
+        {
+            "key": "Value",
+            "source": "Value",
+            "translation": "値",
+            "state": "translated"
+        },
         {
             "key": "Variant",
             "source": "Variant",
@@ -4567,7 +6083,12 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Version {0}", "source": "Version {0}", "translation": "バージョン {0}", "state": "translated" },
+        {
+            "key": "Version {0}",
+            "source": "Version {0}",
+            "translation": "バージョン {0}",
+            "state": "translated"
+        },
         {
             "key": "Vertical angle in degrees the Scene camera sees.",
             "source": "Vertical angle in degrees the Scene camera sees.",
@@ -4581,9 +6102,24 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "View", "source": "View", "translation": "表示", "state": "translated" },
-        { "key": "View mode", "source": "View mode", "translation": "表示モード", "state": "translated" },
-        { "key": "View: Bricks", "source": "View: Bricks", "translation": "表示: ブリック", "state": "translated" },
+        {
+            "key": "View",
+            "source": "View",
+            "translation": "表示",
+            "state": "translated"
+        },
+        {
+            "key": "View mode",
+            "source": "View mode",
+            "translation": "表示モード",
+            "state": "translated"
+        },
+        {
+            "key": "View: Bricks",
+            "source": "View: Bricks",
+            "translation": "表示: ブリック",
+            "state": "translated"
+        },
         {
             "key": "View: Command Palette",
             "source": "View: Command Palette",
@@ -4602,9 +6138,24 @@
             "translation": "表示: レイアウトをリセット",
             "state": "translated"
         },
-        { "key": "Visible", "source": "Visible", "translation": "表示", "state": "translated" },
-        { "key": "Visible Layers", "source": "Visible Layers", "translation": "表示レイヤー", "state": "translated" },
-        { "key": "Visible layers", "source": "Visible layers", "translation": "表示レイヤー", "state": "translated" },
+        {
+            "key": "Visible",
+            "source": "Visible",
+            "translation": "表示",
+            "state": "translated"
+        },
+        {
+            "key": "Visible Layers",
+            "source": "Visible Layers",
+            "translation": "表示レイヤー",
+            "state": "translated"
+        },
+        {
+            "key": "Visible layers",
+            "source": "Visible layers",
+            "translation": "表示レイヤー",
+            "state": "translated"
+        },
         {
             "key": "Vulkan validation layers were requested but are not installed; running without them",
             "source": "Vulkan validation layers were requested but are not installed; running without them",
@@ -4617,9 +6168,24 @@
             "translation": "Vulkan検証: {Message}",
             "state": "translated"
         },
-        { "key": "Waiting", "source": "Waiting", "translation": "待機中", "state": "translated" },
-        { "key": "Warning", "source": "Warning", "translation": "警告", "state": "translated" },
-        { "key": "Warnings", "source": "Warnings", "translation": "警告", "state": "translated" },
+        {
+            "key": "Waiting",
+            "source": "Waiting",
+            "translation": "待機中",
+            "state": "translated"
+        },
+        {
+            "key": "Warning",
+            "source": "Warning",
+            "translation": "警告",
+            "state": "translated"
+        },
+        {
+            "key": "Warnings",
+            "source": "Warnings",
+            "translation": "警告",
+            "state": "translated"
+        },
         {
             "key": "Width Kind",
             "source": "Width Kind",
@@ -4634,16 +6200,36 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Window", "source": "Window", "translation": "ウィンドウ", "state": "translated" },
+        {
+            "key": "Window",
+            "source": "Window",
+            "translation": "ウィンドウ",
+            "state": "translated"
+        },
         {
             "key": "Window: New Inspector",
             "source": "Window: New Inspector",
             "translation": "ウィンドウ: 新しいインスペクター",
             "state": "translated"
         },
-        { "key": "Working…", "source": "Working…", "translation": "処理中…", "state": "translated" },
-        { "key": "Workspace", "source": "Workspace", "translation": "ワークスペース", "state": "translated" },
-        { "key": "World Text", "source": "World Text", "translation": "ワールドテキスト", "state": "translated" },
+        {
+            "key": "Working…",
+            "source": "Working…",
+            "translation": "処理中…",
+            "state": "translated"
+        },
+        {
+            "key": "Workspace",
+            "source": "Workspace",
+            "translation": "ワークスペース",
+            "state": "translated"
+        },
+        {
+            "key": "World Text",
+            "source": "World Text",
+            "translation": "ワールドテキスト",
+            "state": "translated"
+        },
         {
             "key": "WorldUiRenderSystem: more than {Max} distinct panel textures; extra panels skipped",
             "source": "WorldUiRenderSystem: more than {Max} distinct panel textures; extra panels skipped",
@@ -4656,11 +6242,36 @@
             "translation": "ワークベンチのフレーム{Width}x{Height}を{Path}に書き込みました",
             "state": "translated"
         },
-        { "key": "X Axis Color", "source": "X Axis Color", "translation": "X軸の色", "state": "translated" },
-        { "key": "Y Axis Color", "source": "Y Axis Color", "translation": "Y軸の色", "state": "translated" },
-        { "key": "Z Axis Color", "source": "Z Axis Color", "translation": "Z軸の色", "state": "translated" },
-        { "key": "Zoom", "source": "Zoom", "translation": "ズーム", "state": "translated" },
-        { "key": "Zoom Fraction", "source": "Zoom Fraction", "translation": "ズーム率", "state": "translated" },
+        {
+            "key": "X Axis Color",
+            "source": "X Axis Color",
+            "translation": "X軸の色",
+            "state": "translated"
+        },
+        {
+            "key": "Y Axis Color",
+            "source": "Y Axis Color",
+            "translation": "Y軸の色",
+            "state": "translated"
+        },
+        {
+            "key": "Z Axis Color",
+            "source": "Z Axis Color",
+            "translation": "Z軸の色",
+            "state": "translated"
+        },
+        {
+            "key": "Zoom",
+            "source": "Zoom",
+            "translation": "ズーム",
+            "state": "translated"
+        },
+        {
+            "key": "Zoom Fraction",
+            "source": "Zoom Fraction",
+            "translation": "ズーム率",
+            "state": "translated"
+        },
         {
             "key": "[BuildTask] Cancelled: {TaskName}",
             "source": "[BuildTask] Cancelled: {TaskName}",
@@ -4697,15 +6308,30 @@
             "translation": "csproj生成で空のパスが返されました",
             "state": "translated"
         },
-        { "key": "disabled", "source": "disabled", "translation": "無効", "state": "translated" },
+        {
+            "key": "disabled",
+            "source": "disabled",
+            "translation": "無効",
+            "state": "translated"
+        },
         {
             "key": "glTF referenced file not found, skipping: {Reference}",
             "source": "glTF referenced file not found, skipping: {Reference}",
             "translation": "glTFの参照ファイルが見つからないためスキップします: {Reference}",
             "state": "translated"
         },
-        { "key": "newest", "source": "newest", "translation": "最新", "state": "translated" },
-        { "key": "none", "source": "none", "translation": "なし", "state": "translated" },
+        {
+            "key": "newest",
+            "source": "newest",
+            "translation": "最新",
+            "state": "translated"
+        },
+        {
+            "key": "none",
+            "source": "none",
+            "translation": "なし",
+            "state": "translated"
+        },
         {
             "key": "{0, plural, one {# Asset} other {# Assets}}",
             "source": "{0, plural, one {# Asset} other {# Assets}}",
@@ -4790,8 +6416,18 @@
             "translation": "{0}（{1}利用可能）",
             "state": "translated"
         },
-        { "key": "{0} ({1})", "source": "{0} ({1})", "translation": "{0}（{1}）", "state": "translated" },
-        { "key": "{0} ({1}/{2})", "source": "{0} ({1}/{2})", "translation": "{0}（{1}/{2}）", "state": "translated" },
+        {
+            "key": "{0} ({1})",
+            "source": "{0} ({1})",
+            "translation": "{0}（{1}）",
+            "state": "translated"
+        },
+        {
+            "key": "{0} ({1}/{2})",
+            "source": "{0} ({1}/{2})",
+            "translation": "{0}（{1}/{2}）",
+            "state": "translated"
+        },
         {
             "key": "{0} Import Settings",
             "source": "{0} Import Settings",
@@ -4804,7 +6440,12 @@
             "translation": "{0}はすでに存在し、空ではありません。",
             "state": "translated"
         },
-        { "key": "{0} failed", "source": "{0} failed", "translation": "{0}に失敗しました", "state": "translated" },
+        {
+            "key": "{0} failed",
+            "source": "{0} failed",
+            "translation": "{0}に失敗しました",
+            "state": "translated"
+        },
         {
             "key": "{0} failed to load — see the log.",
             "source": "{0} failed to load — see the log.",
@@ -4859,7 +6500,12 @@
             "translation": "このマシンの{0} ({1}): {2}",
             "state": "translated"
         },
-        { "key": "{0} options", "source": "{0} options", "translation": "{0}のオプション", "state": "translated" },
+        {
+            "key": "{0} options",
+            "source": "{0} options",
+            "translation": "{0}のオプション",
+            "state": "translated"
+        },
         {
             "key": "{0} running, {1} finished",
             "source": "{0} running, {1} finished",
@@ -4890,9 +6536,24 @@
             "translation": "{0}は取得元の記録前にダウンロードされました。レジストリを更新するか、取得元から追加してください。",
             "state": "translated"
         },
-        { "key": "{0} {1}", "source": "{0} {1}", "translation": "{0} {1}", "state": "translated" },
-        { "key": "{0} · {1}", "source": "{0} · {1}", "translation": "{0} · {1}", "state": "translated" },
-        { "key": "{0} — {1}", "source": "{0} — {1}", "translation": "{0} — {1}", "state": "translated" },
+        {
+            "key": "{0} {1}",
+            "source": "{0} {1}",
+            "translation": "{0} {1}",
+            "state": "translated"
+        },
+        {
+            "key": "{0} · {1}",
+            "source": "{0} · {1}",
+            "translation": "{0} · {1}",
+            "state": "translated"
+        },
+        {
+            "key": "{0} — {1}",
+            "source": "{0} — {1}",
+            "translation": "{0} — {1}",
+            "state": "translated"
+        },
         {
             "key": "{0} — {1} ({2}/{3})",
             "source": "{0} — {1} ({2}/{3})",
@@ -4905,8 +6566,18 @@
             "translation": "{0}、{1}が必要なため",
             "state": "translated"
         },
-        { "key": "{0}, …", "source": "{0}, …", "translation": "{0}、…", "state": "translated" },
-        { "key": "{0}: {1}", "source": "{0}: {1}", "translation": "{0}: {1}", "state": "translated" },
+        {
+            "key": "{0}, …",
+            "source": "{0}, …",
+            "translation": "{0}、…",
+            "state": "translated"
+        },
+        {
+            "key": "{0}: {1}",
+            "source": "{0}: {1}",
+            "translation": "{0}: {1}",
+            "state": "translated"
+        },
         {
             "key": "{0}: {1} in Studio",
             "source": "{0}: {1} in Studio",
@@ -5021,7 +6692,17 @@
             "translation": "{WatcherType}を停止しました",
             "state": "translated"
         },
-        { "key": "日本語", "source": "日本語", "translation": "日本語", "state": "translated" },
-        { "key": "简体中文", "source": "简体中文", "translation": "简体中文", "state": "translated" }
+        {
+            "key": "日本語",
+            "source": "日本語",
+            "translation": "日本語",
+            "state": "translated"
+        },
+        {
+            "key": "简体中文",
+            "source": "简体中文",
+            "translation": "简体中文",
+            "state": "translated"
+        }
     ]
 }

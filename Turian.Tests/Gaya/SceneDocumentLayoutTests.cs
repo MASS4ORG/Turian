@@ -171,7 +171,7 @@ public sealed class SceneDocumentLayoutTests(VulkanFixture fixture) : IClassFixt
                 {
                     view = new SceneViewport(fixture.Vulkan, harness.Database, harness.Tree, harness.Inspector,
                         new GizmoDrawerCatalog(build), harness.Play, new EditorCameraSettings(), NullLogger.Instance,
-                        harness.Undo, new LocaleService("en"),
+                        harness.Undo,
                         isActive: () => ReferenceEquals(app.Documents.Active, document));
                     return new ScenePanel(view, harness.Tree, harness.Inspector, (SceneDocument)document,
                         new PrefabStage(harness.Workspace, harness.Database));
@@ -216,7 +216,7 @@ public sealed class SceneDocumentLayoutTests(VulkanFixture fixture) : IClassFixt
                 {
                     var viewport = new SceneViewport(fixture.Vulkan, harness.Database, harness.Tree, harness.Inspector,
                         new GizmoDrawerCatalog(build), harness.Play, new EditorCameraSettings(), NullLogger.Instance,
-                        harness.Undo, new LocaleService("en"),
+                        harness.Undo,
                         isActive: () => ReferenceEquals(app.Documents.Active, document));
                     viewports[document.Id] = viewport;
                     return new ScenePanel(viewport, harness.Tree, harness.Inspector, (SceneDocument)document,

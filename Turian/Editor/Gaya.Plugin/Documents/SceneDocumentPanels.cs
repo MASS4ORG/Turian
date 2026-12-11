@@ -51,7 +51,6 @@ static class SceneDocumentPanels
                         sp.GetRequiredService<EditorCameraSettings>(),
                         sp.GetRequiredService<ILogger>(),
                         sp.GetRequiredService<UndoService>(),
-                        sp.GetRequiredService<LocaleService>(),
                         isActive: () => ReferenceEquals(documents.Active, document),
                         pickers: sp.GetRequiredService<ViewportPickerCatalog>(),
                         localization: sp.GetRequiredService<StudioLocalization>()),

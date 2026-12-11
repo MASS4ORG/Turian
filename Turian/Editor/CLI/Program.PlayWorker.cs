@@ -35,11 +35,13 @@ public static partial class Program
             }
 
             var settings = CreateSettings(result.GetValue(projectArg)!);
-            ProjectSettingsLoader.LoadFromSources(settings, BuildProfiles.Active(settings)?.Profile);
+            var profile = BuildProfiles.Active(settings)?.Profile;
+            ProjectSettingsLoader.LoadFromSources(settings, profile);
             using var preparation = await PrepareProjectAsync(settings, reimport: true, loadUserCode: true,
                 requireUserCode: true, forceImport: false)
                 .ConfigureAwait(false);
-            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: true);
+            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: true,
+                preparation?.ActiveUserAssembly, profile);
             using var pipe = new NamedPipeClientStream(".", result.GetValue(pipeOption)!, PipeDirection.InOut,
                 PipeOptions.Asynchronous);
             pipe.ConnectAsync(10_000, cancellationToken).GetAwaiter().GetResult();
@@ -74,7 +76,7 @@ public static partial class Program
             var root = Serializer.LoadData<Node>(snapshotJson, project.Services.GetRequiredService<IAssetLoader>())
                 ?? throw new InvalidDataException("The Play worker scene snapshot could not be loaded.");
             var sceneAsset = await LoadWorkerSceneAssetAsync(project, startControl.ObjectId).ConfigureAwait(false);
-            using var editorServices = BuildWorkerEditorServices(project);
+            using var editorServices = BuildWorkerEditorServices(project, preparation);
             var play = new PlayModeService(new HeadlessPlayHost(root, sceneAsset), project.Database, editorServices,
                 Log.Logger);
             if (!play.Start())
@@ -270,9 +272,16 @@ public static partial class Program
         return null;
     }
 
-    static ServiceProvider BuildWorkerEditorServices(HeadlessProject project)
+    static ServiceProvider BuildWorkerEditorServices(HeadlessProject project, BuildManager? build)
     {
         var services = new ServiceCollection().AddSingleton<IAppSettings>(project.Settings);
+
+        // Play mode finds the game's modules from the loaded user assembly, as it does in the Studio.
+        if (build is not null)
+        {
+            _ = services.AddSingleton(build);
+        }
+
         if (project.Device is not null)
         {
             _ = services.AddSingleton(project.Device);

@@ -23,7 +23,6 @@ sealed partial class SceneViewport : IDisposable
     readonly LayerFilter layers;
     readonly ILogger log;
     readonly UndoService undo;
-    readonly ServiceProvider uiServices;
     readonly SceneGridSettings gridSettings;
     readonly SceneOrientationWidget orientationWidget = new();
     readonly Func<bool> isActive;
@@ -68,7 +67,6 @@ sealed partial class SceneViewport : IDisposable
     /// <param name="cameraSettings">How the free camera responds to input.</param>
     /// <param name="log">Where an unusable device is reported.</param>
     /// <param name="undo">Records a whole gizmo drag as one step.</param>
-    /// <param name="locale">Resolves UI text for the open editor project.</param>
     /// <param name="layers">Resolves the current project's named rendering layers.</param>
     /// <param name="isActive">
     /// Whether this viewport's document is the active one. Selection and framing requests are global, so only the
@@ -86,7 +84,6 @@ sealed partial class SceneViewport : IDisposable
         EditorCameraSettings cameraSettings,
         ILogger log,
         UndoService undo,
-        LocaleService locale,
         LayerFilter? layers = null,
         Func<bool>? isActive = null,
         ViewportPickerCatalog? pickers = null,
@@ -104,7 +101,6 @@ sealed partial class SceneViewport : IDisposable
         this.cameraSettings = cameraSettings;
         this.log = log;
         this.undo = undo;
-        uiServices = new ServiceCollection().AddSingleton<ILocaleContext>(locale).BuildServiceProvider();
         this.layers = layers ?? new LayerFilter();
         gridSettings = cameraSettings.Grid;
         Gizmo.Settings = cameraSettings.Gizmos;
@@ -230,7 +226,7 @@ sealed partial class SceneViewport : IDisposable
     }
 
     /// <summary>The installed interface package's presenter, created on first use; null when the project has none.</summary>
-    IUiPresenter? UiPresenter() => uiPresenter ??= UiPresenters.Find()?.Create(vulkan, null, uiServices);
+    IUiPresenter? UiPresenter() => uiPresenter ??= UiPresenters.Find()?.Create(vulkan, null, null);
 
     /// <summary>Creates the renderer on the first frame and follows the node's size after that.</summary>
     bool EnsureService(uint width, uint height)
@@ -665,6 +661,5 @@ sealed partial class SceneViewport : IDisposable
         Gizmo.TransformEdited -= NotifyGizmoMutation;
 
         ReleaseRenderTargets();
-        uiServices.Dispose();
     }
 }

@@ -31,7 +31,7 @@ public static partial class CsProjectGenerator
             items.AddItem("ProjectReference", AssemblyCsProjFullPath(settings, assembly.Name));
         }
         items.AddItem("Reference", "Turian.Testing").AddMetadata("HintPath", typeof(TestScene).Assembly.Location, true);
-        project.AddTurianDir().AddInternalDllReferences(settings).AddNugetPackageReferences(settings.PackageReferences);
+        project.AddTurianDir().AddInternalDllReferences(settings).AddBrickReferences(settings).AddNugetPackageReferences(settings.PackageReferences);
         return project;
     }
 }

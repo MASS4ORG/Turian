@@ -22,7 +22,7 @@ public sealed class SceneToolbarTests
         shortcuts.Add(new KeyBinding("gaya.turian.viewport.translate", GKey.W));
         settings.Navigation = new SceneNavigationBindings(shortcuts, Substitute.For<IFocusTracker>());
         using var viewport = new SceneViewport(null!, database, tree, inspector, null!, play, settings,
-            NullLogger.Instance, undo, new LocaleService("en"));
+            NullLogger.Instance, undo);
         var controller = new SceneCameraController(new EditorCamera());
         typeof(SceneViewport).GetField("controller", BindingFlags.Instance | BindingFlags.NonPublic)!
             .SetValue(viewport, controller);

@@ -61,7 +61,7 @@ public static partial class Program
             var output = result.GetValue(outputOption);
             var statistics = result.GetValue(statisticsOption);
             using var project = HeadlessProject.Open(settings, Log.Logger,
-                withGraphics: output is not null || statistics is not null);
+                withGraphics: output is not null || statistics is not null, preparation?.ActiveUserAssembly);
             var root = project.LoadScene(result.GetValue(sceneOption));
 
             var report = SceneReport.Collect(root, loadModels: true);
@@ -127,7 +127,7 @@ public static partial class Program
             using var preparation = await PrepareProjectAsync(settings, result.GetValue(reimportOption),
                 result.GetValue(loadUserCodeOption)).ConfigureAwait(false);
 
-            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: false);
+            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: false, preparation?.ActiveUserAssembly);
             var root = project.LoadScene(result.GetValue(sceneOption));
             SceneReport.Collect(root).Write(Log.Logger);
         });
@@ -168,7 +168,7 @@ public static partial class Program
             using var preparation = await PrepareProjectAsync(settings, result.GetValue(reimportOption),
                 result.GetValue(loadUserCodeOption)).ConfigureAwait(false);
 
-            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: true);
+            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: true, preparation?.ActiveUserAssembly);
             var root = project.LoadScene(result.GetValue(sceneOption));
 
             var width = result.GetValue(widthOption);
@@ -288,14 +288,14 @@ public static partial class Program
             using var preparation = await PrepareProjectAsync(settings, result.GetValue(reimportOption),
                 result.GetValue(loadUserCodeOption)).ConfigureAwait(false);
 
-            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: true);
+            using var project = HeadlessProject.Open(settings, Log.Logger, withGraphics: true, preparation?.ActiveUserAssembly);
             var root = project.LoadScene(result.GetValue(sceneOption));
 
             if (result.GetValue(localeOption) is { } locale)
             {
                 if (project.Locale is { } service)
                 {
-                    ProjectStringTables.TrySetLocale(service, locale, Log.Logger);
+                    LocaleSelection.TrySetLocale(service, locale, Log.Logger);
                 }
                 else
                 {

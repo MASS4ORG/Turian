@@ -47,7 +47,6 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton<StudioLocalization>();
         context.Services.AddSingleton<SceneTreeAdornmentCatalog>();
         context.Services.AddSingleton<IShellLocalization>(sp => sp.GetRequiredService<StudioLocalization>());
-        context.Services.AddSingleton(_ => ProjectStringTables.CreateService());
         context.Services.AddSingleton(sp => new ProjectSession(sp, context.Logger));
         context.Services.AddSingleton<IBrickApplier>(sp => sp.GetRequiredService<ProjectSession>());
         context.Services.AddSingleton<IProjectEditorBricks>(sp => sp.GetRequiredService<ProjectSession>());
@@ -400,6 +399,9 @@ public sealed class GayaPlugin : IPlugin
         if (openScenesStale && buildManager.IsAssemblyLoaded)
         {
             openScenesStale = false;
+
+            // The new assembly may define settings types the open read as missing; scenes rebind to the same types.
+            services.GetRequiredService<ProjectSession>().ReloadSettings();
             services.GetRequiredService<SceneTreeController>().RebindLoadedScenes();
         }
 

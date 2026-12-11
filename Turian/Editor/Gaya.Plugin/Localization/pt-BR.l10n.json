@@ -13,7 +13,11 @@
             "source": "\"{0}\" is part of the prefab instance \"{1}\". Unpack the instance to change it?",
             "translation": "\"{0}\" faz parte da instância de prefab \"{1}\". Desempacotar a instância para alterá-lo?"
         },
-        { "key": "({0})", "source": "({0})", "translation": "({0})" },
+        {
+            "key": "({0})",
+            "source": "({0})",
+            "translation": "({0})"
+        },
         {
             "key": "A contributed document could not be saved",
             "source": "A contributed document could not be saved",
@@ -34,8 +38,16 @@
             "source": "A registry named {0} already exists.",
             "translation": "Já existe um registro chamado {0}."
         },
-        { "key": "About", "source": "About", "translation": "Sobre" },
-        { "key": "About Turian Studio", "source": "About Turian Studio", "translation": "Sobre o Turian Studio" },
+        {
+            "key": "About",
+            "source": "About",
+            "translation": "Sobre"
+        },
+        {
+            "key": "About Turian Studio",
+            "source": "About Turian Studio",
+            "translation": "Sobre o Turian Studio"
+        },
         {
             "key": "Access denied while deleting asset meta file {MetaFilePath}",
             "source": "Access denied while deleting asset meta file {MetaFilePath}",
@@ -47,10 +59,26 @@
             "translation": "Ativo",
             "note": "Marks the build profile in use; also the checkbox of an active object."
         },
-        { "key": "Add", "source": "Add", "translation": "Adicionar" },
-        { "key": "Add Build Profile", "source": "Add Build Profile", "translation": "Adicionar perfil de build" },
-        { "key": "Add Component", "source": "Add Component", "translation": "Adicionar componente" },
-        { "key": "Add Favorite", "source": "Add Favorite", "translation": "Adicionar aos favoritos" },
+        {
+            "key": "Add",
+            "source": "Add",
+            "translation": "Adicionar"
+        },
+        {
+            "key": "Add Build Profile",
+            "source": "Add Build Profile",
+            "translation": "Adicionar perfil de build"
+        },
+        {
+            "key": "Add Component",
+            "source": "Add Component",
+            "translation": "Adicionar componente"
+        },
+        {
+            "key": "Add Favorite",
+            "source": "Add Favorite",
+            "translation": "Adicionar aos favoritos"
+        },
         {
             "key": "Add a brick by name, from a git repository, a folder or a .brick file.",
             "source": "Add a brick by name, from a git repository, a folder or a .brick file.",
@@ -71,17 +99,41 @@
             "source": "Add a registry to take bricks from.",
             "translation": "Adiciona um registro de onde obter bricks."
         },
-        { "key": "Add brick from {0}", "source": "Add brick from {0}", "translation": "Adicionar brick de {0}" },
-        { "key": "Add by name…", "source": "Add by name…", "translation": "Adicionar pelo nome…" },
-        { "key": "Add favorite", "source": "Add favorite", "translation": "Adicionar aos favoritos" },
+        {
+            "key": "Add brick from {0}",
+            "source": "Add brick from {0}",
+            "translation": "Adicionar brick de {0}"
+        },
+        {
+            "key": "Add by name…",
+            "source": "Add by name…",
+            "translation": "Adicionar pelo nome…"
+        },
+        {
+            "key": "Add favorite",
+            "source": "Add favorite",
+            "translation": "Adicionar aos favoritos"
+        },
         {
             "key": "Add from .brick file…",
             "source": "Add from .brick file…",
             "translation": "Adicionar de um arquivo .brick…"
         },
-        { "key": "Add from folder…", "source": "Add from folder…", "translation": "Adicionar de uma pasta…" },
-        { "key": "Add from git URL…", "source": "Add from git URL…", "translation": "Adicionar de uma URL git…" },
-        { "key": "Add label", "source": "Add label", "translation": "Adicionar rótulo" },
+        {
+            "key": "Add from folder…",
+            "source": "Add from folder…",
+            "translation": "Adicionar de uma pasta…"
+        },
+        {
+            "key": "Add from git URL…",
+            "source": "Add from git URL…",
+            "translation": "Adicionar de uma URL git…"
+        },
+        {
+            "key": "Add label",
+            "source": "Add label",
+            "translation": "Adicionar rótulo"
+        },
         {
             "key": "All",
             "source": "All",
@@ -94,7 +146,11 @@
             "translation": "Ferramenta Combinada",
             "note": "The gizmo tool that shows move, rotate and scale handles together."
         },
-        { "key": "All transforms", "source": "All transforms", "translation": "Todas as transformações" },
+        {
+            "key": "All transforms",
+            "source": "All transforms",
+            "translation": "Todas as transformações"
+        },
         {
             "key": "Allow Unsafe Code",
             "source": "Allow Unsafe Code",
@@ -109,15 +165,31 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Always a new window", "source": "Always a new window", "translation": "Sempre uma nova janela" },
+        {
+            "key": "Always a new window",
+            "source": "Always a new window",
+            "translation": "Sempre uma nova janela"
+        },
         {
             "key": "An editor plugin of {Assembly} failed to deactivate",
             "source": "An editor plugin of {Assembly} failed to deactivate",
             "translation": "Um plugin do editor de {Assembly} falhou ao desativar"
         },
-        { "key": "Appearance", "source": "Appearance", "translation": "Aparência" },
-        { "key": "Apply", "source": "Apply", "translation": "Aplicar" },
-        { "key": "Apply All", "source": "Apply All", "translation": "Aplicar tudo" },
+        {
+            "key": "Appearance",
+            "source": "Appearance",
+            "translation": "Aparência"
+        },
+        {
+            "key": "Apply",
+            "source": "Apply",
+            "translation": "Aplicar"
+        },
+        {
+            "key": "Apply All",
+            "source": "Apply All",
+            "translation": "Aplicar tudo"
+        },
         {
             "key": "Apply Component to Prefab",
             "source": "Apply Component to Prefab",
@@ -128,8 +200,16 @@
             "source": "Apply every waiting change at once: the bricks resolve and the project recompiles once.",
             "translation": "Aplica todas as alterações pendentes de uma vez: os bricks são resolvidos e o projeto é recompilado uma só vez."
         },
-        { "key": "Apply runtime edit", "source": "Apply runtime edit", "translation": "Aplicar edição em execução" },
-        { "key": "Apply to Prefab", "source": "Apply to Prefab", "translation": "Aplicar ao prefab" },
+        {
+            "key": "Apply runtime edit",
+            "source": "Apply runtime edit",
+            "translation": "Aplicar edição em execução"
+        },
+        {
+            "key": "Apply to Prefab",
+            "source": "Apply to Prefab",
+            "translation": "Aplicar ao prefab"
+        },
         {
             "key": "Apply {0, plural, one {# brick change} other {# brick changes}}",
             "source": "Apply {0, plural, one {# brick change} other {# brick changes}}",
@@ -142,7 +222,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Arguments: {0}", "source": "Arguments: {0}", "translation": "Argumentos: {0}" },
+        {
+            "key": "Arguments: {0}",
+            "source": "Arguments: {0}",
+            "translation": "Argumentos: {0}"
+        },
         {
             "key": "Assemblies",
             "source": "Assemblies",
@@ -150,7 +234,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Assembly Definition", "source": "Assembly Definition", "translation": "Definição de assembly" },
+        {
+            "key": "Assembly Definition",
+            "source": "Assembly Definition",
+            "translation": "Definição de assembly"
+        },
         {
             "key": "Assembly Definition Reference",
             "source": "Assembly Definition Reference",
@@ -162,8 +250,16 @@
             "translation": "Assembly trocada para {Slot}: {Path}",
             "note": "Slot is the name of the assembly slot now in use, which Studio alternates between rebuilds."
         },
-        { "key": "Assembly unloaded", "source": "Assembly unloaded", "translation": "Assembly descarregada" },
-        { "key": "Asset Browser", "source": "Asset Browser", "translation": "Navegador de recursos" },
+        {
+            "key": "Assembly unloaded",
+            "source": "Assembly unloaded",
+            "translation": "Assembly descarregada"
+        },
+        {
+            "key": "Asset Browser",
+            "source": "Asset Browser",
+            "translation": "Navegador de recursos"
+        },
         {
             "key": "Asset catalog not found at {Path}. Skipping asset packaging",
             "source": "Asset catalog not found at {Path}. Skipping asset packaging",
@@ -174,13 +270,21 @@
             "source": "Asset catalog rebuilt: {RecordCount} records recovered",
             "translation": "Catálogo de recursos reconstruído: {RecordCount, plural, one {# registro recuperado} other {# registros recuperados}}"
         },
-        { "key": "Asset editor (S4)", "source": "Asset editor (S4)", "translation": "Editor de recursos (S4)" },
+        {
+            "key": "Asset editor (S4)",
+            "source": "Asset editor (S4)",
+            "translation": "Editor de recursos (S4)"
+        },
         {
             "key": "Asset id {AssetId} is claimed by both {First} and {Second}; the second is ignored",
             "source": "Asset id {AssetId} is claimed by both {First} and {Second}; the second is ignored",
             "translation": "O id de recurso {AssetId} é reivindicado por {First} e por {Second}; o segundo é ignorado"
         },
-        { "key": "Asset label", "source": "Asset label", "translation": "Rótulo do recurso" },
+        {
+            "key": "Asset label",
+            "source": "Asset label",
+            "translation": "Rótulo do recurso"
+        },
         {
             "key": "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. Fix the error, then reimport",
             "source": "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. Fix the error, then reimport",
@@ -212,7 +316,11 @@
             "source": "Asset {AssetId} from the last session is no longer in the catalog",
             "translation": "O recurso {AssetId} da última sessão não está mais no catálogo"
         },
-        { "key": "Assets", "source": "Assets", "translation": "Recursos" },
+        {
+            "key": "Assets",
+            "source": "Assets",
+            "translation": "Recursos"
+        },
         {
             "key": "Assets directory not found: {Dir}. Type manifest will be empty",
             "source": "Assets directory not found: {Dir}. Type manifest will be empty",
@@ -223,26 +331,66 @@
             "source": "Assets: Clear Filters",
             "translation": "Recursos: Limpar filtros"
         },
-        { "key": "Assets: Copy", "source": "Assets: Copy", "translation": "Recursos: Copiar" },
-        { "key": "Assets: Copy Path", "source": "Assets: Copy Path", "translation": "Recursos: Copiar caminho" },
+        {
+            "key": "Assets: Copy",
+            "source": "Assets: Copy",
+            "translation": "Recursos: Copiar"
+        },
+        {
+            "key": "Assets: Copy Path",
+            "source": "Assets: Copy Path",
+            "translation": "Recursos: Copiar caminho"
+        },
         {
             "key": "Assets: Copy Relative Path",
             "source": "Assets: Copy Relative Path",
             "translation": "Recursos: Copiar caminho relativo"
         },
-        { "key": "Assets: Cut", "source": "Assets: Cut", "translation": "Recursos: Recortar" },
-        { "key": "Assets: Delete", "source": "Assets: Delete", "translation": "Recursos: Excluir" },
-        { "key": "Assets: Duplicate", "source": "Assets: Duplicate", "translation": "Recursos: Duplicar" },
-        { "key": "Assets: Paste", "source": "Assets: Paste", "translation": "Recursos: Colar" },
+        {
+            "key": "Assets: Cut",
+            "source": "Assets: Cut",
+            "translation": "Recursos: Recortar"
+        },
+        {
+            "key": "Assets: Delete",
+            "source": "Assets: Delete",
+            "translation": "Recursos: Excluir"
+        },
+        {
+            "key": "Assets: Duplicate",
+            "source": "Assets: Duplicate",
+            "translation": "Recursos: Duplicar"
+        },
+        {
+            "key": "Assets: Paste",
+            "source": "Assets: Paste",
+            "translation": "Recursos: Colar"
+        },
         {
             "key": "Assets: Recompile Scripts",
             "source": "Assets: Recompile Scripts",
             "translation": "Recursos: Recompilar scripts"
         },
-        { "key": "Assets: Reimport All", "source": "Assets: Reimport All", "translation": "Recursos: Reimportar tudo" },
-        { "key": "Assets: Rename", "source": "Assets: Rename", "translation": "Recursos: Renomear" },
-        { "key": "Assets: Search", "source": "Assets: Search", "translation": "Recursos: Buscar" },
-        { "key": "Assets: Select All", "source": "Assets: Select All", "translation": "Recursos: Selecionar tudo" },
+        {
+            "key": "Assets: Reimport All",
+            "source": "Assets: Reimport All",
+            "translation": "Recursos: Reimportar tudo"
+        },
+        {
+            "key": "Assets: Rename",
+            "source": "Assets: Rename",
+            "translation": "Recursos: Renomear"
+        },
+        {
+            "key": "Assets: Search",
+            "source": "Assets: Search",
+            "translation": "Recursos: Buscar"
+        },
+        {
+            "key": "Assets: Select All",
+            "source": "Assets: Select All",
+            "translation": "Recursos: Selecionar tudo"
+        },
         {
             "key": "Author",
             "source": "Author",
@@ -274,9 +422,21 @@
             "translation": "Disponíveis",
             "note": "Bricks that can be installed but are not in use yet."
         },
-        { "key": "Axis Opacity", "source": "Axis Opacity", "translation": "Opacidade dos eixos" },
-        { "key": "Axis Thickness", "source": "Axis Thickness", "translation": "Espessura dos eixos" },
-        { "key": "Background Tasks", "source": "Background Tasks", "translation": "Tarefas em segundo plano" },
+        {
+            "key": "Axis Opacity",
+            "source": "Axis Opacity",
+            "translation": "Opacidade dos eixos"
+        },
+        {
+            "key": "Axis Thickness",
+            "source": "Axis Thickness",
+            "translation": "Espessura dos eixos"
+        },
+        {
+            "key": "Background Tasks",
+            "source": "Background Tasks",
+            "translation": "Tarefas em segundo plano"
+        },
         {
             "key": "Background color for the Scene view.",
             "source": "Background color for the Scene view.",
@@ -323,7 +483,11 @@
             "source": "Base interface text size in points.",
             "translation": "Tamanho base do texto da interface em pontos."
         },
-        { "key": "Blog", "source": "Blog", "translation": "Blog" },
+        {
+            "key": "Blog",
+            "source": "Blog",
+            "translation": "Blog"
+        },
         {
             "key": "Brick",
             "source": "Brick",
@@ -362,17 +526,37 @@
             "source": "Brick {Brick}: type {Type} is not in its prebuilt assemblies",
             "translation": "Brick {Brick}: o tipo {Type} não está em suas assemblies pré-compiladas"
         },
-        { "key": "Bricks", "source": "Bricks", "translation": "Bricks" },
-        { "key": "Bricks settings", "source": "Bricks settings", "translation": "Configurações de bricks" },
-        { "key": "Bricks: {Message}", "source": "Bricks: {Message}", "translation": "Bricks: {Message}" },
-        { "key": "Browse…", "source": "Browse…", "translation": "Procurar…" },
+        {
+            "key": "Bricks",
+            "source": "Bricks",
+            "translation": "Bricks"
+        },
+        {
+            "key": "Bricks settings",
+            "source": "Bricks settings",
+            "translation": "Configurações de bricks"
+        },
+        {
+            "key": "Bricks: {Message}",
+            "source": "Bricks: {Message}",
+            "translation": "Bricks: {Message}"
+        },
+        {
+            "key": "Browse…",
+            "source": "Browse…",
+            "translation": "Procurar…"
+        },
         {
             "key": "Build",
             "source": "Build",
             "translation": "Compilar",
             "note": "Button that builds the player of a build profile."
         },
-        { "key": "Build & Run", "source": "Build & Run", "translation": "Compilar e executar" },
+        {
+            "key": "Build & Run",
+            "source": "Build & Run",
+            "translation": "Compilar e executar"
+        },
         {
             "key": "Build & Run, exports and play mode follow this profile",
             "source": "Build & Run, exports and play mode follow this profile",
@@ -384,9 +568,21 @@
             "translation": "Compilar e executar",
             "note": "Label of the background task that builds the player and runs it."
         },
-        { "key": "Build Profile", "source": "Build Profile", "translation": "Perfil de build" },
-        { "key": "Build Profiles", "source": "Build Profiles", "translation": "Perfis de build" },
-        { "key": "Build Profiles…", "source": "Build Profiles…", "translation": "Perfis de build…" },
+        {
+            "key": "Build Profile",
+            "source": "Build Profile",
+            "translation": "Perfil de build"
+        },
+        {
+            "key": "Build Profiles",
+            "source": "Build Profiles",
+            "translation": "Perfis de build"
+        },
+        {
+            "key": "Build Profiles…",
+            "source": "Build Profiles…",
+            "translation": "Perfis de build…"
+        },
         {
             "key": "Build a Development player and run it on the selected device",
             "source": "Build a Development player and run it on the selected device",
@@ -407,7 +603,11 @@
             "source": "Building user assembly",
             "translation": "Compilando a assembly do usuário"
         },
-        { "key": "Building {Project}", "source": "Building {Project}", "translation": "Compilando {Project}" },
+        {
+            "key": "Building {Project}",
+            "source": "Building {Project}",
+            "translation": "Compilando {Project}"
+        },
         {
             "key": "Built With",
             "source": "Built With",
@@ -432,9 +632,21 @@
             "source": "Built-in icons could not be written to {Folder}",
             "translation": "Não foi possível gravar os ícones internos em {Folder}"
         },
-        { "key": "Camera", "source": "Camera", "translation": "Câmera" },
-        { "key": "Camera options…", "source": "Camera options…", "translation": "Opções da câmera…" },
-        { "key": "Cancel", "source": "Cancel", "translation": "Cancelar" },
+        {
+            "key": "Camera",
+            "source": "Camera",
+            "translation": "Câmera"
+        },
+        {
+            "key": "Camera options…",
+            "source": "Camera options…",
+            "translation": "Opções da câmera…"
+        },
+        {
+            "key": "Cancel",
+            "source": "Cancel",
+            "translation": "Cancelar"
+        },
         {
             "key": "Cancelled",
             "source": "Cancelled",
@@ -502,7 +714,11 @@
             "translation": "Não é possível {Operation}: projeto não carregado, abra primeiro uma pasta de projeto",
             "note": "Operation is an English verb phrase such as build or play, shown as it was logged."
         },
-        { "key": "Cap FPS", "source": "Cap FPS", "translation": "Limitar FPS" },
+        {
+            "key": "Cap FPS",
+            "source": "Cap FPS",
+            "translation": "Limitar FPS"
+        },
         {
             "key": "Caption",
             "source": "Caption",
@@ -517,18 +733,42 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Category: {0}", "source": "Category: {0}", "translation": "Categoria: {0}" },
-        { "key": "Cell Size", "source": "Cell Size", "translation": "Tamanho da célula" },
+        {
+            "key": "Category: {0}",
+            "source": "Category: {0}",
+            "translation": "Categoria: {0}"
+        },
+        {
+            "key": "Cell Size",
+            "source": "Cell Size",
+            "translation": "Tamanho da célula"
+        },
         {
             "key": "Center",
             "source": "Center",
             "translation": "Centro",
             "note": "Pivot mode: transform around the center of the selection."
         },
-        { "key": "Center Pivot", "source": "Center Pivot", "translation": "Pivô central" },
-        { "key": "Changelog", "source": "Changelog", "translation": "Registro de alterações" },
-        { "key": "Check Again", "source": "Check Again", "translation": "Verificar novamente" },
-        { "key": "Checking assets", "source": "Checking assets", "translation": "Verificando recursos" },
+        {
+            "key": "Center Pivot",
+            "source": "Center Pivot",
+            "translation": "Pivô central"
+        },
+        {
+            "key": "Changelog",
+            "source": "Changelog",
+            "translation": "Registro de alterações"
+        },
+        {
+            "key": "Check Again",
+            "source": "Check Again",
+            "translation": "Verificar novamente"
+        },
+        {
+            "key": "Checking assets",
+            "source": "Checking assets",
+            "translation": "Verificando recursos"
+        },
         {
             "key": "Checking toolchain…",
             "source": "Checking toolchain…",
@@ -544,7 +784,11 @@
             "source": "Choose a new filename.",
             "translation": "Escolha um novo nome de arquivo."
         },
-        { "key": "Choose again…", "source": "Choose again…", "translation": "Escolher novamente…" },
+        {
+            "key": "Choose again…",
+            "source": "Choose again…",
+            "translation": "Escolher novamente…"
+        },
         {
             "key": "Choose an installed editor, browse for one, or describe your own.",
             "source": "Choose an installed editor, browse for one, or describe your own.",
@@ -571,21 +815,57 @@
             "source": "Clean up brick downloads",
             "translation": "Limpar downloads de bricks"
         },
-        { "key": "Clean up downloads…", "source": "Clean up downloads…", "translation": "Limpar downloads…" },
-        { "key": "Clear", "source": "Clear", "translation": "Limpar" },
-        { "key": "Clear Filters", "source": "Clear Filters", "translation": "Limpar filtros" },
-        { "key": "Clear filters", "source": "Clear filters", "translation": "Limpar filtros" },
+        {
+            "key": "Clean up downloads…",
+            "source": "Clean up downloads…",
+            "translation": "Limpar downloads…"
+        },
+        {
+            "key": "Clear",
+            "source": "Clear",
+            "translation": "Limpar"
+        },
+        {
+            "key": "Clear Filters",
+            "source": "Clear Filters",
+            "translation": "Limpar filtros"
+        },
+        {
+            "key": "Clear filters",
+            "source": "Clear filters",
+            "translation": "Limpar filtros"
+        },
         {
             "key": "Clear finished",
             "source": "Clear finished",
             "translation": "Limpar concluídas",
             "note": "Removes the finished background tasks from the list."
         },
-        { "key": "Clear on Build", "source": "Clear on Build", "translation": "Limpar ao compilar" },
-        { "key": "Clear on Play", "source": "Clear on Play", "translation": "Limpar ao executar" },
-        { "key": "Clear on Recompile", "source": "Clear on Recompile", "translation": "Limpar ao recompilar" },
-        { "key": "Clear search", "source": "Clear search", "translation": "Limpar busca" },
-        { "key": "Client", "source": "Client", "translation": "Cliente" },
+        {
+            "key": "Clear on Build",
+            "source": "Clear on Build",
+            "translation": "Limpar ao compilar"
+        },
+        {
+            "key": "Clear on Play",
+            "source": "Clear on Play",
+            "translation": "Limpar ao executar"
+        },
+        {
+            "key": "Clear on Recompile",
+            "source": "Clear on Recompile",
+            "translation": "Limpar ao recompilar"
+        },
+        {
+            "key": "Clear search",
+            "source": "Clear search",
+            "translation": "Limpar busca"
+        },
+        {
+            "key": "Client",
+            "source": "Client",
+            "translation": "Cliente"
+        },
         {
             "key": "Client Only",
             "source": "Client Only",
@@ -593,9 +873,21 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Close", "source": "Close", "translation": "Fechar" },
-        { "key": "Close options", "source": "Close options", "translation": "Fechar opções" },
-        { "key": "Collapse", "source": "Collapse", "translation": "Agrupar" },
+        {
+            "key": "Close",
+            "source": "Close",
+            "translation": "Fechar"
+        },
+        {
+            "key": "Close options",
+            "source": "Close options",
+            "translation": "Fechar opções"
+        },
+        {
+            "key": "Collapse",
+            "source": "Collapse",
+            "translation": "Agrupar"
+        },
         {
             "key": "Colors used throughout the workbench.",
             "source": "Colors used throughout the workbench.",
@@ -608,7 +900,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Command Palette", "source": "Command Palette", "translation": "Paleta de comandos" },
+        {
+            "key": "Command Palette",
+            "source": "Command Palette",
+            "translation": "Paleta de comandos"
+        },
         {
             "key": "Command {CommandId} is not registered",
             "source": "Command {CommandId} is not registered",
@@ -647,15 +943,27 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Compile scripts", "source": "Compile scripts", "translation": "Compilar scripts" },
-        { "key": "Compiling scripts", "source": "Compiling scripts", "translation": "Compilando scripts" },
+        {
+            "key": "Compile scripts",
+            "source": "Compile scripts",
+            "translation": "Compilar scripts"
+        },
+        {
+            "key": "Compiling scripts",
+            "source": "Compiling scripts",
+            "translation": "Compilando scripts"
+        },
         {
             "key": "Completed",
             "source": "Completed",
             "translation": "Concluída",
             "note": "Status of a background task."
         },
-        { "key": "Component tests", "source": "Component tests", "translation": "Testes de componentes" },
+        {
+            "key": "Component tests",
+            "source": "Component tests",
+            "translation": "Testes de componentes"
+        },
         {
             "key": "Configuration",
             "source": "Configuration",
@@ -663,7 +971,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Contributors", "source": "Contributors", "translation": "Colaboradores" },
+        {
+            "key": "Contributors",
+            "source": "Contributors",
+            "translation": "Colaboradores"
+        },
         {
             "key": "Copied {Count} managed assemblies of {Package} into Precast~/lib",
             "source": "Copied {Count} managed assemblies of {Package} into Precast~/lib",
@@ -674,17 +986,61 @@
             "source": "Copied {File} to export output: {Path}",
             "translation": "{File} copiado para a saída da exportação: {Path}"
         },
-        { "key": "Copy", "source": "Copy", "translation": "Copiar" },
-        { "key": "Copy All", "source": "Copy All", "translation": "Copiar tudo" },
-        { "key": "Copy Asset ID", "source": "Copy Asset ID", "translation": "Copiar ID do recurso" },
-        { "key": "Copy Component", "source": "Copy Component", "translation": "Copiar componente" },
-        { "key": "Copy Line", "source": "Copy Line", "translation": "Copiar linha" },
-        { "key": "Copy Name", "source": "Copy Name", "translation": "Copiar nome" },
-        { "key": "Copy Node", "source": "Copy Node", "translation": "Copiar nó" },
-        { "key": "Copy Path", "source": "Copy Path", "translation": "Copiar caminho" },
-        { "key": "Copy Relative Path", "source": "Copy Relative Path", "translation": "Copiar caminho relativo" },
-        { "key": "Copy assets of {0}", "source": "Copy assets of {0}", "translation": "Copiar recursos de {0}" },
-        { "key": "Copy into project", "source": "Copy into project", "translation": "Copiar para o projeto" },
+        {
+            "key": "Copy",
+            "source": "Copy",
+            "translation": "Copiar"
+        },
+        {
+            "key": "Copy All",
+            "source": "Copy All",
+            "translation": "Copiar tudo"
+        },
+        {
+            "key": "Copy Asset ID",
+            "source": "Copy Asset ID",
+            "translation": "Copiar ID do recurso"
+        },
+        {
+            "key": "Copy Component",
+            "source": "Copy Component",
+            "translation": "Copiar componente"
+        },
+        {
+            "key": "Copy Line",
+            "source": "Copy Line",
+            "translation": "Copiar linha"
+        },
+        {
+            "key": "Copy Name",
+            "source": "Copy Name",
+            "translation": "Copiar nome"
+        },
+        {
+            "key": "Copy Node",
+            "source": "Copy Node",
+            "translation": "Copiar nó"
+        },
+        {
+            "key": "Copy Path",
+            "source": "Copy Path",
+            "translation": "Copiar caminho"
+        },
+        {
+            "key": "Copy Relative Path",
+            "source": "Copy Relative Path",
+            "translation": "Copiar caminho relativo"
+        },
+        {
+            "key": "Copy assets of {0}",
+            "source": "Copy assets of {0}",
+            "translation": "Copiar recursos de {0}"
+        },
+        {
+            "key": "Copy into project",
+            "source": "Copy into project",
+            "translation": "Copiar para o projeto"
+        },
         {
             "key": "Copy {0, plural, one {# item} other {# items}} from a brick? Copies get new ids and do not follow brick updates.",
             "source": "Copy {0, plural, one {# item} other {# items}} from a brick? Copies get new ids and do not follow brick updates.",
@@ -888,30 +1244,67 @@
             "translation": "Não foi possível {Action, select, undo {desfazer} redo {refazer} other {{Action}}} a última alteração",
             "note": "Action is undo or redo."
         },
-        { "key": "Create", "source": "Create", "translation": "Criar" },
-        { "key": "Create Prefab", "source": "Create Prefab", "translation": "Criar prefab" },
+        {
+            "key": "Create",
+            "source": "Create",
+            "translation": "Criar"
+        },
+        {
+            "key": "Create Prefab",
+            "source": "Create Prefab",
+            "translation": "Criar prefab"
+        },
         {
             "key": "Create Prefab Variant",
             "source": "Create Prefab Variant",
             "translation": "Criar variante de prefab"
         },
-        { "key": "Critical", "source": "Critical", "translation": "Crítico", "note": "A log level, the most severe." },
-        { "key": "Custom…", "source": "Custom…", "translation": "Personalizado…" },
-        { "key": "Cut", "source": "Cut", "translation": "Recortar" },
-        { "key": "Cut Node", "source": "Cut Node", "translation": "Recortar nó" },
+        {
+            "key": "Critical",
+            "source": "Critical",
+            "translation": "Crítico",
+            "note": "A log level, the most severe."
+        },
+        {
+            "key": "Custom…",
+            "source": "Custom…",
+            "translation": "Personalizado…"
+        },
+        {
+            "key": "Cut",
+            "source": "Cut",
+            "translation": "Recortar"
+        },
+        {
+            "key": "Cut Node",
+            "source": "Cut Node",
+            "translation": "Recortar nó"
+        },
         {
             "key": "DDS declares {Declared} mip levels but only {Present} fit in the file; using those",
             "source": "DDS declares {Declared} mip levels but only {Present} fit in the file; using those",
             "translation": "O DDS declara {Declared} níveis de mip, mas só {Present} cabem no arquivo; usando esses"
         },
-        { "key": "Data Asset", "source": "Data Asset", "translation": "Recurso de dados" },
-        { "key": "Debug", "source": "Debug", "translation": "Depuração" },
+        {
+            "key": "Data Asset",
+            "source": "Data Asset",
+            "translation": "Recurso de dados"
+        },
+        {
+            "key": "Debug",
+            "source": "Debug",
+            "translation": "Depuração"
+        },
         {
             "key": "Declared by the project, but its source could not be resolved.",
             "source": "Declared by the project, but its source could not be resolved.",
             "translation": "Declarado pelo projeto, mas a origem não pôde ser resolvida."
         },
-        { "key": "Default", "source": "Default", "translation": "Padrão" },
+        {
+            "key": "Default",
+            "source": "Default",
+            "translation": "Padrão"
+        },
         {
             "key": "Definition",
             "source": "Definition",
@@ -919,8 +1312,16 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Delete", "source": "Delete", "translation": "Excluir" },
-        { "key": "Delete Node", "source": "Delete Node", "translation": "Excluir nó" },
+        {
+            "key": "Delete",
+            "source": "Delete",
+            "translation": "Excluir"
+        },
+        {
+            "key": "Delete Node",
+            "source": "Delete Node",
+            "translation": "Excluir nó"
+        },
         {
             "key": "Dependencies",
             "source": "Dependencies",
@@ -951,8 +1352,16 @@
             "source": "Destroying {Node} threw",
             "translation": "A destruição de {Node} lançou uma exceção"
         },
-        { "key": "Details", "source": "Details", "translation": "Detalhes" },
-        { "key": "Details Table", "source": "Details Table", "translation": "Tabela de detalhes" },
+        {
+            "key": "Details",
+            "source": "Details",
+            "translation": "Detalhes"
+        },
+        {
+            "key": "Details Table",
+            "source": "Details Table",
+            "translation": "Tabela de detalhes"
+        },
         {
             "key": "Dev Dependencies",
             "source": "Dev Dependencies",
@@ -979,10 +1388,27 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Disable", "source": "Disable", "translation": "Desativar", "note": "Stages turning a brick off." },
-        { "key": "Disable brick {0}", "source": "Disable brick {0}", "translation": "Desativar brick {0}" },
-        { "key": "Discard", "source": "Discard", "translation": "Descartar" },
-        { "key": "Discord", "source": "Discord", "translation": "Discord" },
+        {
+            "key": "Disable",
+            "source": "Disable",
+            "translation": "Desativar",
+            "note": "Stages turning a brick off."
+        },
+        {
+            "key": "Disable brick {0}",
+            "source": "Disable brick {0}",
+            "translation": "Desativar brick {0}"
+        },
+        {
+            "key": "Discard",
+            "source": "Discard",
+            "translation": "Descartar"
+        },
+        {
+            "key": "Discord",
+            "source": "Discord",
+            "translation": "Discord"
+        },
         {
             "key": "Discover",
             "source": "Discover",
@@ -1027,35 +1453,87 @@
             "source": "Document kind {Kind} could not open {Path}",
             "translation": "O tipo de documento {Kind} não pôde abrir {Path}"
         },
-        { "key": "Documentation", "source": "Documentation", "translation": "Documentação" },
+        {
+            "key": "Documentation",
+            "source": "Documentation",
+            "translation": "Documentação"
+        },
         {
             "key": "Documentation & Community",
             "source": "Documentation & Community",
             "translation": "Documentação e comunidade"
         },
-        { "key": "Documents", "source": "Documents", "translation": "Documentos" },
-        { "key": "Don't Save", "source": "Don't Save", "translation": "Não salvar" },
-        { "key": "Downloaded, not in use", "source": "Downloaded, not in use", "translation": "Baixado, sem uso" },
-        { "key": "Downloads", "source": "Downloads", "translation": "Downloads" },
+        {
+            "key": "Documents",
+            "source": "Documents",
+            "translation": "Documentos"
+        },
+        {
+            "key": "Don't Save",
+            "source": "Don't Save",
+            "translation": "Não salvar"
+        },
+        {
+            "key": "Downloaded, not in use",
+            "source": "Downloaded, not in use",
+            "translation": "Baixado, sem uso"
+        },
+        {
+            "key": "Downloads",
+            "source": "Downloads",
+            "translation": "Downloads"
+        },
         {
             "key": "Dropped: {0}",
             "source": "Dropped: {0}",
             "translation": "Descartadas: {0}",
             "note": "{0} is how many log events the Output panel dropped."
         },
-        { "key": "Duplicate", "source": "Duplicate", "translation": "Duplicar" },
-        { "key": "Duplicate Node", "source": "Duplicate Node", "translation": "Duplicar nó" },
-        { "key": "Edit", "source": "Edit", "translation": "Editar" },
-        { "key": "Edit Source", "source": "Edit Source", "translation": "Editar código-fonte" },
+        {
+            "key": "Duplicate",
+            "source": "Duplicate",
+            "translation": "Duplicar"
+        },
+        {
+            "key": "Duplicate Node",
+            "source": "Duplicate Node",
+            "translation": "Duplicar nó"
+        },
+        {
+            "key": "Edit",
+            "source": "Edit",
+            "translation": "Editar"
+        },
+        {
+            "key": "Edit Source",
+            "source": "Edit Source",
+            "translation": "Editar código-fonte"
+        },
         {
             "key": "Edit: Keyboard Shortcuts…",
             "source": "Edit: Keyboard Shortcuts…",
             "translation": "Editar: Atalhos de teclado…"
         },
-        { "key": "Edit: Redo", "source": "Edit: Redo", "translation": "Editar: Refazer" },
-        { "key": "Edit: Settings…", "source": "Edit: Settings…", "translation": "Editar: Configurações…" },
-        { "key": "Edit: Undo", "source": "Edit: Undo", "translation": "Editar: Desfazer" },
-        { "key": "Editor", "source": "Editor", "translation": "Editor" },
+        {
+            "key": "Edit: Redo",
+            "source": "Edit: Redo",
+            "translation": "Editar: Refazer"
+        },
+        {
+            "key": "Edit: Settings…",
+            "source": "Edit: Settings…",
+            "translation": "Editar: Configurações…"
+        },
+        {
+            "key": "Edit: Undo",
+            "source": "Edit: Undo",
+            "translation": "Editar: Desfazer"
+        },
+        {
+            "key": "Editor",
+            "source": "Editor",
+            "translation": "Editor"
+        },
         {
             "key": "Editor Assemblies",
             "source": "Editor Assemblies",
@@ -1143,8 +1621,17 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Empty Sky Color", "source": "Empty Sky Color", "translation": "Cor do céu vazio" },
-        { "key": "Enable", "source": "Enable", "translation": "Ativar", "note": "Stages turning a brick on." },
+        {
+            "key": "Empty Sky Color",
+            "source": "Empty Sky Color",
+            "translation": "Cor do céu vazio"
+        },
+        {
+            "key": "Enable",
+            "source": "Enable",
+            "translation": "Ativar",
+            "note": "Stages turning a brick on."
+        },
         {
             "key": "Engines",
             "source": "Engines",
@@ -1152,7 +1639,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "English", "source": "English", "translation": "English" },
+        {
+            "key": "English",
+            "source": "English",
+            "translation": "English"
+        },
         {
             "key": "Entitlement",
             "source": "Entitlement",
@@ -1160,15 +1651,32 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Entry lines", "source": "Entry lines", "translation": "Linhas por entrada" },
-        { "key": "Error", "source": "Error", "translation": "Erro", "note": "A log level." },
-        { "key": "Error scanning {Path}", "source": "Error scanning {Path}", "translation": "Erro ao varrer {Path}" },
+        {
+            "key": "Entry lines",
+            "source": "Entry lines",
+            "translation": "Linhas por entrada"
+        },
+        {
+            "key": "Error",
+            "source": "Error",
+            "translation": "Erro",
+            "note": "A log level."
+        },
+        {
+            "key": "Error scanning {Path}",
+            "source": "Error scanning {Path}",
+            "translation": "Erro ao varrer {Path}"
+        },
         {
             "key": "Error while unloading previous assembly context",
             "source": "Error while unloading previous assembly context",
             "translation": "Erro ao descarregar o contexto de assembly anterior"
         },
-        { "key": "Errors", "source": "Errors", "translation": "Erros" },
+        {
+            "key": "Errors",
+            "source": "Errors",
+            "translation": "Erros"
+        },
         {
             "key": "Eula",
             "source": "Eula",
@@ -1176,7 +1684,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Event: {0}", "source": "Event: {0}", "translation": "Evento: {0}" },
+        {
+            "key": "Event: {0}",
+            "source": "Event: {0}",
+            "translation": "Evento: {0}"
+        },
         {
             "key": "Everything",
             "source": "Everything",
@@ -1197,15 +1709,31 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Exit", "source": "Exit", "translation": "Sair" },
+        {
+            "key": "Exit",
+            "source": "Exit",
+            "translation": "Sair"
+        },
         {
             "key": "Exiting without saving documents with unsaved changes: {Documents}",
             "source": "Exiting without saving documents with unsaved changes: {Documents}",
             "translation": "Saindo sem salvar documentos com alterações não salvas: {Documents}"
         },
-        { "key": "Export", "source": "Export", "translation": "Exportar" },
-        { "key": "Export JSON", "source": "Export JSON", "translation": "Exportar JSON" },
-        { "key": "Export Output", "source": "Export Output", "translation": "Exportar saída" },
+        {
+            "key": "Export",
+            "source": "Export",
+            "translation": "Exportar"
+        },
+        {
+            "key": "Export JSON",
+            "source": "Export JSON",
+            "translation": "Exportar JSON"
+        },
+        {
+            "key": "Export Output",
+            "source": "Export Output",
+            "translation": "Exportar saída"
+        },
         {
             "key": "Export failed: {Output}\n{Error}",
             "source": "Export failed: {Output}\n{Error}",
@@ -1216,21 +1744,42 @@
             "source": "Export output path: {Path}",
             "translation": "Caminho da saída da exportação: {Path}"
         },
-        { "key": "Export succeeded", "source": "Export succeeded", "translation": "Exportação concluída" },
-        { "key": "Export text", "source": "Export text", "translation": "Exportar texto" },
+        {
+            "key": "Export succeeded",
+            "source": "Export succeeded",
+            "translation": "Exportação concluída"
+        },
+        {
+            "key": "Export text",
+            "source": "Export text",
+            "translation": "Exportar texto"
+        },
         {
             "key": "Export the game with this profile",
             "source": "Export the game with this profile",
             "translation": "Exporta o jogo com este perfil"
         },
-        { "key": "External Editor", "source": "External Editor", "translation": "Editor externo" },
-        { "key": "External Tools", "source": "External Tools", "translation": "Ferramentas externas" },
+        {
+            "key": "External Editor",
+            "source": "External Editor",
+            "translation": "Editor externo"
+        },
+        {
+            "key": "External Tools",
+            "source": "External Tools",
+            "translation": "Ferramentas externas"
+        },
         {
             "key": "External editor {Type} could not be created",
             "source": "External editor {Type} could not be created",
             "translation": "Não foi possível criar o editor externo {Type}"
         },
-        { "key": "Failed", "source": "Failed", "translation": "Falhou", "note": "Status of a background task." },
+        {
+            "key": "Failed",
+            "source": "Failed",
+            "translation": "Falhou",
+            "note": "Status of a background task."
+        },
         {
             "key": "Failed to add component {Type}",
             "source": "Failed to add component {Type}",
@@ -1436,26 +1985,82 @@
             "source": "Fallback scene load failed for asset {AssetId}: file does not exist at {AbsolutePath}",
             "translation": "O carregamento alternativo da cena falhou para o recurso {AssetId}: o arquivo não existe em {AbsolutePath}"
         },
-        { "key": "Far Clip", "source": "Far Clip", "translation": "Plano distante" },
-        { "key": "Far clip", "source": "Far clip", "translation": "Plano distante" },
+        {
+            "key": "Far Clip",
+            "source": "Far Clip",
+            "translation": "Plano distante"
+        },
+        {
+            "key": "Far clip",
+            "source": "Far clip",
+            "translation": "Plano distante"
+        },
         {
             "key": "Fav",
             "source": "Fav",
             "translation": "Fav",
             "note": "Short checkbox label that limits the asset list to favorites."
         },
-        { "key": "Favorites", "source": "Favorites", "translation": "Favoritos" },
-        { "key": "Favorites in tree", "source": "Favorites in tree", "translation": "Favoritos na árvore" },
-        { "key": "Field Of View", "source": "Field Of View", "translation": "Campo de visão" },
-        { "key": "Field of view (°)", "source": "Field of view (°)", "translation": "Campo de visão (°)" },
-        { "key": "File", "source": "File", "translation": "Arquivo" },
-        { "key": "File: Exit", "source": "File: Exit", "translation": "Arquivo: Sair" },
-        { "key": "File: New Project…", "source": "File: New Project…", "translation": "Arquivo: Novo projeto…" },
-        { "key": "File: New Scene", "source": "File: New Scene", "translation": "Arquivo: Nova cena" },
-        { "key": "File: Open Project…", "source": "File: Open Project…", "translation": "Arquivo: Abrir projeto…" },
-        { "key": "File: Save", "source": "File: Save", "translation": "Arquivo: Salvar" },
-        { "key": "File: Save All", "source": "File: Save All", "translation": "Arquivo: Salvar tudo" },
-        { "key": "Filter tests", "source": "Filter tests", "translation": "Filtrar testes" },
+        {
+            "key": "Favorites",
+            "source": "Favorites",
+            "translation": "Favoritos"
+        },
+        {
+            "key": "Favorites in tree",
+            "source": "Favorites in tree",
+            "translation": "Favoritos na árvore"
+        },
+        {
+            "key": "Field Of View",
+            "source": "Field Of View",
+            "translation": "Campo de visão"
+        },
+        {
+            "key": "Field of view (°)",
+            "source": "Field of view (°)",
+            "translation": "Campo de visão (°)"
+        },
+        {
+            "key": "File",
+            "source": "File",
+            "translation": "Arquivo"
+        },
+        {
+            "key": "File: Exit",
+            "source": "File: Exit",
+            "translation": "Arquivo: Sair"
+        },
+        {
+            "key": "File: New Project…",
+            "source": "File: New Project…",
+            "translation": "Arquivo: Novo projeto…"
+        },
+        {
+            "key": "File: New Scene",
+            "source": "File: New Scene",
+            "translation": "Arquivo: Nova cena"
+        },
+        {
+            "key": "File: Open Project…",
+            "source": "File: Open Project…",
+            "translation": "Arquivo: Abrir projeto…"
+        },
+        {
+            "key": "File: Save",
+            "source": "File: Save",
+            "translation": "Arquivo: Salvar"
+        },
+        {
+            "key": "File: Save All",
+            "source": "File: Save All",
+            "translation": "Arquivo: Salvar tudo"
+        },
+        {
+            "key": "Filter tests",
+            "source": "Filter tests",
+            "translation": "Filtrar testes"
+        },
         {
             "key": "Final fallback deserialization failed for scene asset {AssetId} from {AbsolutePath}",
             "source": "Final fallback deserialization failed for scene asset {AssetId} from {AbsolutePath}",
@@ -1466,17 +2071,41 @@
             "source": "Find themes to install as bricks.",
             "translation": "Encontre temas para instalar como bricks."
         },
-        { "key": "Folder", "source": "Folder", "translation": "Pasta" },
-        { "key": "Follow", "source": "Follow", "translation": "Acompanhar" },
-        { "key": "Fonts", "source": "Fonts", "translation": "Fontes" },
+        {
+            "key": "Folder",
+            "source": "Folder",
+            "translation": "Pasta"
+        },
+        {
+            "key": "Follow",
+            "source": "Follow",
+            "translation": "Acompanhar"
+        },
+        {
+            "key": "Fonts",
+            "source": "Fonts",
+            "translation": "Fontes"
+        },
         {
             "key": "Fraction of the move speed one scroll notch travels.",
             "source": "Fraction of the move speed one scroll notch travels.",
             "translation": "Fração da velocidade de movimento percorrida por passo da roda."
         },
-        { "key": "Frame Selected", "source": "Frame Selected", "translation": "Enquadrar seleção" },
-        { "key": "Frame selected", "source": "Frame selected", "translation": "Enquadrar seleção" },
-        { "key": "Game", "source": "Game", "translation": "Jogo" },
+        {
+            "key": "Frame Selected",
+            "source": "Frame Selected",
+            "translation": "Enquadrar seleção"
+        },
+        {
+            "key": "Frame selected",
+            "source": "Frame selected",
+            "translation": "Enquadrar seleção"
+        },
+        {
+            "key": "Game",
+            "source": "Game",
+            "translation": "Jogo"
+        },
         {
             "key": "Game rendering failed — see the log.",
             "source": "Game rendering failed — see the log.",
@@ -1497,24 +2126,72 @@
             "source": "Gaya loaded {Count} plugin(s): {Plugins}",
             "translation": "Gaya carregou {Count, plural, one {# plugin} other {# plugins}}: {Plugins}"
         },
-        { "key": "General", "source": "General", "translation": "Geral" },
-        { "key": "Generating the projects", "source": "Generating the projects", "translation": "Gerando os projetos" },
+        {
+            "key": "General",
+            "source": "General",
+            "translation": "Geral"
+        },
+        {
+            "key": "Generating the projects",
+            "source": "Generating the projects",
+            "translation": "Gerando os projetos"
+        },
         {
             "key": "Git repository, optionally ending in #tag or #branch",
             "source": "Git repository, optionally ending in #tag or #branch",
             "translation": "Repositório git, opcionalmente terminando em #tag ou #branch",
             "note": "#tag and #branch are git ref suffixes typed by the user; keep them as is."
         },
-        { "key": "Gizmos", "source": "Gizmos", "translation": "Gizmos" },
-        { "key": "Global", "source": "Global", "translation": "Global" },
-        { "key": "Graphics Settings", "source": "Graphics Settings", "translation": "Configurações de gráficos" },
-        { "key": "Grid", "source": "Grid", "translation": "Grade" },
-        { "key": "Grid zoom", "source": "Grid zoom", "translation": "Escala da grade" },
-        { "key": "Group", "source": "Group", "translation": "Grupo" },
-        { "key": "Half Extent", "source": "Half Extent", "translation": "Semiextensão" },
-        { "key": "Help", "source": "Help", "translation": "Ajuda" },
-        { "key": "Help: About", "source": "Help: About", "translation": "Ajuda: Sobre" },
-        { "key": "Hidden by parent", "source": "Hidden by parent", "translation": "Oculto pelo nó pai" },
+        {
+            "key": "Gizmos",
+            "source": "Gizmos",
+            "translation": "Gizmos"
+        },
+        {
+            "key": "Global",
+            "source": "Global",
+            "translation": "Global"
+        },
+        {
+            "key": "Graphics Settings",
+            "source": "Graphics Settings",
+            "translation": "Configurações de gráficos"
+        },
+        {
+            "key": "Grid",
+            "source": "Grid",
+            "translation": "Grade"
+        },
+        {
+            "key": "Grid zoom",
+            "source": "Grid zoom",
+            "translation": "Escala da grade"
+        },
+        {
+            "key": "Group",
+            "source": "Group",
+            "translation": "Grupo"
+        },
+        {
+            "key": "Half Extent",
+            "source": "Half Extent",
+            "translation": "Semiextensão"
+        },
+        {
+            "key": "Help",
+            "source": "Help",
+            "translation": "Ajuda"
+        },
+        {
+            "key": "Help: About",
+            "source": "Help: About",
+            "translation": "Ajuda: Sobre"
+        },
+        {
+            "key": "Hidden by parent",
+            "source": "Hidden by parent",
+            "translation": "Oculto pelo nó pai"
+        },
         {
             "key": "Hide in Scene view",
             "source": "Hide in Scene view",
@@ -1536,8 +2213,16 @@
             "source": "How the Output console displays its entries and when it clears itself.",
             "translation": "Como o console de saída exibe suas entradas e quando ele se limpa."
         },
-        { "key": "Icon Themes", "source": "Icon Themes", "translation": "Temas de ícones" },
-        { "key": "Icons", "source": "Icons", "translation": "Ícones" },
+        {
+            "key": "Icon Themes",
+            "source": "Icon Themes",
+            "translation": "Temas de ícones"
+        },
+        {
+            "key": "Icons",
+            "source": "Icons",
+            "translation": "Ícones"
+        },
         {
             "key": "Id",
             "source": "Id",
@@ -1561,16 +2246,6 @@
             "translation": "Ignorando o idioma malformado {Locale}; mantendo {Active}"
         },
         {
-            "key": "Ignoring malformed project locale {Locale}; using the English source",
-            "source": "Ignoring malformed project locale {Locale}; using the English source",
-            "translation": "Ignorando o idioma malformado do projeto {Locale}; usando o inglês de origem"
-        },
-        {
-            "key": "Ignoring the project's locale fallback policy; using the English source",
-            "source": "Ignoring the project's locale fallback policy; using the English source",
-            "translation": "Ignorando a política de idioma alternativo do projeto; usando o inglês de origem"
-        },
-        {
             "key": "Images",
             "source": "Images",
             "translation": null,
@@ -1583,7 +2258,11 @@
             "translation": "Importar",
             "note": "Button that imports the chosen files as assets."
         },
-        { "key": "Import asset", "source": "Import asset", "translation": "Importar recurso" },
+        {
+            "key": "Import asset",
+            "source": "Import asset",
+            "translation": "Importar recurso"
+        },
         {
             "key": "Import timing per stage:\n{Table}",
             "source": "Import timing per stage:\n{Table}",
@@ -1609,7 +2288,11 @@
             "source": "Importer {ImporterId} failed to enumerate child assets for {Source}",
             "translation": "O importador {ImporterId} falhou ao enumerar os recursos filhos de {Source}"
         },
-        { "key": "Import…", "source": "Import…", "translation": "Importar…" },
+        {
+            "key": "Import…",
+            "source": "Import…",
+            "translation": "Importar…"
+        },
         {
             "key": "In use",
             "source": "In use",
@@ -1621,17 +2304,37 @@
             "source": "In use, local to the project",
             "translation": "Em uso, local ao projeto"
         },
-        { "key": "Indexing assets", "source": "Indexing assets", "translation": "Indexando recursos" },
-        { "key": "Information", "source": "Information", "translation": "Informações" },
+        {
+            "key": "Indexing assets",
+            "source": "Indexing assets",
+            "translation": "Indexando recursos"
+        },
+        {
+            "key": "Information",
+            "source": "Information",
+            "translation": "Informações"
+        },
         {
             "key": "Inherited from",
             "source": "Inherited from",
             "translation": "Herdado de",
             "note": "Followed by a settings scope name, as in: Inherited from Global."
         },
-        { "key": "Input", "source": "Input", "translation": "Entrada" },
-        { "key": "Input Actions", "source": "Input Actions", "translation": "Ações de entrada" },
-        { "key": "Input Settings", "source": "Input Settings", "translation": "Configurações de entrada" },
+        {
+            "key": "Input",
+            "source": "Input",
+            "translation": "Entrada"
+        },
+        {
+            "key": "Input Actions",
+            "source": "Input Actions",
+            "translation": "Ações de entrada"
+        },
+        {
+            "key": "Input Settings",
+            "source": "Input Settings",
+            "translation": "Configurações de entrada"
+        },
         {
             "key": "Input actions asset {AssetId} could not be loaded",
             "source": "Input actions asset {AssetId} could not be loaded",
@@ -1652,7 +2355,11 @@
             "source": "Input bindings could not be saved to {Path}",
             "translation": "Não foi possível salvar os mapeamentos de entrada em {Path}"
         },
-        { "key": "Inspector", "source": "Inspector", "translation": "Inspetor" },
+        {
+            "key": "Inspector",
+            "source": "Inspector",
+            "translation": "Inspetor"
+        },
         {
             "key": "Inspector button {Method} failed on {Target}",
             "source": "Inspector button {Method} failed on {Target}",
@@ -1664,15 +2371,27 @@
             "translation": "{Kind} do Inspetor de {Member} falhou em {Target}",
             "note": "Kind is the inspector step that failed, shown as it was logged."
         },
-        { "key": "Install brick {0}", "source": "Install brick {0}", "translation": "Instalar brick {0}" },
+        {
+            "key": "Install brick {0}",
+            "source": "Install brick {0}",
+            "translation": "Instalar brick {0}"
+        },
         {
             "key": "Install the {0} platform brick.",
             "source": "Install the {0} platform brick.",
             "translation": "Instale o brick de plataforma {0}.",
             "note": "{0} is the name of a platform such as Linux."
         },
-        { "key": "Installed", "source": "Installed", "translation": "Instalados" },
-        { "key": "Instanced Model", "source": "Instanced Model", "translation": "Modelo instanciado" },
+        {
+            "key": "Installed",
+            "source": "Installed",
+            "translation": "Instalados"
+        },
+        {
+            "key": "Instanced Model",
+            "source": "Instanced Model",
+            "translation": "Modelo instanciado"
+        },
         {
             "key": "Integrity",
             "source": "Integrity",
@@ -1680,14 +2399,26 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Intermediate Every", "source": "Intermediate Every", "translation": "Intermediária a cada" },
-        { "key": "Intermediate Opacity", "source": "Intermediate Opacity", "translation": "Opacidade intermediária" },
+        {
+            "key": "Intermediate Every",
+            "source": "Intermediate Every",
+            "translation": "Intermediária a cada"
+        },
+        {
+            "key": "Intermediate Opacity",
+            "source": "Intermediate Opacity",
+            "translation": "Opacidade intermediária"
+        },
         {
             "key": "Intermediate Thickness",
             "source": "Intermediate Thickness",
             "translation": "Espessura intermediária"
         },
-        { "key": "Issues", "source": "Issues", "translation": "Problemas" },
+        {
+            "key": "Issues",
+            "source": "Issues",
+            "translation": "Problemas"
+        },
         {
             "key": "Japanese and Simplified Chinese interface translations are available.",
             "source": "Japanese and Simplified Chinese interface translations are available.",
@@ -1698,7 +2429,11 @@
             "source": "Keeps the newest version of each brick and every version this project or Studio uses. Another project that pinned a removed version downloads it again.",
             "translation": "Mantém a versão mais recente de cada brick e todas as versões usadas por este projeto ou pelo Studio. Outro projeto que fixou uma versão removida a baixa novamente."
         },
-        { "key": "Keyboard Shortcuts…", "source": "Keyboard Shortcuts…", "translation": "Atalhos de teclado…" },
+        {
+            "key": "Keyboard Shortcuts…",
+            "source": "Keyboard Shortcuts…",
+            "translation": "Atalhos de teclado…"
+        },
         {
             "key": "Keys",
             "source": "Keys",
@@ -1713,14 +2448,22 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Label name", "source": "Label name", "translation": "Nome do rótulo" },
+        {
+            "key": "Label name",
+            "source": "Label name",
+            "translation": "Nome do rótulo"
+        },
         {
             "key": "Labels",
             "source": "Labels",
             "translation": "Rótulos",
             "note": "Asset labels, as a filter and as a menu."
         },
-        { "key": "Language", "source": "Language", "translation": "Idioma" },
+        {
+            "key": "Language",
+            "source": "Language",
+            "translation": "Idioma"
+        },
         {
             "key": "Launching play runtime: {File} {Args}",
             "source": "Launching play runtime: {File} {Args}",
@@ -1731,7 +2474,11 @@
             "source": "Layer reference {GroupId}/{ValueId} is missing in the session layout",
             "translation": "A referência de camada {GroupId}/{ValueId} não existe no layout da sessão"
         },
-        { "key": "Layers", "source": "Layers", "translation": "Camadas" },
+        {
+            "key": "Layers",
+            "source": "Layers",
+            "translation": "Camadas"
+        },
         {
             "key": "Level: {0}",
             "source": "Level: {0}",
@@ -1745,8 +2492,16 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Light", "source": "Light", "translation": "Luz" },
-        { "key": "Line Renderer", "source": "Line Renderer", "translation": "Renderizador de linha" },
+        {
+            "key": "Light",
+            "source": "Light",
+            "translation": "Luz"
+        },
+        {
+            "key": "Line Renderer",
+            "source": "Line Renderer",
+            "translation": "Renderizador de linha"
+        },
         {
             "key": "Links",
             "source": "Links",
@@ -1781,27 +2536,67 @@
             "source": "Loading runtime hierarchy",
             "translation": "Carregando a hierarquia em execução"
         },
-        { "key": "Loading the scene…", "source": "Loading the scene…", "translation": "Carregando a cena…" },
+        {
+            "key": "Loading the scene…",
+            "source": "Loading the scene…",
+            "translation": "Carregando a cena…"
+        },
         {
             "key": "Local",
             "source": "Local",
             "translation": "Local",
             "note": "A brick that lives in the project folder."
         },
-        { "key": "Local axes", "source": "Local axes", "translation": "Eixos locais" },
-        { "key": "Lock node", "source": "Lock node", "translation": "Bloquear nó" },
-        { "key": "Locked Layers", "source": "Locked Layers", "translation": "Camadas bloqueadas" },
-        { "key": "Locked by parent", "source": "Locked by parent", "translation": "Bloqueado pelo nó pai" },
-        { "key": "Locked layers", "source": "Locked layers", "translation": "Camadas bloqueadas" },
-        { "key": "Look", "source": "Look", "translation": "Estilo" },
-        { "key": "Look Sensitivity", "source": "Look Sensitivity", "translation": "Sensibilidade da câmera" },
-        { "key": "Look sensitivity", "source": "Look sensitivity", "translation": "Sensibilidade do olhar" },
+        {
+            "key": "Local axes",
+            "source": "Local axes",
+            "translation": "Eixos locais"
+        },
+        {
+            "key": "Lock node",
+            "source": "Lock node",
+            "translation": "Bloquear nó"
+        },
+        {
+            "key": "Locked Layers",
+            "source": "Locked Layers",
+            "translation": "Camadas bloqueadas"
+        },
+        {
+            "key": "Locked by parent",
+            "source": "Locked by parent",
+            "translation": "Bloqueado pelo nó pai"
+        },
+        {
+            "key": "Locked layers",
+            "source": "Locked layers",
+            "translation": "Camadas bloqueadas"
+        },
+        {
+            "key": "Look",
+            "source": "Look",
+            "translation": "Estilo"
+        },
+        {
+            "key": "Look Sensitivity",
+            "source": "Look Sensitivity",
+            "translation": "Sensibilidade da câmera"
+        },
+        {
+            "key": "Look sensitivity",
+            "source": "Look sensitivity",
+            "translation": "Sensibilidade do olhar"
+        },
         {
             "key": "Look, theme, icons, interface size and window decorations.",
             "source": "Look, theme, icons, interface size and window decorations.",
             "translation": "Estilo, tema, ícones, tamanho da interface e decorações da janela."
         },
-        { "key": "Looks", "source": "Looks", "translation": "Estilos" },
+        {
+            "key": "Looks",
+            "source": "Looks",
+            "translation": "Estilos"
+        },
         {
             "key": "Major",
             "source": "Major",
@@ -1809,18 +2604,46 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Major Every", "source": "Major Every", "translation": "Principal a cada" },
-        { "key": "Major Opacity", "source": "Major Opacity", "translation": "Opacidade principal" },
-        { "key": "Major Thickness", "source": "Major Thickness", "translation": "Espessura principal" },
-        { "key": "Make Local", "source": "Make Local", "translation": "Tornar local" },
-        { "key": "Material", "source": "Material", "translation": "Material" },
-        { "key": "Matrix", "source": "Matrix", "translation": "Matrix" },
+        {
+            "key": "Major Every",
+            "source": "Major Every",
+            "translation": "Principal a cada"
+        },
+        {
+            "key": "Major Opacity",
+            "source": "Major Opacity",
+            "translation": "Opacidade principal"
+        },
+        {
+            "key": "Major Thickness",
+            "source": "Major Thickness",
+            "translation": "Espessura principal"
+        },
+        {
+            "key": "Make Local",
+            "source": "Make Local",
+            "translation": "Tornar local"
+        },
+        {
+            "key": "Material",
+            "source": "Material",
+            "translation": "Material"
+        },
+        {
+            "key": "Matrix",
+            "source": "Matrix",
+            "translation": "Matrix"
+        },
         {
             "key": "Maximum editor frames per second. Set to 0 for uncapped rendering.",
             "source": "Maximum editor frames per second. Set to 0 for uncapped rendering.",
             "translation": "Máximo de quadros por segundo do editor. Use 0 para não limitar."
         },
-        { "key": "Mesh", "source": "Mesh", "translation": "Malha" },
+        {
+            "key": "Mesh",
+            "source": "Mesh",
+            "translation": "Malha"
+        },
         {
             "key": "Metres per second with the navigation shortcuts. Shift is four times this.",
             "source": "Metres per second with the navigation shortcuts. Shift is four times this.",
@@ -1833,8 +2656,16 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Minor Opacity", "source": "Minor Opacity", "translation": "Opacidade secundária" },
-        { "key": "Minor Thickness", "source": "Minor Thickness", "translation": "Espessura secundária" },
+        {
+            "key": "Minor Opacity",
+            "source": "Minor Opacity",
+            "translation": "Opacidade secundária"
+        },
+        {
+            "key": "Minor Thickness",
+            "source": "Minor Thickness",
+            "translation": "Espessura secundária"
+        },
         {
             "key": "Mirrors",
             "source": "Mirrors",
@@ -1842,35 +2673,89 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Missing Prefab", "source": "Missing Prefab", "translation": "Prefab ausente" },
-        { "key": "Missing tools", "source": "Missing tools", "translation": "Ferramentas ausentes" },
-        { "key": "Model", "source": "Model", "translation": "Modelo" },
+        {
+            "key": "Missing Prefab",
+            "source": "Missing Prefab",
+            "translation": "Prefab ausente"
+        },
+        {
+            "key": "Missing tools",
+            "source": "Missing tools",
+            "translation": "Ferramentas ausentes"
+        },
+        {
+            "key": "Model",
+            "source": "Model",
+            "translation": "Modelo"
+        },
         {
             "key": "Modified",
             "source": "Modified",
             "translation": "Modificado",
             "note": "Column title of the asset list: when the file last changed."
         },
-        { "key": "Monospace", "source": "Monospace", "translation": "Fonte monoespaçada" },
-        { "key": "More…", "source": "More…", "translation": "Mais…" },
+        {
+            "key": "Monospace",
+            "source": "Monospace",
+            "translation": "Fonte monoespaçada"
+        },
+        {
+            "key": "More…",
+            "source": "More…",
+            "translation": "Mais…"
+        },
         {
             "key": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "source": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "translation": "{Count, plural, one {# importação bake montada} other {# importações bake montadas}} a partir de bake twins em vez de importá-las"
         },
-        { "key": "Move", "source": "Move", "translation": "Mover", "note": "Scene tool that moves objects." },
-        { "key": "Move (units)", "source": "Move (units)", "translation": "Mover (unidades)" },
-        { "key": "Move Down", "source": "Move Down", "translation": "Mover para baixo" },
-        { "key": "Move Speed", "source": "Move Speed", "translation": "Velocidade de movimento" },
-        { "key": "Move Tool", "source": "Move Tool", "translation": "Ferramenta Mover" },
-        { "key": "Move Up", "source": "Move Up", "translation": "Mover para cima" },
-        { "key": "Move speed", "source": "Move speed", "translation": "Velocidade de movimento" },
+        {
+            "key": "Move",
+            "source": "Move",
+            "translation": "Mover",
+            "note": "Scene tool that moves objects."
+        },
+        {
+            "key": "Move (units)",
+            "source": "Move (units)",
+            "translation": "Mover (unidades)"
+        },
+        {
+            "key": "Move Down",
+            "source": "Move Down",
+            "translation": "Mover para baixo"
+        },
+        {
+            "key": "Move Speed",
+            "source": "Move Speed",
+            "translation": "Velocidade de movimento"
+        },
+        {
+            "key": "Move Tool",
+            "source": "Move Tool",
+            "translation": "Ferramenta Mover"
+        },
+        {
+            "key": "Move Up",
+            "source": "Move Up",
+            "translation": "Mover para cima"
+        },
+        {
+            "key": "Move speed",
+            "source": "Move speed",
+            "translation": "Velocidade de movimento"
+        },
         {
             "key": "Moved the settings in {Path} into Assets/{Folder}; the project is now its folder",
             "source": "Moved the settings in {Path} into Assets/{Folder}; the project is now its folder",
             "translation": "As configurações de {Path} foram movidas para Assets/{Folder}; o projeto agora é a sua pasta"
         },
-        { "key": "Name", "source": "Name", "translation": "Nome", "note": "Column title of the asset list." },
+        {
+            "key": "Name",
+            "source": "Name",
+            "translation": "Nome",
+            "note": "Column title of the asset list."
+        },
         {
             "key": "Native Aot",
             "source": "Native Aot",
@@ -1878,22 +2763,66 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Native Title Bar", "source": "Native Title Bar", "translation": "Barra de título nativa" },
+        {
+            "key": "Native Title Bar",
+            "source": "Native Title Bar",
+            "translation": "Barra de título nativa"
+        },
         {
             "key": "NativeAOT publish: {Output}\n{Error}",
             "source": "NativeAOT publish: {Output}\n{Error}",
             "translation": "Publicação NativeAOT: {Output}\n{Error}"
         },
-        { "key": "Near Clip", "source": "Near Clip", "translation": "Plano próximo" },
-        { "key": "Near clip", "source": "Near clip", "translation": "Plano próximo" },
-        { "key": "New", "source": "New", "translation": "Novo" },
-        { "key": "New Child Node", "source": "New Child Node", "translation": "Novo nó filho" },
-        { "key": "New Inspector", "source": "New Inspector", "translation": "Novo inspetor" },
-        { "key": "New Node", "source": "New Node", "translation": "Novo nó" },
-        { "key": "New Project", "source": "New Project", "translation": "Novo projeto" },
-        { "key": "New Project…", "source": "New Project…", "translation": "Novo projeto…" },
-        { "key": "New Scene", "source": "New Scene", "translation": "Nova cena" },
-        { "key": "New label…", "source": "New label…", "translation": "Novo rótulo…" },
+        {
+            "key": "Near Clip",
+            "source": "Near Clip",
+            "translation": "Plano próximo"
+        },
+        {
+            "key": "Near clip",
+            "source": "Near clip",
+            "translation": "Plano próximo"
+        },
+        {
+            "key": "New",
+            "source": "New",
+            "translation": "Novo"
+        },
+        {
+            "key": "New Child Node",
+            "source": "New Child Node",
+            "translation": "Novo nó filho"
+        },
+        {
+            "key": "New Inspector",
+            "source": "New Inspector",
+            "translation": "Novo inspetor"
+        },
+        {
+            "key": "New Node",
+            "source": "New Node",
+            "translation": "Novo nó"
+        },
+        {
+            "key": "New Project",
+            "source": "New Project",
+            "translation": "Novo projeto"
+        },
+        {
+            "key": "New Project…",
+            "source": "New Project…",
+            "translation": "Novo projeto…"
+        },
+        {
+            "key": "New Scene",
+            "source": "New Scene",
+            "translation": "Nova cena"
+        },
+        {
+            "key": "New label…",
+            "source": "New label…",
+            "translation": "Novo rótulo…"
+        },
         {
             "key": "New menu: {Provider} could not list its entries",
             "source": "New menu: {Provider} could not list its entries",
@@ -1921,8 +2850,16 @@
             "source": "No asset metadata could be read for {Path}",
             "translation": "Não foi possível ler nenhum metadado de recurso de {Path}"
         },
-        { "key": "No bricks match.", "source": "No bricks match.", "translation": "Nenhum brick corresponde." },
-        { "key": "No build profiles", "source": "No build profiles", "translation": "Nenhum perfil de build" },
+        {
+            "key": "No bricks match.",
+            "source": "No bricks match.",
+            "translation": "Nenhum brick corresponde."
+        },
+        {
+            "key": "No build profiles",
+            "source": "No build profiles",
+            "translation": "Nenhum perfil de build"
+        },
         {
             "key": "No camera in the scene.",
             "source": "No camera in the scene.",
@@ -1953,7 +2890,11 @@
             "source": "No program opened {Path}",
             "translation": "Nenhum programa abriu {Path}"
         },
-        { "key": "No project", "source": "No project", "translation": "Nenhum projeto" },
+        {
+            "key": "No project",
+            "source": "No project",
+            "translation": "Nenhum projeto"
+        },
         {
             "key": "No render brick is installed, so this client build runs headless. Add {Brick} to play it in a window",
             "source": "No render brick is installed, so this client build runs headless. Add {Brick} to play it in a window",
@@ -1974,16 +2915,33 @@
             "source": "No valid 'Id' field in meta file {MetaPath}",
             "translation": "Nenhum campo 'Id' válido no arquivo meta {MetaPath}"
         },
-        { "key": "Node Layers", "source": "Node Layers", "translation": "Camadas de nós" },
-        { "key": "None", "source": "None", "translation": "Nenhum", "note": "A log level that logs nothing." },
+        {
+            "key": "Node Layers",
+            "source": "Node Layers",
+            "translation": "Camadas de nós"
+        },
+        {
+            "key": "None",
+            "source": "None",
+            "translation": "Nenhum",
+            "note": "A log level that logs nothing."
+        },
         {
             "key": "None ({0})",
             "source": "None ({0})",
             "translation": "Nenhum ({0})",
             "note": "Clears a reference field; {0} is the type it accepts."
         },
-        { "key": "Not found: {0}", "source": "Not found: {0}", "translation": "Não encontrado: {0}" },
-        { "key": "NotRun", "source": "NotRun", "translation": "Não executado" },
+        {
+            "key": "Not found: {0}",
+            "source": "Not found: {0}",
+            "translation": "Não encontrado: {0}"
+        },
+        {
+            "key": "NotRun",
+            "source": "NotRun",
+            "translation": "Não executado"
+        },
         {
             "key": "Nothing is registered in this scope.",
             "source": "Nothing is registered in this scope.",
@@ -2006,12 +2964,36 @@
             "source": "OAP package created with {EntryCount} asset(s) at {OapFilePath}",
             "translation": "Pacote OAP criado com {EntryCount, plural, one {# recurso} other {# recursos}} em {OapFilePath}"
         },
-        { "key": "Open", "source": "Open", "translation": "Abrir" },
-        { "key": "Open C# Project", "source": "Open C# Project", "translation": "Abrir projeto C#" },
-        { "key": "Open Prefab", "source": "Open Prefab", "translation": "Abrir prefab" },
-        { "key": "Open Project", "source": "Open Project", "translation": "Abrir projeto" },
-        { "key": "Open Project…", "source": "Open Project…", "translation": "Abrir projeto…" },
-        { "key": "Open Source", "source": "Open Source", "translation": "Abrir código-fonte" },
+        {
+            "key": "Open",
+            "source": "Open",
+            "translation": "Abrir"
+        },
+        {
+            "key": "Open C# Project",
+            "source": "Open C# Project",
+            "translation": "Abrir projeto C#"
+        },
+        {
+            "key": "Open Prefab",
+            "source": "Open Prefab",
+            "translation": "Abrir prefab"
+        },
+        {
+            "key": "Open Project",
+            "source": "Open Project",
+            "translation": "Abrir projeto"
+        },
+        {
+            "key": "Open Project…",
+            "source": "Open Project…",
+            "translation": "Abrir projeto…"
+        },
+        {
+            "key": "Open Source",
+            "source": "Open Source",
+            "translation": "Abrir código-fonte"
+        },
         {
             "key": "Open a project first.",
             "source": "Open a project first.",
@@ -2022,17 +3004,41 @@
             "source": "Open a project to manage its bricks.",
             "translation": "Abra um projeto para gerenciar seus bricks."
         },
-        { "key": "Open all selected", "source": "Open all selected", "translation": "Abrir todos os selecionados" },
-        { "key": "Open externally", "source": "Open externally", "translation": "Abrir externamente" },
-        { "key": "Open settings.json", "source": "Open settings.json", "translation": "Abrir settings.json" },
+        {
+            "key": "Open all selected",
+            "source": "Open all selected",
+            "translation": "Abrir todos os selecionados"
+        },
+        {
+            "key": "Open externally",
+            "source": "Open externally",
+            "translation": "Abrir externamente"
+        },
+        {
+            "key": "Open settings.json",
+            "source": "Open settings.json",
+            "translation": "Abrir settings.json"
+        },
         {
             "key": "Opened project {Project}",
             "source": "Opened project {Project}",
             "translation": "Projeto {Project} aberto"
         },
-        { "key": "Opened {Asset}", "source": "Opened {Asset}", "translation": "{Asset} aberto" },
-        { "key": "Opening project", "source": "Opening project", "translation": "Abrindo projeto" },
-        { "key": "Open…", "source": "Open…", "translation": "Abrir…" },
+        {
+            "key": "Opened {Asset}",
+            "source": "Opened {Asset}",
+            "translation": "{Asset} aberto"
+        },
+        {
+            "key": "Opening project",
+            "source": "Opening project",
+            "translation": "Abrindo projeto"
+        },
+        {
+            "key": "Open…",
+            "source": "Open…",
+            "translation": "Abrir…"
+        },
         {
             "key": "Options",
             "source": "Options",
@@ -2046,9 +3052,21 @@
             "translation": "Original: {0}",
             "note": "Detail pane line that shows the English message of a translated log entry."
         },
-        { "key": "Orthographic", "source": "Orthographic", "translation": "Ortográfica" },
-        { "key": "Other", "source": "Other", "translation": "Outros" },
-        { "key": "Output", "source": "Output", "translation": "Saída" },
+        {
+            "key": "Orthographic",
+            "source": "Orthographic",
+            "translation": "Ortográfica"
+        },
+        {
+            "key": "Other",
+            "source": "Other",
+            "translation": "Outros"
+        },
+        {
+            "key": "Output",
+            "source": "Output",
+            "translation": "Saída"
+        },
         {
             "key": "Output export is unavailable because the save dialog is not registered",
             "source": "Output export is unavailable because the save dialog is not registered",
@@ -2105,7 +3123,11 @@
             "source": "Packaged {Count} assets → {PackPath}",
             "translation": "{Count, plural, one {# recurso empacotado} other {# recursos empacotados}} → {PackPath}"
         },
-        { "key": "Packaging the project", "source": "Packaging the project", "translation": "Empacotando o projeto" },
+        {
+            "key": "Packaging the project",
+            "source": "Packaging the project",
+            "translation": "Empacotando o projeto"
+        },
         {
             "key": "Panel",
             "source": "Panel",
@@ -2137,8 +3159,16 @@
             "source": "Panel {PanelId} threw while suspending",
             "translation": "O painel {PanelId} lançou uma exceção ao ser suspenso"
         },
-        { "key": "Passed", "source": "Passed", "translation": "Aprovado" },
-        { "key": "Paste", "source": "Paste", "translation": "Colar" },
+        {
+            "key": "Passed",
+            "source": "Passed",
+            "translation": "Aprovado"
+        },
+        {
+            "key": "Paste",
+            "source": "Paste",
+            "translation": "Colar"
+        },
         {
             "key": "Paste Component Values",
             "source": "Paste Component Values",
@@ -2149,8 +3179,16 @@
             "source": "Paste Component as New",
             "translation": "Colar componente como novo"
         },
-        { "key": "Paste Node", "source": "Paste Node", "translation": "Colar nó" },
-        { "key": "Paste as Child", "source": "Paste as Child", "translation": "Colar como filho" },
+        {
+            "key": "Paste Node",
+            "source": "Paste Node",
+            "translation": "Colar nó"
+        },
+        {
+            "key": "Paste as Child",
+            "source": "Paste as Child",
+            "translation": "Colar como filho"
+        },
         {
             "key": "Patch",
             "source": "Patch",
@@ -2165,19 +3203,47 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Path to the program", "source": "Path to the program", "translation": "Caminho do programa" },
-        { "key": "Pause", "source": "Pause", "translation": "Pausar" },
-        { "key": "Paused", "source": "Paused", "translation": "Pausado" },
-        { "key": "Performance", "source": "Performance", "translation": "Desempenho" },
-        { "key": "Personal Workspace", "source": "Personal Workspace", "translation": "Espaço de trabalho pessoal" },
+        {
+            "key": "Path to the program",
+            "source": "Path to the program",
+            "translation": "Caminho do programa"
+        },
+        {
+            "key": "Pause",
+            "source": "Pause",
+            "translation": "Pausar"
+        },
+        {
+            "key": "Paused",
+            "source": "Paused",
+            "translation": "Pausado"
+        },
+        {
+            "key": "Performance",
+            "source": "Performance",
+            "translation": "Desempenho"
+        },
+        {
+            "key": "Personal Workspace",
+            "source": "Personal Workspace",
+            "translation": "Espaço de trabalho pessoal"
+        },
         {
             "key": "Pivot",
             "source": "Pivot",
             "translation": "Pivô",
             "note": "Pivot mode: transform around the pivot of the active object."
         },
-        { "key": "Plane", "source": "Plane", "translation": "Plano" },
-        { "key": "Platform", "source": "Platform", "translation": "Plataforma" },
+        {
+            "key": "Plane",
+            "source": "Plane",
+            "translation": "Plano"
+        },
+        {
+            "key": "Platform",
+            "source": "Platform",
+            "translation": "Plataforma"
+        },
         {
             "key": "Platform Nuget",
             "source": "Platform Nuget",
@@ -2192,8 +3258,16 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Play", "source": "Play", "translation": "Executar" },
-        { "key": "Play Startup Scene", "source": "Play Startup Scene", "translation": "Executar cena inicial" },
+        {
+            "key": "Play",
+            "source": "Play",
+            "translation": "Executar"
+        },
+        {
+            "key": "Play Startup Scene",
+            "source": "Play Startup Scene",
+            "translation": "Executar cena inicial"
+        },
         {
             "key": "Play build failed.\nSTDOUT:\n{Out}\nSTDERR:\n{Err}",
             "source": "Play build failed.\nSTDOUT:\n{Out}\nSTDERR:\n{Err}",
@@ -2296,7 +3370,11 @@
             "source": "Plugin {Plugin} threw while ticking",
             "translation": "O plugin {Plugin} lançou uma exceção durante o tick"
         },
-        { "key": "Português (Brasil)", "source": "Português (Brasil)", "translation": "Português (Brasil)" },
+        {
+            "key": "Português (Brasil)",
+            "source": "Português (Brasil)",
+            "translation": "Português (Brasil)"
+        },
         {
             "key": "Poster",
             "source": "Poster",
@@ -2335,9 +3413,21 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Press a key…", "source": "Press a key…", "translation": "Pressione uma tecla…" },
-        { "key": "Project", "source": "Project", "translation": "Projeto" },
-        { "key": "Project Settings", "source": "Project Settings", "translation": "Configurações do projeto" },
+        {
+            "key": "Press a key…",
+            "source": "Press a key…",
+            "translation": "Pressione uma tecla…"
+        },
+        {
+            "key": "Project",
+            "source": "Project",
+            "translation": "Projeto"
+        },
+        {
+            "key": "Project Settings",
+            "source": "Project Settings",
+            "translation": "Configurações do projeto"
+        },
         {
             "key": "Project creation failed",
             "source": "Project creation failed",
@@ -2348,7 +3438,11 @@
             "source": "Project opened with script errors; see Output",
             "translation": "Projeto aberto com erros de script; veja a Saída"
         },
-        { "key": "Project ready", "source": "Project ready", "translation": "Projeto pronto" },
+        {
+            "key": "Project ready",
+            "source": "Project ready",
+            "translation": "Projeto pronto"
+        },
         {
             "key": "Project settings index not found at {Path}. Skipping its copy",
             "source": "Project settings index not found at {Path}. Skipping its copy",
@@ -2379,7 +3473,11 @@
             "source": "Project: Regenerate C# Solution",
             "translation": "Projeto: Regenerar solução C#"
         },
-        { "key": "Project: {Message}", "source": "Project: {Message}", "translation": "Projeto: {Message}" },
+        {
+            "key": "Project: {Message}",
+            "source": "Project: {Message}",
+            "translation": "Projeto: {Message}"
+        },
         {
             "key": "Queued",
             "source": "Queued",
@@ -2403,7 +3501,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Ready", "source": "Ready", "translation": "Pronto" },
+        {
+            "key": "Ready",
+            "source": "Ready",
+            "translation": "Pronto"
+        },
         {
             "key": "RebindLoadedScenes: failed to rebind scene for asset {AssetId}",
             "source": "RebindLoadedScenes: failed to rebind scene for asset {AssetId}",
@@ -2414,8 +3516,16 @@
             "source": "RebindLoadedScenes: serializer returned null for asset {AssetId}",
             "translation": "RebindLoadedScenes: o serializador retornou nulo para o recurso {AssetId}"
         },
-        { "key": "Recent Projects", "source": "Recent Projects", "translation": "Projetos recentes" },
-        { "key": "Recompile", "source": "Recompile", "translation": "Recompilar" },
+        {
+            "key": "Recent Projects",
+            "source": "Recent Projects",
+            "translation": "Projetos recentes"
+        },
+        {
+            "key": "Recompile",
+            "source": "Recompile",
+            "translation": "Recompilar"
+        },
         {
             "key": "Redistribute",
             "source": "Redistribute",
@@ -2423,7 +3533,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Redo", "source": "Redo", "translation": "Refazer" },
+        {
+            "key": "Redo",
+            "source": "Redo",
+            "translation": "Refazer"
+        },
         {
             "key": "Reduce idle CPU use while keeping active content smooth.",
             "source": "Reduce idle CPU use while keeping active content smooth.",
@@ -2436,20 +3550,37 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Refresh", "source": "Refresh", "translation": "Atualizar", "note": "Reloads the list of files." },
-        { "key": "Refresh registries", "source": "Refresh registries", "translation": "Atualizar registros" },
+        {
+            "key": "Refresh",
+            "source": "Refresh",
+            "translation": "Atualizar",
+            "note": "Reloads the list of files."
+        },
+        {
+            "key": "Refresh registries",
+            "source": "Refresh registries",
+            "translation": "Atualizar registros"
+        },
         {
             "key": "Refresh the registries, restore the project's bricks, update them all or clean up old downloads.",
             "source": "Refresh the registries, restore the project's bricks, update them all or clean up old downloads.",
             "translation": "Atualiza os registros, restaura os bricks do projeto, atualiza todos ou limpa downloads antigos."
         },
-        { "key": "Refresh thumbnails", "source": "Refresh thumbnails", "translation": "Atualizar miniaturas" },
+        {
+            "key": "Refresh thumbnails",
+            "source": "Refresh thumbnails",
+            "translation": "Atualizar miniaturas"
+        },
         {
             "key": "Refreshing incomplete asset cache of the project {Project}",
             "source": "Refreshing incomplete asset cache of the project {Project}",
             "translation": "Atualizando o cache de recursos incompleto do projeto {Project}"
         },
-        { "key": "Regenerate C# Solution", "source": "Regenerate C# Solution", "translation": "Regenerar solução C#" },
+        {
+            "key": "Regenerate C# Solution",
+            "source": "Regenerate C# Solution",
+            "translation": "Regenerar solução C#"
+        },
         {
             "key": "Regenerate project files",
             "source": "Regenerate project files",
@@ -2481,10 +3612,26 @@
             "source": "Registry {Registry}: trusting key {Fingerprint} it publishes",
             "translation": "Registro {Registry}: confiando na chave {Fingerprint} que ele publica"
         },
-        { "key": "Reimport", "source": "Reimport", "translation": "Reimportar" },
-        { "key": "Reimport Assets", "source": "Reimport Assets", "translation": "Reimportar recursos" },
-        { "key": "Reimport assets", "source": "Reimport assets", "translation": "Reimportar recursos" },
-        { "key": "Reimport complete", "source": "Reimport complete", "translation": "Reimportação concluída" },
+        {
+            "key": "Reimport",
+            "source": "Reimport",
+            "translation": "Reimportar"
+        },
+        {
+            "key": "Reimport Assets",
+            "source": "Reimport Assets",
+            "translation": "Reimportar recursos"
+        },
+        {
+            "key": "Reimport assets",
+            "source": "Reimport assets",
+            "translation": "Reimportar recursos"
+        },
+        {
+            "key": "Reimport complete",
+            "source": "Reimport complete",
+            "translation": "Reimportação concluída"
+        },
         {
             "key": "Rejecting GPU '{DeviceName}': it supports Vulkan {Major}.{Minor} but the engine requires 1.3",
             "source": "Rejecting GPU '{DeviceName}': it supports Vulkan {Major}.{Minor} but the engine requires 1.3",
@@ -2496,23 +3643,51 @@
             "translation": "Recarregar",
             "note": "Reads the brick settings from disk again."
         },
-        { "key": "Remove", "source": "Remove", "translation": "Remover" },
+        {
+            "key": "Remove",
+            "source": "Remove",
+            "translation": "Remover"
+        },
         {
             "key": "Remove Added Component",
             "source": "Remove Added Component",
             "translation": "Remover componente adicionado"
         },
-        { "key": "Remove Favorite", "source": "Remove Favorite", "translation": "Remover dos favoritos" },
-        { "key": "Remove Link", "source": "Remove Link", "translation": "Remover vínculo" },
-        { "key": "Remove Profile", "source": "Remove Profile", "translation": "Remover perfil" },
-        { "key": "Remove brick {0}", "source": "Remove brick {0}", "translation": "Remover brick {0}" },
-        { "key": "Remove favorite", "source": "Remove favorite", "translation": "Remover dos favoritos" },
+        {
+            "key": "Remove Favorite",
+            "source": "Remove Favorite",
+            "translation": "Remover dos favoritos"
+        },
+        {
+            "key": "Remove Link",
+            "source": "Remove Link",
+            "translation": "Remover vínculo"
+        },
+        {
+            "key": "Remove Profile",
+            "source": "Remove Profile",
+            "translation": "Remover perfil"
+        },
+        {
+            "key": "Remove brick {0}",
+            "source": "Remove brick {0}",
+            "translation": "Remover brick {0}"
+        },
+        {
+            "key": "Remove favorite",
+            "source": "Remove favorite",
+            "translation": "Remover dos favoritos"
+        },
         {
             "key": "Remove old downloads of {0}",
             "source": "Remove old downloads of {0}",
             "translation": "Remover downloads antigos de {0}"
         },
-        { "key": "Remove registry {0}", "source": "Remove registry {0}", "translation": "Remover registro {0}" },
+        {
+            "key": "Remove registry {0}",
+            "source": "Remove registry {0}",
+            "translation": "Remover registro {0}"
+        },
         {
             "key": "Remove the link of {0}",
             "source": "Remove the link of {0}",
@@ -2534,19 +3709,51 @@
             "source": "Removed {Count} build artifact(s) from export output",
             "translation": "{Count, plural, one {# artefato de compilação removido} other {# artefatos de compilação removidos}} da saída da exportação"
         },
-        { "key": "Rename", "source": "Rename", "translation": "Renomear" },
-        { "key": "Rename Node", "source": "Rename Node", "translation": "Renomear nó" },
+        {
+            "key": "Rename",
+            "source": "Rename",
+            "translation": "Renomear"
+        },
+        {
+            "key": "Rename Node",
+            "source": "Rename Node",
+            "translation": "Renomear nó"
+        },
         {
             "key": "Render only when needed",
             "source": "Render only when needed",
             "translation": "Renderizar somente quando necessário"
         },
-        { "key": "Rendering", "source": "Rendering", "translation": "Renderização" },
-        { "key": "Rescan", "source": "Rescan", "translation": "Buscar novamente" },
-        { "key": "Reset", "source": "Reset", "translation": "Redefinir" },
-        { "key": "Reset All", "source": "Reset All", "translation": "Redefinir tudo" },
-        { "key": "Reset All Layouts", "source": "Reset All Layouts", "translation": "Redefinir todos os layouts" },
-        { "key": "Reset Layout", "source": "Reset Layout", "translation": "Redefinir layout" },
+        {
+            "key": "Rendering",
+            "source": "Rendering",
+            "translation": "Renderização"
+        },
+        {
+            "key": "Rescan",
+            "source": "Rescan",
+            "translation": "Buscar novamente"
+        },
+        {
+            "key": "Reset",
+            "source": "Reset",
+            "translation": "Redefinir"
+        },
+        {
+            "key": "Reset All",
+            "source": "Reset All",
+            "translation": "Redefinir tudo"
+        },
+        {
+            "key": "Reset All Layouts",
+            "source": "Reset All Layouts",
+            "translation": "Redefinir todos os layouts"
+        },
+        {
+            "key": "Reset Layout",
+            "source": "Reset Layout",
+            "translation": "Redefinir layout"
+        },
         {
             "key": "Reset snap intervals",
             "source": "Reset snap intervals",
@@ -2563,7 +3770,11 @@
             "translation": "Restaurar",
             "note": "Fetches every brick the project needs."
         },
-        { "key": "Restore bricks", "source": "Restore bricks", "translation": "Restaurar bricks" },
+        {
+            "key": "Restore bricks",
+            "source": "Restore bricks",
+            "translation": "Restaurar bricks"
+        },
         {
             "key": "Restore refreshed bricks",
             "source": "Restore refreshed bricks",
@@ -2595,7 +3806,11 @@
             "source": "Restoring packages: {Path}",
             "translation": "Restaurando pacotes: {Path}"
         },
-        { "key": "Resume", "source": "Resume", "translation": "Retomar" },
+        {
+            "key": "Resume",
+            "source": "Resume",
+            "translation": "Retomar"
+        },
         {
             "key": "Reuse the last window",
             "source": "Reuse the last window",
@@ -2606,10 +3821,26 @@
             "source": "Reveal in browser",
             "translation": "Mostrar no navegador de recursos"
         },
-        { "key": "Revert", "source": "Revert", "translation": "Reverter" },
-        { "key": "Revert All", "source": "Revert All", "translation": "Reverter tudo" },
-        { "key": "Revert Component", "source": "Revert Component", "translation": "Reverter componente" },
-        { "key": "Revert To Global", "source": "Revert To Global", "translation": "Reverter para global" },
+        {
+            "key": "Revert",
+            "source": "Revert",
+            "translation": "Reverter"
+        },
+        {
+            "key": "Revert All",
+            "source": "Revert All",
+            "translation": "Reverter tudo"
+        },
+        {
+            "key": "Revert Component",
+            "source": "Revert Component",
+            "translation": "Reverter componente"
+        },
+        {
+            "key": "Revert To Global",
+            "source": "Revert To Global",
+            "translation": "Reverter para global"
+        },
         {
             "key": "Revert brick {0} to global",
             "source": "Revert brick {0} to global",
@@ -2635,33 +3866,82 @@
             "translation": "Rotacionar",
             "note": "Scene tool that rotates objects."
         },
-        { "key": "Rotate (°)", "source": "Rotate (°)", "translation": "Rotacionar (°)" },
-        { "key": "Rotate Tool", "source": "Rotate Tool", "translation": "Ferramenta Girar" },
-        { "key": "Rotation Snap", "source": "Rotation Snap", "translation": "Ajuste de rotação" },
-        { "key": "Run", "source": "Run", "translation": "Executar" },
+        {
+            "key": "Rotate (°)",
+            "source": "Rotate (°)",
+            "translation": "Rotacionar (°)"
+        },
+        {
+            "key": "Rotate Tool",
+            "source": "Rotate Tool",
+            "translation": "Ferramenta Girar"
+        },
+        {
+            "key": "Rotation Snap",
+            "source": "Rotation Snap",
+            "translation": "Ajuste de rotação"
+        },
+        {
+            "key": "Run",
+            "source": "Run",
+            "translation": "Executar"
+        },
         {
             "key": "Run: Build Profiles…",
             "source": "Run: Build Profiles…",
             "translation": "Executar: Perfis de build…"
         },
-        { "key": "Run: Build and Run", "source": "Run: Build and Run", "translation": "Executar: Compilar e executar" },
-        { "key": "Run: Export", "source": "Run: Export", "translation": "Executar: Exportar" },
-        { "key": "Run: Pause / Resume", "source": "Run: Pause / Resume", "translation": "Executar: Pausar / retomar" },
-        { "key": "Run: Play", "source": "Run: Play", "translation": "Executar: Executar" },
+        {
+            "key": "Run: Build and Run",
+            "source": "Run: Build and Run",
+            "translation": "Executar: Compilar e executar"
+        },
+        {
+            "key": "Run: Export",
+            "source": "Run: Export",
+            "translation": "Executar: Exportar"
+        },
+        {
+            "key": "Run: Pause / Resume",
+            "source": "Run: Pause / Resume",
+            "translation": "Executar: Pausar / retomar"
+        },
+        {
+            "key": "Run: Play",
+            "source": "Run: Play",
+            "translation": "Executar: Executar"
+        },
         {
             "key": "Run: Play Startup Scene",
             "source": "Run: Play Startup Scene",
             "translation": "Executar: Executar cena inicial"
         },
-        { "key": "Run: Step Frame", "source": "Run: Step Frame", "translation": "Executar: Avançar quadro" },
-        { "key": "Run: Test Runner…", "source": "Run: Test Runner…", "translation": "Executar: Executor de testes…" },
-        { "key": "Running", "source": "Running", "translation": "Em execução", "note": "Status of a background task." },
+        {
+            "key": "Run: Step Frame",
+            "source": "Run: Step Frame",
+            "translation": "Executar: Avançar quadro"
+        },
+        {
+            "key": "Run: Test Runner…",
+            "source": "Run: Test Runner…",
+            "translation": "Executar: Executor de testes…"
+        },
+        {
+            "key": "Running",
+            "source": "Running",
+            "translation": "Em execução",
+            "note": "Status of a background task."
+        },
         {
             "key": "Running component tests…",
             "source": "Running component tests…",
             "translation": "Executando testes de componentes…"
         },
-        { "key": "Runtime Identifier", "source": "Runtime Identifier", "translation": "Identificador de runtime" },
+        {
+            "key": "Runtime Identifier",
+            "source": "Runtime Identifier",
+            "translation": "Identificador de runtime"
+        },
         {
             "key": "Runtime asset catalog {Path} in {Content} is unreadable",
             "source": "Runtime asset catalog {Path} in {Content} is unreadable",
@@ -2674,29 +3954,57 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Save", "source": "Save", "translation": "Salvar" },
-        { "key": "Save All", "source": "Save All", "translation": "Salvar tudo" },
+        {
+            "key": "Save",
+            "source": "Save",
+            "translation": "Salvar"
+        },
+        {
+            "key": "Save All",
+            "source": "Save All",
+            "translation": "Salvar tudo"
+        },
         {
             "key": "Save brick settings",
             "source": "Save brick settings",
             "translation": "Salvar configurações de bricks"
         },
-        { "key": "Save registry {0}", "source": "Save registry {0}", "translation": "Salvar registro {0}" },
+        {
+            "key": "Save registry {0}",
+            "source": "Save registry {0}",
+            "translation": "Salvar registro {0}"
+        },
         {
             "key": "Scale",
             "source": "Scale",
             "translation": "Escala",
             "note": "Scene tool and snap interval that scale objects."
         },
-        { "key": "Scale Snap", "source": "Scale Snap", "translation": "Ajuste de escala" },
-        { "key": "Scale Tool", "source": "Scale Tool", "translation": "Ferramenta Escalar" },
+        {
+            "key": "Scale Snap",
+            "source": "Scale Snap",
+            "translation": "Ajuste de escala"
+        },
+        {
+            "key": "Scale Tool",
+            "source": "Scale Tool",
+            "translation": "Ferramenta Escalar"
+        },
         {
             "key": "Scales button, row and tab heights.",
             "source": "Scales button, row and tab heights.",
             "translation": "Ajusta a altura de botões, linhas e abas."
         },
-        { "key": "Scene", "source": "Scene", "translation": "Cena" },
-        { "key": "Scene Tree", "source": "Scene Tree", "translation": "Árvore de cena" },
+        {
+            "key": "Scene",
+            "source": "Scene",
+            "translation": "Cena"
+        },
+        {
+            "key": "Scene Tree",
+            "source": "Scene Tree",
+            "translation": "Árvore de cena"
+        },
         {
             "key": "Scene Tree: Copy Node",
             "source": "Scene Tree: Copy Node",
@@ -2727,7 +4035,11 @@
             "source": "Scene Tree: Rename Node",
             "translation": "Árvore de cena: Renomear nó"
         },
-        { "key": "Scene Tree: Search", "source": "Scene Tree: Search", "translation": "Árvore de cena: Buscar" },
+        {
+            "key": "Scene Tree: Search",
+            "source": "Scene Tree: Search",
+            "translation": "Árvore de cena: Buscar"
+        },
         {
             "key": "Scene View: All Tool",
             "source": "Scene View: All Tool",
@@ -2788,7 +4100,11 @@
             "source": "Scene View: Select Tool",
             "translation": "Visualização da cena: Ferramenta Selecionar"
         },
-        { "key": "Scene Viewer", "source": "Scene Viewer", "translation": "Visualizador de cena" },
+        {
+            "key": "Scene Viewer",
+            "source": "Scene Viewer",
+            "translation": "Visualizador de cena"
+        },
         {
             "key": "Scene rendering failed — see the log.",
             "source": "Scene rendering failed — see the log.",
@@ -2828,13 +4144,21 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Script", "source": "Script", "translation": "Script" },
+        {
+            "key": "Script",
+            "source": "Script",
+            "translation": "Script"
+        },
         {
             "key": "Script compile failed: {Reason}",
             "source": "Script compile failed: {Reason}",
             "translation": "A compilação do script falhou: {Reason}"
         },
-        { "key": "Scripting", "source": "Scripting", "translation": "Scripting" },
+        {
+            "key": "Scripting",
+            "source": "Scripting",
+            "translation": "Scripting"
+        },
         {
             "key": "Scripting Defines",
             "source": "Scripting Defines",
@@ -2860,26 +4184,62 @@
             "translation": "Pesquisar (type:, label:, is:favorite)",
             "note": "type:, label: and is:favorite are search keywords and are not translated."
         },
-        { "key": "Search bricks", "source": "Search bricks", "translation": "Buscar bricks" },
-        { "key": "Search commands", "source": "Search commands", "translation": "Pesquisar comandos" },
-        { "key": "Search scene", "source": "Search scene", "translation": "Buscar na cena" },
-        { "key": "Search settings", "source": "Search settings", "translation": "Buscar configurações" },
-        { "key": "Search…", "source": "Search…", "translation": "Pesquisar…" },
+        {
+            "key": "Search bricks",
+            "source": "Search bricks",
+            "translation": "Buscar bricks"
+        },
+        {
+            "key": "Search commands",
+            "source": "Search commands",
+            "translation": "Pesquisar comandos"
+        },
+        {
+            "key": "Search scene",
+            "source": "Search scene",
+            "translation": "Buscar na cena"
+        },
+        {
+            "key": "Search settings",
+            "source": "Search settings",
+            "translation": "Buscar configurações"
+        },
+        {
+            "key": "Search…",
+            "source": "Search…",
+            "translation": "Pesquisar…"
+        },
         {
             "key": "Select",
             "source": "Select",
             "translation": "Selecionar",
             "note": "Scene tool that selects objects."
         },
-        { "key": "Select All", "source": "Select All", "translation": "Selecionar tudo" },
-        { "key": "Select Tool", "source": "Select Tool", "translation": "Ferramenta Selecionar" },
+        {
+            "key": "Select All",
+            "source": "Select All",
+            "translation": "Selecionar tudo"
+        },
+        {
+            "key": "Select Tool",
+            "source": "Select Tool",
+            "translation": "Ferramenta Selecionar"
+        },
         {
             "key": "Select a runtime node",
             "source": "Select a runtime node",
             "translation": "Selecione um nó em execução"
         },
-        { "key": "Select all", "source": "Select all", "translation": "Selecionar tudo" },
-        { "key": "Select reference", "source": "Select reference", "translation": "Selecionar referência" },
+        {
+            "key": "Select all",
+            "source": "Select all",
+            "translation": "Selecionar tudo"
+        },
+        {
+            "key": "Select reference",
+            "source": "Select reference",
+            "translation": "Selecionar referência"
+        },
         {
             "key": "Select {0}",
             "source": "Select {0}",
@@ -2891,8 +4251,16 @@
             "source": "Serializer.LoadData returned null during final fallback for scene asset {AssetId} from {AbsolutePath}",
             "translation": "Serializer.LoadData retornou nulo no último caminho alternativo da cena {AssetId} de {AbsolutePath}"
         },
-        { "key": "Server", "source": "Server", "translation": "Servidor" },
-        { "key": "Settings", "source": "Settings", "translation": "Configurações" },
+        {
+            "key": "Server",
+            "source": "Server",
+            "translation": "Servidor"
+        },
+        {
+            "key": "Settings",
+            "source": "Settings",
+            "translation": "Configurações"
+        },
         {
             "key": "Settings: could not be saved to {Path}",
             "source": "Settings: could not be saved to {Path}",
@@ -2928,7 +4296,11 @@
             "source": "Settings: {Scope} scope has no file to open",
             "translation": "Configurações: o escopo {Scope} não tem arquivo para abrir"
         },
-        { "key": "Settings…", "source": "Settings…", "translation": "Configurações…" },
+        {
+            "key": "Settings…",
+            "source": "Settings…",
+            "translation": "Configurações…"
+        },
         {
             "key": "Shape, borders and motion of controls. Choosing one applies its suggested theme.",
             "source": "Shape, borders and motion of controls. Choosing one applies its suggested theme.",
@@ -2940,24 +4312,56 @@
             "translation": "Texto da interface {Pattern}: {Message}",
             "note": "Pattern is the interface text a translation table could not format."
         },
-        { "key": "Shortcuts", "source": "Shortcuts", "translation": "Atalhos" },
+        {
+            "key": "Shortcuts",
+            "source": "Shortcuts",
+            "translation": "Atalhos"
+        },
         {
             "key": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "source": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "translation": "Atalhos: {Sequence}, associado a {CommandId}, não é uma sequência de teclas"
         },
-        { "key": "Show Normal Axis", "source": "Show Normal Axis", "translation": "Mostrar eixo normal" },
-        { "key": "Show Orientation", "source": "Show Orientation", "translation": "Mostrar orientação" },
-        { "key": "Show Overlay", "source": "Show Overlay", "translation": "Mostrar sobreposição" },
-        { "key": "Show Plane Axes", "source": "Show Plane Axes", "translation": "Mostrar eixos do plano" },
-        { "key": "Show Timestamp", "source": "Show Timestamp", "translation": "Mostrar horário" },
+        {
+            "key": "Show Normal Axis",
+            "source": "Show Normal Axis",
+            "translation": "Mostrar eixo normal"
+        },
+        {
+            "key": "Show Orientation",
+            "source": "Show Orientation",
+            "translation": "Mostrar orientação"
+        },
+        {
+            "key": "Show Overlay",
+            "source": "Show Overlay",
+            "translation": "Mostrar sobreposição"
+        },
+        {
+            "key": "Show Plane Axes",
+            "source": "Show Plane Axes",
+            "translation": "Mostrar eixos do plano"
+        },
+        {
+            "key": "Show Timestamp",
+            "source": "Show Timestamp",
+            "translation": "Mostrar horário"
+        },
         {
             "key": "Show file extensions",
             "source": "Show file extensions",
             "translation": "Mostrar extensões de arquivo"
         },
-        { "key": "Show gizmos", "source": "Show gizmos", "translation": "Mostrar gizmos" },
-        { "key": "Show grid", "source": "Show grid", "translation": "Mostrar grade" },
+        {
+            "key": "Show gizmos",
+            "source": "Show gizmos",
+            "translation": "Mostrar gizmos"
+        },
+        {
+            "key": "Show grid",
+            "source": "Show grid",
+            "translation": "Mostrar grade"
+        },
         {
             "key": "Show in Scene view",
             "source": "Show in Scene view",
@@ -2968,7 +4372,11 @@
             "source": "Show in file manager",
             "translation": "Mostrar no gerenciador de arquivos"
         },
-        { "key": "Show orientation", "source": "Show orientation", "translation": "Mostrar orientação" },
+        {
+            "key": "Show orientation",
+            "source": "Show orientation",
+            "translation": "Mostrar orientação"
+        },
         {
             "key": "Show screen overlay",
             "source": "Show screen overlay",
@@ -2991,11 +4399,6 @@
             "translation": "Ignorando o recurso {Source}: não foi possível resolver o conteúdo importado ({Target})"
         },
         {
-            "key": "Skipping locale policy {Type}",
-            "source": "Skipping locale policy {Type}",
-            "translation": "Ignorando a política de idioma {Type}"
-        },
-        {
             "key": "Skipping malformed meta {Path}",
             "source": "Skipping malformed meta {Path}",
             "translation": "Ignorando o arquivo meta malformado {Path}"
@@ -3011,19 +4414,26 @@
             "translation": "Ignorando os pacotes do Studio"
         },
         {
-            "key": "Skipping unreadable string table {Asset} ({RelativePath})",
-            "source": "Skipping unreadable string table {Asset} ({RelativePath})",
-            "translation": "Ignorando a tabela de textos ilegível {Asset} ({RelativePath})"
+            "key": "Snap Enabled",
+            "source": "Snap Enabled",
+            "translation": "Ajuste ativado"
         },
-        { "key": "Snap Enabled", "source": "Snap Enabled", "translation": "Ajuste ativado" },
-        { "key": "Snap options…", "source": "Snap options…", "translation": "Opções de ajuste…" },
+        {
+            "key": "Snap options…",
+            "source": "Snap options…",
+            "translation": "Opções de ajuste…"
+        },
         {
             "key": "Snapping",
             "source": "Snapping",
             "translation": "Ajuste",
             "note": "Snapping of transforms to a grid of fixed steps."
         },
-        { "key": "Solution-aware", "source": "Solution-aware", "translation": "Compatível com soluções" },
+        {
+            "key": "Solution-aware",
+            "source": "Solution-aware",
+            "translation": "Compatível com soluções"
+        },
         {
             "key": "Some documents have unsaved changes. Save them before exiting?",
             "source": "Some documents have unsaved changes. Save them before exiting?",
@@ -3069,15 +4479,31 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Split", "source": "Split", "translation": "Dividido" },
-        { "key": "Standalone launched", "source": "Standalone launched", "translation": "Autônomo iniciado" },
+        {
+            "key": "Split",
+            "source": "Split",
+            "translation": "Dividido"
+        },
+        {
+            "key": "Standalone launched",
+            "source": "Standalone launched",
+            "translation": "Autônomo iniciado"
+        },
         {
             "key": "Start a newly selected node's components open.",
             "source": "Start a newly selected node's components open.",
             "translation": "Abre os componentes de um nó recém-selecionado."
         },
-        { "key": "Starting Play", "source": "Starting Play", "translation": "Iniciando a execução" },
-        { "key": "Starting Play…", "source": "Starting Play…", "translation": "Iniciando a execução…" },
+        {
+            "key": "Starting Play",
+            "source": "Starting Play",
+            "translation": "Iniciando a execução"
+        },
+        {
+            "key": "Starting Play…",
+            "source": "Starting Play…",
+            "translation": "Iniciando a execução…"
+        },
         {
             "key": "Starting file monitoring",
             "source": "Starting file monitoring",
@@ -3089,16 +4515,36 @@
             "translation": "Estatísticas",
             "note": "Toggle in the Game panel that shows frame statistics."
         },
-        { "key": "Step Frame", "source": "Step Frame", "translation": "Avançar quadro" },
-        { "key": "Stepping Play", "source": "Stepping Play", "translation": "Avançando a execução" },
-        { "key": "Stop", "source": "Stop", "translation": "Parar" },
-        { "key": "Stop Standalone", "source": "Stop Standalone", "translation": "Parar autônomo" },
+        {
+            "key": "Step Frame",
+            "source": "Step Frame",
+            "translation": "Avançar quadro"
+        },
+        {
+            "key": "Stepping Play",
+            "source": "Stepping Play",
+            "translation": "Avançando a execução"
+        },
+        {
+            "key": "Stop",
+            "source": "Stop",
+            "translation": "Parar"
+        },
+        {
+            "key": "Stop Standalone",
+            "source": "Stop Standalone",
+            "translation": "Parar autônomo"
+        },
         {
             "key": "Stop taking bricks from this registry.",
             "source": "Stop taking bricks from this registry.",
             "translation": "Para de obter bricks deste registro."
         },
-        { "key": "Stopping Play", "source": "Stopping Play", "translation": "Parando a execução" },
+        {
+            "key": "Stopping Play",
+            "source": "Stopping Play",
+            "translation": "Parando a execução"
+        },
         {
             "key": "Store",
             "source": "Store",
@@ -3106,7 +4552,11 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Studio", "source": "Studio", "translation": "Studio" },
+        {
+            "key": "Studio",
+            "source": "Studio",
+            "translation": "Studio"
+        },
         {
             "key": "Studio brick {Package} adds plugins; restart to load them",
             "source": "Studio brick {Package} adds plugins; restart to load them",
@@ -3122,7 +4572,11 @@
             "source": "Studio closed unexpectedly and was reopened. Project scripts are off: fix the code (or use Assets: Recompile Scripts) to load them again.\n{CrashLines}",
             "translation": "O Studio fechou inesperadamente e foi reaberto. Os scripts do projeto estão desligados: corrija o código (ou use Recursos: Recompilar scripts) para carregá-los de novo.\n{CrashLines}"
         },
-        { "key": "Studio exited", "source": "Studio exited", "translation": "Studio encerrado" },
+        {
+            "key": "Studio exited",
+            "source": "Studio exited",
+            "translation": "Studio encerrado"
+        },
         {
             "key": "Studio package {Package} {Version} loaded",
             "source": "Studio package {Package} {Version} loaded",
@@ -3138,8 +4592,16 @@
             "source": "Studio, for every project",
             "translation": "Studio, para todos os projetos"
         },
-        { "key": "Swap brick {0}", "source": "Swap brick {0}", "translation": "Trocar brick {0}" },
-        { "key": "Switch Profile", "source": "Switch Profile", "translation": "Trocar perfil" },
+        {
+            "key": "Swap brick {0}",
+            "source": "Swap brick {0}",
+            "translation": "Trocar brick {0}"
+        },
+        {
+            "key": "Switch Profile",
+            "source": "Switch Profile",
+            "translation": "Trocar perfil"
+        },
         {
             "key": "Switch global / local axes",
             "source": "Switch global / local axes",
@@ -3161,20 +4623,56 @@
             "source": "System default program",
             "translation": "Programa padrão do sistema"
         },
-        { "key": "Tag", "source": "Tag", "translation": "Tag" },
+        {
+            "key": "Tag",
+            "source": "Tag",
+            "translation": "Tag"
+        },
         {
             "key": "Tag reference {TagId} is missing in the session layout",
             "source": "Tag reference {TagId} is missing in the session layout",
             "translation": "A referência de tag {TagId} não existe no layout da sessão"
         },
-        { "key": "Tags and Layers", "source": "Tags and Layers", "translation": "Tags e camadas" },
-        { "key": "Target", "source": "Target", "translation": "Alvo" },
-        { "key": "Test", "source": "Test", "translation": "Testar" },
-        { "key": "Test Runner", "source": "Test Runner", "translation": "Executor de testes" },
-        { "key": "Test Runner…", "source": "Test Runner…", "translation": "Executor de testes…" },
-        { "key": "Text", "source": "Text", "translation": "Texto" },
-        { "key": "Text Size", "source": "Text Size", "translation": "Tamanho do texto" },
-        { "key": "Texture", "source": "Texture", "translation": "Textura" },
+        {
+            "key": "Tags and Layers",
+            "source": "Tags and Layers",
+            "translation": "Tags e camadas"
+        },
+        {
+            "key": "Target",
+            "source": "Target",
+            "translation": "Alvo"
+        },
+        {
+            "key": "Test",
+            "source": "Test",
+            "translation": "Testar"
+        },
+        {
+            "key": "Test Runner",
+            "source": "Test Runner",
+            "translation": "Executor de testes"
+        },
+        {
+            "key": "Test Runner…",
+            "source": "Test Runner…",
+            "translation": "Executor de testes…"
+        },
+        {
+            "key": "Text",
+            "source": "Text",
+            "translation": "Texto"
+        },
+        {
+            "key": "Text Size",
+            "source": "Text Size",
+            "translation": "Tamanho do texto"
+        },
+        {
+            "key": "Texture",
+            "source": "Texture",
+            "translation": "Textura"
+        },
         {
             "key": "Texture asset {AssetId} ({RelativePath}) decoded to no data",
             "source": "Texture asset {AssetId} ({RelativePath}) decoded to no data",
@@ -3280,7 +4778,11 @@
             "source": "The new asset {Path} could not be opened",
             "translation": "Não foi possível abrir o novo recurso {Path}"
         },
-        { "key": "The open project", "source": "The open project", "translation": "O projeto aberto" },
+        {
+            "key": "The open project",
+            "source": "The open project",
+            "translation": "O projeto aberto"
+        },
         {
             "key": "The project asset {Path} could not be read",
             "source": "The project asset {Path} could not be read",
@@ -3327,7 +4829,11 @@
             "source": "The workspace does not declare registry {0}.",
             "translation": "O projeto não declara o registro {0}."
         },
-        { "key": "Theme", "source": "Theme", "translation": "Tema" },
+        {
+            "key": "Theme",
+            "source": "Theme",
+            "translation": "Tema"
+        },
         {
             "key": "Theme error: {Message}",
             "source": "Theme error: {Message}",
@@ -3343,7 +4849,11 @@
             "source": "Theme {Id} from {Source} replaces the one from {Previous}",
             "translation": "O tema {Id} de {Source} substitui o de {Previous}"
         },
-        { "key": "Themes", "source": "Themes", "translation": "Temas" },
+        {
+            "key": "Themes",
+            "source": "Themes",
+            "translation": "Temas"
+        },
         {
             "key": "This application has no studio bricks.",
             "source": "This application has no studio bricks.",
@@ -3364,9 +4874,21 @@
             "source": "This workspace does not support bake twins.",
             "translation": "Este projeto não oferece suporte a bake twins."
         },
-        { "key": "Time Settings", "source": "Time Settings", "translation": "Configurações de tempo" },
-        { "key": "Timestamp: {0}", "source": "Timestamp: {0}", "translation": "Data e hora: {0}" },
-        { "key": "Toggle lock", "source": "Toggle lock", "translation": "Alternar bloqueio" },
+        {
+            "key": "Time Settings",
+            "source": "Time Settings",
+            "translation": "Configurações de tempo"
+        },
+        {
+            "key": "Timestamp: {0}",
+            "source": "Timestamp: {0}",
+            "translation": "Data e hora: {0}"
+        },
+        {
+            "key": "Toggle lock",
+            "source": "Toggle lock",
+            "translation": "Alternar bloqueio"
+        },
         {
             "key": "Toggle perspective / orthographic",
             "source": "Toggle perspective / orthographic",
@@ -3377,17 +4899,42 @@
             "source": "Toggle transform snapping",
             "translation": "Alternar o ajuste de transformação"
         },
-        { "key": "Toggle visibility", "source": "Toggle visibility", "translation": "Alternar visibilidade" },
-        { "key": "Trace", "source": "Trace", "translation": "Rastreamento", "note": "A log level, the most detailed." },
-        { "key": "Trail Renderer", "source": "Trail Renderer", "translation": "Renderizador de rastro" },
-        { "key": "Transform", "source": "Transform", "translation": "Transformação" },
-        { "key": "Translation Snap", "source": "Translation Snap", "translation": "Ajuste de translação" },
+        {
+            "key": "Toggle visibility",
+            "source": "Toggle visibility",
+            "translation": "Alternar visibilidade"
+        },
+        {
+            "key": "Trace",
+            "source": "Trace",
+            "translation": "Rastreamento",
+            "note": "A log level, the most detailed."
+        },
+        {
+            "key": "Trail Renderer",
+            "source": "Trail Renderer",
+            "translation": "Renderizador de rastro"
+        },
+        {
+            "key": "Transform",
+            "source": "Transform",
+            "translation": "Transformação"
+        },
+        {
+            "key": "Translation Snap",
+            "source": "Translation Snap",
+            "translation": "Ajuste de translação"
+        },
         {
             "key": "Translation, rotation and scale snap intervals",
             "source": "Translation, rotation and scale snap intervals",
             "translation": "Intervalos de ajuste de translação, rotação e escala"
         },
-        { "key": "Tree", "source": "Tree", "translation": "Árvore" },
+        {
+            "key": "Tree",
+            "source": "Tree",
+            "translation": "Árvore"
+        },
         {
             "key": "Trusted Bakers",
             "source": "Trusted Bakers",
@@ -3418,8 +4965,16 @@
             "source": "Type manifest generated: {Count} entry(ies)",
             "translation": "Manifesto de tipos gerado: {Count, plural, one {# entrada} other {# entradas}}"
         },
-        { "key": "UI Document", "source": "UI Document", "translation": "Documento de UI" },
-        { "key": "UI Style Sheet", "source": "UI Style Sheet", "translation": "Folha de estilo de UI" },
+        {
+            "key": "UI Document",
+            "source": "UI Document",
+            "translation": "Documento de UI"
+        },
+        {
+            "key": "UI Style Sheet",
+            "source": "UI Style Sheet",
+            "translation": "Folha de estilo de UI"
+        },
         {
             "key": "Unable to initialize asset importer. Asset folder does not exist: {AssetFolderPath}",
             "source": "Unable to initialize asset importer. Asset folder does not exist: {AssetFolderPath}",
@@ -3436,24 +4991,56 @@
             "translation": "Espera de gameplay {Kind} não consumida em {Component} no nó {Node}: {CreationStack}",
             "note": "Kind is the kind of wait, shown as it was logged."
         },
-        { "key": "Undo", "source": "Undo", "translation": "Desfazer" },
-        { "key": "Undo Change", "source": "Undo Change", "translation": "Desfazer alteração" },
+        {
+            "key": "Undo",
+            "source": "Undo",
+            "translation": "Desfazer"
+        },
+        {
+            "key": "Undo Change",
+            "source": "Undo Change",
+            "translation": "Desfazer alteração"
+        },
         {
             "key": "Unhandled exception in play mode. Stopping play",
             "source": "Unhandled exception in play mode. Stopping play",
             "translation": "Exceção não tratada no modo de execução. Parando a execução"
         },
-        { "key": "Uninstall", "source": "Uninstall", "translation": "Desinstalar" },
-        { "key": "Uninstall brick {0}", "source": "Uninstall brick {0}", "translation": "Desinstalar brick {0}" },
-        { "key": "Unlock node", "source": "Unlock node", "translation": "Desbloquear nó" },
-        { "key": "Unpack Prefab", "source": "Unpack Prefab", "translation": "Desempacotar prefab" },
+        {
+            "key": "Uninstall",
+            "source": "Uninstall",
+            "translation": "Desinstalar"
+        },
+        {
+            "key": "Uninstall brick {0}",
+            "source": "Uninstall brick {0}",
+            "translation": "Desinstalar brick {0}"
+        },
+        {
+            "key": "Unlock node",
+            "source": "Unlock node",
+            "translation": "Desbloquear nó"
+        },
+        {
+            "key": "Unpack Prefab",
+            "source": "Unpack Prefab",
+            "translation": "Desempacotar prefab"
+        },
         {
             "key": "Unpack Prefab Completely",
             "source": "Unpack Prefab Completely",
             "translation": "Desempacotar prefab completamente"
         },
-        { "key": "Unpack and Continue", "source": "Unpack and Continue", "translation": "Desempacotar e continuar" },
-        { "key": "Unsaved Changes", "source": "Unsaved Changes", "translation": "Alterações não salvas" },
+        {
+            "key": "Unpack and Continue",
+            "source": "Unpack and Continue",
+            "translation": "Desempacotar e continuar"
+        },
+        {
+            "key": "Unsaved Changes",
+            "source": "Unsaved Changes",
+            "translation": "Alterações não salvas"
+        },
         {
             "key": "Unsaved changes in {Path} match no scene of this project; the file is kept",
             "source": "Unsaved changes in {Path} match no scene of this project; the file is kept",
@@ -3465,21 +5052,33 @@
             "translation": "Atualizar",
             "note": "Stages moving a brick to its newest version."
         },
-        { "key": "Update all", "source": "Update all", "translation": "Atualizar tudo" },
+        {
+            "key": "Update all",
+            "source": "Update all",
+            "translation": "Atualizar tudo"
+        },
         {
             "key": "Update brick {0}",
             "source": "Update brick {0}",
             "translation": "Atualizar brick {0}",
             "note": "{0} is a comma-separated list of brick ids."
         },
-        { "key": "Update bricks", "source": "Update bricks", "translation": "Atualizar bricks" },
+        {
+            "key": "Update bricks",
+            "source": "Update bricks",
+            "translation": "Atualizar bricks"
+        },
         {
             "key": "Updates",
             "source": "Updates",
             "translation": "Atualizações",
             "note": "Filter chip: bricks that have a newer version."
         },
-        { "key": "Updating Play", "source": "Updating Play", "translation": "Atualizando a execução" },
+        {
+            "key": "Updating Play",
+            "source": "Updating Play",
+            "translation": "Atualizando a execução"
+        },
         {
             "key": "Upgraded the project from Turian {Previous} to {Current}",
             "source": "Upgraded the project from Turian {Previous} to {Current}",
@@ -3499,14 +5098,26 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Use Baked Twin", "source": "Use Baked Twin", "translation": "Usar bake twin" },
-        { "key": "Use Selected Version", "source": "Use Selected Version", "translation": "Usar a versão selecionada" },
+        {
+            "key": "Use Baked Twin",
+            "source": "Use Baked Twin",
+            "translation": "Usar bake twin"
+        },
+        {
+            "key": "Use Selected Version",
+            "source": "Use Selected Version",
+            "translation": "Usar a versão selecionada"
+        },
         {
             "key": "Use operating system decorations. Disable for application window controls and dragging.",
             "source": "Use operating system decorations. Disable for application window controls and dragging.",
             "translation": "Usa as decorações do sistema operacional. Desative para usar os controles e o arrasto de janela do aplicativo."
         },
-        { "key": "Use system default", "source": "Use system default", "translation": "Usar o padrão do sistema" },
+        {
+            "key": "Use system default",
+            "source": "Use system default",
+            "translation": "Usar o padrão do sistema"
+        },
         {
             "key": "User menu: could not read the attributes on {Method}",
             "source": "User menu: could not read the attributes on {Method}",
@@ -3614,7 +5225,11 @@
             "source": "Using the last working scripts.",
             "translation": "Usando os últimos scripts que funcionaram."
         },
-        { "key": "Value", "source": "Value", "translation": "Valor" },
+        {
+            "key": "Value",
+            "source": "Value",
+            "translation": "Valor"
+        },
         {
             "key": "Variant",
             "source": "Variant",
@@ -3647,9 +5262,21 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "View", "source": "View", "translation": "Exibir" },
-        { "key": "View mode", "source": "View mode", "translation": "Modo de exibição" },
-        { "key": "View: Bricks", "source": "View: Bricks", "translation": "Exibir: Bricks" },
+        {
+            "key": "View",
+            "source": "View",
+            "translation": "Exibir"
+        },
+        {
+            "key": "View mode",
+            "source": "View mode",
+            "translation": "Modo de exibição"
+        },
+        {
+            "key": "View: Bricks",
+            "source": "View: Bricks",
+            "translation": "Exibir: Bricks"
+        },
         {
             "key": "View: Command Palette",
             "source": "View: Command Palette",
@@ -3660,10 +5287,26 @@
             "source": "View: Reset All Layouts",
             "translation": "Exibir: Redefinir todos os layouts"
         },
-        { "key": "View: Reset Layout", "source": "View: Reset Layout", "translation": "Exibir: Redefinir layout" },
-        { "key": "Visible", "source": "Visible", "translation": "Visível" },
-        { "key": "Visible Layers", "source": "Visible Layers", "translation": "Camadas visíveis" },
-        { "key": "Visible layers", "source": "Visible layers", "translation": "Camadas visíveis" },
+        {
+            "key": "View: Reset Layout",
+            "source": "View: Reset Layout",
+            "translation": "Exibir: Redefinir layout"
+        },
+        {
+            "key": "Visible",
+            "source": "Visible",
+            "translation": "Visível"
+        },
+        {
+            "key": "Visible Layers",
+            "source": "Visible Layers",
+            "translation": "Camadas visíveis"
+        },
+        {
+            "key": "Visible layers",
+            "source": "Visible layers",
+            "translation": "Camadas visíveis"
+        },
         {
             "key": "Vulkan validation layers were requested but are not installed; running without them",
             "source": "Vulkan validation layers were requested but are not installed; running without them",
@@ -3680,8 +5323,17 @@
             "translation": "Aguardando",
             "note": "Status of a background task that waits for another one."
         },
-        { "key": "Warning", "source": "Warning", "translation": "Aviso", "note": "A log level." },
-        { "key": "Warnings", "source": "Warnings", "translation": "Avisos" },
+        {
+            "key": "Warning",
+            "source": "Warning",
+            "translation": "Aviso",
+            "note": "A log level."
+        },
+        {
+            "key": "Warnings",
+            "source": "Warnings",
+            "translation": "Avisos"
+        },
         {
             "key": "Width Kind",
             "source": "Width Kind",
@@ -3696,11 +5348,31 @@
             "note": "Form label derived from the member name by the form library; not translated at runtime until it supports a translation hook.",
             "state": "unsupported"
         },
-        { "key": "Window", "source": "Window", "translation": "Janela" },
-        { "key": "Window: New Inspector", "source": "Window: New Inspector", "translation": "Janela: Novo inspetor" },
-        { "key": "Working…", "source": "Working…", "translation": "Processando…" },
-        { "key": "Workspace", "source": "Workspace", "translation": "Projeto" },
-        { "key": "World Text", "source": "World Text", "translation": "Texto no mundo" },
+        {
+            "key": "Window",
+            "source": "Window",
+            "translation": "Janela"
+        },
+        {
+            "key": "Window: New Inspector",
+            "source": "Window: New Inspector",
+            "translation": "Janela: Novo inspetor"
+        },
+        {
+            "key": "Working…",
+            "source": "Working…",
+            "translation": "Processando…"
+        },
+        {
+            "key": "Workspace",
+            "source": "Workspace",
+            "translation": "Projeto"
+        },
+        {
+            "key": "World Text",
+            "source": "World Text",
+            "translation": "Texto no mundo"
+        },
         {
             "key": "WorldUiRenderSystem: more than {Max} distinct panel textures; extra panels skipped",
             "source": "WorldUiRenderSystem: more than {Max} distinct panel textures; extra panels skipped",
@@ -3711,11 +5383,31 @@
             "source": "Wrote workbench frame {Width}x{Height} to {Path}",
             "translation": "Quadro da área de trabalho {Width}x{Height} gravado em {Path}"
         },
-        { "key": "X Axis Color", "source": "X Axis Color", "translation": "Cor do eixo X" },
-        { "key": "Y Axis Color", "source": "Y Axis Color", "translation": "Cor do eixo Y" },
-        { "key": "Z Axis Color", "source": "Z Axis Color", "translation": "Cor do eixo Z" },
-        { "key": "Zoom", "source": "Zoom", "translation": "Escala" },
-        { "key": "Zoom Fraction", "source": "Zoom Fraction", "translation": "Fração do zoom" },
+        {
+            "key": "X Axis Color",
+            "source": "X Axis Color",
+            "translation": "Cor do eixo X"
+        },
+        {
+            "key": "Y Axis Color",
+            "source": "Y Axis Color",
+            "translation": "Cor do eixo Y"
+        },
+        {
+            "key": "Z Axis Color",
+            "source": "Z Axis Color",
+            "translation": "Cor do eixo Z"
+        },
+        {
+            "key": "Zoom",
+            "source": "Zoom",
+            "translation": "Escala"
+        },
+        {
+            "key": "Zoom Fraction",
+            "source": "Zoom Fraction",
+            "translation": "Fração do zoom"
+        },
         {
             "key": "[BuildTask] Cancelled: {TaskName}",
             "source": "[BuildTask] Cancelled: {TaskName}",
@@ -3828,7 +5520,11 @@
             "translation": "{0} (requer {1})",
             "note": "{0} is a staged change, {1} the brick it follows from."
         },
-        { "key": "{0} (not installed)", "source": "{0} (not installed)", "translation": "{0} (não instalado)" },
+        {
+            "key": "{0} (not installed)",
+            "source": "{0} (not installed)",
+            "translation": "{0} (não instalado)"
+        },
         {
             "key": "{0} (read-only brick)",
             "source": "{0} (read-only brick)",
@@ -3904,7 +5600,11 @@
             "source": "{0} is not in the shared store.",
             "translation": "{0} não está no armazenamento compartilhado."
         },
-        { "key": "{0} is not installed.", "source": "{0} is not installed.", "translation": "{0} não está instalado." },
+        {
+            "key": "{0} is not installed.",
+            "source": "{0} is not installed.",
+            "translation": "{0} não está instalado."
+        },
         {
             "key": "{0} is not linked to a local folder.",
             "source": "{0} is not linked to a local folder.",
@@ -3949,8 +5649,16 @@
             "source": "{0} was downloaded before its origin was recorded; refresh the registries or add it from its source.",
             "translation": "{0} foi baixado antes de a origem ser registrada; atualize os registros ou adicione-o pela origem."
         },
-        { "key": "{0} {1}", "source": "{0} {1}", "translation": "{0} {1}" },
-        { "key": "{0} · {1}", "source": "{0} · {1}", "translation": "{0} · {1}" },
+        {
+            "key": "{0} {1}",
+            "source": "{0} {1}",
+            "translation": "{0} {1}"
+        },
+        {
+            "key": "{0} · {1}",
+            "source": "{0} · {1}",
+            "translation": "{0} · {1}"
+        },
         {
             "key": "{0} — {1}",
             "source": "{0} — {1}",
@@ -4075,8 +5783,20 @@
             "source": "{WatcherType} started: {Directory}",
             "translation": "{WatcherType} iniciado: {Directory}"
         },
-        { "key": "{WatcherType} stopped", "source": "{WatcherType} stopped", "translation": "{WatcherType} parado" },
-        { "key": "日本語", "source": "日本語", "translation": "日本語" },
-        { "key": "简体中文", "source": "简体中文", "translation": "简体中文" }
+        {
+            "key": "{WatcherType} stopped",
+            "source": "{WatcherType} stopped",
+            "translation": "{WatcherType} parado"
+        },
+        {
+            "key": "日本語",
+            "source": "日本語",
+            "translation": "日本語"
+        },
+        {
+            "key": "简体中文",
+            "source": "简体中文",
+            "translation": "简体中文"
+        }
     ]
 }
