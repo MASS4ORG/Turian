@@ -174,6 +174,27 @@ public sealed class ShellStringToolTests
         Assert.Equal("es", loaded.Locale);
         Assert.Contains("…", json);
         Assert.Equal(1, json.Split('\n').Count(static line => line.Contains("\"state\"", StringComparison.Ordinal)));
+        Assert.Contains("\"formatVersion\": 1", json);
+    }
+
+    /// <summary>The English template keeps source keys and notes, without translation fields.</summary>
+    [Fact]
+    public void SourceTemplateOmitsTranslations()
+    {
+        var context = new StringTable("pt-BR");
+        context.Add(new StringTableEntry { Key = "Save", Source = "Save", Translation = "Salvar", Note = "Button." });
+        var table = ShellStringExport.BuildTemplate(["Save"],
+            [new GapLabel("Field Of View", "Camera.FieldOfView", Translated: false)], [context]);
+
+        using var document = JsonDocument.Parse(ShellStringExport.ToTemplateJson(table));
+        var root = document.RootElement;
+        Assert.Equal(1, root.GetProperty("formatVersion").GetInt32());
+        Assert.Equal("en", root.GetProperty("locale").GetString());
+        var entries = root.GetProperty("entries").EnumerateArray().ToArray();
+        Assert.Equal(["Field Of View", "Save"], entries.Select(static entry => entry.GetProperty("key").GetString()));
+        Assert.All(entries, static entry => Assert.False(entry.TryGetProperty("translation", out _)));
+        Assert.Equal(FormLabelGaps.Note, entries[0].GetProperty("note").GetString());
+        Assert.Equal("Button.", entries[1].GetProperty("note").GetString());
     }
 
     /// <summary>The tool writes only where it is told: a template to the given file, the embedded table only with its flag.</summary>
@@ -184,21 +205,32 @@ public sealed class ShellStringToolTests
         Assert.SkipWhen(root is null, "Test binaries are outside the repository.");
         var embedded = ShellStringExport.TablePath(root, "pt-BR");
         var before = File.ReadAllText(embedded);
-        var output = Path.Combine(Path.GetTempPath(), $"turian-shellstrings-{Guid.NewGuid():N}.strings");
+        var output = Path.Combine(Path.GetTempPath(), $"turian-shellstrings-{Guid.NewGuid():N}.l10n.json");
+        var templateOutput = Path.Combine(Path.GetTempPath(), $"turian-shellstrings-{Guid.NewGuid():N}.l10n.json");
         try
         {
             using var report = new StringWriter();
 
             Assert.Equal(0, ShellStringsTool.Run(["pt-BR", output], report));
+            Assert.Equal(0, ShellStringsTool.Run(["--template", templateOutput], report));
             Assert.Equal(2, ShellStringsTool.Run([], report));
 
             Assert.Equal(before, File.ReadAllText(embedded));
-            Assert.Equal(before.ReplaceLineEndings("\n"), File.ReadAllText(output).ReplaceLineEndings("\n"));
+            Assert.Equal(StringTableJson.Load(before).Entries, StringTableJson.Load(File.ReadAllText(output)).Entries);
+            using var template = JsonDocument.Parse(File.ReadAllText(templateOutput));
+            Assert.Equal("en", template.RootElement.GetProperty("locale").GetString());
+            Assert.All(template.RootElement.GetProperty("entries").EnumerateArray(),
+                static entry => Assert.False(entry.TryGetProperty("translation", out _)));
+            Assert.Equal("Marks the build profile in use; also the checkbox of an active object.",
+                template.RootElement.GetProperty("entries").EnumerateArray()
+                    .Single(static entry => entry.GetProperty("key").GetString() == "Active")
+                    .GetProperty("note").GetString());
             Assert.Contains("pt-BR:", report.ToString());
         }
         finally
         {
             File.Delete(output);
+            File.Delete(templateOutput);
         }
     }
 

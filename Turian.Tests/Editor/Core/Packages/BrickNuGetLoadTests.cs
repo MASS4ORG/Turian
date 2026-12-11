@@ -251,7 +251,7 @@ public sealed class BrickNuGetLoadTests(BrickNuGetFeedFixture fixture) : IClassF
     string RestoreDirectory => Path.Combine(Project, "Bricks", BrickNuGetRestore.RestoreDirectoryName);
 
     string PackageAssembly => Path.Combine(Project, ".Cache", "NuGet", "packages",
-        BrickNuGetFeedFixture.PackageId.ToLowerInvariant(), BrickNuGetFeedFixture.PackageVersion, "lib", "net10.0",
+        BrickNuGetFeedFixture.PackageId.ToLowerInvariant(), BrickNuGetFeedFixture.PackageVersion, "lib", BrickNuGetRestore.StubTargetFramework,
         $"{BrickNuGetFeedFixture.PackageId}.dll");
 
     // A project names its own feeds in a NuGet.config; the stub the restore runs sits beneath it, so it is honoured.

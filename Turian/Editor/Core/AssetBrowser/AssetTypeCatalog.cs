@@ -113,7 +113,7 @@ public sealed partial class AssetTypeCatalog
         new(AssetTypeIds.Model, L("Model"), [".obj", ".fbx", ".gltf", ".glb", ".dae", ".blend"],
             AssetActivation.ExternalProgram, EditorIcons.Model),
         new(AssetTypeIds.Script, L("Script"), [".cs"], AssetActivation.ExternalProgram, EditorIcons.Script),
-        new(AssetTypeIds.Text, L("Text"), [".txt", ".md", ".json", ".xml", ".csv", ".ini", ".strings"],
+        new(AssetTypeIds.Text, L("Text"), [".txt", ".md", ".json", ".xml", ".csv", ".ini"],
             AssetActivation.ExternalProgram, EditorIcons.Text),
         new(AssetTypeIds.UiDocument, L("UI Document"), [".ui"], AssetActivation.ExternalProgram, EditorIcons.UiDocument),
         new(AssetTypeIds.UiStyleSheet, L("UI Style Sheet"), [".pss"], AssetActivation.ExternalProgram,

@@ -33,12 +33,12 @@ sealed class StudioLocalization : IShellLocalization
     readonly string[] embeddedLocales;
     readonly Dictionary<long, string?> logText = [];
 
-    /// <summary>Creates the service and loads every embedded <c>.strings</c> table.</summary>
+    /// <summary>Creates the service and loads every embedded <c>.l10n.json</c> table.</summary>
     public StudioLocalization()
     {
         var assembly = typeof(StudioLocalization).Assembly;
         var log = LogBuffer.Provider.CreateLogger("Studio.Localization");
-        embeddedLocales = [.. assembly.GetManifestResourceNames().Where(name => name.EndsWith(".strings", StringComparison.Ordinal))];
+        embeddedLocales = [.. assembly.GetManifestResourceNames().Where(name => name.EndsWith(".l10n.json", StringComparison.Ordinal))];
 
         locale.LocaleChanged += name =>
         {
@@ -251,7 +251,8 @@ sealed class StudioLocalization : IShellLocalization
 
     static string LocaleOfResource(string resourceName)
     {
-        var segments = resourceName.Split('.');
-        return segments[^2].Replace('_', '-');
+        const string suffix = ".l10n.json";
+        var name = resourceName[..^suffix.Length];
+        return name[(name.LastIndexOf('.') + 1)..].Replace('_', '-');
     }
 }

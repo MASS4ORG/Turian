@@ -1,13 +1,13 @@
 namespace Turian.Editor.Core;
 
-/// <summary>Loads a project's <c>.strings</c> tables from its asset catalog into a locale service.</summary>
+/// <summary>Loads a project's <c>.l10n.json</c> tables from its asset catalog into a locale service.</summary>
 /// <remarks>
 /// Hosts show localized interface documents while editing, so they need the project's tables without the game's
 /// localization brick being loaded. A table that cannot be read is skipped so the others still apply.
 /// </remarks>
 public static class ProjectStringTables
 {
-    const string extension = ".strings";
+    const string extension = ".l10n.json";
 
     const string englishSource = "en";
 

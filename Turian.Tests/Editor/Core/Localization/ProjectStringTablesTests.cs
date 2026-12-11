@@ -1,6 +1,6 @@
 namespace Turian.Tests;
 
-/// <summary>Tests that the Studio loads a project's <c>.strings</c> tables from the catalog without the game brick.</summary>
+/// <summary>Tests that the Studio loads a project's <c>.l10n.json</c> tables from the catalog without the game brick.</summary>
 public sealed class ProjectStringTablesTests : IDisposable
 {
     readonly string root = Directory.CreateTempSubdirectory("turian-project-tables").FullName;
@@ -16,7 +16,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     }
 
     const string PortugueseTable =
-        """{"locale":"pt-BR","entries":[{"key":"play","source":"Play","translation":"Jogar"}]}""";
+        """{"formatVersion":1,"locale":"pt-BR","entries":[{"key":"play","source":"Play","translation":"Jogar"}]}""";
 
     AssetDatabase Register(params (string Name, string Json)[] files)
     {
@@ -36,14 +36,19 @@ public sealed class ProjectStringTablesTests : IDisposable
 
     /// <summary>Every readable table is added, and with no policy the preview stays in the default locale.</summary>
     [Fact]
-    public void Load_AddsEveryStringsTableFromTheCatalog()
+    public void Load_AddsEveryLocalizationTableAndIgnoresLegacyExtension()
     {
-        var database = Register(("pt-BR.strings", PortugueseTable), ("notes.txt", "not a table"));
+        var database = Register(("pt-BR.l10n.json", PortugueseTable),
+            ("fr.strings", """{"locale":"fr","entries":[{"key":"play","source":"Play","translation":"Jouer"}]}"""),
+            ("it.l10n.json", """{"formatVersion":1,"locale":"it","entries":[{"key":"play","source":"Play","translation":"Giocare"}]}"""),
+            ("notes.txt", "not a table"));
         var service = new LocaleService("en");
+        var warnings = new List<string>();
 
-        Load(service, database);
+        ProjectStringTables.Load(service, database, new AppSettings(), [], new WarningCollector(warnings));
 
-        Assert.Equal(["pt-BR"], service.AvailableLocales);
+        Assert.Empty(warnings);
+        Assert.Equal(["it", "pt-BR"], service.AvailableLocales.Order(StringComparer.Ordinal));
         Assert.Equal("en", service.ActiveLocale);
     }
 
@@ -51,7 +56,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     [Fact]
     public void Load_StartsThePreviewInThePolicysDefaultLocale()
     {
-        var database = Register(("pt-BR.strings", PortugueseTable));
+        var database = Register(("pt-BR.l10n.json", PortugueseTable));
         var service = new LocaleService("en");
 
         Load(service, database, new FixedPolicy(null), new FixedPolicy("pt-BR"), new FixedPolicy("fr"));
@@ -64,7 +69,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     [Fact]
     public void Load_ResetsThePreviewLocaleWhenNoPolicyChoosesOne()
     {
-        var database = Register(("pt-BR.strings", PortugueseTable));
+        var database = Register(("pt-BR.l10n.json", PortugueseTable));
         var service = new LocaleService("en");
         Load(service, database, new FixedPolicy("pt-BR"));
 
@@ -78,8 +83,9 @@ public sealed class ProjectStringTablesTests : IDisposable
     public void Load_SkipsDamagedTablesAndReplacesPreviousOnes()
     {
         var database = Register(
-            ("broken.strings", "{ not json"),
-            ("fr.strings", """{"locale":"fr","entries":[{"key":"play","source":"Play","translation":"Jouer"}]}"""));
+            ("broken.l10n.json", "{ not json"),
+            ("unsupported.l10n.json", """{"formatVersion":99,"locale":"de","entries":[]}"""),
+            ("fr.l10n.json", """{"formatVersion":1,"locale":"fr","entries":[{"key":"play","source":"Play","translation":"Jouer"}]}"""));
         var service = new LocaleService("en");
         service.AddTable(new StringTable("de"));
 
@@ -99,7 +105,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     [Fact]
     public void Load_AppliesThePolicysFallbackGraph()
     {
-        var database = Register(("pt-BR.strings", PortugueseTable));
+        var database = Register(("pt-BR.l10n.json", PortugueseTable));
         var service = new LocaleService("en");
         var options = new LocaleFallbackOptions("en")
         {
@@ -122,8 +128,8 @@ public sealed class ProjectStringTablesTests : IDisposable
     [Fact]
     public void Load_DropsOnlyTheInvalidEntry()
     {
-        var database = Register(("fr.strings", """
-            {"locale":"fr","entries":[
+        var database = Register(("fr.l10n.json", """
+            {"formatVersion":1,"locale":"fr","entries":[
               {"key":"play","source":"Play","translation":"Jouer"},
               {"key":"open","source":"Open {0","translation":"Ouvrir {0"}]}
             """));
@@ -140,7 +146,7 @@ public sealed class ProjectStringTablesTests : IDisposable
     [Fact]
     public void Load_SurvivesBadLocalePolicies()
     {
-        var database = Register(("pt-BR.strings", PortugueseTable));
+        var database = Register(("pt-BR.l10n.json", PortugueseTable));
         var service = new LocaleService("en");
 
         Load(service, database, new FixedPolicy("not a locale!"));
@@ -155,8 +161,8 @@ public sealed class ProjectStringTablesTests : IDisposable
     public void Load_ResolvesCldrParentsWithoutFallingBackToEnglish()
     {
         var database = Register(
-            ("en.strings", """{"locale":"en","entries":[]}"""),
-            ("pt.strings", """{"locale":"pt","entries":[{"key":"play","source":"Play","translation":"Jogar"}]}"""));
+            ("en.l10n.json", """{"formatVersion":1,"locale":"en","entries":[]}"""),
+            ("pt.l10n.json", """{"formatVersion":1,"locale":"pt","entries":[{"key":"play","source":"Play","translation":"Jogar"}]}"""));
         var service = new LocaleService("en");
         var warnings = new List<string>();
         var options = new LocaleFallbackOptions("en") { Preset = LocaleFallbackPreset.Cldr, InitialLocale = "pt-BR" };

@@ -75,9 +75,9 @@ sealed class LivePluginHost : IDisposable
     }
 
     static string[] LibraryAssemblies(ResolvedPackage brick) =>
-        StudioBricks.LibraryDirectories(brick).Where(Directory.Exists)
+        [.. StudioBricks.LibraryDirectories(brick).Where(Directory.Exists)
             .SelectMany(static directory => Directory.EnumerateFiles(directory, "*.dll"))
-            .Order(StringComparer.Ordinal).ToArray();
+            .Order(StringComparer.Ordinal)];
 
     static string Fingerprint(IEnumerable<string> paths) => string.Join('\n', paths.Select(static path =>
     {

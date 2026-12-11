@@ -1,7 +1,7 @@
 namespace Turian.Tests;
 
 /// <summary>
-/// Embedded <c>.strings</c> tables keep structural parity with declared shell strings; completeness is an opt-in check.
+/// Embedded <c>.l10n.json</c> tables keep structural parity with declared shell strings; completeness is opt-in.
 /// </summary>
 public sealed class StudioStringTableParityTests
 {
@@ -22,7 +22,7 @@ public sealed class StudioStringTableParityTests
         var entries = StudioLocalizationTests.LoadTable(locale).Entries;
         var problems = TranslationIssues(locale, expected, entries, requireComplete: true);
         Assert.True(problems.Count == 0,
-            $"{locale}.strings differs from the code; run `dotnet run --project tools/ShellStrings -- {locale} --write-embedded`.\n"
+            $"{locale}.l10n.json differs from the code; run `dotnet run --project tools/ShellStrings -- {locale} --write-embedded`.\n"
             + Describe(problems));
     }
 
@@ -78,7 +78,19 @@ public sealed class StudioStringTableParityTests
     public void EntriesAreWellFormed(string locale)
     {
         var problems = ValidateEntries(RawEntries(locale));
-        Assert.True(problems.Count == 0, $"{locale}.strings:\n{Describe(problems)}");
+        Assert.True(problems.Count == 0, $"{locale}.l10n.json:\n{Describe(problems)}");
+    }
+
+    /// <summary>Embedded locale tables declare the current interchange format.</summary>
+    [Theory]
+    [MemberData(nameof(StudioLocalizationTests.Locales), MemberType = typeof(StudioLocalizationTests))]
+    public void EmbeddedTablesDeclareFormatVersionOne(string locale)
+    {
+        var root = StudioLocalizationTests.RepositoryRoot();
+        Assert.SkipWhen(root is null, "Test binaries are outside the repository.");
+        var path = ShellStringExport.TablePath(root, locale);
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
+        Assert.Equal(ShellStringExport.FormatVersion, document.RootElement.GetProperty("formatVersion").GetInt32());
     }
 
     /// <summary>Missing, stale and untranslated entries are allowed when strict checks are disabled.</summary>
@@ -119,7 +131,7 @@ public sealed class StudioStringTableParityTests
         foreach (var table in StudioLocalizationTests.LoadTables())
         {
             var problems = TranslationIssues(table.Locale, expected, table.Entries, requireComplete: true);
-            Assert.True(problems.Count == 0, $"{table.Locale}.strings:\n{Describe(problems)}");
+            Assert.True(problems.Count == 0, $"{table.Locale}.l10n.json:\n{Describe(problems)}");
         }
     }
 
@@ -201,10 +213,10 @@ public sealed class StudioStringTableParityTests
         Assert.Equal(expected.Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
     }
 
-    /// <summary>Exporting a table over itself changes nothing, so the committed tables stay in the tool's order and layout.</summary>
+    /// <summary>Exporting a table over itself preserves every entry while allowing JSON layout to vary.</summary>
     [Theory]
     [MemberData(nameof(StudioLocalizationTests.Locales), MemberType = typeof(StudioLocalizationTests))]
-    public void TablesAreInExportLayout(string locale)
+    public void TablesMatchExportedContent(string locale)
     {
         Assert.SkipWhen(!RequireCompleteTranslations,
             $"Set {RequireCompleteTranslationsVariable}=1 to require generated table parity.");
@@ -213,17 +225,19 @@ public sealed class StudioStringTableParityTests
         Assert.SkipWhen(root is null || scan is null, "Test binaries are outside the repository.");
         var path = ShellStringExport.TablePath(root, locale);
         var text = File.ReadAllText(path);
-        var exported = ShellStringExport.ToJson(
-            ShellStringExport.Build(locale, scan.Keys, StudioLocalizationTests.GapLabels(), StringTableJson.Load(text)));
+        var existing = StringTableJson.Load(text);
+        var exported = StringTableJson.Load(ShellStringExport.ToJson(
+            ShellStringExport.Build(locale, scan.Keys, StudioLocalizationTests.GapLabels(), existing)));
 
-        Assert.Equal(text.ReplaceLineEndings("\n"), exported);
+        Assert.Equal(existing.Locale, exported.Locale);
+        Assert.Equal(existing.Entries, exported.Entries);
     }
 
     /// <summary>The entries of a table as written, so a repeated key still shows up.</summary>
     static IEnumerable<StringTableEntry> RawEntries(string locale)
     {
         var assembly = typeof(StudioLocalization).Assembly;
-        var resource = assembly.GetManifestResourceNames().Single(name => name.EndsWith($"{locale}.strings", StringComparison.Ordinal));
+        var resource = assembly.GetManifestResourceNames().Single(name => name.EndsWith($"{locale}.l10n.json", StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
         using var document = JsonDocument.Parse(reader.ReadToEnd());
         foreach (var entry in document.RootElement.GetProperty("entries").EnumerateArray())

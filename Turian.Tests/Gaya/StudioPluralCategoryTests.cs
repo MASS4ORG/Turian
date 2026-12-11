@@ -20,7 +20,7 @@ public sealed class StudioPluralCategoryTests
         var problems = StudioLocalizationTests.LoadTable(locale).Entries.Where(static entry => entry.Translation is not null)
             .SelectMany(entry => Problems(entry.Key, entry.Translation!, locale)).ToArray();
 
-        Assert.True(problems.Length == 0, $"{locale}.strings:\n{string.Join('\n', problems)}");
+        Assert.True(problems.Length == 0, $"{locale}.l10n.json:\n{string.Join('\n', problems)}");
     }
 
     /// <summary>

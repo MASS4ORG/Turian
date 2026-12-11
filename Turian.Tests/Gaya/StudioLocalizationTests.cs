@@ -18,7 +18,7 @@ public sealed class StudioLocalizationTests
         var assembly = typeof(StudioLocalization).Assembly;
         return
         [
-            .. assembly.GetManifestResourceNames().Where(static name => name.EndsWith(".strings", StringComparison.Ordinal))
+            .. assembly.GetManifestResourceNames().Where(static name => name.EndsWith(".l10n.json", StringComparison.Ordinal))
                 .Select(resource =>
                 {
                     using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
@@ -58,7 +58,7 @@ public sealed class StudioLocalizationTests
         var table = LoadTable(locale);
 
         Assert.Equal(table.Entries.Count,
-            ProjectStringTables.Validated(table, NullLogger.Instance, strict: true, $"{locale}.strings").Entries.Count);
+            ProjectStringTables.Validated(table, NullLogger.Instance, strict: true, $"{locale}.l10n.json").Entries.Count);
     }
 
     /// <summary>Every translated entry of every table translates its source when its locale is active.</summary>
@@ -67,7 +67,7 @@ public sealed class StudioLocalizationTests
     public void EveryEntryTranslatesItsSourceInItsLocale(string locale)
     {
         var table = LoadTable(locale);
-        var lenient = ProjectStringTables.Validated(table, NullLogger.Instance, strict: false, $"{locale}.strings");
+        var lenient = ProjectStringTables.Validated(table, NullLogger.Instance, strict: false, $"{locale}.l10n.json");
         var english = new StudioLocalization();
         var localization = new StudioLocalization();
         localization.SetLocale(locale);
@@ -104,6 +104,15 @@ public sealed class StudioLocalizationTests
                 Assert.Equal(entry.Translation, localization.T(entry.Source));
             }
         }
+    }
+
+    /// <summary>Embedded resource names yield the locale portion of each <c>.l10n.json</c> suffix.</summary>
+    [Fact]
+    public void AvailableLocalesComeFromVersionedResourceNames()
+    {
+        var localization = new StudioLocalization();
+
+        Assert.Equal(new[] { "en", "ja", "pt-BR", "zh-Hans" }, localization.AvailableLocales.Order(StringComparer.Ordinal));
     }
 
     /// <summary>The Japanese and Simplified Chinese choices translate core UI and describe the available languages.</summary>

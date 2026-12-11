@@ -3,23 +3,31 @@ using MASS4.Localization;
 namespace Mass4.ShellStrings;
 
 /// <summary>
-/// Writes the <c>.strings</c> template of a locale from every English shell string the code declares:
-/// <c>dotnet run --project tools/ShellStrings -- &lt;locale&gt; [output] [--write-embedded]</c>. Without an output the
-/// table goes to the standard output; only <c>--write-embedded</c> replaces the locale's embedded table.
+/// Writes localization tables from every English shell string the code declares:
+/// <c>dotnet run --project tools/ShellStrings -- &lt;locale&gt; [output] [--write-embedded]</c>, or
+/// <c>dotnet run --project tools/ShellStrings -- --template [output]</c>. Without an output the table goes to stdout;
+/// <c>--template</c> emits the English source-only table.
 /// </summary>
 static class ShellStringsTool
 {
     static int Main(string[] args) => Run(args, Console.Error);
 
     /// <summary>Runs the tool.</summary>
-    /// <param name="args">The command line: <c>&lt;locale&gt; [output] [--write-embedded]</c>.</param>
+    /// <param name="args">The command line: <c>&lt;locale&gt; [output] [--write-embedded]</c> or <c>--template [output]</c>.</param>
     /// <param name="report">Where the summary, the stale and untranslated keys and the unextractable sites go.</param>
     /// <returns>The process exit code.</returns>
     public static int Run(string[] args, TextWriter report)
     {
         var write = args.Contains("--write-embedded");
+        var template = args.Contains("--template");
         var positional = args.Where(static argument => !argument.StartsWith("--", StringComparison.Ordinal)).ToArray();
-        if (positional.Length is 0 or > 2)
+        if (template && (write || positional.Length > 1))
+        {
+            report.WriteLine("Usage: ShellStrings --template [output]");
+            return 2;
+        }
+
+        if (!template && positional.Length is 0 or > 2)
         {
             report.WriteLine("Usage: ShellStrings <locale> [output] [--write-embedded]");
             return 2;
@@ -33,11 +41,37 @@ static class ShellStringsTool
             return 2;
         }
 
+        var scan = ShellStringScanner.Scan(root);
+        var gaps = FormLabelGaps.Find();
+        if (template)
+        {
+            var tableDirectory = Path.Combine(root, ShellStringExport.TableDirectory);
+            var contextTables = Directory.EnumerateFiles(tableDirectory, "*.l10n.json")
+                .Order(StringComparer.Ordinal)
+                .Select(static path => StringTableJson.Load(File.ReadAllText(path)));
+            var sourceTable = ShellStringExport.BuildTemplate(scan.Keys, gaps, contextTables);
+            var sourceJson = ShellStringExport.ToTemplateJson(sourceTable);
+            if (positional.Length == 1)
+            {
+                File.WriteAllText(positional[0], sourceJson);
+            }
+            else
+            {
+                Console.Out.Write(sourceJson);
+            }
+
+            report.WriteLine($"en: {sourceTable.Entries.Count} source entries, source-only template.");
+            foreach (var site in scan.Unextractable)
+            {
+                report.WriteLine($"unextractable {site.File}:{site.Line} {site.Call} ({site.Reason})");
+            }
+
+            return 0;
+        }
+
         var locale = positional[0];
         var existingPath = ShellStringExport.TablePath(root, locale);
         var existing = File.Exists(existingPath) ? StringTableJson.Load(File.ReadAllText(existingPath)) : null;
-        var scan = ShellStringScanner.Scan(root);
-        var gaps = FormLabelGaps.Find();
         var table = ShellStringExport.Build(locale, scan.Keys, gaps, existing);
         var json = ShellStringExport.ToJson(table);
 

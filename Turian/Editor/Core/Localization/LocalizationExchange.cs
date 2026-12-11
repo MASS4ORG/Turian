@@ -5,7 +5,7 @@ namespace Turian.Editor.Core;
 /// <summary>Lossless XLIFF 1.2 and RFC-4180 CSV interchange for string tables.</summary>
 /// <remarks>
 /// Imports map the interchange format onto a <see cref="StringTable"/>, so a translation agency can hand back an
-/// XLIFF/CSV export and the editor re-imports it into the project's <c>.strings</c> assets. Key, source, translation,
+/// XLIFF/CSV export and the editor re-imports it into the project's <c>.l10n.json</c> assets. Key, source, translation,
 /// note and state round-trip, and an absent translation stays distinct from an intentionally empty one: XLIFF omits the
 /// <c>target</c> element, and CSV leaves the field unquoted rather than writing <c>""</c>.
 /// </remarks>

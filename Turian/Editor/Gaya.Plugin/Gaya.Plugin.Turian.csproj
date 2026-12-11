@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="Localization/*.strings"/>
+        <EmbeddedResource Include="Localization/*.l10n.json"/>
         <EmbeddedResource Include="Resources/logo.png"/>
     </ItemGroup>
 

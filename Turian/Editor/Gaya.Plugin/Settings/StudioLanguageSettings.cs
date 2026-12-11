@@ -7,7 +7,7 @@ public enum EditorLanguage : byte
     [EnumLabel("English")]
     English = 0,
 
-    /// <summary>Brazilian Portuguese, served from the embedded <c>pt-BR.strings</c> table.</summary>
+    /// <summary>Brazilian Portuguese, served from the embedded <c>pt-BR.l10n.json</c> table.</summary>
     [EnumLabel("Português (Brasil)")]
     PortugueseBrazil = 1,
 
