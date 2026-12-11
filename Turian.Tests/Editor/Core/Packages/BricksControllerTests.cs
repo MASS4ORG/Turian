@@ -265,6 +265,28 @@ public sealed class BricksControllerTests : IDisposable
         Assert.DoesNotContain(controller.Rows, static r => r.Id == "user.mateo.old");
     }
 
+    /// <summary>
+    /// The brick form holds button labels built in the language of the moment it was made, so the inspector bridge
+    /// rebuilds the open form when the language changes.
+    /// </summary>
+    [Fact]
+    public void ShownBrickFormFollowsTheLanguage()
+    {
+        controller.Refresh();
+        controller.Selected = ProjectPackages.RenderBrick;
+        var localization = new StudioLocalization();
+        var selection = new NodeInspectorController(new AssetManager());
+        new TurianBrickInspector(selection, new SettingsService(), localization).ShowSelection(controller);
+        string[] Buttons() => [.. Assert.IsType<FormInspection>(selection.SelectedObject).Model.Sections[0].Buttons
+            .Select(static button => button.Label)];
+
+        Assert.Equal(["Disable", "Update", "Make Local"], Buttons());
+        localization.SetLocale("pt-BR");
+        Assert.Equal(["Desativar", "Atualizar", "Tornar local"], Buttons());
+        localization.SetLocale("en");
+        Assert.Equal(["Disable", "Update", "Make Local"], Buttons());
+    }
+
     /// <summary>The inspector composes manifest fields with actions for the brick's state.</summary>
     [Fact]
     public async Task InspectionFollowsTheBricksState()

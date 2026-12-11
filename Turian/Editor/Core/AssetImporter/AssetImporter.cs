@@ -326,7 +326,7 @@ public sealed partial class AssetImporter : IDisposable
         pendingBatch = batch;
         try
         {
-            using (var phase = progress.BeginChild(BackgroundTaskKind.Scan, "Checking assets"))
+            using (var phase = progress.BeginChild(BackgroundTaskKind.Scan, L("Checking assets")))
             {
                 ImportFiles(files, phase, force);
             }
@@ -334,7 +334,7 @@ public sealed partial class AssetImporter : IDisposable
             // The batch stays open here: a model reconfiguring its textures reimports them, and an
             // immediate rebuild would reseed the database from the on-disk catalog, discarding the
             // children registered so far. Those reimports append to the batch and are handled below.
-            using (var phase = progress.BeginChild(BackgroundTaskKind.Import, "Indexing assets"))
+            using (var phase = progress.BeginChild(BackgroundTaskKind.Import, L("Indexing assets")))
             {
                 IndexImportedAssets(batch, phase);
             }
@@ -426,8 +426,8 @@ public sealed partial class AssetImporter : IDisposable
         }
 
         logger.LogInformation(
-            "Texture cache: {Megabytes:F1} MiB across {Count} baked textures",
-            bytes / (1024.0 * 1024.0),
+            "Texture cache: {Megabytes} MiB across {Count} baked textures",
+            (bytes / (1024.0 * 1024.0)).ToString("F1", CultureInfo.InvariantCulture),
             count);
     }
 

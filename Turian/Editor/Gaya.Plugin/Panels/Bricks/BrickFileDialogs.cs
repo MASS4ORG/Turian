@@ -10,7 +10,7 @@ sealed class BrickFileDialogs(FileDialogChrome dialogs) : IBrickFileDialogs
         {
             Mode = folder ? FileDialogMode.SelectFolder : FileDialogMode.OpenFile,
             Title = title,
-            Filters = folder ? [] : [FileDialogFilter.Of("Bricks", ".brick")],
+            Filters = folder ? [] : [FileDialogFilter.Of(dialogs.Text.T("Bricks"), ".brick")],
             OnComplete = onComplete,
         });
 }

@@ -25,6 +25,7 @@
         <Ktx2LocalPath></Ktx2LocalPath>
         <OapLocalPath></OapLocalPath>
         <StableIdentityLocalPath></StableIdentityLocalPath>
+        <LocalizationLocalPath></LocalizationLocalPath>
     </PropertyGroup>
 
     <!-- With local checkouts available, published-package restores get their own assets file, so a restore with and one without `-p:NoLocalPackages=true` cannot overwrite each other -->
@@ -35,7 +36,7 @@
 
     <!-- Checked by Directory.Build.targets before a pack or publish; list each local checkout here -->
     <PropertyGroup>
-        <UsesLocalPackages Condition="'$(GuinevereLocalPath)' != '' Or '$(Ktx2LocalPath)' != '' Or '$(OapLocalPath)' != '' Or '$(StableIdentityLocalPath)' != ''">true</UsesLocalPackages>
+        <UsesLocalPackages Condition="'$(GuinevereLocalPath)' != '' Or '$(Ktx2LocalPath)' != '' Or '$(OapLocalPath)' != '' Or '$(StableIdentityLocalPath)' != '' Or '$(LocalizationLocalPath)' != ''">true</UsesLocalPackages>
     </PropertyGroup>
 
     <!-- External libraries included in every project -->

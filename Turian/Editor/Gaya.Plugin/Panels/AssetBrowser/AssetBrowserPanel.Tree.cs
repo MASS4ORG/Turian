@@ -8,7 +8,7 @@ sealed partial class AssetBrowserPanel
         rows.Add(new TreeItem(
             entry.AbsolutePath,
             entry.AbsolutePath == Path.Combine(settings.Settings!.ProjectAbsoluteDir, ProjectManifest.DirectoryName)
-                ? "Bricks" : DisplayName(entry.AbsolutePath),
+                ? T("Bricks") : DisplayName(entry.AbsolutePath),
             depth,
             entry.IsDirectory,
             Icon: IconFor(entry),
@@ -35,8 +35,8 @@ sealed partial class AssetBrowserPanel
         var favorite = favorites!.Paths.Contains(entry.AbsolutePath);
         var clicked = gui.Button(Content.Build(() => gui.ThemedIcon(Icons.Favorite,
                 ThemeTokens.Current.Text(13), favorite ? 1f : 0.5f))
-            .Labeled(favorite ? "Remove favorite" : "Add favorite"), id: "favorite");
-        gui.Tooltip(clicked, favorite ? "Remove favorite" : "Add favorite");
+            .Labeled(favorite ? T("Remove favorite") : T("Add favorite")), id: "favorite");
+        gui.Tooltip(clicked, favorite ? T("Remove favorite") : T("Add favorite"));
         if (clicked) { SetFavorites([entry], !favorite); }
     }
 

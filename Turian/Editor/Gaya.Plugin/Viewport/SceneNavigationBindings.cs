@@ -3,14 +3,14 @@ namespace Gaya.Plugin.Turian;
 /// <summary>Connects continuous, focus-scoped shortcut bindings to camera movement directions.</summary>
 sealed class SceneNavigationBindings(IShortcutService shortcuts, IFocusTracker focus)
 {
-    internal static readonly (string Id, string Label, KeyboardKey Key)[] Directions =
+    internal static readonly (string Id, string Title, KeyboardKey Key)[] Directions =
     [
-        ("forward", "Forward", KeyboardKey.Up),
-        ("backward", "Backward", KeyboardKey.Down),
-        ("left", "Left", KeyboardKey.Left),
-        ("right", "Right", KeyboardKey.Right),
-        ("up", "Up", KeyboardKey.Unknown),
-        ("down", "Down", KeyboardKey.Unknown)
+        ("forward", L("Scene View: Move Camera Forward"), KeyboardKey.Up),
+        ("backward", L("Scene View: Move Camera Backward"), KeyboardKey.Down),
+        ("left", L("Scene View: Move Camera Left"), KeyboardKey.Left),
+        ("right", L("Scene View: Move Camera Right"), KeyboardKey.Right),
+        ("up", L("Scene View: Move Camera Up"), KeyboardKey.Unknown),
+        ("down", L("Scene View: Move Camera Down"), KeyboardKey.Unknown)
     ];
 
     /// <summary>Returns the stable command id of a camera movement direction.</summary>
@@ -45,7 +45,7 @@ sealed class SceneNavigationBindings(IShortcutService shortcuts, IFocusTracker f
             var direction = i;
             var definition = Directions[i];
             var id = CommandId(i);
-            context.Commands.Register(new CommandDescriptor(id, "Scene View: Move Camera " + definition.Label,
+            context.Commands.Register(new CommandDescriptor(id, definition.Title,
                 services => (services.GetService<IPanelAccessor>()?.Panel(GayaPlugin.ViewportPanelId) as ScenePanel)
                     ?.MoveCamera(direction)));
             context.Shortcuts.Add(new KeyBinding(id, definition.Key, context: GayaPlugin.ViewportPanelId)

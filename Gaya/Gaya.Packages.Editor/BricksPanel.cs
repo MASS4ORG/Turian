@@ -20,20 +20,20 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     static readonly (BrickCategoryFilter Category, string Label, float Width)[] Categories =
     [
-        (BrickCategoryFilter.All, "Everything", 72f),
-        (BrickCategoryFilter.Looks, "Looks", 48f),
-        (BrickCategoryFilter.Themes, "Themes", 58f),
-        (BrickCategoryFilter.IconThemes, "Icon Themes", 82f),
-        (BrickCategoryFilter.Fonts, "Fonts", 48f),
+        (BrickCategoryFilter.All, L("Everything"), 72f),
+        (BrickCategoryFilter.Looks, L("Looks"), 48f),
+        (BrickCategoryFilter.Themes, L("Themes"), 58f),
+        (BrickCategoryFilter.IconThemes, L("Icon Themes"), 82f),
+        (BrickCategoryFilter.Fonts, L("Fonts"), 48f),
     ];
 
     static readonly (BrickFilter Filter, string Label, float Width)[] Filters =
     [
-        (BrickFilter.All, "All", 36f),
-        (BrickFilter.Installed, "Installed", 62f),
-        (BrickFilter.Available, "Available", 66f),
-        (BrickFilter.Updates, "Updates", 58f),
-        (BrickFilter.BuiltIn, "Built-in", 58f),
+        (BrickFilter.All, L("All"), 36f),
+        (BrickFilter.Installed, L("Installed"), 62f),
+        (BrickFilter.Available, L("Available"), 66f),
+        (BrickFilter.Updates, L("Updates"), 58f),
+        (BrickFilter.BuiltIn, L("Built-in"), 58f),
     ];
 
     string addInput = "";
@@ -55,6 +55,12 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
     static readonly ToastOptions ProblemToast = new() { Duration = 7f, MaxWidth = 480f };
 
     static ThemeTokens Theme => ThemeTokens.Current;
+
+    /// <summary>Translates an authored English string through the controller's language service.</summary>
+    string T(string source) => controller.Shell.T(source);
+
+    /// <summary>Translates an authored English pattern through the controller's language service and fills its arguments.</summary>
+    string T(string source, params object?[] args) => controller.Shell.T(source, args);
 
     /// <summary>The content category the brick list shows, such as themes only.</summary>
     public BrickCategoryFilter Category { get; set; }
@@ -138,8 +144,8 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
             if (!now.HasWorkspace)
             {
                 Line(gui, now.Scope == BrickScope.Project
-                    ? "Open a project to manage its bricks."
-                    : "This application has no studio bricks.", Theme.InkDim);
+                    ? T("Open a project to manage its bricks.")
+                    : T("This application has no studio bricks."), Theme.InkDim);
                 return;
             }
 
@@ -179,9 +185,9 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
         {
             if (now.HasWorkspace)
             {
-                foreach (var (tab, label, width) in new[] { (BricksTab.Bricks, "Bricks", 56f), (BricksTab.Registries, "Registries", 76f) })
+                foreach (var (tab, label, width) in new[] { (BricksTab.Bricks, L("Bricks"), 56f), (BricksTab.Registries, L("Registries"), 76f) })
                 {
-                    if (Chip(gui, label, $"bricks/tab/{tab}", width, now.Tab == tab) && controller.Tab != tab)
+                    if (Chip(gui, T(label), $"bricks/tab/{tab}", width, now.Tab == tab) && controller.Tab != tab)
                     {
                         Show(() => controller.Tab = tab);
                     }
@@ -215,9 +221,9 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void Scopes(Gui gui, Frame now)
     {
-        foreach (var (scope, label, width) in new[] { (BrickScope.Studio, "Studio", 56f), (BrickScope.Project, "Project", 60f) })
+        foreach (var (scope, label, width) in new[] { (BrickScope.Studio, L("Studio"), 56f), (BrickScope.Project, L("Project"), 60f) })
         {
-            if (!Chip(gui, label, $"bricks/scope/{scope}", width, now.Scope == scope) || controller.Scope == scope)
+            if (!Chip(gui, T(label), $"bricks/scope/{scope}", width, now.Scope == scope) || controller.Scope == scope)
             {
                 continue;
             }
@@ -235,7 +241,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
         using (gui.Node(-1, Theme.Scale(Theme.RowHeight + 4f), "bricks/registries/toolbar").ExpandWidth()
                    .Direction(Axis.Horizontal).Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            if (Button(gui, now, "+", "bricks/registries/add", 28f, "Add a registry to take bricks from."))
+            if (Button(gui, now, "+", "bricks/registries/add", 28f, T("Add a registry to take bricks from.")))
             {
                 Show(() => controller.SelectedRegistry = "");
             }
@@ -270,7 +276,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
             // The built-in registry is every workspace's own; any other is the user's to stop using.
             if (registry.Name != now.PublicRegistry
-                && Button(gui, now, "Remove", $"{id}/remove", 60f, "Stop taking bricks from this registry."))
+                && Button(gui, now, T("Remove"), $"{id}/remove", 60f, T("Stop taking bricks from this registry.")))
             {
                 _ = controller.RemoveRegistryAsync(registry.Name);
             }
@@ -284,7 +290,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
         using (gui.Node(-1, height, "bricks/toolbar").ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap)
                    .AlignContentY(0.5f).Enter())
         {
-            if (Button(gui, now, "+", "bricks/add", 28f, "Add a brick by name, from a git repository, a folder or a .brick file."))
+            if (Button(gui, now, "+", "bricks/add", 28f, T("Add a brick by name, from a git repository, a folder or a .brick file.")))
             {
                 OpenMenu(out addMenuOpen);
             }
@@ -292,7 +298,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
             using (gui.Node(-1, height, "bricks/search").Expand().Enter())
             {
                 var search = Search;
-                var input = gui.TextInput(ref search, placeholder: "Search bricks", id: "bricks/search/input");
+                var input = gui.TextInput(ref search, placeholder: T("Search bricks"), id: "bricks/search/input");
                 input.ExpandWidth().Height(height).Padding(5);
                 if (input.Changed)
                 {
@@ -301,7 +307,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
             }
 
             if (Button(gui, now, "…", "bricks/more", 28f,
-                    "Refresh the registries, restore the project's bricks, update them all or clean up old downloads."))
+                    T("Refresh the registries, restore the project's bricks, update them all or clean up old downloads.")))
             {
                 OpenMenu(out moreMenuOpen);
             }
@@ -312,7 +318,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
         {
             foreach (var (value, label, width) in Filters)
             {
-                if (Chip(gui, label, $"bricks/filter/{value}", width, filter == value))
+                if (Chip(gui, T(label), $"bricks/filter/{value}", width, filter == value))
                 {
                     filter = value;
                 }
@@ -323,7 +329,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
             }
 
             var (_, category, categoryWidth) = Categories.First(c => c.Category == Category);
-            if (DropdownChip(gui, category, "bricks/category", categoryWidth + 16f, Category != BrickCategoryFilter.All))
+            if (DropdownChip(gui, T(category), "bricks/category", categoryWidth + 16f, Category != BrickCategoryFilter.All))
             {
                 OpenMenu(out categoryMenuOpen);
             }
@@ -334,7 +340,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
     {
         foreach (var (value, label, _) in Categories)
         {
-            menu.Item(label, () => Category = value);
+            menu.Item(T(label), () => Category = value);
         }
     }
 
@@ -346,23 +352,23 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void BuildAddMenu(FlyoutBuilder menu)
     {
-        menu.Item("Add by name…", () => BeginAdd("Brick name, e.g. org.mass4.themes.nord", AddByName));
-        menu.Item("Add from git URL…", () => BeginAdd("Git repository, optionally ending in #tag or #branch",
+        menu.Item(T("Add by name…"), () => BeginAdd(T("Brick name, e.g. org.mass4.themes.nord"), AddByName));
+        menu.Item(T("Add from git URL…"), () => BeginAdd(T("Git repository, optionally ending in #tag or #branch"),
             url => controller.AddFromSourceAsync($"git+{url.Trim()}")));
         menu.Separator();
-        menu.Item("Add from folder…", () => Pick(folder: true, "Add a brick from a folder"), enabled: dialogs is not null);
-        menu.Item("Add from .brick file…", () => Pick(folder: false, "Add a brick from a .brick file"),
+        menu.Item(T("Add from folder…"), () => Pick(folder: true, T("Add a brick from a folder")), enabled: dialogs is not null);
+        menu.Item(T("Add from .brick file…"), () => Pick(folder: false, T("Add a brick from a .brick file")),
             enabled: dialogs is not null);
     }
 
     void BuildMoreMenu(FlyoutBuilder menu)
     {
-        menu.Item("Bricks settings", () => inspector?.ShowSettings(controller));
-        menu.Item("Refresh registries", () => _ = controller.RefreshRegistriesAsync());
-        menu.Item("Restore", () => _ = controller.RestoreAsync());
-        menu.Item("Update all", () => _ = controller.UpdateAsync());
+        menu.Item(T("Bricks settings"), () => inspector?.ShowSettings(controller));
+        menu.Item(T("Refresh registries"), () => _ = controller.RefreshRegistriesAsync());
+        menu.Item(T("Restore"), () => _ = controller.RestoreAsync());
+        menu.Item(T("Update all"), () => _ = controller.UpdateAsync());
         menu.Separator();
-        menu.Item("Clean up downloads…", OpenCleanup);
+        menu.Item(T("Clean up downloads…"), OpenCleanup);
     }
 
     void BeginAdd(string label, Func<string, Task<bool>> action)
@@ -401,13 +407,13 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
                     .ExpandWidth().Height(height).Padding(5);
             }
 
-            if (Button(gui, now, "Add", "bricks/addRow/add", 50f) && addInput.Trim().Length > 0)
+            if (Button(gui, now, T("Add"), "bricks/addRow/add", 50f) && addInput.Trim().Length > 0)
             {
                 _ = addAction?.Invoke(addInput);
                 addLabel = null;
             }
 
-            if (Button(gui, now, "Cancel", "bricks/addRow/cancel", 60f))
+            if (Button(gui, now, T("Cancel"), "bricks/addRow/cancel", 60f))
             {
                 addLabel = null;
             }
@@ -418,12 +424,12 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
     {
         if (now.RestartRequired)
         {
-            Line(gui, "Restart Studio to activate the changed plugin assemblies, menus and panels.", Theme.Ink);
+            Line(gui, T("Restart Studio to activate the changed plugin assemblies, menus and panels."), Theme.Ink);
         }
 
         if (now.Busy)
         {
-            Line(gui, "Working…", Theme.InkDim);
+            Line(gui, T("Working…"), Theme.InkDim);
         }
     }
 
@@ -432,14 +438,15 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
     {
         while (problems.TryDequeue(out var message))
         {
-            gui.Toast(ToastText(message), ProblemToast);
+            gui.Toast(ToastText(message, controller.Shell), ProblemToast);
         }
     }
 
     /// <summary>One line a toast can show: the message's first line, shortened, and how many more lines there were.</summary>
     /// <param name="message">The problem, possibly several lines.</param>
+    /// <param name="shell">The language to say how many lines were left out in; English when null.</param>
     /// <returns>The text to toast.</returns>
-    public static string ToastText(string message)
+    public static string ToastText(string message, IShellLocalization? shell = null)
     {
         var lines = message.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.Ordinal).ToList();
@@ -449,6 +456,6 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
             first = $"{first[..107]}...";
         }
 
-        return lines.Count > 1 ? $"{first} (+{lines.Count - 1} more, see the log)" : first;
+        return lines.Count > 1 ? (shell ?? EnglishShell.Instance).T("{0} (+{1} more, see the log)", first, lines.Count - 1) : first;
     }
 }

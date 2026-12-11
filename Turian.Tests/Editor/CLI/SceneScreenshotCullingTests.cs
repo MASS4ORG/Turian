@@ -11,7 +11,7 @@ public sealed class SceneScreenshotCullingTests(VulkanFixture fixture) : IClassF
     public void ScreenshotPassesLocaleOverrideToInterface()
     {
         Assert.SkipUnless(fixture.Available, fixture.SkipReason);
-        var locale = new LocaleService();
+        var locale = new LocaleService("en");
         locale.SetLocale("pt-BR");
         using var services = new ServiceCollection().AddSingleton<ILocaleContext>(locale).BuildServiceProvider();
         var factory = Substitute.For<IUiPresenterFactory>();

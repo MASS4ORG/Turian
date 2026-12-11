@@ -12,6 +12,9 @@ public static class TypeRegistry
 {
     static readonly ConcurrentDictionary<Guid, Type> IdToType = new();
     static readonly ConcurrentDictionary<Type, Guid> TypeToId = new();
+
+    // Ids of released types, so objects still open in the editor can be saved and rebuilt. Weak: they can still unload.
+    static readonly ConditionalWeakTable<Type, object> ReleasedTypeIds = [];
     static readonly object ScanLock = new();
     static readonly HashSet<Assembly> ScannedAssemblies = [];
 
@@ -194,6 +197,11 @@ public static class TypeRegistry
             return id;
         }
 
+        if (ReleasedTypeIds.TryGetValue(type, out var released))
+        {
+            return (Guid)released;
+        }
+
         var attr = RuntimeFeature.IsDynamicCodeSupported ? type.GetCustomAttribute<TypeIdAttribute>(inherit: false) : null;
         if (attr is not null)
         {
@@ -227,6 +235,14 @@ public static class TypeRegistry
         lock (ScanLock)
         {
             ScannedAssemblies.RemoveWhere(CollectibleAssemblies.IsReleased);
+            foreach (var (type, id) in TypeToId)
+            {
+                if (CollectibleAssemblies.IsReleased(type))
+                {
+                    ReleasedTypeIds.AddOrUpdate(type, id);
+                }
+            }
+
             CollectibleAssemblies.RemoveReleased(TypeToId, static type => type);
             foreach (var (id, type) in IdToType)
             {

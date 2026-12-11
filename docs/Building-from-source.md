@@ -41,7 +41,7 @@ dotnet run --project Turian/Editor/CLI -- screenshot path/to/example-01/ --out s
 
 ## Local checkouts and `NoLocalPackages`
 
-When `Directory.Build.local.props` exists, projects reference the sibling checkouts (Guinevere, KTX2, OAP, StableIdentity). `-p:NoLocalPackages=true` (NUKE: `--no-local-packages`) builds against the published NuGet packages instead.
+When `Directory.Build.local.props` exists, projects reference the sibling checkouts (Guinevere, KTX2, OAP, StableIdentity, Localization). `-p:NoLocalPackages=true` (NUKE: `--no-local-packages`) builds against the published NuGet packages instead.
 
 ## NuGet releases
 

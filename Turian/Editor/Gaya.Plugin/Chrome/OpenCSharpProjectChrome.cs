@@ -19,7 +19,7 @@ sealed class OpenCSharpProjectChrome(ICommandDispatcher commands, StudioLocaliza
             }
 
             gui.ThemedIcon(Icons.AssetScript, theme.Scale(13f), enabled ? 1f : 0.4f);
-            gui.Tooltip(gui.CurrentNode, localization.T(StudioCommands.OpenCSharpProjectLabel));
+            gui.Tooltip(gui.CurrentNode, localization.T("Open C# Project"));
             if (hot && interaction.OnClick())
             {
                 commands.Execute(commandId);

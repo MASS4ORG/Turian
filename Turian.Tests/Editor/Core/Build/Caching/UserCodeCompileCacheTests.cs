@@ -193,6 +193,25 @@ public sealed class UserCodeCompileCacheTests : IDisposable
         Assert.False(cache.IsAssemblyUpToDate(settings, assemblyPath, csprojPath));
     }
 
+    /// <summary>Studio plays a copy of the project in its own .Cache folder; an edited script must still recompile there.</summary>
+    [Fact]
+    public void IsAssemblyUpToDate_ContentChangedInThePlayCopy_ReturnsFalse()
+    {
+        var copy = Path.Combine(tempRoot, ".Cache", "play-input");
+        var assets = Directory.CreateDirectory(Path.Combine(copy, "Assets")).FullName;
+        settings.ProjectAbsoluteDir.Returns(copy);
+        settings.AssetsAbsoluteDir.Returns(assets);
+        var sourceFile = Path.Combine(assets, "Script.cs");
+        File.WriteAllText(sourceFile, "class Script {}");
+        File.WriteAllText(assemblyPath, "fake-dll");
+        cache.SaveManifest(copy, assemblyPath, cache.CreateManifest(settings, assemblyPath, csprojPath));
+        Assert.True(cache.IsAssemblyUpToDate(settings, assemblyPath, csprojPath));
+
+        File.WriteAllText(sourceFile, "class Script { void Update() {} }");
+
+        Assert.False(cache.IsAssemblyUpToDate(settings, assemblyPath, csprojPath));
+    }
+
     // ── File added ────────────────────────────────────────────────────────────
 
     /// <summary>Adding a new source file invalidates the cache.</summary>

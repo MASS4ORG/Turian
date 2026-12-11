@@ -32,6 +32,7 @@ global using Microsoft.Extensions.Logging;
 global using OpenAssetPackage;
 global using StbImageSharp;
 global using Turian.Engine.Core;
+global using static Gaya.ShellText;
 global using AssimpApi = Silk.NET.Assimp.Assimp;
 global using AssimpMaterial = Silk.NET.Assimp.Material;
 global using AssimpMesh = Silk.NET.Assimp.Mesh;

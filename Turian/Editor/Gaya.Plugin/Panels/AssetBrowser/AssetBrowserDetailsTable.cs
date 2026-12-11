@@ -15,17 +15,18 @@ sealed class AssetBrowserTableRow(AssetEntry entry, string name, string type,
 
 static class AssetBrowserDetailsTable
 {
-    public static TableColumns<AssetBrowserTableRow> CreateColumns(AssetBrowserPanel? panel) => new(
+    /// <summary>The details table's columns, headed in the shell's current language.</summary>
+    public static TableColumns<AssetBrowserTableRow> CreateColumns(AssetBrowserPanel? panel, StudioLocalization localization) => new(
     [
-        TableColumn<AssetBrowserTableRow>.Of("Name", static row => row.Name, id: "name",
+        TableColumn<AssetBrowserTableRow>.Of(localization.T("Name"), static row => row.Name, id: "name",
             width: TableLength.Star(), comparer: StringComparer.OrdinalIgnoreCase,
             renderer: new NameRenderer(panel)),
-        TableColumn<AssetBrowserTableRow>.Of("Type", static row => row.Type, id: "type",
+        TableColumn<AssetBrowserTableRow>.Of(localization.T("Type"), static row => row.Type, id: "type",
             width: TableLength.Pixels(120), comparer: StringComparer.OrdinalIgnoreCase),
-        TableColumn<AssetBrowserTableRow>.Of("Size", static row => row.Size, id: "size",
+        TableColumn<AssetBrowserTableRow>.Of(localization.T("Size"), static row => row.Size, id: "size",
             width: TableLength.Pixels(100), classes: ["end"], comparer: Comparer<long?>.Default,
             renderer: new SizeRenderer(panel)),
-        TableColumn<AssetBrowserTableRow>.Of("Modified", static row => row.Modified, id: "modified",
+        TableColumn<AssetBrowserTableRow>.Of(localization.T("Modified"), static row => row.Modified, id: "modified",
             width: TableLength.Pixels(150), comparer: Comparer<long?>.Default, renderer: new ModifiedRenderer(panel)),
     ]);
 

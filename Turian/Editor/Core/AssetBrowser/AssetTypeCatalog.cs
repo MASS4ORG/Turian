@@ -104,19 +104,19 @@ public sealed partial class AssetTypeCatalog
     /// </summary>
     static IEnumerable<AssetTypeDescriptor> BuiltIn =>
     [
-        new(AssetTypeIds.Scene, "Scene", [".prefab"], AssetActivation.Edit, EditorIcons.Scene),
-        new(AssetTypeIds.Material, "Material", [".material"], AssetActivation.Inspect, EditorIcons.Material),
-        new(AssetTypeIds.DataAsset, "Data Asset", [".dataasset", ".asset", ".data"], AssetActivation.Inspect,
+        new(AssetTypeIds.Scene, L("Scene"), [".prefab"], AssetActivation.Edit, EditorIcons.Scene),
+        new(AssetTypeIds.Material, L("Material"), [".material"], AssetActivation.Inspect, EditorIcons.Material),
+        new(AssetTypeIds.DataAsset, L("Data Asset"), [".dataasset", ".asset", ".data"], AssetActivation.Inspect,
             EditorIcons.Data),
-        new(AssetTypeIds.Texture, "Texture", [".png", ".jpg", ".jpeg", ".tga", ".bmp", ".gif", ".webp", ".dds"],
+        new(AssetTypeIds.Texture, L("Texture"), [".png", ".jpg", ".jpeg", ".tga", ".bmp", ".gif", ".webp", ".dds"],
             AssetActivation.ExternalProgram, EditorIcons.Image),
-        new(AssetTypeIds.Model, "Model", [".obj", ".fbx", ".gltf", ".glb", ".dae", ".blend"],
+        new(AssetTypeIds.Model, L("Model"), [".obj", ".fbx", ".gltf", ".glb", ".dae", ".blend"],
             AssetActivation.ExternalProgram, EditorIcons.Model),
-        new(AssetTypeIds.Script, "Script", [".cs"], AssetActivation.ExternalProgram, EditorIcons.Script),
-        new(AssetTypeIds.Text, "Text", [".txt", ".md", ".json", ".xml", ".csv", ".ini", ".strings"],
+        new(AssetTypeIds.Script, L("Script"), [".cs"], AssetActivation.ExternalProgram, EditorIcons.Script),
+        new(AssetTypeIds.Text, L("Text"), [".txt", ".md", ".json", ".xml", ".csv", ".ini"],
             AssetActivation.ExternalProgram, EditorIcons.Text),
-        new(AssetTypeIds.UiDocument, "UI Document", [".ui"], AssetActivation.ExternalProgram, EditorIcons.UiDocument),
-        new(AssetTypeIds.UiStyleSheet, "UI Style Sheet", [".pss"], AssetActivation.ExternalProgram,
+        new(AssetTypeIds.UiDocument, L("UI Document"), [".ui"], AssetActivation.ExternalProgram, EditorIcons.UiDocument),
+        new(AssetTypeIds.UiStyleSheet, L("UI Style Sheet"), [".pss"], AssetActivation.ExternalProgram,
             EditorIcons.StyleSheet),
     ];
 }

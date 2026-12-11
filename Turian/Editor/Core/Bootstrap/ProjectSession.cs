@@ -78,22 +78,25 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
     {
         progress ??= NullProgressSink.Instance;
         progress.PlanChildren(5);
-        using (progress.BeginChild(BackgroundTaskKind.Scan, "Loading project packages"))
+        using (progress.BeginChild(BackgroundTaskKind.Scan, L("Loading project packages")))
         {
             LoadProjectPackages();
         }
 
+        // Precast bricks' settings types exist now; the scripts' follow with the first assembly swap.
+        ReloadSettings();
+
         RestoreAssetCatalog(services.GetRequiredService<AssetDatabase>(), Settings!, progress);
         services.GetRequiredService<AssetImporter>().StartMonitoring(progress);
         bool compiled;
-        using (var phase = progress.BeginChild(BackgroundTaskKind.Compile, "Compiling scripts"))
+        using (var phase = progress.BeginChild(BackgroundTaskKind.Compile, L("Compiling scripts")))
         {
             // A recovered start leaves the scripts off until the user fixes them (see RecoveredStart).
             compiled = services.GetService<RecoveredStart>() is null && CompileUserScripts();
             phase.Finish(compiled);
         }
 
-        using (progress.BeginChild(BackgroundTaskKind.Scan, "Starting file monitoring"))
+        using (progress.BeginChild(BackgroundTaskKind.Scan, L("Starting file monitoring")))
         {
             services.GetRequiredService<BuildManager>().EnableHotReload();
         }
@@ -129,14 +132,6 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
 
     void CompleteOpen(string? openScene)
     {
-        // String tables live in the asset catalog, so the project localization can only be loaded once
-        // the catalog is indexed. Hosts that do not register a LocaleService simply skip this.
-        if (services.GetService(typeof(LocaleService)) is LocaleService locale)
-        {
-            ProjectStringTables.Load(locale, services.GetRequiredService<AssetDatabase>(), Settings!,
-                ProjectLocalePolicies.Discover(AppDomain.CurrentDomain.GetAssemblies(), log), log);
-        }
-
         log.LogInformation("Opened project {Project}", Settings!.ProjectAbsoluteDir);
 
         Restoring?.Invoke();
@@ -200,6 +195,7 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
 
         ProjectPackages.Invalidate(Settings.ProjectAbsoluteDir);
         LoadEnabledBricks();
+        ReloadSettings();
         services.GetRequiredService<AssetImporter>().StartMonitoring();
 
         // After a recovered start the scripts stay off until one loads, so a brick change must not start them (see RecoveredStart).
@@ -246,7 +242,7 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         return services.GetRequiredService<BackgroundTaskRunner>().RunWithResult(
             new BackgroundTaskSpec
             {
-                Label = "Compile scripts",
+                Label = L("Compile scripts"),
                 Kind = BackgroundTaskKind.Compile,
                 Locks = EditorLocks.Scripts,
                 BlocksUi = true,
@@ -254,11 +250,23 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
             },
             async (progress, _) =>
             {
-                progress.Report(0, "Building user assembly");
+                progress.Report(0, L("Building user assembly"));
                 var status = await build.CompileAndLoadAssemblyAsync().ConfigureAwait(false);
                 progress.Report(status.State == BuildTaskState.Succeeded ? 1 : 0, status.Message);
                 return new BackgroundTaskResult(status.State == BuildTaskState.Succeeded, status.Message);
             });
+    }
+
+    /// <summary>
+    /// Reads the project's settings again. The open reads them before the bricks' and the scripts' types exist, so a
+    /// settings asset of one of those types is skipped until this runs.
+    /// </summary>
+    public void ReloadSettings()
+    {
+        if (Settings is { } project)
+        {
+            ProjectSettingsLoader.LoadFromSources(project);
+        }
     }
 
     /// <summary>Writes the open documents to the project's session file.</summary>

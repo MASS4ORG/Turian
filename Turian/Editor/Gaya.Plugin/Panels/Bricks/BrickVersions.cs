@@ -11,15 +11,15 @@ sealed class BrickVersionChoice
     public BrickVersionChoice(CatalogBrick brick)
     {
         Versions = [.. brick.Versions.Select(static v => v.Version)];
-        Labels = [.. brick.Versions.Select(v => Label(brick, v))];
+        Marks = [.. brick.Versions.Select(v => new[] { UsageMark(brick, v), StatusMark(v) }.OfType<string>().ToArray())];
         Selected = Math.Max(0, Array.IndexOf(Versions, brick.IsInstalled ? brick.InstalledVersion : null));
     }
 
     /// <summary>The versions, newest first.</summary>
     public string[] Versions { get; }
 
-    /// <summary>What the dropdown shows for each version.</summary>
-    public string[] Labels { get; }
+    /// <summary>The English marks of each version, such as "in use", translated where the dropdown is drawn.</summary>
+    public string[][] Marks { get; }
 
     /// <summary>The index of the picked version.</summary>
     public int Selected { get; set; }
@@ -27,11 +27,16 @@ sealed class BrickVersionChoice
     /// <summary>The picked version, or null when there is none.</summary>
     public string? Picked => Selected >= 0 && Selected < Versions.Length ? Versions[Selected] : null;
 
-    static string Label(CatalogBrick brick, ListedVersion version)
+    /// <summary>What the dropdown shows for each version.</summary>
+    /// <param name="translate">Translates a mark.</param>
+    /// <returns>One label per version.</returns>
+    public string[] LabelsIn(Func<string, string> translate) =>
+        [.. Versions.Select((version, index) => Label(version, Marks[index], translate))];
+
+    static string Label(string version, string[] marks, Func<string, string> translate)
     {
-        var marks = new[] { UsageMark(brick, version), StatusMark(version) }.OfType<string>();
-        var label = string.Join(", ", marks);
-        return label.Length == 0 ? version.Version : $"{version.Version} · {label}";
+        var label = string.Join(", ", marks.Select(translate));
+        return label.Length == 0 ? version : $"{version} · {label}";
     }
 
     static string? UsageMark(CatalogBrick brick, ListedVersion version) =>
@@ -53,6 +58,8 @@ sealed class BrickVersionDrawer : IPropertyDrawer
     /// <returns>True for a <see cref="BrickVersionChoice"/>.</returns>
     public static bool Takes(FormField field) => field.ValueType == typeof(BrickVersionChoice);
 
+    static Func<string, string> Translate(FormRenderContext context) => context.Translate ?? (static text => text);
+
     /// <inheritdoc />
     public void Draw(Gui gui, FormField field, string id, FormRenderContext context) =>
         FormControls.Row(gui, field.Label, id, () => DrawValue(gui, field, id, context));
@@ -67,7 +74,7 @@ sealed class BrickVersionDrawer : IPropertyDrawer
 
         var theme = ThemeTokens.Current;
         var selected = choice.Selected;
-        gui.Dropdown([.. choice.Labels], ref selected, placeholder: "Version", maxVisibleItems: 10, id: $"{id}/versions")
+        gui.Dropdown([.. choice.LabelsIn(Translate(context))], ref selected, placeholder: Translate(context)("Version"), maxVisibleItems: 10, id: $"{id}/versions")
             .ExpandWidth().Height(theme.Scale(theme.RowHeight));
         choice.Selected = selected;
         return true;

@@ -168,7 +168,8 @@ public sealed partial class Workbench
         catch (Exception ex)
         {
             log.LogError(ex, "Panel {PanelId} could not be created", descriptor.Id);
-            panel = new BrokenPanel(descriptor.Id);
+            var panelId = descriptor.Id;
+            panel = new BrokenPanel(() => T("{0} failed to load — see the log.", panelId));
         }
 
         panelInstances[key] = panel;
@@ -176,11 +177,10 @@ public sealed partial class Workbench
     }
 
     /// <summary>Stands in for a panel whose factory threw, so one bad plugin cannot close the editor.</summary>
-    sealed class BrokenPanel(string panelId) : IPanel
+    sealed class BrokenPanel(Func<string> message) : IPanel
     {
         public void Render(Gui gui) =>
-            gui.DrawText($"{panelId} failed to load — see the log.", ThemeTokens.Current.Text(12),
-                ThemeTokens.Current.Error);
+            gui.DrawText(message(), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error);
     }
 
     /// <summary>

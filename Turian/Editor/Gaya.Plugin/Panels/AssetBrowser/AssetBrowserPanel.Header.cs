@@ -38,14 +38,14 @@ sealed partial class AssetBrowserPanel
         }
 
         // The popup needs the panel's layout scope so it can extend beyond the tab button.
-        gui.Popup(ref headerMenuOpen, () => HeaderPreferences(gui, browserSettings, editorSettings), title: "Assets", position: headerMenuPosition)
+        gui.Popup(ref headerMenuOpen, () => HeaderPreferences(gui, browserSettings, editorSettings), title: T("Assets"), position: headerMenuPosition)
             .Width(theme.Scale(headerMenuWidth)).Height(contentHeight + titleBar);
     }
 
     /// <summary>
     /// Edits the registered settings page so layout and label presentation persist together.
     /// </summary>
-    static void HeaderPreferences(Gui gui, AssetBrowserSettings settings, IEditorSettings editorSettings)
+    void HeaderPreferences(Gui gui, AssetBrowserSettings settings, IEditorSettings editorSettings)
     {
         var theme = ThemeTokens.Current;
         var height = theme.Scale(theme.RowHeight);
@@ -53,13 +53,13 @@ sealed partial class AssetBrowserPanel
         using (gui.Node(-1, height).ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Enter())
         {
-            gui.Checkbox(ref value, "Show file extensions");
+            gui.Checkbox(ref value, T("Show file extensions"));
         }
 
         var favorites = settings.ShowFavoritesInTree;
-        gui.Checkbox(ref favorites, "Favorites in tree");
+        gui.Checkbox(ref favorites, T("Favorites in tree"));
         var mode = settings.ViewMode;
-        gui.EnumDropdown(ref mode).Width(theme.Scale(150)).Height(height);
+        gui.EnumDropdown(ref mode, display: option => T(StudioEnumText.Name(option))).Width(theme.Scale(150)).Height(height);
         if (value == settings.ShowFileExtensions && favorites == settings.ShowFavoritesInTree
             && mode == settings.ViewMode)
         {

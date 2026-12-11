@@ -33,7 +33,8 @@ public sealed class HeadlessClockTests : IDisposable
         Assert.True(database.RegisterAsset(asset));
         database.SaveCatalog(directory);
         var settings = new BuildAppSettings { ProjectAbsoluteDir = directory, Title = "Headless clock" };
-        settings.Loaded.Use(new TimeSettings { FixedDeltaTime = 0.02, MaxTicksPerFrame = 2 });
+        // Opening reads the settings from the project's sources, so the clock's must be written there.
+        ProjectSettingsFiles.Create(settings, new TimeSettings { FixedDeltaTime = 0.02, MaxTicksPerFrame = 2 });
 
         using var project = HeadlessProject.Open(settings, NullLogger.Instance, withGraphics: false);
         var loaded = project.LoadScene(asset.Id.ToString());

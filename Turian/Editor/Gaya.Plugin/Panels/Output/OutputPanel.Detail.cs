@@ -6,6 +6,7 @@ sealed partial class OutputPanel
     RichText? detailRich;
     long detailRichId = -1;
     string detailVisibleText = "";
+    string? detailLocale;
     LogRow? detailRowSnapshot;
     long detailSnapshotId = -1;
     bool detailResetPending;
@@ -76,13 +77,14 @@ sealed partial class OutputPanel
     /// </summary>
     RichText DetailText(LogRow row)
     {
-        if (detailRich is not null && detailRichId == row.Id)
+        if (detailRich is not null && detailRichId == row.Id && detailLocale == localization.ActiveLocale)
         {
             return detailRich;
         }
 
         var visibleText = VisibleDetailText(row.Line);
         detailRichId = row.Id;
+        detailLocale = localization.ActiveLocale;
         detailVisibleText = visibleText;
         var detailLinks = LogSource.Links(visibleText, settingsService.Settings?.ProjectAbsoluteDir);
         var rich = new RichText();
@@ -99,11 +101,18 @@ sealed partial class OutputPanel
         return detailRich = rich;
     }
 
-    static string VisibleDetailText(LogLine line)
+    string VisibleDetailText(LogLine line)
     {
-        var raw = line.Text;
+        var translated = localization.TranslatedLog(line);
+        var raw = translated ?? line.Text;
         List<string> metadata = [];
         AddLineFields(metadata, line);
+        if (translated is not null && !string.Equals(translated, line.Text, StringComparison.Ordinal))
+        {
+            // The English message stays reachable for support and bug reports.
+            metadata.Add(localization.T("Original: {0}", line.Message));
+        }
+
         AddIfMissing(metadata, raw, line.ExceptionType);
         AddIfMissing(metadata, raw, line.ExceptionMessage);
         foreach (var frame in line.ExceptionFrames)
@@ -123,20 +132,20 @@ sealed partial class OutputPanel
     }
 
     // The category, event, timestamp, level and properties of a log line, each on its own metadata line.
-    static void AddLineFields(List<string> metadata, LogLine line)
+    void AddLineFields(List<string> metadata, LogLine line)
     {
         if (!string.IsNullOrWhiteSpace(line.Category))
         {
-            metadata.Add($"Category: {line.Category}");
+            metadata.Add(localization.T("Category: {0}", line.Category));
         }
 
         if (line.EventId.Id != 0 || !string.IsNullOrWhiteSpace(line.EventId.Name))
         {
-            metadata.Add($"Event: {line.EventId}");
+            metadata.Add(localization.T("Event: {0}", line.EventId.ToString()));
         }
 
-        metadata.Add($"Timestamp: {line.Timestamp:O}");
-        metadata.Add($"Level: {line.Level}");
+        metadata.Add(localization.T("Timestamp: {0}", line.Timestamp.ToString("O", CultureInfo.InvariantCulture)));
+        metadata.Add(localization.T("Level: {0}", localization.T(StudioEnumText.Name(line.Level))));
         foreach (var property in line.Properties)
         {
             metadata.Add($"{property.Name}: {property.Value}");

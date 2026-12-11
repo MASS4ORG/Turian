@@ -47,7 +47,6 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton<StudioLocalization>();
         context.Services.AddSingleton<SceneTreeAdornmentCatalog>();
         context.Services.AddSingleton<IShellLocalization>(sp => sp.GetRequiredService<StudioLocalization>());
-        context.Services.AddSingleton<LocaleService>();
         context.Services.AddSingleton(sp => new ProjectSession(sp, context.Logger));
         context.Services.AddSingleton<IBrickApplier>(sp => sp.GetRequiredService<ProjectSession>());
         context.Services.AddSingleton<IProjectEditorBricks>(sp => sp.GetRequiredService<ProjectSession>());
@@ -124,14 +123,14 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(inspectorInstances);
 
         context.Commands.Register(new CommandDescriptor(
-            "gaya.turian.inspector.new", "Window: New Inspector",
+            "gaya.turian.inspector.new", L("Window: New Inspector"),
             static sp => sp.GetRequiredService<IShellHost>().ShowPanel(
                 sp.GetRequiredService<InspectorInstances>().CreateAdditional()))
-        { MenuLabel = "New Inspector" });
+        { MenuLabel = L("New Inspector") });
         context.Menus.Add(new MenuItemDescriptor(MenuIds.View, "gaya.turian.inspector.new", "8"));
 
         context.Panels.Register(new PanelDescriptor(
-            AssetsPanelId, "Assets", PanelPlacement.Bottom,
+            AssetsPanelId, L("Assets"), PanelPlacement.Bottom,
             static sp => new AssetBrowserPanel(
                 sp.GetRequiredService<AssetFileSystem>(),
                 sp.GetRequiredService<SettingsService>(),
@@ -156,7 +155,7 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<FileDialogChrome>())));
 
         context.Panels.Register(new PanelDescriptor(
-            OutputPanelId, "Output", PanelPlacement.Bottom,
+            OutputPanelId, L("Output"), PanelPlacement.Bottom,
             static sp => new OutputPanel(
                 sp.GetRequiredService<ILogger>(),
                 sp.GetRequiredService<OutputPanelSettings>(),
@@ -169,20 +168,22 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<CodeOpener>())));
 
         context.Panels.Register(new PanelDescriptor(
-            TasksPanelId, "Background Tasks", PanelPlacement.Bottom,
-            static sp => new BackgroundTasksPanel(sp.GetRequiredService<BackgroundTaskManager>()))
+            TasksPanelId, L("Background Tasks"), PanelPlacement.Bottom,
+            static sp => new BackgroundTasksPanel(
+                sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<StudioLocalization>()))
         { OpenByDefault = false });
 
         context.Panels.Register(new PanelDescriptor(
-            ShortcutsPanelId, "Shortcuts", PanelPlacement.Center,
+            ShortcutsPanelId, L("Shortcuts"), PanelPlacement.Center,
             static sp => new ShortcutsPanel(
                 sp.GetRequiredService<IShortcutService>(),
                 sp.GetRequiredService<ICommandCatalog>(),
-                sp.GetRequiredService<IPanelAccessor>()))
+                sp.GetRequiredService<IPanelAccessor>(),
+                sp.GetRequiredService<StudioLocalization>()))
         { OpenByDefault = false });
 
         context.Panels.Register(new PanelDescriptor(
-            BuildProfilesPanelId, "Build Profiles", PanelPlacement.Center,
+            BuildProfilesPanelId, L("Build Profiles"), PanelPlacement.Center,
             static sp => new BuildProfilesPanel(
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<AssetInspectionService>(),
@@ -194,16 +195,17 @@ public sealed class GayaPlugin : IPlugin
                     sp.GetRequiredService<AssetRevealService>()),
                 sp.GetRequiredService<BuildManager>(),
                 sp.GetRequiredService<BackgroundTaskRunner>(),
-                sp.GetRequiredService<UnsavedWork>()))
+                sp.GetRequiredService<UnsavedWork>(),
+                sp.GetRequiredService<StudioLocalization>()))
         { OpenByDefault = false });
     }
 
     static void RegisterTestPanel(IPluginContext context) => context.Panels.Register(new PanelDescriptor(
-        TestRunnerPanelId, "Test Runner", PanelPlacement.Center,
+        TestRunnerPanelId, L("Test Runner"), PanelPlacement.Center,
         static sp => new TestRunnerPanel(sp.GetRequiredService<SettingsService>(),
             sp.GetRequiredService<BackgroundTaskRunner>(), sp.GetRequiredService<PlayModeService>(),
             sp.GetRequiredService<BuildManager>(), sp.GetRequiredService<UnsavedWork>(),
-            sp.GetRequiredService<ILogger>()))
+            sp.GetRequiredService<ILogger>(), sp.GetRequiredService<StudioLocalization>()))
     { OpenByDefault = false });
 
     static void RegisterShellChrome(IPluginContext context)
@@ -216,7 +218,8 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<ProjectSession>(),
                 sp.GetRequiredService<ICommandDispatcher>(),
                 sp.GetRequiredService<IEditorSettings>(),
-                sp.GetRequiredService<UnsavedChangesGuard>())));
+                sp.GetRequiredService<UnsavedChangesGuard>(),
+                sp.GetRequiredService<StudioLocalization>())));
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.openCSharpProjectToolbar", ChromeSlot.MenuBar,
             static sp => new OpenCSharpProjectChrome(
@@ -238,13 +241,15 @@ public sealed class GayaPlugin : IPlugin
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.lastLog", ChromeSlot.StatusBar,
             static sp => new LastLogChrome(
-                sp.GetRequiredService<OutputRevealService>(), sp.GetRequiredService<IShellHost>()),
+                sp.GetRequiredService<OutputRevealService>(), sp.GetRequiredService<IShellHost>(),
+                sp.GetRequiredService<StudioLocalization>()),
             TaskBarChrome.Height, Order: -10, Weight: 4f));
 
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.taskBar", ChromeSlot.StatusBar,
             static sp => new TaskBarChrome(
-                sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<IShellHost>()),
+                sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<IShellHost>(),
+                sp.GetRequiredService<StudioLocalization>()),
             TaskBarChrome.Height));
     }
 
@@ -254,7 +259,8 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton<IProjectBricks>(static sp => sp.GetRequiredService<TurianProjectBricks>());
         context.Services.AddSingleton<IBrickTaskRunner>(static sp => sp.GetRequiredService<TurianProjectBricks>());
         context.Services.AddSingleton<IBrickInspector>(static sp => new TurianBrickInspector(
-            sp.GetRequiredService<NodeInspectorController>(), sp.GetRequiredService<SettingsService>()));
+            sp.GetRequiredService<NodeInspectorController>(), sp.GetRequiredService<SettingsService>(),
+            sp.GetRequiredService<StudioLocalization>()));
         context.Services.AddSingleton<IBrickFileDialogs>(static sp => new BrickFileDialogs(
             sp.GetRequiredService<FileDialogChrome>()));
     }
@@ -285,7 +291,8 @@ public sealed class GayaPlugin : IPlugin
 
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.notifications", ChromeSlot.Overlay,
-            static sp => new NotificationsChrome(sp.GetRequiredService<EditorNotifications>())));
+            static sp => new NotificationsChrome(
+                sp.GetRequiredService<EditorNotifications>(), sp.GetRequiredService<StudioLocalization>())));
     }
 
     /// <summary>The keybindings editor's id, which the File menu's entry brings to the front.</summary>
@@ -392,6 +399,9 @@ public sealed class GayaPlugin : IPlugin
         if (openScenesStale && buildManager.IsAssemblyLoaded)
         {
             openScenesStale = false;
+
+            // The new assembly may define settings types the open read as missing; scenes rebind to the same types.
+            services.GetRequiredService<ProjectSession>().ReloadSettings();
             services.GetRequiredService<SceneTreeController>().RebindLoadedScenes();
         }
 

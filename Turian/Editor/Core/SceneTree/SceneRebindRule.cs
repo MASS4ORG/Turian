@@ -4,31 +4,13 @@ namespace Turian.Editor.Core;
 static class SceneRebindRule
 {
     /// <summary>
-    /// A scene is rebuilt only when it holds a <see cref="MissingComponent"/> and no live user component. A live user
-    /// component keeps the type of the assembly it was loaded with, and that type cannot be serialized after a swap.
+    /// A scene is rebuilt when it holds a <see cref="MissingComponent"/>, whose type may exist now, or a node or
+    /// component of an unloaded user assembly, whose type the new assembly replaces.
     /// </summary>
     /// <param name="root">The open scene root.</param>
-    public static bool NeedsRebind(Node root)
-    {
-        var components = AllComponents(root).ToArray();
-        return components.Any(static component => component is MissingComponent)
-            && components.All(static component => component is MissingComponent
-                || component.GetType().Assembly == typeof(Component).Assembly);
-    }
-
-    static IEnumerable<Component> AllComponents(Node node)
-    {
-        foreach (var component in node.Components)
-        {
-            yield return component;
-        }
-
-        foreach (var child in node.Children)
-        {
-            foreach (var component in AllComponents(child))
-            {
-                yield return component;
-            }
-        }
-    }
+    public static bool NeedsRebind(Node root) =>
+        CollectibleAssemblies.IsReleased(root.GetType())
+        || root.Components.Any(static component =>
+            component is MissingComponent || CollectibleAssemblies.IsReleased(component.GetType()))
+        || root.Children.Any(NeedsRebind);
 }

@@ -62,11 +62,11 @@ public sealed class SceneRebindUserCodeTests
     }
 
     /// <summary>
-    /// A scene with a live user component is not rebuilt when the assembly is swapped: its instances keep their
-    /// unsaved edits and are not replaced by components of a type the registry no longer knows.
+    /// A scene with a live user component is rebuilt when the assembly is swapped: it saves before and after, and
+    /// keeps its unsaved edits on a component of the new type.
     /// </summary>
     [Fact]
-    public async Task SwapWithLiveUserComponentLeavesTheOpenSceneUntouched()
+    public async Task SwapWithLiveUserComponentRebuildsTheOpenSceneWithItsEdits()
     {
         var appHost = StudioPlayE2E.AppHost()!;
         var root = Path.Combine(Path.GetTempPath(), $"turian-rebind-b-{Guid.NewGuid():N}");
@@ -82,20 +82,25 @@ public sealed class SceneRebindUserCodeTests
             var openRoot = tree.CurrentSceneRoot!;
             var gear = Assert.Single(NodeNamed(openRoot, "gear").Components);
             Assert.IsNotType<MissingComponent>(gear);
+            using var services = new ServiceCollection().BuildServiceProvider();
+            openRoot.Awake(null, services, allowMissingServices: true);
             Set(gear, "Teeth", 12);
             Set(gear, "Label", "edited");
 
             StudioPlayE2E.WriteScript(project, "Gear.cs", gearTypeId, GearV2);
             Assert.Equal(BuildTaskState.Succeeded, (await build.CompileAndLoadAssemblyAsync()).State);
-            var rebuilds = 0;
-            tree.SceneRebuilt += (_, _, _) => rebuilds++;
+            Assert.Contains("\"edited\"", Serializer.Serialize(openRoot), StringComparison.Ordinal);
             tree.RebindLoadedScenes();
 
-            Assert.Equal(0, rebuilds);
-            Assert.Same(openRoot, tree.CurrentSceneRoot);
-            Assert.Same(gear, Assert.Single(NodeNamed(tree.CurrentSceneRoot!, "gear").Components));
-            Assert.Equal(12, Get<int>(gear, "Teeth"));
-            Assert.Equal("edited", Get<string>(gear, "Label"));
+            var rebuilt = Assert.Single(NodeNamed(tree.CurrentSceneRoot!, "gear").Components);
+            Assert.Same(build.ActiveUserAssembly!.GetType("Usercode.Gear"), rebuilt.GetType());
+            Assert.Equal(gear.Id, rebuilt.Id);
+            Assert.Same(services, NodeNamed(tree.CurrentSceneRoot!, "gear").Services);
+            Assert.Equal(12, Get<int>(rebuilt, "Teeth"));
+            Assert.Equal("edited", Get<string>(rebuilt, "Label"));
+            Assert.Equal(2.5f, Get<float>(rebuilt, "Speed"), 3);
+            Assert.Same(NodeNamed(tree.CurrentSceneRoot!, "partner"), Get<Node>(rebuilt, "Target"));
+            Assert.Contains(gearTypeId.ToString(), Serializer.Serialize(tree.CurrentSceneRoot!), StringComparison.Ordinal);
         }
         finally
         {

@@ -18,6 +18,23 @@ public sealed class SettingsLoaderTests : IDisposable
         return settings;
     }
 
+    /// <summary>Replacing a set leaves exactly the other set's kinds, and later changes to the other do not reach it.</summary>
+    [Fact]
+    public void ReplaceWith_TakesExactlyTheOtherSetsKinds()
+    {
+        var input = new InputSettings();
+        var player = new PlayerSettings();
+        var (set, other) = (new ProjectSettingsSet(), new ProjectSettingsSet());
+        set.Use(player);
+        other.Use(input);
+
+        set.ReplaceWith(other);
+        other.Use(new InputSettings());
+
+        Assert.Same(input, set.Get<InputSettings>());
+        Assert.NotSame(player, set.Get<PlayerSettings>());
+    }
+
     /// <summary>The configured action maps are the loader's shared payload for the configured id.</summary>
     [Fact]
     public void InputActions_ResolveThroughTheLoader()

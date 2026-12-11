@@ -48,7 +48,7 @@ public sealed class TestRunnerPanelTests : IDisposable
         using var panelServices = new ServiceCollection().AddSingleton(Settings).AddSingleton(play).AddSingleton(build)
             .AddSingleton(new BackgroundTaskRunner(tasks, NullLogger.Instance)).AddSingleton(shell)
             .AddSingleton(new UnsavedWork(project.Workspace, autoSave, project.Notifications))
-            .AddSingleton<ILogger>(NullLogger.Instance).BuildServiceProvider();
+            .AddSingleton(new StudioLocalization()).AddSingleton<ILogger>(NullLogger.Instance).BuildServiceProvider();
         var descriptor = Assert.Single(panels, static item => item.Id == GayaPlugin.TestRunnerPanelId);
         Assert.False(descriptor.OpenByDefault);
         panel = Assert.IsType<TestRunnerPanel>(descriptor.Factory(panelServices));

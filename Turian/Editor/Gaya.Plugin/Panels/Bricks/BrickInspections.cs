@@ -6,19 +6,45 @@ namespace Gaya.Plugin.Turian;
 /// Shows the Bricks panel's selection in the Turian inspector: the selected brick or registry, and the project's
 /// brick settings, as forms with their actions.
 /// </summary>
-/// <param name="inspector">The inspector the forms are selected into.</param>
-/// <param name="settings">The open project's settings, whose brick settings the settings form edits.</param>
-sealed class TurianBrickInspector(NodeInspectorController inspector, SettingsService settings) : IBrickInspector
+sealed class TurianBrickInspector : IBrickInspector
 {
-    /// <inheritdoc />
-    public void ShowSelection(BricksController controller) => inspector.Select(BrickInspections.Selection(controller));
+    readonly NodeInspectorController inspector;
+    readonly SettingsService settings;
+    readonly StudioLocalization text;
+    BricksController? lastController;
+
+    /// <summary>Creates the inspector bridge.</summary>
+    /// <param name="inspector">The inspector the forms are selected into.</param>
+    /// <param name="settings">The open project's settings, whose brick settings the settings form edits.</param>
+    /// <param name="localization">Translates what the forms say; null means English.</param>
+    public TurianBrickInspector(NodeInspectorController inspector, SettingsService settings,
+        StudioLocalization? localization = null)
+    {
+        this.inspector = inspector;
+        this.settings = settings;
+        text = localization ?? new StudioLocalization();
+        text.LocaleChanged += OnLocaleChanged;
+    }
 
     /// <inheritdoc />
-    public void ShowSettings(BricksController controller) => inspector.Select(InspectSettings(controller));
+    public void ShowSelection(BricksController controller)
+    {
+        lastController = controller;
+        inspector.Select(BrickInspections.Selection(controller, text));
+    }
+
+    /// <inheritdoc />
+    public void ShowSettings(BricksController controller)
+    {
+        lastController = controller;
+        inspector.Select(InspectSettings(controller));
+    }
 
     /// <inheritdoc />
     public void Refresh(BricksController controller)
     {
+        lastController = controller;
+
         // A registry being edited keeps its unsaved values until it is saved, removed or another is selected.
         if (inspector.SelectedObject is not FormInspection inspection)
         {
@@ -40,7 +66,7 @@ sealed class TurianBrickInspector(NodeInspectorController inspector, SettingsSer
             return;
         }
 
-        inspector.Select(BrickInspections.Selection(controller));
+        inspector.Select(BrickInspections.Selection(controller, text));
     }
 
     /// <summary>The open project's declared brick settings, with save and reload actions; none for studio bricks.</summary>
@@ -48,8 +74,18 @@ sealed class TurianBrickInspector(NodeInspectorController inspector, SettingsSer
     /// <returns>The form, or <c>null</c>.</returns>
     public FormInspection? InspectSettings(BricksController controller) =>
         controller.Scope == BrickScope.Project && settings.Settings is { } project
-            ? BrickInspections.Settings(controller, project.Bricks)
+            ? BrickInspections.Settings(controller, project.Bricks, text)
             : null;
+
+    // The forms hold button labels and values built in the language of the moment they were made.
+    void OnLocaleChanged(string locale)
+    {
+        if (lastController is { } controller && inspector.SelectedObject is FormInspection { Key: not "bricks-settings" } form
+            && !IsCurrentRegistry(controller, form))
+        {
+            inspector.Select(BrickInspections.Selection(controller, text));
+        }
+    }
 
     static bool IsCurrentRegistry(BricksController controller, FormInspection inspection) =>
         Equals(inspection.Context, controller.WorkspaceRoot)
@@ -62,15 +98,19 @@ sealed class TurianBrickInspector(NodeInspectorController inspector, SettingsSer
 static class BrickInspections
 {
     /// <summary>Builds an inspection for the controller's selected brick or registry.</summary>
-    public static FormInspection? Selection(BricksController controller)
+    /// <param name="controller">The panel's controller.</param>
+    /// <param name="text">Translates the form's words; null means English.</param>
+    /// <returns>The inspection, or <c>null</c> when nothing is selected.</returns>
+    public static FormInspection? Selection(BricksController controller, StudioLocalization? text = null)
     {
+        text ??= new StudioLocalization();
         if (controller.Tab == BricksTab.Registries)
         {
-            return Registry(controller);
+            return Registry(controller, text);
         }
 
         var brick = controller.Catalog.FirstOrDefault(b => b.Id == controller.Selected);
-        return brick is null ? null : Brick(controller, brick, controller.Installed.FirstOrDefault(p => p.Id == brick.Id));
+        return brick is null ? null : Brick(controller, brick, controller.Installed.FirstOrDefault(p => p.Id == brick.Id), text);
     }
 
     /// <summary>
@@ -79,22 +119,31 @@ static class BrickInspections
     /// files and bake settings, stay in its manifest. Enabling, disabling and version changes are staged for the
     /// panel's Apply.
     /// </summary>
-    public static FormInspection Brick(BricksController controller, CatalogBrick brick, ResolvedPackage? resolved)
+    /// <param name="controller">The panel's controller.</param>
+    /// <param name="brick">The brick to show.</param>
+    /// <param name="resolved">The brick as the workspace resolved it, or null when it is not in use.</param>
+    /// <param name="text">Translates the form's words; null means English.</param>
+    /// <returns>The inspection.</returns>
+    public static FormInspection Brick(BricksController controller, CatalogBrick brick, ResolvedPackage? resolved,
+        StudioLocalization? text = null)
     {
+        text ??= new StudioLocalization();
         var manifest = Manifest(brick, resolved);
         var model = InspectorForms.Build(manifest, readOnly: true);
         var pending = controller.PendingFor(brick.Id);
+
+        // The section title is the English source; the inspector translates it where it draws it.
         var summary = new FormSection($"Brick '{brick.DisplayName ?? brick.Id}'", manifest,
         [
-            FormField.Display("Status", manifest, () => Status(brick, resolved)),
-            FormField.Display("Version", manifest, () => Version(brick, manifest)),
+            FormField.Display("Status", manifest, () => Status(brick, resolved, text)),
+            FormField.Display("Version", manifest, () => Version(brick, manifest, text)),
             FormField.Display("Id", manifest, () => brick.Id),
-            .. Text("Installs In", manifest, InstallsIn(controller, brick)),
-            .. Text("Pending", manifest, pending is null ? null : PendingText(pending)),
+            .. Text("Installs In", manifest, InstallsIn(controller, brick, text)),
+            .. Text("Pending", manifest, pending is null ? null : PendingText(pending, text)),
             .. Text("Also Disables", manifest, string.Join(", ", controller.Pending.Where(c => c.Because == brick.Id).Select(static c => c.Id))),
             .. Text("Linked To", manifest, brick.Link),
         ])
-        { Buttons = pending is null ? Actions(controller, brick, resolved) : PendingActions(controller, brick) };
+        { Buttons = pending is null ? Actions(controller, brick, resolved, text) : PendingActions(controller, brick, text) };
         var details = new FormSection("Details", manifest,
         [
             .. Text("Description", manifest, manifest.Description),
@@ -112,7 +161,7 @@ static class BrickInspections
             sections.Add(new FormSection("Presentation", manifest, [FormField.Display("Presentation", manifest, () => presentation)]));
         }
 
-        if (Versions(controller, brick, manifest) is { } versions)
+        if (Versions(controller, brick, manifest, text) is { } versions)
         {
             sections.Add(versions);
         }
@@ -122,8 +171,10 @@ static class BrickInspections
     }
 
     // The staged version transition, with the brick it follows from when it was not chosen directly.
-    static string PendingText(BrickChange change) =>
-        change.Because is null ? change.Transition : $"{change.Transition}, because it needs {change.Because}";
+    static string PendingText(BrickChange change, StudioLocalization text) =>
+        change.Because is null
+            ? change.TransitionIn(text)
+            : text.T("{0}, because it needs {1}", change.TransitionIn(text), change.Because);
 
     /// <summary>The title of the registry form's section of signing keys, which starts folded.</summary>
     public const string SigningTitle = "Signing Keys";
@@ -132,18 +183,20 @@ static class BrickInspections
     /// The versions a registry lists, to use any one of them; the form in use and the forms published; and the copies
     /// on this machine, with the old ones removable. Null when there is nothing to show.
     /// </summary>
-    static FormSection? Versions(BricksController controller, CatalogBrick brick, PackageManifest manifest)
+    static FormSection? Versions(BricksController controller, CatalogBrick brick, PackageManifest manifest,
+        StudioLocalization text)
     {
         var choice = brick.Versions.Count > 0 ? new BrickVersionChoice(brick) : null;
         var unused = controller.UnusedDownloads(brick);
         var forms = PublishedForms(brick).ToList();
-        var used = brick.UsedVariant is { } variant && (variant != PackageVariant.Source || forms.Count > 0) ? FormName(variant) : null;
+        var used = brick.UsedVariant is { } variant && (variant != PackageVariant.Source || forms.Count > 0)
+            ? FormName(variant, text) : null;
         FormField[] fields =
         [
             .. choice is null ? [] : (FormField[])[FormField.Display("Available", manifest, () => choice)],
             .. Text("Form", manifest, used),
-            .. Text("Forms Published", manifest, string.Join(", ", forms.Select(FormName))),
-            .. Text("Downloads", manifest, Downloads(brick)),
+            .. Text("Forms Published", manifest, string.Join(", ", forms.Select(form => FormName(form, text)))),
+            .. Text("Downloads", manifest, Downloads(brick, text)),
         ];
         if (fields.Length == 0)
         {
@@ -153,13 +206,15 @@ static class BrickInspections
         List<Button> buttons = [];
         if (choice is not null)
         {
-            buttons.Add(Staged(controller, "Use Selected Version", () => controller.StageVersion(brick, choice.Picked!),
+            buttons.Add(Staged(controller, text.T("Use Selected Version"),
+                () => controller.StageVersion(brick, choice.Picked!),
                 () => choice.Picked is { } picked && !(brick.IsInstalled && picked == brick.InstalledVersion)));
         }
 
         if (unused.Count > 0)
         {
-            buttons.Add(Action(controller, $"Remove {unused.Count} Old Download{(unused.Count == 1 ? "" : "s")}",
+            buttons.Add(Action(controller,
+                text.T("{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}", unused.Count),
                 () => controller.RemoveUnusedDownloadsAsync(brick)));
         }
 
@@ -177,14 +232,14 @@ static class BrickInspections
         return forms.Count > 1 || forms.Any(static f => f != PackageVariant.Source) ? forms : [];
     }
 
-    static string FormName(string variant) => variant switch
+    static string FormName(string variant, StudioLocalization text) => variant switch
     {
-        PackageVariant.Source => "Source",
-        "bake" => "Baked twin",
-        _ => $"Baked for {variant}",
+        PackageVariant.Source => text.T("Source"),
+        "bake" => text.T("Baked twin"),
+        _ => text.T("Baked for {0}", variant),
     };
 
-    static string? Downloads(CatalogBrick brick)
+    static string? Downloads(CatalogBrick brick, StudioLocalization text)
     {
         if (brick.Downloads.Count == 0)
         {
@@ -194,13 +249,13 @@ static class BrickInspections
         var versions = brick.Downloads.Select(static d => d.Version).Distinct(StringComparer.Ordinal)
             .OrderByDescending(static v => SemanticVersion.TryParse(v, out var parsed) ? parsed : null).ToList();
         var size = BricksController.FormatSize(brick.Downloads.Sum(BricksController.SizeOf));
-        return $"{brick.Downloads.Count} on this machine ({size}): {string.Join(", ", versions)}";
+        return text.T("{0} on this machine ({1}): {2}", brick.Downloads.Count, size, string.Join(", ", versions));
     }
 
     // Where a brick of the other scope goes when it is enabled from here.
-    static string? InstallsIn(BricksController controller, CatalogBrick brick) =>
+    static string? InstallsIn(BricksController controller, CatalogBrick brick, StudioLocalization text) =>
         controller.Workspace is { } workspace && !brick.Accepts(workspace.Scope)
-            ? controller.ScopeFor(brick) == BrickScope.Studio ? "Studio, for every project" : "The open project"
+            ? controller.ScopeFor(brick) == BrickScope.Studio ? text.T("Studio, for every project") : text.T("The open project")
             : null;
 
     // A detail row only when there is something to show.
@@ -208,10 +263,10 @@ static class BrickInspections
         string.IsNullOrWhiteSpace(value) ? [] : [FormField.Display(label, manifest, () => value)];
 
     // The version in use or on offer, and the newer one when there is an update.
-    static string Version(CatalogBrick brick, PackageManifest manifest)
+    static string Version(CatalogBrick brick, PackageManifest manifest, StudioLocalization text)
     {
         var current = brick.InstalledVersion ?? manifest.Version?.ToString() ?? brick.LatestVersion ?? "";
-        return brick.HasUpdate ? $"{current} ({brick.LatestVersion} available)" : current;
+        return brick.HasUpdate ? text.T("{0} ({1} available)", current, brick.LatestVersion) : current;
     }
 
     static PackageManifest Manifest(CatalogBrick brick, ResolvedPackage? resolved) =>
@@ -223,22 +278,25 @@ static class BrickInspections
             Author = brick.Author,
             Version = SemanticVersion.TryParse(brick.LatestVersion ?? "", out var version) ? version : null,
         };
-    static string Status(CatalogBrick brick, ResolvedPackage? resolved) => brick.State switch
+
+    static string Status(CatalogBrick brick, ResolvedPackage? resolved, StudioLocalization text) => brick.State switch
     {
-        BrickState.Enabled when resolved?.Origin == PackageOrigin.Embedded => "In use, local to the project",
-        BrickState.Enabled => "In use",
-        BrickState.Installed => "Downloaded, not in use",
-        _ => "Available",
+        BrickState.Enabled when resolved?.Origin == PackageOrigin.Embedded => text.T("In use, local to the project"),
+        BrickState.Enabled => text.T("In use"),
+        BrickState.Installed => text.T("Downloaded, not in use"),
+        _ => text.T("Available"),
     };
 
-    static IReadOnlyList<Button> Actions(BricksController controller, CatalogBrick brick, ResolvedPackage? resolved) =>
+    static IReadOnlyList<Button> Actions(BricksController controller, CatalogBrick brick, ResolvedPackage? resolved,
+        StudioLocalization text) =>
     [
-        .. FormActions(controller, brick, resolved),
-        .. StandardActions(controller, brick, resolved),
-        .. brick.Link is null ? [] : (Button[])[Action(controller, "Remove Link", () => controller.UnlinkAsync(brick.Id))],
+        .. FormActions(controller, brick, resolved, text),
+        .. StandardActions(controller, brick, resolved, text),
+        .. brick.Link is null ? [] : (Button[])[Action(controller, text.T("Remove Link"), () => controller.UnlinkAsync(brick.Id))],
     ];
 
-    static IReadOnlyList<Button> FormActions(BricksController controller, CatalogBrick brick, ResolvedPackage? resolved)
+    static IReadOnlyList<Button> FormActions(BricksController controller, CatalogBrick brick, ResolvedPackage? resolved,
+        StudioLocalization text)
     {
         if (controller.Workspace is not IBrickTwinWorkspace || brick.State != BrickState.Enabled)
         {
@@ -248,49 +306,50 @@ static class BrickInspections
         return resolved switch
         {
             { Origin: PackageOrigin.Registry, Manifest.BakeOf: not null } =>
-                [Action(controller, "Edit Source", () => controller.SwapAsync(brick.Id, toSource: true))],
+                [Action(controller, text.T("Edit Source"), () => controller.SwapAsync(brick.Id, toSource: true))],
             { Origin: PackageOrigin.Embedded, Manifest: { Upstream: not null, AllowsTwins: true } } =>
-                [Action(controller, "Use Baked Twin", () => controller.SwapAsync(brick.Id, toSource: false))],
+                [Action(controller, text.T("Use Baked Twin"), () => controller.SwapAsync(brick.Id, toSource: false))],
             _ => [],
         };
     }
 
     static IReadOnlyList<Button> StandardActions(BricksController controller, CatalogBrick brick,
-        ResolvedPackage? resolved) => brick.State switch
+        ResolvedPackage? resolved, StudioLocalization text) => brick.State switch
         {
-            BrickState.Available => [Staged(controller, "Enable", () => controller.Toggle(brick))],
+            BrickState.Available => [Staged(controller, text.T("Enable"), () => controller.Toggle(brick))],
             BrickState.Installed =>
             [
-                Staged(controller, "Enable", () => controller.Toggle(brick)),
-                Action(controller, "Uninstall", () => controller.UninstallAsync(brick.Id)),
+                Staged(controller, text.T("Enable"), () => controller.Toggle(brick)),
+                Action(controller, text.T("Uninstall"), () => controller.UninstallAsync(brick.Id)),
             ],
             _ when resolved?.Origin == PackageOrigin.Embedded =>
             [
-                Action(controller, "Revert To Global", () => controller.RevertAsync(brick.Id)),
-                Action(controller, "Uninstall", () => controller.UninstallAsync(brick.Id)),
+                Action(controller, text.T("Revert To Global"), () => controller.RevertAsync(brick.Id)),
+                Action(controller, text.T("Uninstall"), () => controller.UninstallAsync(brick.Id)),
             ],
             _ when controller.Workspace?.SupportsForks != true || controller.ScopeFor(brick) != controller.Scope =>
             [
-                Staged(controller, "Disable", () => controller.Toggle(brick)),
-                Staged(controller, "Update", () => controller.StageUpdate(brick)),
+                Staged(controller, text.T("Disable"), () => controller.Toggle(brick)),
+                Staged(controller, text.T("Update"), () => controller.StageUpdate(brick)),
             ],
             _ =>
             [
-                Staged(controller, "Disable", () => controller.Toggle(brick)),
-                Staged(controller, "Update", () => controller.StageUpdate(brick)),
-                Action(controller, "Make Local", () => controller.EmbedAsync(brick.Id)),
+                Staged(controller, text.T("Disable"), () => controller.Toggle(brick)),
+                Staged(controller, text.T("Update"), () => controller.StageUpdate(brick)),
+                Action(controller, text.T("Make Local"), () => controller.EmbedAsync(brick.Id)),
             ],
         };
 
     // A brick with a change waiting offers to apply every waiting change, or to drop its own.
-    static IReadOnlyList<Button> PendingActions(BricksController controller, CatalogBrick brick) =>
+    static IReadOnlyList<Button> PendingActions(BricksController controller, CatalogBrick brick, StudioLocalization text) =>
     [
-        Action(controller, controller.Pending.Count == 1 ? "Apply Change" : $"Apply {controller.Pending.Count} Changes",
+        Action(controller,
+            text.T("{0, plural, one {Apply Change} other {Apply # Changes}}", controller.Pending.Count),
             controller.ApplyPendingAsync),
-        Staged(controller, "Undo Change", () => controller.Unstage(brick.Id)),
+        Staged(controller, text.T("Undo Change"), () => controller.Unstage(brick.Id)),
     ];
 
-    static FormInspection? Registry(BricksController controller)
+    static FormInspection? Registry(BricksController controller, StudioLocalization text)
     {
         if (controller.SelectedRegistry is not { } name)
         {
@@ -315,8 +374,8 @@ static class BrickInspections
         {
             Buttons = readOnly ? [] :
             [
-                Action(controller, "Save", () => controller.SaveRegistryAsync(savedName, draft)),
-                .. savedName is null ? [] : (Button[])[Action(controller, "Remove", () => controller.RemoveRegistryAsync(savedName))],
+                Action(controller, text.T("Save"), () => controller.SaveRegistryAsync(savedName, draft)),
+                .. savedName is null ? [] : (Button[])[Action(controller, text.T("Remove"), () => controller.RemoveRegistryAsync(savedName))],
             ],
         };
 
@@ -326,8 +385,14 @@ static class BrickInspections
     }
 
     /// <summary>Builds the project's brick settings form with explicit persistence actions.</summary>
-    public static FormInspection Settings(BricksController controller, BricksSettings settings)
+    /// <param name="controller">The panel's controller.</param>
+    /// <param name="settings">The project's brick settings.</param>
+    /// <param name="text">Translates the form's words; null means English.</param>
+    /// <returns>The inspection.</returns>
+    public static FormInspection Settings(BricksController controller, BricksSettings settings,
+        StudioLocalization? text = null)
     {
+        text ??= new StudioLocalization();
         var model = InspectorForms.Build(settings);
         var project = controller.WorkspaceRoot;
         bool CanReload() => project is not null && controller.WorkspaceRoot == project && !controller.IsBusy;
@@ -335,8 +400,8 @@ static class BrickInspections
         {
             Buttons =
             [
-                Action(controller, "Save", () => controller.SaveSettingsAsync(settings)),
-                new Button("Reload", () => { if (CanReload()) { settings.Reload(); } }, CanReload),
+                Action(controller, text.T("Save"), () => controller.SaveSettingsAsync(settings)),
+                new Button(text.T("Reload"), () => { if (CanReload()) { settings.Reload(); } }, CanReload),
             ],
         };
         return new FormInspection(settings, model with { Sections = [section] }, "bricks-settings", controller.WorkspaceRoot);

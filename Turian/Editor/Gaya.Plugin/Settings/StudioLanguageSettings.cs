@@ -7,9 +7,17 @@ public enum EditorLanguage : byte
     [EnumLabel("English")]
     English = 0,
 
-    /// <summary>Brazilian Portuguese, served from the embedded <c>pt-BR.strings</c> table.</summary>
+    /// <summary>Brazilian Portuguese, served from the embedded <c>pt-BR.l10n.json</c> table.</summary>
     [EnumLabel("Português (Brasil)")]
     PortugueseBrazil = 1,
+
+    /// <summary>The Japanese interface language.</summary>
+    [EnumLabel("日本語")]
+    Japanese = 2,
+
+    /// <summary>The Simplified Chinese interface language.</summary>
+    [EnumLabel("简体中文")]
+    SimplifiedChinese = 3,
 }
 
 /// <summary>
@@ -20,6 +28,6 @@ public enum EditorLanguage : byte
 public sealed class StudioLanguageSettings
 {
     /// <summary>The language of the editor interface.</summary>
-    [EditorSetting("Language", Description = "The language of the editor interface.")]
+    [EditorSetting("Language", Description = "Japanese and Simplified Chinese interface translations are available.")]
     public EditorLanguage Language { get; set; } = EditorLanguage.English;
 }

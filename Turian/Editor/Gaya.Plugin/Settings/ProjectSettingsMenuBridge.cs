@@ -10,7 +10,7 @@ sealed class ProjectSettingsMenuBridge(
     ICommandRegistry commands,
     IMenuRegistry menus)
 {
-    const string submenu = "Project Settings";
+    static readonly string Submenu = L("Project Settings");
 
     readonly List<string> published = [];
     (string Path, DateTime Written)? stamp;
@@ -49,12 +49,12 @@ sealed class ProjectSettingsMenuBridge(
         foreach (var (entry, index) in ProjectSettingsMenu.Entries(current).Select(static (entry, index) => (entry, index)))
         {
             var kind = entry.Kind;
-            commands.Register(new CommandDescriptor(entry.CommandId, $"Settings: {entry.Label}",
+            commands.Register(new CommandDescriptor(entry.CommandId, $"{L("Settings")}: {entry.Label}",
                 sp => StudioCommands.OpenProjectSettings(sp, kind))
             {
                 DynamicLabel = sp => sp.GetRequiredService<StudioLocalization>().T(entry.Label),
             });
-            menus.Add(new MenuItemDescriptor(MenuIds.Project, entry.CommandId, "1-settings", 2 + index, submenu));
+            menus.Add(new MenuItemDescriptor(MenuIds.Project, entry.CommandId, "1-settings", 2 + index, Submenu));
             published.Add(entry.CommandId);
         }
     }

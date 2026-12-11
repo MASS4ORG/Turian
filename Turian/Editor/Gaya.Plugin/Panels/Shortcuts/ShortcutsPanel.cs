@@ -10,12 +10,13 @@ namespace Gaya.Plugin.Turian;
 /// way an IDE does it, because the user often means to take a shortcut away from something else.
 /// </remarks>
 sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands,
-    IPanelAccessor panels) : IPanel
+    IPanelAccessor panels, StudioLocalization? localization = null) : IPanel
 {
     const float chordWidth = 150f;
     const float rowHeight = 24f;
 
     string filter = "";
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
     string? capturing;
     KeyStroke first = KeyStroke.None;
 
@@ -49,11 +50,11 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
         {
             using (gui.Node(-1, height, "shortcuts/header/filter").Expand().Enter())
             {
-                gui.TextInput(ref filter, placeholder: "Search commands",
+                gui.TextInput(ref filter, placeholder: T("Search commands"),
                     id: "shortcuts/filter").ExpandWidth().Height(height).Padding(5);
             }
 
-            if (StudioControls.SmallTextButton(gui, "Reset All", "shortcuts/resetAll", Theme.Scale(80f)))
+            if (StudioControls.SmallTextButton(gui, T("Reset All"), "shortcuts/resetAll", Theme.Scale(80f)))
             {
                 shortcuts.ResetAll();
                 Cancel();
@@ -72,7 +73,7 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
 
         foreach (var group in visible)
         {
-            GroupHeader(gui, ShortcutContexts.IsGlobal(group.Key) ? "Global" : panels.Title(group.Key));
+            GroupHeader(gui, ShortcutContexts.IsGlobal(group.Key) ? T("Global") : T(panels.Title(group.Key)));
 
             foreach (var entry in group)
             {
@@ -112,7 +113,7 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
 
             Chord(gui, entry, $"{id}/chord", height);
 
-            if (entry.IsModified && StudioControls.SmallTextButton(gui, "Reset", $"{id}/reset", Theme.Scale(52f)))
+            if (entry.IsModified && StudioControls.SmallTextButton(gui, T("Reset"), $"{id}/reset", Theme.Scale(52f)))
             {
                 shortcuts.Reset(entry.CommandId);
                 Cancel();
@@ -161,7 +162,7 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
             return entry.Display.Length > 0 ? entry.Display : "—";
         }
 
-        return first.IsNone ? "Press a key…" : $"{first}, …";
+        return first.IsNone ? T("Press a key…") : text.T("{0}, …", first.ToString());
     }
 
     void Capture(Gui gui, string commandId)
@@ -230,7 +231,8 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
                    .AlignContentY(0.5f).Enter())
         {
             gui.DrawText(
-                $"{conflicts.Count} conflict(s): {string.Join(", ", conflicts.Take(3).Select(Describe))}",
+                text.T("{0, plural, one {# conflict} other {# conflicts}}: {1}", conflicts.Count,
+                    string.Join(", ", conflicts.Take(3).Select(Describe))),
                 Theme.Text(11f), Theme.Error, centerInRect: false);
         }
     }
@@ -252,7 +254,10 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
         shortcuts.IsCapturing = false;
     }
 
-    string Title(string commandId) => commands.Find(commandId)?.Title ?? commandId;
+    string Title(string commandId) =>
+        commands.Find(commandId) is { } command ? text.CommandTitle(command.Title) : commandId;
+
+    string T(string source) => text.T(source);
 
     bool Matches(ShortcutEntry entry, string title) =>
         filter.Length == 0

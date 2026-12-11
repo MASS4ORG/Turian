@@ -2,7 +2,7 @@ namespace Gaya.Plugin.Turian;
 
 /// <summary>Lists and runs project component tests and displays failures at their source line.</summary>
 sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner tasks, PlayModeService play,
-    BuildManager build, UnsavedWork unsaved, ILogger logger) : IPanel
+    BuildManager build, UnsavedWork unsaved, ILogger logger, StudioLocalization localization) : IPanel
 {
     sealed record Completion(string Project, SceneTestReport Report);
     Completion? completed;
@@ -25,8 +25,11 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
         using (gui.Node().Expand().Direction(Axis.Vertical).Gap(5f).Padding(8f, 6f).Enter())
         {
             Toolbar(gui);
-            Line(gui, frameRunning ? "Running component tests…" : $"{report.Tests.Count} tests; "
-                + $"{report.Tests.Count(static item => item.Status == SceneTestStatus.Failed)} failed", "summary");
+            var failed = report.Tests.Count(static item => item.Status == SceneTestStatus.Failed);
+            Line(gui, frameRunning
+                ? T("Running component tests…")
+                : localization.T("{0, plural, one {# test} other {# tests}}; {1} failed", report.Tests.Count, failed),
+                "summary");
             using (gui.Node().Expand().Direction(Axis.Vertical).Enter())
             {
                 gui.ScrollY();
@@ -41,19 +44,21 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
         }
     }
 
+    string T(string text) => localization.T(text);
+
     void Toolbar(Gui gui)
     {
         var theme = ThemeTokens.Current;
         using (gui.Node(-1, theme.Scale(28f), "tests/actions").ExpandWidth().Direction(Axis.Horizontal).Gap(6f).Enter())
         {
-            gui.TextInput(ref filter, placeholder: "Filter tests",
+            gui.TextInput(ref filter, placeholder: T("Filter tests"),
                 id: "tests/filter").ExpandWidth().Height(theme.Scale(26f));
             if (!canRun) { return; }
-            if (StudioControls.SmallTextButton(gui, "Discover", "tests/discover", theme.Scale(82f)))
+            if (StudioControls.SmallTextButton(gui, T("Discover"), "tests/discover", theme.Scale(82f)))
             {
                 pending = () => Start(listOnly: true);
             }
-            if (StudioControls.SmallTextButton(gui, "Run", "tests/run", theme.Scale(62f)))
+            if (StudioControls.SmallTextButton(gui, T("Run"), "tests/run", theme.Scale(62f)))
             {
                 pending = () => Start(listOnly: false);
             }
@@ -97,7 +102,7 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
         running = true;
         tasks.RunWithResult(new BackgroundTaskSpec
         {
-            Label = "Component tests",
+            Label = L("Component tests"),
             Kind = BackgroundTaskKind.Build,
             Locks = EditorLocks.Project,
             BlocksUi = true,
@@ -111,7 +116,7 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
                 Volatile.Write(ref completed, new Completion(snapshot.ProjectAbsoluteDir, result));
                 return new BackgroundTaskResult(listOnly
                     ? result.Tests.All(static test => test.Status != SceneTestStatus.Failed) : result.Succeeded,
-                    $"{result.Tests.Count} component tests");
+                    localization.T("{0, plural, one {# component test} other {# component tests}}", result.Tests.Count));
             }
             finally { running = false; }
         });
@@ -128,7 +133,7 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
                 if (selected == test.Name || hit.OnHover()) { gui.DrawBackgroundRect(theme.Hover); }
                 if (hit.OnClick()) { pending = () => Select(test); }
             }
-            gui.DrawText($"{test.Status}: {test.Name}", theme.Text(12f), theme.Ink, centerInRect: false);
+            gui.DrawText(localization.T("{0}: {1}", T(StudioEnumText.Name(test.Status)), test.Name), theme.Text(12f), theme.Ink, centerInRect: false);
         }
     }
 
@@ -150,7 +155,7 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
     {
         var test = report.Tests.FirstOrDefault(test => test.Name == selected);
         if (test is null) { return; }
-        Line(gui, test.Message ?? test.Status.ToString(), "message");
+        Line(gui, test.Message ?? T(StudioEnumText.Name(test.Status)), "message");
         SourceLocation(gui, test);
         for (var index = 0; index < source.Length; index++)
         {
@@ -168,7 +173,7 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
         if (test.SourceFile is not null)
         {
             Line(gui, $"{test.SourceFile}({test.SourceLine}):", "location");
-            if (StudioControls.SmallTextButton(gui, "Open Source", "tests/openSource", 110f))
+            if (StudioControls.SmallTextButton(gui, T("Open Source"), "tests/openSource", 110f))
             {
                 pending = () => LogSource.Open($"{test.SourceFile}({test.SourceLine}):", logger, project);
             }

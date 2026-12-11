@@ -27,7 +27,7 @@ public sealed class ProfileEditor(EditorLaunchProfile profile) : CommandLineEdit
     public override IReadOnlyList<ExternalEditorOption> Options => profile.SupportedWindows is { Count: > 0 } supported
         ?
         [
-            new ExternalEditorOption(ExternalEditorWindows.OptionKey, "Window", ExternalEditorOptionKind.Choice,
+            new ExternalEditorOption(ExternalEditorWindows.OptionKey, L("Window"), ExternalEditorOptionKind.Choice,
                 ExternalEditorWindows.ToValue(supported.Contains(ExternalEditorWindow.NewUnlessOpen)
                     ? ExternalEditorWindow.NewUnlessOpen
                     : supported[0]),

@@ -5,7 +5,7 @@ public sealed class MemberValueAccessorSetTests
 {
     sealed class Target
     {
-        public int Field;
+        public int Field = -1;
 
         public int Writable { get; set; }
 

@@ -181,7 +181,7 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
 
     SceneViewport DeviceLessView(SceneTabsHarness harness, BuildManager build) => new(null!, harness.Database, harness.Tree,
         harness.Inspector, new GizmoDrawerCatalog(build), harness.Play,
-        new EditorCameraSettings(), NullLogger.Instance, harness.Undo, new LocaleService());
+        new EditorCameraSettings(), NullLogger.Instance, harness.Undo);
 
     /// <summary>A Scene panel whose scene is not loaded names its own tab instead of drawing a viewport, and suspends cleanly.</summary>
     [Fact]
@@ -305,7 +305,7 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         SceneViewport ViewOf(SceneDocument tab) => new(fixture.Vulkan, harness.Database, harness.Tree,
             harness.Inspector, new GizmoDrawerCatalog(build), harness.Play, new EditorCameraSettings(),
-            NullLogger.Instance, harness.Undo, new LocaleService(),
+            NullLogger.Instance, harness.Undo,
             isActive: () => ReferenceEquals(harness.Documents.Active, tab));
         var viewOne = ViewOf(one);
         using var viewTwo = ViewOf(two);
@@ -401,7 +401,6 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
             .AddSingleton(new EditorCameraSettings())
             .AddSingleton<ILogger>(NullLogger.Instance)
             .AddSingleton(harness.Undo)
-            .AddSingleton(new LocaleService())
             .AddSingleton(stage)
             .AddSingleton<IDocumentService>(harness.Documents)
             .AddSingleton(harness.Playing)

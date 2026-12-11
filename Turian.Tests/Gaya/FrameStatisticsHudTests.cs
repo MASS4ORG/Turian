@@ -22,7 +22,7 @@ public sealed class FrameStatisticsHudTests(VulkanFixture fixture) : IClassFixtu
         var settings = new EditorCameraSettings();
         using var viewport = new SceneViewport(fixture.Vulkan, database, tree, inspector,
             new GizmoDrawerCatalog(build), play,
-            settings, NullLogger.Instance, undo, new LocaleService());
+            settings, NullLogger.Instance, undo);
         var toolbar = new SceneToolbar(viewport, () => { });
         var input = Substitute.For<IInputHandler>();
         input.MousePosition.Returns(new Vector2(-1));

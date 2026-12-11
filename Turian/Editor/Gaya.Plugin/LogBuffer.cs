@@ -119,12 +119,8 @@ public static class LogBuffer
             }
 
             var message = formatter(state, exception);
-            if (exception is not null)
-            {
-                message = $"{message}{Environment.NewLine}{exception}";
-            }
-
-            var line = LogOrigin.Capture(logLevel, message, category, state, eventId, exception);
+            var suffix = exception is null ? "" : $"{Environment.NewLine}{exception}";
+            var line = LogOrigin.Capture(logLevel, message + suffix, category, state, eventId, exception, suffix);
             Add(eventId == ProjectPackages.ResolutionFailedEvent ? line with { IsInternal = false } : line);
         }
     }

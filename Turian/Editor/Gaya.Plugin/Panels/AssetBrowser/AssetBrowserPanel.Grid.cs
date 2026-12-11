@@ -48,7 +48,7 @@ sealed partial class AssetBrowserPanel
         var clicked = false;
         if (gridEntries.Count == 0)
         {
-            gui.DrawText("none", ThemeTokens.Current.Text(11), ThemeTokens.Current.InkDim);
+            gui.DrawText(T("none"),ThemeTokens.Current.Text(11), ThemeTokens.Current.InkDim);
         }
 
         Spacer(gui, "assets/grid/top", gridWindow.FirstRow * cellHeight);

@@ -69,7 +69,7 @@ public sealed class BrickMaterializeCliTests : IDisposable
         var built = await Run("dotnet", ["build", Path.Combine(consumer, "Consumer.csproj"),
             "--nologo", "-m:1", "-nodeReuse:false", "-p:UseSharedCompilation=false", $"-p:RestoreSources={consumer}"]);
         Assert.True(built.ExitCode == 0, built.Output);
-        Assert.True(File.Exists(Path.Combine(consumer, "bin", "Debug", "net10.0", "Consumer.dll")));
+        Assert.True(File.Exists(Path.Combine(consumer, "bin", "Debug", "net11.0", "Consumer.dll")));
     }
 
     /// <summary>Unpinned inputs fail with a CI annotation before writing a destination.</summary>

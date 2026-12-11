@@ -113,9 +113,9 @@ public static class LogView
     }
 
     internal static bool Matches(LogLine line, LogSearchQuery query, bool errors, bool warnings, bool debug,
-        bool? information, bool studio) => (studio || !line.IsInternal)
+        bool? information, bool studio, Func<LogLine, string?>? translate = null) => (studio || !line.IsInternal)
         && Visible(line.Level, errors, warnings, debug, information)
-        && query.Matches(line);
+        && query.Matches(line, translate);
 
     static bool SameEvent(LogLine first, LogLine second) => first.Level == second.Level
         && first.Text == second.Text && first.Category == second.Category
@@ -190,9 +190,11 @@ readonly record struct LogSearchQuery(string Text, string Category, string Sourc
 
     /// <summary>Whether an event matches the parsed search.</summary>
     /// <param name="line">The event to inspect.</param>
+    /// <param name="translate">The line's translated display text, or null; a message search matches it as well as the English text.</param>
     /// <returns>True when the selected message, category, or source path matches.</returns>
-    public bool Matches(LogLine line) => (Text.Length == 0
-            || line.Text.Contains(Text, StringComparison.OrdinalIgnoreCase))
+    public bool Matches(LogLine line, Func<LogLine, string?>? translate = null) => (Text.Length == 0
+            || line.Text.Contains(Text, StringComparison.OrdinalIgnoreCase)
+            || translate?.Invoke(line)?.Contains(Text, StringComparison.OrdinalIgnoreCase) == true)
         && (Category.Length == 0
             || line.Category.Contains(Category, StringComparison.OrdinalIgnoreCase))
         && (Source.Length == 0 || HasSource(line, Source));
@@ -269,8 +271,11 @@ readonly record struct LogSearchQuery(string Text, string Category, string Sourc
 /// <param name="Collapse">Whether consecutive matching duplicate events merge.</param>
 /// <param name="Information">Whether information events appear; null follows Log.</param>
 /// <param name="Studio">Whether internal Studio events appear.</param>
+/// <param name="Locale">The language the rows are drawn in; a change re-projects, so cached text and heights follow it.</param>
+/// <param name="Translate">The translated display text of a line, or null for English; the search matches it too.</param>
 public readonly record struct LogProjectionOptions(string Filter, bool Errors,
-    bool Warnings, bool Log, bool Collapse, bool? Information, bool Studio);
+    bool Warnings, bool Log, bool Collapse, bool? Information, bool Studio, string Locale = "",
+    Func<LogLine, string?>? Translate = null);
 
 /// <summary>Maintains the visible log rows as a bounded stream advances.</summary>
 public sealed class LogProjection
@@ -436,7 +441,7 @@ public sealed class LogProjection
 
     bool Matches(LogLine line, LogProjectionOptions current) =>
         LogView.Matches(line, query, current.Errors, current.Warnings, current.Log,
-            current.Information, current.Studio);
+            current.Information, current.Studio, current.Translate);
 
     static bool SameEvent(LogLine first, LogLine second) => first.Level == second.Level
         && first.Text == second.Text && first.Category == second.Category

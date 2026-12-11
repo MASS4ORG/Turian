@@ -15,13 +15,13 @@ sealed partial class BuildProfilesPanel
         switch (field.Name)
         {
             case nameof(BuildProfile.Platform):
-                FormControls.Row(gui, field.Label, id, () => ChoosePlatform(gui, profile));
+                FormControls.Row(gui, T("Platform"), id, () => ChoosePlatform(gui, profile));
                 return true;
             case nameof(BuildProfile.Target):
-                FormControls.Row(gui, field.Label, id, () => ChooseTarget(gui, profile));
+                FormControls.Row(gui, T("Target"), id, () => ChooseTarget(gui, profile));
                 return true;
             case nameof(BuildProfile.RuntimeIdentifier):
-                FormControls.Row(gui, field.Label, id, () => ChooseRuntime(gui, profile));
+                FormControls.Row(gui, T("Runtime Identifier"), id, () => ChooseRuntime(gui, profile));
                 return true;
             default:
                 return false;
@@ -31,7 +31,7 @@ sealed partial class BuildProfilesPanel
     void ChoosePlatform(Gui gui, BuildProfile profile)
     {
         var platforms = BuildPlatforms.All();
-        var labels = platforms.Select(static platform => platform.DisplayName).ToList();
+        var labels = platforms.Select(platform => T(platform.DisplayName)).ToList();
         var current = PlatformIndex(platforms, labels, profile.Platform);
         var next = Dropdown(gui, [.. labels], current, "buildProfiles/platform");
         if (gui.Pass != Pass.Pass2Render || next < 0 || next == current || next >= platforms.Count)
@@ -42,13 +42,13 @@ sealed partial class BuildProfilesPanel
         Edited();
     }
 
-    static int PlatformIndex(IReadOnlyList<IBuildPlatform> platforms, List<string> labels, string id)
+    int PlatformIndex(IReadOnlyList<IBuildPlatform> platforms, List<string> labels, string id)
     {
         var current = platforms.ToList().FindIndex(platform => string.Equals(platform.Id, id, StringComparison.OrdinalIgnoreCase));
         if (current < 0)
         {
             current = platforms.Count;
-            labels.Add($"{id} (not installed)");
+            labels.Add(text.T("{0} (not installed)", id));
         }
         return current;
     }
@@ -72,7 +72,7 @@ sealed partial class BuildProfilesPanel
         var targets = platform?.Targets.ToList() ?? [profile.Target];
         if (!targets.Contains(profile.Target)) { targets.Insert(0, profile.Target); }
         var current = targets.IndexOf(profile.Target);
-        var next = Dropdown(gui, [.. targets.Select(static target => target.ToString())], current, "buildProfiles/target");
+        var next = Dropdown(gui, [.. targets.Select(target => T(StudioEnumText.Name(target)))], current, "buildProfiles/target");
         if (gui.Pass == Pass.Pass2Render && next >= 0 && next != current)
         {
             profile.Target = targets[next];
@@ -85,7 +85,7 @@ sealed partial class BuildProfilesPanel
         var platform = FindPlatform(profile.Platform);
         var runtime = profile.RuntimeIdentifier?.Trim() ?? string.Empty;
         var ids = RuntimeChoices(platform, runtime);
-        var labels = ids.Select(static rid => rid.Length == 0 ? "Automatic" : rid).ToArray();
+        var labels = ids.Select(rid => rid.Length == 0 ? T("Automatic") : rid).ToArray();
         var current = ids.IndexOf(runtime);
         var next = Dropdown(gui, labels, current, "buildProfiles/runtime");
         if (gui.Pass == Pass.Pass2Render && next >= 0 && next != current)
@@ -139,16 +139,16 @@ sealed partial class BuildProfilesPanel
                 gui.DrawText(ToolchainLabel(status),
                     Theme.Text(11), status is { IsReady: false } ? Theme.Error : Theme.InkDim, clip: true);
             }
-            if (StudioControls.SmallTextButton(gui, "Check Again", "buildProfiles/check-tools", Theme.Scale(100)))
+            if (StudioControls.SmallTextButton(gui, T("Check Again"), "buildProfiles/check-tools", Theme.Scale(100)))
             {
                 checkedPlatform = null;
             }
         }
     }
 
-    static Task<BuildPlatformStatus> CheckPlatformToolchain(string id) => FindPlatform(id) is { } platform
+    Task<BuildPlatformStatus> CheckPlatformToolchain(string id) => FindPlatform(id) is { } platform
         ? Task.Run(platform.CheckToolchain)
-        : Task.FromResult(new BuildPlatformStatus(false, $"Install the {id} platform brick."));
+        : Task.FromResult(new BuildPlatformStatus(false, text.T("Install the {0} platform brick.", id)));
 
     internal static BuildPlatformStatus? CompletedToolchainStatus(Task<BuildPlatformStatus>? check) => check switch
     {
@@ -157,6 +157,6 @@ sealed partial class BuildProfilesPanel
         _ => null,
     };
 
-    static string ToolchainLabel(BuildPlatformStatus? status) => status is null ? "Checking toolchain…"
-        : $"{(status.IsReady ? "Ready" : "Missing tools")}: {status.Message}";
+    string ToolchainLabel(BuildPlatformStatus? status) => status is null ? T("Checking toolchain…")
+        : text.T("{0}: {1}", status.IsReady ? T("Ready") : T("Missing tools"), status.Message);
 }

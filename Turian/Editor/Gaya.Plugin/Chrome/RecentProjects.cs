@@ -35,8 +35,10 @@ sealed class ProjectSwitcherChrome(
     ProjectSession session,
     ICommandDispatcher commands,
     IEditorSettings editorSettings,
-    UnsavedChangesGuard unsaved) : IChromeItem, IDisposable
+    UnsavedChangesGuard unsaved,
+    StudioLocalization? localization = null) : IChromeItem, IDisposable
 {
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
     readonly Dictionary<string, SKImage?> icons = new(StringComparer.OrdinalIgnoreCase);
     readonly Dictionary<string, string> titles = new(StringComparer.OrdinalIgnoreCase);
     ProjectRow[] frameProjects = [];
@@ -109,7 +111,7 @@ sealed class ProjectSwitcherChrome(
     {
         if (project is null)
         {
-            return "No project";
+            return text.T("No project");
         }
 
         var label = ProjectPresentation.Name(project);
@@ -158,7 +160,7 @@ sealed class ProjectSwitcherChrome(
             using (gui.Node(-1, RowHeight, "project-switcher/open").ExpandWidth()
                        .Padding(8, 0).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText("Open Project…", Theme.Text(12), Theme.Ink, centerInRect: false);
+                gui.DrawText(text.T("Open Project…"), Theme.Text(12), Theme.Ink, centerInRect: false);
                 if (ActivateMenuItem(gui))
                 {
                     commands.Execute("gaya.turian.openProject");
@@ -217,7 +219,7 @@ sealed class ProjectSwitcherChrome(
             return;
         }
 
-        unsaved.Leave("Some documents have unsaved changes. Save them before leaving the project?",
+        unsaved.Leave(L("Some documents have unsaved changes. Save them before leaving the project?"),
             () => session.QueueOpen(path));
     }
 

@@ -36,17 +36,17 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
             {
                 if (handle.Loading)
                 {
-                    gui.DrawText("Loading…", theme.Text(11f), theme.InkDim, centerInRect: false);
+                    gui.DrawText(Words(context)("Loading…"), theme.Text(11f), theme.InkDim, centerInRect: false);
                 }
                 else
                 {
-                    Strip(gui, handle, id);
+                    Strip(gui, handle, id, context);
                 }
 
                 return true;
             }
 
-            Strip(gui, handle, id);
+            Strip(gui, handle, id, context);
             if (media.Readme is { } readme)
             {
                 var link = gui.Markdown(readme, style: Style(theme), images: source => Inline(handle, source, theme)).ClickedLink;
@@ -56,7 +56,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
                 }
             }
 
-            Enlarged(gui, handle);
+            Enlarged(gui, handle, Words(context));
         }
 
         return true;
@@ -72,7 +72,9 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         Syntax = theme.IsDark ? SyntaxTheme.Dark : SyntaxTheme.Light,
     };
 
-    void Strip(Gui gui, BrickPresentationHandle handle, string id)
+    static Func<string, string> Words(FormRenderContext context) => context.Translate ?? (static text => text);
+
+    void Strip(Gui gui, BrickPresentationHandle handle, string id, FormRenderContext context)
     {
         if (handle.Images.Count == 0 && handle.Videos.Count == 0)
         {
@@ -82,27 +84,27 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         var theme = ThemeTokens.Current;
         using (gui.Node(-1, -1, $"{id}/strip").ExpandWidth().Direction(Axis.Horizontal).Wrap(0).Gap(theme.Scale(6f)).Enter())
         {
-            DrawImages(gui, handle, id);
-            DrawVideos(gui, handle, id);
+            DrawImages(gui, handle, id, Words(context));
+            DrawVideos(gui, handle, id, Words(context));
         }
     }
 
-    static void DrawImages(Gui gui, BrickPresentationHandle handle, string id)
+    static void DrawImages(Gui gui, BrickPresentationHandle handle, string id, Func<string, string> words)
     {
         foreach (var image in handle.Images)
         {
-            if (Thumbnail(gui, handle, image.Path, $"{id}/shot/{image.Path}", image.Caption, play: false))
+            if (Thumbnail(gui, handle, image.Path, $"{id}/shot/{image.Path}", image.Caption, play: false, words))
             {
                 handle.Enlarged = image.Path;
             }
         }
     }
 
-    static void DrawVideos(Gui gui, BrickPresentationHandle handle, string id)
+    static void DrawVideos(Gui gui, BrickPresentationHandle handle, string id, Func<string, string> words)
     {
         foreach (var video in handle.Videos)
         {
-            if (Thumbnail(gui, handle, video.Poster, $"{id}/video/{video.Url}", video.Caption ?? video.Url, play: true))
+            if (Thumbnail(gui, handle, video.Poster, $"{id}/video/{video.Url}", video.Caption ?? video.Url, play: true, words))
             {
                 OpenLink(video.Url);
             }
@@ -110,7 +112,8 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
     }
 
     // One thumbnail, or a placeholder when its image is missing; true when it was clicked.
-    static bool Thumbnail(Gui gui, BrickPresentationHandle handle, string? path, string id, string? caption, bool play)
+    static bool Thumbnail(Gui gui, BrickPresentationHandle handle, string? path, string id, string? caption, bool play,
+        Func<string, string> words)
     {
         var theme = ThemeTokens.Current;
         using (gui.Node(theme.Scale(thumbWidth), theme.Scale(thumbHeight), id).BlockInput().AlignContentX(0.5f)
@@ -120,7 +123,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
             var hot = interactable.OnHover();
             var bitmap = path is null ? null : handle.ImageAt(path);
             DrawThumbnailImage(gui, theme, bitmap, hot);
-            DrawThumbnailLabel(gui, theme, bitmap, play);
+            DrawThumbnailLabel(gui, theme, bitmap, play, words);
             DrawThumbnailCaption(gui, caption);
             return gui.Pass == Pass.Pass2Render && hot && interactable.OnClick();
         }
@@ -139,11 +142,11 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         }
     }
 
-    static void DrawThumbnailLabel(Gui gui, ThemeTokens theme, Bitmap? bitmap, bool play)
+    static void DrawThumbnailLabel(Gui gui, ThemeTokens theme, Bitmap? bitmap, bool play, Func<string, string> words)
     {
         if (bitmap is null)
         {
-            gui.DrawText(play ? "Video" : "No image", theme.Text(10f), theme.InkDim);
+            gui.DrawText(words(play ? "Video" : "No image"), theme.Text(10f), theme.InkDim);
         }
         else if (play)
         {
@@ -159,7 +162,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         }
     }
 
-    static void Enlarged(Gui gui, BrickPresentationHandle handle)
+    static void Enlarged(Gui gui, BrickPresentationHandle handle, Func<string, string> words)
     {
         if (handle.Enlarged is not { } path)
         {
@@ -178,7 +181,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
             }
             else
             {
-                gui.DrawText("No image", theme.Text(12f), theme.InkDim);
+                gui.DrawText(words("No image"), theme.Text(12f), theme.InkDim);
             }
         });
         if (!open)

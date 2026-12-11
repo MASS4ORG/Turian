@@ -104,7 +104,7 @@ public sealed class PlayModeClockTests
                                  { FixedDeltaTime = 0.04, MaxTicksPerFrame = 1 }));
                                  services.AddSingleton(provider => new SimulationSession(new World(),
                                      provider.GetRequiredService<SimulationClock>(), 10, "module-fixture-v1"));
-                                 var locale = new MASS4.Localization.LocaleService();
+                                 var locale = new MASS4.Localization.LocaleService("en");
                                  services.AddSingleton(locale);
                                  services.AddSingleton<MASS4.Localization.ILocaleContext>(locale);
                              }

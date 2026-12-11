@@ -40,10 +40,10 @@ sealed partial class OutputPanel
 
         gui.ButtonGroup(selected,
         [
-            Item("errors", "Errors", Icons.LogError, counts.Errors),
-            Item("warnings", "Warnings", Icons.LogWarning, counts.Warnings),
-            Item("information", "Information", Icons.LogInfo, counts.Information),
-            Item("debug", "Debug", Icons.LogDebug, counts.Debug),
+            Item("errors", L("Errors"), Icons.LogError, counts.Errors),
+            Item("warnings", L("Warnings"), Icons.LogWarning, counts.Warnings),
+            Item("information", L("Information"), Icons.LogInfo, counts.Information),
+            Item("debug", L("Debug"), Icons.LogDebug, counts.Debug),
         ], id: toggleId).Height(height);
 
         showErrors = selected.Contains(0);

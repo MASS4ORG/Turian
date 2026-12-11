@@ -186,9 +186,9 @@ public static class PluginHost
     /// </summary>
     static void RegisterShellCommands(CommandRegistry commands, ShortcutService shortcuts)
     {
-        commands.Register(new CommandDescriptor(ShellCommands.CommandPalette, "View: Command Palette",
+        commands.Register(new CommandDescriptor(ShellCommands.CommandPalette, L("View: Command Palette"),
             static services => services.GetRequiredService<IShellHost>().ToggleCommandPalette())
-        { MenuLabel = "Command Palette" });
+        { MenuLabel = L("Command Palette") });
 
         shortcuts.Add(new KeyBinding(ShellCommands.CommandPalette, KeyboardKey.P,
             KeyModifiers.Ctrl | KeyModifiers.Shift));
@@ -202,7 +202,7 @@ public static class PluginHost
         ShortcutService shortcuts)
     {
         panels.Register(new PanelDescriptor(
-            ShellPanels.Settings, "Settings", PanelPlacement.Center,
+            ShellPanels.Settings, L("Settings"), PanelPlacement.Center,
             services => new SettingsPanel(
                 services.GetRequiredService<IEditorSettings>(),
                 services.GetRequiredService<ILogger>(),
@@ -221,9 +221,9 @@ public static class PluginHost
                 }))
         { OpenByDefault = false });
 
-        commands.Register(new CommandDescriptor(ShellCommands.Settings, "Edit: Settings…",
+        commands.Register(new CommandDescriptor(ShellCommands.Settings, L("Edit: Settings…"),
             services => services.GetRequiredService<IShellHost>().ShowPanel(ShellPanels.Settings))
-        { DynamicLabel = services => services.GetService<IShellLocalization>()?.T("Settings…") ?? "Settings…" });
+        { MenuLabel = L("Settings…") });
 
         menus.Add(new MenuItemDescriptor(MenuIds.Edit, ShellCommands.Settings, "2-settings"));
         shortcuts.Add(new KeyBinding(ShellCommands.Settings, KeyboardKey.Comma, KeyModifiers.Ctrl));
@@ -238,15 +238,15 @@ public static class PluginHost
     {
         services.TryAddSingleton(_ => PackagedPlugins.Workspace(PackagedPlugins.DefaultHosts));
         services.AddSingleton(sp => new BricksController(sp.GetRequiredService<StudioBricks>(),
-            sp.GetService<IProjectBricks>(), sp.GetService<IBrickTaskRunner>(), logger));
+            sp.GetService<IProjectBricks>(), sp.GetService<IBrickTaskRunner>(), logger, sp.GetService<IShellLocalization>()));
         services.AddSingleton(sp => new BricksPanel(sp.GetRequiredService<BricksController>(),
             sp.GetService<IBrickFileDialogs>(), sp.GetService<IBrickInspector>()));
 
-        panels.Register(new PanelDescriptor(BricksPanel.PanelId, "Bricks", PanelPlacement.Center,
+        panels.Register(new PanelDescriptor(BricksPanel.PanelId, L("Bricks"), PanelPlacement.Center,
             sp => sp.GetRequiredService<BricksPanel>())
         { OpenByDefault = false });
 
-        commands.Register(new CommandDescriptor(ShellCommands.Bricks, "View: Bricks",
+        commands.Register(new CommandDescriptor(ShellCommands.Bricks, L("View: Bricks"),
             sp => sp.GetRequiredService<IShellHost>().ShowPanel(BricksPanel.PanelId)));
     }
 

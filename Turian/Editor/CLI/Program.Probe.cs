@@ -20,7 +20,8 @@ public static partial class Program
             var directory = SettingsService.ResolveProjectDirectory(result.GetValue(projectArg)!.FullName)
                             ?? throw new DirectoryNotFoundException("The probe needs a project folder.");
             var settings = ReadSettings(directory);
-            ProjectSettingsLoader.LoadFromSources(settings, BuildProfiles.Active(settings)?.Profile);
+            var profile = BuildProfiles.Active(settings)?.Profile;
+            ProjectSettingsLoader.LoadFromSources(settings, profile);
             var assemblyPath = Path.GetFullPath(result.GetValue(assemblyOption)!);
 
             try
@@ -45,7 +46,7 @@ public static partial class Program
                 return 1;
             }
 
-            using var project = OpenProbeProject(settings);
+            using var project = OpenProbeProject(settings, profile);
             foreach (var type in ProbeTypes(slots.UserAssemblies))
             {
                 Console.WriteLine($"PROBE type {type.FullName}");
@@ -87,11 +88,11 @@ public static partial class Program
     }
 
     // Without the project's catalog the scenes cannot be checked; the components and assets still are.
-    static HeadlessProject? OpenProbeProject(BuildAppSettings settings)
+    static HeadlessProject? OpenProbeProject(BuildAppSettings settings, ProjectSettingsCollection? profile)
     {
         try
         {
-            return HeadlessProject.Open(settings, Log.Logger, withGraphics: false);
+            return HeadlessProject.Open(settings, Log.Logger, withGraphics: false, overrides: profile);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {

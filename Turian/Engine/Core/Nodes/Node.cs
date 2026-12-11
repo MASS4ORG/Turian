@@ -260,6 +260,16 @@ public partial class Node : IdObject
         Awake(parentNew);
     }
 
+    /// <summary>Wakes this root with the services of <paramref name="source"/>, the scene it copies or replaces.</summary>
+    /// <param name="source">The root whose services this hierarchy uses.</param>
+    public void AwakeLike(Node source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Services = source.Services;
+        AllowMissingServices = source.AllowMissingServices;
+        Awake(null);
+    }
+
     /// <summary>
     /// Runs EnsureStarted on all components in the subtree. Call once on first frame.
     /// </summary>

@@ -30,13 +30,17 @@ sealed class HeadlessProject : IDisposable
     /// <summary>Gets the project's services for interface construction.</summary>
     public IServiceProvider Services => services;
 
-    HeadlessProject(BuildAppSettings settings, ILogger logger, bool withGraphics)
+    HeadlessProject(BuildAppSettings settings, ILogger logger, bool withGraphics, System.Reflection.Assembly? userAssembly,
+        ProjectSettingsCollection? overrides)
     {
         Settings = settings;
 
         // The bricks' [TypeId] types must be registered before any scene deserialises, or their components
         // fall back to MissingComponent.
         BrickAssemblies.Load(ProjectPackages.ResolveOrEmpty(settings.ProjectAbsoluteDir), logger, settings.ProjectAbsoluteDir);
+
+        // The settings were read before those types were known, so a brick's settings asset was skipped then.
+        ProjectSettingsLoader.LoadFromSources(settings, overrides);
 
         // --reimport writes the catalog this reads, so the two options combine without sharing an instance.
         Database = new AssetDatabase();
@@ -80,10 +84,9 @@ sealed class HeadlessProject : IDisposable
             _ = registrations.AddSingleton(Device.GetType(), Device).AddSingleton(Device);
         }
 
-        if (TypeRegistry.TryGetType("Usercode.Game", out var gameType) && gameType is not null)
-        {
-            registrations.AddEngineModules([.. EngineServiceModules.Graph(gameType.Assembly)]);
-        }
+        // A game need not have a class named Usercode.Game, so the loaded user assembly comes first.
+        var root = userAssembly ?? (TypeRegistry.TryGetType("Usercode.Game", out var gameType) ? gameType?.Assembly : null);
+        registrations.AddEngineModules([.. root is null ? EngineServiceModules.LoadedGraph() : EngineServiceModules.Graph(root)]);
 
         services = registrations.BuildServiceProvider();
         SceneManager.BindServices(services);
@@ -101,9 +104,12 @@ sealed class HeadlessProject : IDisposable
     /// <param name="settings">The project's build settings.</param>
     /// <param name="logger">The logger progress is reported through.</param>
     /// <param name="withGraphics">Whether to create a headless render device.</param>
+    /// <param name="userAssembly">The loaded user-code assembly whose modules the game registers, if any.</param>
+    /// <param name="overrides">Settings replacing the project's of the same kind, such as a build profile's.</param>
     /// <returns>The opened project.</returns>
-    public static HeadlessProject Open(BuildAppSettings settings, ILogger logger, bool withGraphics) =>
-        new(settings, logger, withGraphics);
+    public static HeadlessProject Open(BuildAppSettings settings, ILogger logger, bool withGraphics,
+        System.Reflection.Assembly? userAssembly = null, ProjectSettingsCollection? overrides = null) =>
+        new(settings, logger, withGraphics, userAssembly, overrides);
 
     /// <summary>
     /// Loads a scene and returns its root node.

@@ -51,6 +51,9 @@ sealed partial class OutputPanel(
     Font? monoFont;
     float monoSize;
 
+    // One delegate for the panel's life, so projection options compare equal until the language itself changes.
+    readonly Func<LogLine, string?> translateLog = localization.TranslatedLog;
+
     IReadOnlyList<LogRow> rows = [];
     LogCounts counts;
     readonly LogProjection projection = new();
@@ -159,7 +162,7 @@ sealed partial class OutputPanel(
 
             if (dropped > 0)
             {
-                gui.DrawText($"{localization.T("Dropped")}: {dropped}", Theme.Text(11f), Theme.InkDim);
+                gui.DrawText(localization.T("Dropped: {0}", dropped), Theme.Text(11f), Theme.InkDim);
             }
 
             SeverityGroup(gui, height);
@@ -350,13 +353,16 @@ sealed partial class OutputPanel(
         gui.RequestFrame();
     }
 
+    /// <summary>The line's text in the Studio language when it has a translation, else its stored English text.</summary>
+    string Shown(LogLine line) => localization.TranslatedLog(line) ?? line.Text;
+
     /// <summary>The height one list entry occupies: its timestamp/text block, clamped to the minimum row.</summary>
     float RowHeight(LogRow row)
     {
         var size = Theme.Text(11);
         var shownLines = 1;
         var lineLimit = Math.Max(1, settings.EntryLines);
-        foreach (var character in row.Line.Text)
+        foreach (var character in Shown(row.Line))
         {
             if (shownLines >= lineLimit)
             {
@@ -387,7 +393,7 @@ sealed partial class OutputPanel(
     void Row(Gui gui, LogRow row, int index)
     {
         var size = Theme.Text(11);
-        var text = LogView.FirstLines(row.Line.Text, Math.Max(1, settings.EntryLines));
+        var text = LogView.FirstLines(Shown(row.Line), Math.Max(1, settings.EntryLines));
         var shownLines = text.Count(character => character == '\n') + 1;
         var lineHeight = size * 1.2f;
         var height = Math.Max(Theme.Scale(rowHeight), Theme.Scale(lineHeight * shownLines));

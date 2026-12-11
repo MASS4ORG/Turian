@@ -57,7 +57,7 @@ sealed class UserPanelBridge : IDisposable
                 OpenByDefault = false,
             });
 
-            commands.Register(new CommandDescriptor(page.Id, $"Panel: {page.Name}",
+            commands.Register(new CommandDescriptor(page.Id, $"{L("Panel")}: {page.Name}",
                 sp => sp.GetRequiredService<IShellHost>().ShowPanel(page.Id))
             {
                 MenuLabel = page.Name,

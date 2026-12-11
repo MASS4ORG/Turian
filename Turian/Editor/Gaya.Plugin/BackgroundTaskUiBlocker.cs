@@ -1,12 +1,14 @@
 namespace Gaya.Plugin.Turian;
 
-sealed class BackgroundTaskUiBlocker(BackgroundTaskManager tasks) : IUiBlocker
+sealed class BackgroundTaskUiBlocker(BackgroundTaskManager tasks, StudioLocalization? localization = null) : IUiBlocker
 {
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
+
     /// <inheritdoc />
     public bool IsBlocked => tasks.IsUiBlocked;
 
     /// <inheritdoc />
-    public string Message => tasks.BlockingTask?.Label ?? "Working...";
+    public string Message => tasks.BlockingTask is { } task ? TaskText.Label(text, task) : text.T("Working…");
 
     /// <inheritdoc />
     public UiBlockerProgress? Progress
@@ -21,19 +23,19 @@ sealed class BackgroundTaskUiBlocker(BackgroundTaskManager tasks) : IUiBlocker
             }
 
             var phase = ActivePhase(snapshot, root);
-            return new UiBlockerProgress(root.Label, Detail(root, phase), Fraction(phase), Counter(phase),
+            return new UiBlockerProgress(TaskText.Label(text, root), Detail(root, phase), Fraction(phase), Counter(phase),
                 root.Elapsed(DateTimeOffset.UtcNow));
         }
     }
 
-    static string Detail(BackgroundTask root, BackgroundTask phase)
+    string Detail(BackgroundTask root, BackgroundTask phase)
     {
         if (phase.Id == root.Id)
         {
-            return phase.Note;
+            return text.T(phase.Note);
         }
 
-        return phase.Note.Length > 0 ? $"{phase.Label}: {phase.Note}" : phase.Label;
+        return TaskText.WithNote(text, phase);
     }
 
     static float? Fraction(BackgroundTask phase) =>

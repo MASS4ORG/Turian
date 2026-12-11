@@ -55,13 +55,16 @@ sealed class LocalizationBridge : IDisposable
     static string LocaleOf(EditorLanguage language) => language switch
     {
         EditorLanguage.PortugueseBrazil => "pt-BR",
+        EditorLanguage.Japanese => "ja",
+        EditorLanguage.SimplifiedChinese => "zh-Hans",
         _ => "en",
     };
 
     static EditorLanguage LanguageOf(string locale) =>
-        locale.StartsWith("pt", StringComparison.OrdinalIgnoreCase)
-            ? EditorLanguage.PortugueseBrazil
-            : EditorLanguage.English;
+        locale.StartsWith("pt", StringComparison.OrdinalIgnoreCase) ? EditorLanguage.PortugueseBrazil
+        : locale.StartsWith("ja", StringComparison.OrdinalIgnoreCase) ? EditorLanguage.Japanese
+        : locale.StartsWith("zh-Hans", StringComparison.OrdinalIgnoreCase) ? EditorLanguage.SimplifiedChinese
+        : EditorLanguage.English;
 
     /// <inheritdoc />
     public void Dispose()

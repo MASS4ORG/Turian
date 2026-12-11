@@ -6,7 +6,7 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed class NewAssetMenuBridge : IDisposable
 {
-    const string submenu = "New";
+    static readonly string Submenu = L("New");
 
     // Sorts the submenu above the other entries of the File menu's first group.
     const int firstOrder = -1000;
@@ -63,12 +63,12 @@ sealed class NewAssetMenuBridge : IDisposable
             string[] segments = [.. kind.MenuPath.Split('/',
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
             var id = $"gaya.turian.new/{kind.MenuPath}/{kind.PayloadType?.FullName}";
-            commands.Register(new CommandDescriptor(id, $"File: New {segments[^1]}",
+            commands.Register(new CommandDescriptor(id, $"{L("File")}: New {segments[^1]}",
                 sp => Create(sp, created),
                 static sp => sp.GetRequiredService<SettingsService>().Settings is not null)
             { MenuLabel = segments[^1] });
             menus.Add(new MenuItemDescriptor(MenuIds.File, id, "1", firstOrder + published.Count,
-                string.Join('/', [submenu, .. segments[..^1]])));
+                string.Join('/', [Submenu, .. segments[..^1]])));
             published.Add(id);
         }
     }

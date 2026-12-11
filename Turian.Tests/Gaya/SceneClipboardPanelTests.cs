@@ -25,6 +25,42 @@ public sealed class SceneClipboardPanelTests
         assets.OpenAsset(scene);
     }
 
+    sealed class Light : Node;
+
+    /// <summary>
+    /// The scene tree keeps the label of each row it flattened. A node with no name shows its type, so switching the
+    /// language rebuilds the rows instead of leaving the old type name behind.
+    /// </summary>
+    [Fact]
+    public void SceneTreeRowLabelsFollowTheLanguage()
+    {
+        var localization = new StudioLocalization();
+        var tree = new SceneTreeController(assets, settings, null!, loader, Substitute.For<ISceneManager>(), database);
+        var inspector = new NodeInspectorController(assets);
+        using var undo = new UndoService(tree, inspector, assets, loader);
+        tree.OpenAsset(scene);
+        typeof(SceneTreeController).GetField("sceneRoot", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(tree, root);
+        root.Children.Add(new Light { Name = "", Parent = root });
+        var panel = new SceneTreePanel(tree, inspector, assets, null!, null!, settings, undo, null!, null!, localization,
+            database);
+        var rows = (List<TreeItem>)typeof(SceneTreePanel).GetField("rows", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(panel)!;
+        var state = (TreeViewState)typeof(SceneTreePanel)
+            .GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
+        state.DefaultExpandedDepth = 1;
+
+        Frame(panel);
+        var english = rows[1].Label;
+        localization.SetLocale("pt-BR");
+        Frame(panel);
+        var portuguese = rows[1].Label;
+        localization.SetLocale("en");
+        Frame(panel);
+
+        Assert.Equal(["(Light)", "(Luz)", "(Light)"], [english, portuguese, rows[1].Label]);
+    }
+
     /// <summary>Copy, cut and paste move nodes through the system clipboard as undoable steps.</summary>
     [Fact]
     public void SceneTreeClipboardCopiesCutsAndPastes()

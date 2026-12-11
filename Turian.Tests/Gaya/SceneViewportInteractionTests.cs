@@ -28,7 +28,7 @@ public sealed class SceneViewportInteractionTests(VulkanFixture fixture) : IClas
         var play = new PlayModeService(Substitute.For<IPlaySceneHost>(), database, services, NullLogger.Instance);
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         using var viewport = new SceneViewport(fixture.Vulkan, database, tree, inspector, new GizmoDrawerCatalog(build), play,
-            new EditorCameraSettings(), NullLogger.Instance, undo, new LocaleService());
+            new EditorCameraSettings(), NullLogger.Instance, undo);
         inspector.Select(node);
         viewport.Gizmo.Mode = TransformGizmoMode.Rotate;
         viewport.Gizmo.SnapRotation = 0;

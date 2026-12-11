@@ -18,6 +18,14 @@ Run the relevant build target before requesting review:
 ./build.sh Test
 ~~~
 
+Studio string-table structure is checked during normal tests, while key parity and translation completeness can be required on demand:
+
+~~~sh
+TURIAN_REQUIRE_COMPLETE_TRANSLATIONS=1 dotnet test --project Turian.Tests/Turian.Tests.csproj
+~~~
+
+Strict mode checks every locale, including Japanese and Simplified Chinese.
+
 ## Style
 
 Follow .editorconfig and the established patterns in the edited area. Keep public APIs documented, add tests for behavior changes, and use concise Markdown with no wrapped paragraphs.

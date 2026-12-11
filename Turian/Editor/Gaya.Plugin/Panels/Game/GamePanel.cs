@@ -29,7 +29,7 @@ sealed class GamePanel(GameViewport viewport, IDocument document, PlayingDocumen
                 gui.DrawBackgroundRect(theme.Hover);
             }
 
-            gui.DrawText("Stats", theme.Text(11), viewport.ShowStatistics ? theme.Accent : theme.InkDim);
+            gui.DrawText(localization.T("Stats"), theme.Text(11), viewport.ShowStatistics ? theme.Accent : theme.InkDim);
             if (gui.Pass == Pass.Pass2Render && interactable.OnClick())
             {
                 viewport.ShowStatistics = !viewport.ShowStatistics;

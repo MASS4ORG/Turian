@@ -44,14 +44,17 @@ public sealed class EditorCameraSettings
     public float ZoomFraction { get; set; } = 0.1f;
 
     /// <summary>Gets or sets the Scene camera's vertical field of view in degrees.</summary>
+    [EditorSetting("Field Of View", Description = "Vertical angle in degrees the Scene camera sees.")]
     [Range(1f, 120f)]
     public float FieldOfView { get; set; } = 60f;
 
     /// <summary>Gets or sets the distance to the near clipping plane.</summary>
+    [EditorSetting("Near Clip", Description = "Distance in metres to the nearest thing the Scene camera draws.")]
     [Range(0.001f, 100f)]
     public float NearClip { get; set; } = 0.01f;
 
     /// <summary>Gets or sets the distance to the far clipping plane.</summary>
+    [EditorSetting("Far Clip", Description = "Distance in metres to the farthest thing the Scene camera draws.")]
     [Range(0.01f, 100000f)]
     public float FarClip { get; set; } = 500f;
 }

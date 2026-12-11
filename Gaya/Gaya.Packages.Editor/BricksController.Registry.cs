@@ -49,7 +49,7 @@ public sealed partial class BricksController
     /// Lists the bricks the manifest declares but the resolution did not return, as in use, so a brick whose source
     /// cannot be reached can still be seen and disabled.
     /// </summary>
-    static IReadOnlyList<CatalogBrick> WithUnresolved(IReadOnlyList<CatalogBrick> catalog, string root,
+    IReadOnlyList<CatalogBrick> WithUnresolved(IReadOnlyList<CatalogBrick> catalog, string root,
         IReadOnlyList<ResolvedPackage> resolved)
     {
         Dictionary<string, string?> declared;
@@ -73,7 +73,7 @@ public sealed partial class BricksController
         {
             merged[id] = merged.TryGetValue(id, out var known)
                 ? known with { State = BrickState.Enabled, Origin = source }
-                : new CatalogBrick(id, null, "Declared by the project, but its source could not be resolved.", null,
+                : new CatalogBrick(id, null, T("Declared by the project, but its source could not be resolved."), null,
                     BrickState.Enabled, null, null, source, source, IsBuiltin: false);
         }
 

@@ -58,8 +58,8 @@ sealed partial class SceneTreePanel
         var icon = view.IsVisible(node) ? Icons.Visible : Icons.Hidden;
         var button = gui.Button(Content.Build(() => gui.ThemedIcon(icon, ThemeTokens.Current.Text(13)))
             .Labeled(localization.T("Toggle visibility")), enabled: !inherited, classes: ["scene-tree-action"], id: "visibility");
-        gui.Tooltip(button, localization.T(inherited ? "Hidden by parent" : view.IsLocallyVisible(node)
-            ? "Hide in Scene view" : "Show in Scene view"));
+        gui.Tooltip(button, inherited ? localization.T("Hidden by parent") : view.IsLocallyVisible(node)
+            ? localization.T("Hide in Scene view") : localization.T("Show in Scene view"));
         if (button)
         {
             view.SetVisible(node, !view.IsLocallyVisible(node));
@@ -74,8 +74,8 @@ sealed partial class SceneTreePanel
         var icon = view.IsLocked(node) ? Icons.Lock : Icons.Unlock;
         var button = gui.Button(Content.Build(() => gui.ThemedIcon(icon, ThemeTokens.Current.Text(13)))
             .Labeled(localization.T("Toggle lock")), enabled: !inherited, classes: ["scene-tree-action"], id: "lock");
-        gui.Tooltip(button, localization.T(inherited ? "Locked by parent" : view.IsLocallyLocked(node)
-            ? "Unlock node" : "Lock node"));
+        gui.Tooltip(button, inherited ? localization.T("Locked by parent") : view.IsLocallyLocked(node)
+            ? localization.T("Unlock node") : localization.T("Lock node"));
         if (button)
         {
             view.SetLocked(node, !view.IsLocallyLocked(node));

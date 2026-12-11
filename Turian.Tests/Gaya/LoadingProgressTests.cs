@@ -12,7 +12,7 @@ public sealed class LoadingProgressTests
         var blocker = new BackgroundTaskUiBlocker(tasks);
         Assert.False(blocker.IsBlocked);
         Assert.Null(blocker.Progress);
-        Assert.Equal("Working...", blocker.Message);
+        Assert.Equal("Working…", blocker.Message);
         var id = tasks.Submit(new BackgroundTaskSpec { Label = "Opening project", BlocksUi = true });
         tasks.Start(id);
         using var progress = tasks.ProgressFor(id);

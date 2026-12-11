@@ -27,6 +27,18 @@ public readonly record struct LogLine(LogLevel Level, DateTimeOffset Timestamp, 
     /// <summary>Detached structured event properties, excluding the rendered message template.</summary>
     public IReadOnlyList<LogProperty> Properties { get; init; } = [];
 
+    /// <summary>The original message template with named placeholders, or null when the event carried none.</summary>
+    public string? Template { get; init; }
+
+    /// <summary>Detached snapshot of the template's named values, typed only for primitives, enums as text.</summary>
+    public IReadOnlyDictionary<string, object?> Values { get; init; } = LogValueSnapshot.Empty;
+
+    /// <summary>The newline and exception text that follows the message inside <see cref="Text"/>, empty without one.</summary>
+    public string Suffix { get; init; } = "";
+
+    /// <summary>The formatted English message alone, without the exception text appended to <see cref="Text"/>.</summary>
+    public string Message => Suffix.Length != 0 && Text.EndsWith(Suffix, StringComparison.Ordinal) ? Text[..^Suffix.Length] : Text;
+
     /// <summary>The exception type name, when the event includes an exception.</summary>
     public string? ExceptionType { get; init; }
 

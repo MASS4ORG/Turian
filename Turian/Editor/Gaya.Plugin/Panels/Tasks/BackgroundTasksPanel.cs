@@ -5,8 +5,10 @@ namespace Gaya.Plugin.Turian;
 /// time, progress bar and nested phases, a Cancel button per running task and a button that clears the finished ones.
 /// The status bar shows a one-line summary and opens this panel.
 /// </summary>
-sealed class BackgroundTasksPanel(BackgroundTaskManager tasks) : IPanel
+sealed class BackgroundTasksPanel(BackgroundTaskManager tasks, StudioLocalization? localization = null) : IPanel
 {
+    readonly StudioLocalization text = localization ?? new StudioLocalization();
+
     static ThemeTokens Theme => ThemeTokens.Current;
 
     /// <inheritdoc />
@@ -57,10 +59,10 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks) : IPanel
 
         using (gui.Node(-1, 20).ExpandWidth().Direction(Axis.Horizontal).Gap(8).AlignContentY(0.5f).Enter())
         {
-            Label(gui, $"{BackgroundTaskTree.ActiveRoots(snapshot)} running, {finished} finished", Theme.InkDim, 11);
+            Label(gui, text.T("{0} running, {1} finished", BackgroundTaskTree.ActiveRoots(snapshot), finished), Theme.InkDim, 11);
 
             // Completed tasks retire on their own; failures stay until read, and this dismisses them.
-            if (finished > 0 && TextButton(gui, "Clear finished", "tasks/clear"))
+            if (finished > 0 && TextButton(gui, text.T("Clear finished"), "tasks/clear"))
             {
                 tasks.ClearFinished();
             }
@@ -75,12 +77,12 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks) : IPanel
         {
             using (gui.Node(-1, 18).ExpandWidth().Direction(Axis.Horizontal).Gap(8).AlignContentY(0.5f).Enter())
             {
-                Label(gui, root.Label, StatusInk(rollup.Status));
-                Label(gui, rollup.Status.Text(), Theme.InkDim, 11);
+                Label(gui, TaskText.Label(text, root), StatusInk(rollup.Status));
+                Label(gui, TaskText.Status(text, rollup.Status), Theme.InkDim, 11);
                 Label(gui, Elapsed(root), Theme.InkDim, 11);
 
                 if (root is { IsActive: true, CancelRequested: false }
-                    && TextButton(gui, "Cancel", $"tasks/{root.Id}/cancel"))
+                    && TextButton(gui, text.T("Cancel"), $"tasks/{root.Id}/cancel"))
                 {
                     tasks.RequestCancel(root.Id);
                 }
@@ -93,7 +95,7 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks) : IPanel
 
             if (root.Note.Length > 0)
             {
-                Label(gui, root.Note, StatusInk(rollup.Status), 11);
+                Label(gui, text.T(root.Note), StatusInk(rollup.Status), 11);
             }
 
             foreach (var child in BackgroundTaskTree.ChildrenOf(snapshot, root.Id))
@@ -103,12 +105,12 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks) : IPanel
         }
     }
 
-    static void ChildRow(Gui gui, BackgroundTask child)
+    void ChildRow(Gui gui, BackgroundTask child)
     {
         using (gui.Node(-1, 16, $"tasks/child/{child.Id}")
                    .ExpandWidth().Direction(Axis.Horizontal).Gap(8).PaddingLeft(14).AlignContentY(0.5f).Enter())
         {
-            var detail = child.UnitsTotal > 0 ? $"{child.Label} ({child.UnitsDone}/{child.UnitsTotal})" : child.Label;
+            var detail = TaskText.Phase(text, child);
             Label(gui, detail, Theme.InkDim, 11);
             if (child.IsActive)
             {

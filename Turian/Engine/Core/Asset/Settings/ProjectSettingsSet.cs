@@ -6,7 +6,7 @@ namespace Turian.Engine.Core;
 /// </summary>
 public sealed class ProjectSettingsSet
 {
-    readonly Dictionary<Type, ProjectSettingsAsset> byType = [];
+    volatile Dictionary<Type, ProjectSettingsAsset> byType = [];
 
     /// <summary>The settings of one kind, or its defaults when the project lists none.</summary>
     /// <typeparam name="T">The settings kind.</typeparam>
@@ -41,6 +41,17 @@ public sealed class ProjectSettingsSet
         {
             Use(settings);
         }
+    }
+
+    /// <summary>
+    /// Holds exactly what another set holds. The swap is atomic, so a thread reading while a project's settings are
+    /// read again sees the old set or the new one, never a half-filled one.
+    /// </summary>
+    /// <param name="other">The set to take the settings from.</param>
+    public void ReplaceWith(ProjectSettingsSet other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        byType = new Dictionary<Type, ProjectSettingsAsset>(other.byType);
     }
 
     /// <summary>Forgets every kind, so each reads as its defaults again.</summary>

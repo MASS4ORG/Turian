@@ -10,7 +10,7 @@ sealed class InspectorInstances(IPanelRegistry panels)
     int count;
 
     /// <summary>Registers the Inspector the studio always starts with.</summary>
-    public void RegisterInitial(string panelId) => Register(panelId, "Inspector");
+    public void RegisterInitial(string panelId) => Register(panelId, L("Inspector"));
 
     /// <summary>Registers one more Inspector instance and returns its id, for the workbench to show.</summary>
     public string CreateAdditional()
@@ -40,7 +40,8 @@ sealed class InspectorInstances(IPanelRegistry panels)
                 sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<LayerFilter>(),
                 sp.GetRequiredService<InspectorSourceCatalog>(),
-                sp.GetRequiredService<IDocumentService>(), sp.GetService<RuntimeInspection>())));
+                sp.GetRequiredService<IDocumentService>(), sp.GetService<RuntimeInspection>(),
+                sp.GetRequiredService<StudioLocalization>())));
 
     }
 }

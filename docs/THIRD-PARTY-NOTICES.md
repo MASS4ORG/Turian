@@ -7,8 +7,8 @@ Turian uses third-party software distributed under its respective licenses. The 
 - [SkiaSharp](https://github.com/mono/SkiaSharp) — MIT
 - [StbImageSharp](https://github.com/StbSharp/StbImageSharp) — MIT
 - [ZstdSharp](https://github.com/oleg-st/ZstdSharp) — MIT (a port of Zstandard, BSD-3-Clause)
-- Microsoft.Extensions, MSBuild, NuGet, and Roslyn — MIT
 - [NSubstitute](https://github.com/nsubstitute/NSubstitute) — BSD-3-Clause
 - xUnit.net and test tooling — see package license metadata
+- [Noto Sans CJK](https://github.com/notofonts/noto-cjk) — SIL Open Font License 1.1; the Japanese and Simplified Chinese subsets are in `org.mass4.turian.cjk-fonts`, with the license and source hashes beside them.
 
 NuGet restores provide the complete dependency list and their license metadata.

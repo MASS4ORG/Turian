@@ -31,7 +31,8 @@ sealed class AssetBrowserHarness : IDisposable
     readonly SKSurface surface;
     readonly Font font = Font.FromFamilyName("sans-serif", 14);
 
-    internal AssetBrowserHarness(AssetBrowserViewMode mode = AssetBrowserViewMode.Grid, int width = 800, int height = 500)
+    internal AssetBrowserHarness(AssetBrowserViewMode mode = AssetBrowserViewMode.Grid, int width = 800, int height = 500,
+        StudioLocalization? localization = null)
     {
         Directory.CreateDirectory(Path.Combine(Root, "Folder"));
         Directory.CreateDirectory(Path.Combine(Root, "Other"));
@@ -69,7 +70,7 @@ sealed class AssetBrowserHarness : IDisposable
             Substitute.For<IEditorSettings>(), types, null!,
             new AssetFileOperations(files, Undo), new BricksController(null, null, null, NullLogger.Instance),
             new ConfirmDialogChrome(new StudioLocalization()), build, importer: Importer, labelService: Labels,
-            database: Database, fileDialogs: Dialog);
+            database: Database, fileDialogs: Dialog, localization: localization);
         Input.MousePosition.Returns(new Vector2(-1));
         Input.GetTypedCharacters().Returns("");
         Gui = new Gui { Input = Input };

@@ -23,11 +23,11 @@ public sealed partial class BricksPanel
             }
 
             gui.ScrollY();
-            Group(gui, now, "In use", shown.Where(static b => b.State == BrickState.Enabled));
-            Group(gui, now, "Available", shown.Where(static b => b.State != BrickState.Enabled));
+            Group(gui, now, T("In use"), shown.Where(static b => b.State == BrickState.Enabled));
+            Group(gui, now, T("Available"), shown.Where(static b => b.State != BrickState.Enabled));
             if (shown.Count == 0)
             {
-                Line(gui, "No bricks match.", Theme.InkDim);
+                Line(gui, T("No bricks match."), Theme.InkDim);
             }
         }
     }
@@ -46,17 +46,17 @@ public sealed partial class BricksPanel
             using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "bricks/pending/text").Expand().AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(Summary(now.Pending), Theme.Text(11f), Theme.Warning, centerInRect: false);
-                gui.Tooltip(gui.CurrentNode, string.Join('\n', now.Pending.Select(static c => c.Description)), maxWidth: 360);
+                gui.DrawText(Summary(now.Pending, controller.Shell), Theme.Text(11f), Theme.Warning, centerInRect: false);
+                gui.Tooltip(gui.CurrentNode, string.Join('\n', now.Pending.Select(c => c.Describe(controller.Shell))), maxWidth: 360);
             }
 
-            if (Button(gui, now, "Apply", "bricks/pending/apply", 56f,
-                    "Apply every waiting change at once: the bricks resolve and the project recompiles once.", accent: true))
+            if (Button(gui, now, T("Apply"), "bricks/pending/apply", 56f,
+                    T("Apply every waiting change at once: the bricks resolve and the project recompiles once."), accent: true))
             {
                 _ = controller.ApplyPendingAsync();
             }
 
-            if (Button(gui, now, "Discard", "bricks/pending/discard", 60f))
+            if (Button(gui, now, T("Discard"), "bricks/pending/discard", 60f))
             {
                 controller.DiscardPending();
             }
@@ -65,17 +65,20 @@ public sealed partial class BricksPanel
 
     /// <summary>What the pending bar says: the one change chosen with the bricks that must follow it, else a count.</summary>
     /// <param name="pending">The staged changes.</param>
+    /// <param name="shell">The language to say it in; English when null.</param>
     /// <returns>The text.</returns>
-    public static string Summary(IReadOnlyList<BrickChange> pending)
+    public static string Summary(IReadOnlyList<BrickChange> pending, IShellLocalization? shell = null)
     {
+        shell ??= EnglishShell.Instance;
         var chosen = pending.Where(static c => c.Because is null).ToList();
         if (chosen.Count != 1)
         {
-            return $"{pending.Count} changes waiting";
+            return shell.T("{0, plural, one {# change waiting} other {# changes waiting}}", pending.Count);
         }
 
+        var description = chosen[0].Describe(shell);
         var followers = pending.Where(static c => c.Because is not null).Select(static c => c.Id).ToList();
-        return followers.Count == 0 ? chosen[0].Description : $"{chosen[0].Description}; also disables {string.Join(", ", followers)}";
+        return followers.Count == 0 ? description : shell.T("{0}; also disables {1}", description, string.Join(", ", followers));
     }
 
     void OpenCleanup()
@@ -99,21 +102,22 @@ public sealed partial class BricksPanel
             {
                 gui.ClipContent();
                 gui.DrawText(copies.Count == 0
-                    ? "No old downloads to remove."
-                    : $"Remove {copies.Count} old download{(copies.Count == 1 ? "" : "s")} ({BricksController.FormatSize(cleanupBytes)})?",
+                    ? T("No old downloads to remove.")
+                    : T("Remove {0, plural, one {# old download} other {# old downloads}} ({1})?", copies.Count,
+                        BricksController.FormatSize(cleanupBytes)),
                     Theme.Text(11f), Theme.Ink, centerInRect: false);
                 gui.Tooltip(gui.CurrentNode,
-                    "Keeps the newest version of each brick and every version this project or Studio uses. Another project that pinned a removed version downloads it again.",
+                    T("Keeps the newest version of each brick and every version this project or Studio uses. Another project that pinned a removed version downloads it again."),
                     maxWidth: 360);
             }
 
-            if (copies.Count > 0 && Button(gui, now, "Remove", "bricks/cleanup/remove", 64f))
+            if (copies.Count > 0 && Button(gui, now, T("Remove"), "bricks/cleanup/remove", 64f))
             {
                 _ = controller.CleanUpDownloadsAsync();
                 cleanup = null;
             }
 
-            if (Button(gui, now, copies.Count == 0 ? "Close" : "Cancel", "bricks/cleanup/cancel", 60f))
+            if (Button(gui, now, copies.Count == 0 ? T("Close") : T("Cancel"), "bricks/cleanup/cancel", 60f))
             {
                 cleanup = null;
             }
@@ -128,7 +132,7 @@ public sealed partial class BricksPanel
             return;
         }
 
-        Line(gui, $"{title} ({rows.Count})", Theme.Ink);
+        Line(gui, T("{0} ({1})", title, rows.Count), Theme.Ink);
         foreach (var brick in rows)
         {
             Row(gui, now, brick);
@@ -174,7 +178,7 @@ public sealed partial class BricksPanel
                 && !manifest.EffectiveScopes.Contains(PackageScope.Project));
             if ((now.Workspace is { } workspace && !brick.Accepts(workspace)) || editorOnly)
             {
-                var label = editorOnly ? "Editor only" : "Project";
+                var label = editorOnly ? T("Editor only") : T("Project");
                 Cell(gui, $"{id}/scope", label, editorOnly ? 84f : 56f, height);
             }
 
@@ -183,11 +187,11 @@ public sealed partial class BricksPanel
         }
     }
 
-    static (string Text, Color Color) VersionCell(CatalogBrick brick, BrickChange? pending)
+    (string Text, Color Color) VersionCell(CatalogBrick brick, BrickChange? pending)
     {
         var version = brick.InstalledVersion ?? brick.LatestVersion ?? "";
         return pending is not null
-            ? (pending.Transition, Theme.Warning)
+            ? (pending.TransitionIn(controller.Shell), Theme.Warning)
             : (brick.HasUpdate ? $"{version} → {brick.LatestVersion}" : version, Theme.InkDim);
     }
 }

@@ -74,7 +74,7 @@ sealed partial class InspectorPanel
                 addAnchor = gui.CurrentNode.Rect;
             }
 
-            gui.DrawText("Add Component", Theme.Text(12), Theme.Ink);
+            gui.DrawText(T("Add Component"), Theme.Text(12), Theme.Ink);
 
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())
             {
@@ -112,7 +112,7 @@ sealed partial class InspectorPanel
                      .OrderBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase))
         {
             var type = candidate.ComponentType;
-            menu.Item(candidate.DisplayName, () => AddComponent(type));
+            menu.Item(T(candidate.DisplayName), () => AddComponent(type));
         }
     }
 
@@ -123,7 +123,7 @@ sealed partial class InspectorPanel
                      .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
         {
             var nested = group.ToList();
-            menu.Submenu(group.Key, sub => BuildComponentLevel(sub, nested, depth + 1));
+            menu.Submenu(T(group.Key), sub => BuildComponentLevel(sub, nested, depth + 1));
         }
     }
 

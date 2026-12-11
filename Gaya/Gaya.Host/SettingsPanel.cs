@@ -290,7 +290,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
     /// <summary>Why the right-hand side is empty.</summary>
     string EmptyMessage() =>
-        T(filter.Length > 0 ? "No setting matches the filter." : "Nothing is registered in this scope.");
+        filter.Length > 0 ? T("No setting matches the filter.") : T("Nothing is registered in this scope.");
 
     /// <summary>
     /// A title and the editor its type asks for, as an Inspector row. A value the selected scope overrides is

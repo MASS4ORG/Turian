@@ -79,7 +79,7 @@ public static class ProjectSettingsLoader
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        settings.Loaded.Clear();
+        var read = new ProjectSettingsSet();
         var index = new AssetSourceIndex(settings.ProjectAbsoluteDir);
         foreach (var source in EffectiveSources(settings.AssetsAbsoluteDir, overrides))
         {
@@ -88,7 +88,7 @@ public static class ProjectSettingsLoader
                 // Through the index, so a variant reads its bases by id.
                 if (index.LoadFile(source.SourcePath) is ProjectSettingsAsset loaded)
                 {
-                    settings.Loaded.Use(loaded);
+                    read.Use(loaded);
                 }
             }
             catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException
@@ -97,6 +97,8 @@ public static class ProjectSettingsLoader
                 Log.Logger.LogWarning(ex, "Project settings {Path} could not be read", source.SourcePath);
             }
         }
+
+        settings.Loaded.ReplaceWith(read);
     }
 
     /// <summary>

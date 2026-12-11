@@ -1,0 +1,4 @@
+@const font-pack-id = "org.mass4.turian.cjk-fonts";
+@const font-pack-name = "Studio CJK Fonts";
+
+// Studio selects the Japanese or Simplified Chinese face by the active shell locale.

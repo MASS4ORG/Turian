@@ -14,6 +14,9 @@ public static partial class Program
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            // Read again now the bricks' and the game's types are known.
+            ProjectSettingsLoader.LoadFromSources(settings);
             var database = new AssetDatabase();
             var packages = ProjectPackages.ResolveOrEmpty(settings.ProjectAbsoluteDir);
             database.SetPackageRoots(settings.ProjectAbsoluteDir, packages.Select(static package => package.RootPath));

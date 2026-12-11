@@ -31,8 +31,6 @@
   </Folder>
   <Folder Name="/Libraries/">
     <Project Path="Turian/Testing/Turian.Testing.csproj" />
-    <Project Path="Turian/LocalizationAbstractions/MASS4.Localization.Abstractions.csproj" />
-    <Project Path="Turian/Localization/MASS4.Localization.csproj" />
   </Folder>
   <Folder Name="/Engine/">
     <Project Path="Turian/Engine/Attributes/Turian.Engine.Attributes.csproj" />
@@ -47,5 +45,6 @@
   <Project Path="Turian.Tests/Turian.Tests.csproj" />
   <Folder Name="/Tools/">
     <Project Path="tools/BrickRelease/BrickRelease.csproj" />
+    <Project Path="tools/ShellStrings/ShellStrings.csproj" />
   </Folder>
 </Solution>

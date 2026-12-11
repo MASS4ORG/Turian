@@ -22,7 +22,7 @@ sealed partial class InspectorPanel
 
         gui.Popup(ref headerMenuOpen,
             () => HeaderPreferences(gui, settings, context.Services.GetRequiredService<IEditorSettings>()),
-            title: "Inspector", position: headerMenuPosition)
+            title: T("Inspector"), position: headerMenuPosition)
             .Width(theme.Scale(headerMenuWidth)).Height(theme.Scale(theme.RowHeight + 8f) + gui.ControlStyle.FieldHeight - 2f);
     }
 
@@ -74,7 +74,7 @@ sealed partial class InspectorPanel
         }
     }
 
-    static void HeaderPreferences(Gui gui, InspectorSettings settings, IEditorSettings editorSettings)
+    void HeaderPreferences(Gui gui, InspectorSettings settings, IEditorSettings editorSettings)
     {
         var theme = ThemeTokens.Current;
         var value = settings.AutoExpandComponents;
@@ -82,7 +82,7 @@ sealed partial class InspectorPanel
         using (gui.Node(-1, theme.Scale(theme.RowHeight), "inspector/preferences").ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Enter())
         {
-            gui.Checkbox(ref value, "Auto-Expand Components");
+            gui.Checkbox(ref value, T("Auto-Expand Components"));
 
             if (value != settings.AutoExpandComponents)
             {

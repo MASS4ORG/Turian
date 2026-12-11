@@ -286,13 +286,10 @@ public sealed class UserCodeCompileCache(ILogger logger)
 
         return Directory
             .EnumerateFiles(assetsAbsoluteDir, "*.cs", SearchOption.AllDirectories)
-            .Where(static path =>
-                !path.Contains(
-                    $"{Path.DirectorySeparatorChar}.Cache{Path.DirectorySeparatorChar}",
-                    StringComparison.OrdinalIgnoreCase)
-                && !path.Contains(
-                    $"{Path.AltDirectorySeparatorChar}.Cache{Path.AltDirectorySeparatorChar}",
-                    StringComparison.OrdinalIgnoreCase))
+            // Relative: Studio's Play runs the project's copy in .Cache/play-input, whose every full path has a .Cache.
+            .Where(path => !Path.GetRelativePath(assetsAbsoluteDir, path)
+                .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                .Contains(cacheDirectoryName, StringComparer.OrdinalIgnoreCase))
             .Concat(ProjectSettingsLoader.DataAssetSources(assetsAbsoluteDir).Where(AssemblyGraph.IsDefinitionFile));
     }
 

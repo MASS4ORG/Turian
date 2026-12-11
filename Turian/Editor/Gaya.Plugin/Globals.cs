@@ -17,6 +17,7 @@ global using Microsoft.Extensions.Logging;
 global using SkiaSharp;
 global using Turian.Editor.Core;
 global using Turian.Engine.Core;
+global using static Gaya.ShellText;
 global using GuiColor = Guinevere.Color;
 global using SilkKey = Silk.NET.Input.Key;
 global using SilkMouseButton = Silk.NET.Input.MouseButton;

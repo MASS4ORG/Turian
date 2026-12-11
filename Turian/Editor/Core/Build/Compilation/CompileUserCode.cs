@@ -155,7 +155,11 @@ public sealed class CompileUserCode(
         foreach (var directory in new[] { outputDirectory, reuseDirectory }.OfType<string>().Distinct())
         {
             var path = SlotAssemblyOutputPath(directory);
+            // The slot loads as a whole: a leftover assembly, such as a brick's source build after the brick turned
+            // precast, would load beside the real one, so the slot must hold nothing this compile does not produce.
             if (graph.Definitions.All(assembly => File.Exists(Path.Combine(directory, $"{assembly.Name}.dll")))
+                && Directory.EnumerateFiles(directory, "*.dll").All(file => graph.All.Any(assembly =>
+                    string.Equals(assembly.Name, Path.GetFileNameWithoutExtension(file), StringComparison.Ordinal)))
                 && cache.IsAssemblyUpToDate(Settings, path, projectPath))
             {
                 return path;

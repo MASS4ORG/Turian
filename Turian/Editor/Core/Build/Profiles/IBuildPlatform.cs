@@ -255,7 +255,7 @@ sealed class DesktopBuildPlatform : IBuildPlatform
     public string Id => BuildPlatforms.Desktop;
 
     /// <inheritdoc />
-    public string DisplayName => "Desktop";
+    public string DisplayName => L("Desktop");
 
     /// <inheritdoc />
     public IReadOnlyList<BuildTarget> Targets { get; } = [BuildTarget.Client, BuildTarget.Server];
