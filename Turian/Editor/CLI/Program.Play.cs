@@ -85,7 +85,8 @@ public static partial class Program
                 options,
                 report.Bounds,
                 result.GetValue(localeOption),
-                Log.Logger, statistics, result.GetValue(realtimeOption), result.GetValue(outEveryOption));
+                Log.Logger, statistics, result.GetValue(realtimeOption), result.GetValue(outEveryOption),
+                preparation);
 
             return ok ? 0 : 1;
         });

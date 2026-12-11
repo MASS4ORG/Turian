@@ -8,7 +8,7 @@ public static class NodeCloner
 {
     /// <summary>
     /// Deep-copies <paramref name="source"/> — including every component — by round-tripping it
-    /// through the polymorphic JSON serializer, then runs <see cref="Node.Awake(Node?)"/> on the copy.
+    /// through the polymorphic JSON serializer, then wakes the copy with the services of the original.
     /// </summary>
     /// <remarks>
     /// Prefer this over <see cref="Clone"/> whenever the copy must be fully independent of the
@@ -33,7 +33,7 @@ public static class NodeCloner
 
         if (awake)
         {
-            clone?.Awake(null);
+            clone?.AwakeLike(source);
         }
 
         return clone;

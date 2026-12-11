@@ -33,7 +33,7 @@ public static class PrefabInstanceRefresh
             return null;
         }
 
-        rebuilt.Awake(null);
+        rebuilt.AwakeLike(root);
         return rebuilt;
     }
 }

@@ -3,6 +3,18 @@ namespace Turian.Tests;
 /// <summary>The studio shell's translations load validated, translate their source and render faithfully.</summary>
 public sealed class StudioLocalizationTests
 {
+    /// <summary>Empty task details and other blank shell strings pass through both translation overloads.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void BlankStringsPassThrough(string source)
+    {
+        var localization = new StudioLocalization();
+
+        Assert.Equal(source, localization.T(source));
+        Assert.Equal(source, localization.T(source, 1));
+    }
+
     const string AssetsPlural = "{0, plural, one {# Asset} other {# Assets}}";
     const string UntranslatedPlural = "{0, plural, one {# Gizmo} other {# Gizmos}}";
     const string WaitingPlural = "{0, plural, one {# change waiting} other {# changes waiting}}";

@@ -133,6 +133,11 @@ sealed class StudioLocalization : IShellLocalization
     /// <returns>The shell language's rendering of it.</returns>
     public string T(string source)
     {
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            return source;
+        }
+
         try
         {
             return locale.Format(source, Placeholders, source);
@@ -153,6 +158,11 @@ sealed class StudioLocalization : IShellLocalization
     /// <returns>The shell language's rendering with the arguments filled in.</returns>
     public string T(string source, params object?[] args)
     {
+        if (string.IsNullOrWhiteSpace(source))
+        {
+            return source;
+        }
+
         var values = args.Length == 0
             ? Placeholders
             : args.Select(static (value, index) => (Name: index.ToString(CultureInfo.InvariantCulture), Value: value))

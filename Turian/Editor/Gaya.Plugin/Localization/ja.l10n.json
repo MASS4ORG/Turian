@@ -594,9 +594,21 @@
             "state": "translated"
         },
         {
+            "key": "Brick {Brick} is compiled from its sources: its prebuilt assemblies require {Library} {Required}, and this Turian has {Host}",
+            "source": "Brick {Brick} is compiled from its sources: its prebuilt assemblies require {Library} {Required}, and this Turian has {Host}",
+            "translation": "ブリック{Brick}はソースからビルドされます。プリビルド済みアセンブリには{Library} {Required}が必要ですが、このTurianには{Host}が含まれています",
+            "state": "translated"
+        },
+        {
             "key": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which need its dependency {Dependency}, and that has only sources",
             "source": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which need its dependency {Dependency}, and that has only sources",
             "translation": "ブリック{Brick}は使用できません。プリビルド済みアセンブリのみを含み、依存先{Dependency}はソースのみです",
+            "state": "translated"
+        },
+        {
+            "key": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which require {Library} {Required}, and this Turian has {Host}",
+            "source": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which require {Library} {Required}, and this Turian has {Host}",
+            "translation": "ブリック{Brick}は使用できません。プリビルド済みアセンブリのみを含み、それには{Library} {Required}が必要ですが、このTurianには{Host}が含まれています",
             "state": "translated"
         },
         {

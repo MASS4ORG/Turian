@@ -76,7 +76,7 @@ public static partial class Program
             var root = Serializer.LoadData<Node>(snapshotJson, project.Services.GetRequiredService<IAssetLoader>())
                 ?? throw new InvalidDataException("The Play worker scene snapshot could not be loaded.");
             var sceneAsset = await LoadWorkerSceneAssetAsync(project, startControl.ObjectId).ConfigureAwait(false);
-            using var editorServices = BuildWorkerEditorServices(project, preparation);
+            using var editorServices = HeadlessPlay.BuildEditorServices(project, preparation);
             var play = new PlayModeService(new HeadlessPlayHost(root, sceneAsset), project.Database, editorServices,
                 Log.Logger);
             if (!play.Start())
@@ -270,23 +270,6 @@ public static partial class Program
             return null;
         }
         return null;
-    }
-
-    static ServiceProvider BuildWorkerEditorServices(HeadlessProject project, BuildManager? build)
-    {
-        var services = new ServiceCollection().AddSingleton<IAppSettings>(project.Settings);
-
-        // Play mode finds the game's modules from the loaded user assembly, as it does in the Studio.
-        if (build is not null)
-        {
-            _ = services.AddSingleton(build);
-        }
-
-        if (project.Device is not null)
-        {
-            _ = services.AddSingleton(project.Device);
-        }
-        return services.BuildServiceProvider();
     }
 
     static async Task ReadWorkerControls(Stream pipe, ChannelWriter<WorkerControl> controls, Guid session,

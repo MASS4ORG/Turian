@@ -517,9 +517,19 @@
             "translation": "O brick {Brick} é compilado a partir de seus fontes: sua dependência {Dependency} tem apenas fontes, e um brick pré-compilado não pode ser carregado antes dela"
         },
         {
+            "key": "Brick {Brick} is compiled from its sources: its prebuilt assemblies require {Library} {Required}, and this Turian has {Host}",
+            "source": "Brick {Brick} is compiled from its sources: its prebuilt assemblies require {Library} {Required}, and this Turian has {Host}",
+            "translation": "O brick {Brick} é compilado a partir de seus fontes: suas assemblies pré-compiladas exigem {Library} {Required}, e este Turian tem {Host}"
+        },
+        {
             "key": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which need its dependency {Dependency}, and that has only sources",
             "source": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which need its dependency {Dependency}, and that has only sources",
             "translation": "O brick {Brick} é inutilizável: ele traz apenas assemblies pré-compiladas, que precisam de sua dependência {Dependency}, e esta tem apenas fontes"
+        },
+        {
+            "key": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which require {Library} {Required}, and this Turian has {Host}",
+            "source": "Brick {Brick} is unusable: it ships only prebuilt assemblies, which require {Library} {Required}, and this Turian has {Host}",
+            "translation": "O brick {Brick} é inutilizável: ele traz apenas assemblies pré-compiladas, que exigem {Library} {Required}, e este Turian tem {Host}"
         },
         {
             "key": "Brick {Brick}: type {Type} is not in its prebuilt assemblies",

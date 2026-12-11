@@ -23,6 +23,7 @@ static class HeadlessPlay
     /// Advance each frame by the wall-clock time it took instead of exactly one fixed step; see <see cref="TickFrame"/>.
     /// </param>
     /// <param name="outEvery">With <paramref name="outputPath"/>, also writes every n-th frame as <c>name-00042.png</c>; 0 is off.</param>
+    /// <param name="build">The project's build, whose loaded user assembly the session finds its modules from.</param>
     /// <returns><c>true</c> when the session started, ticked and stopped without throwing.</returns>
     public static bool Run(
         HeadlessProject project,
@@ -35,7 +36,8 @@ static class HeadlessPlay
         ILogger logger,
         string? statisticsPath = null,
         bool realtime = false,
-        int outEvery = 0)
+        int outEvery = 0,
+        BuildManager? build = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(root);
@@ -44,7 +46,7 @@ static class HeadlessPlay
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(frames);
 
         var host = new HeadlessPlayHost(root, null);
-        var editorServices = BuildEditorServices(project);
+        using var editorServices = BuildEditorServices(project, build);
         var play = new PlayModeService(host, project.Database, editorServices, logger);
 
         if (!play.Start(locale))
@@ -187,13 +189,21 @@ static class HeadlessPlay
     }
 
     /// <summary>
-    /// The editor-side services a session reads: the project settings, so the session can resolve
-    /// what they name, plus the render device when the project was opened with graphics.
+    /// The editor-side services a session reads: the project settings, so the session can resolve what they name, the
+    /// build, whose user assembly leads to the game's modules, and the render device when there is one.
     /// </summary>
-    static IServiceProvider BuildEditorServices(HeadlessProject project)
+    /// <param name="project">The opened project.</param>
+    /// <param name="build">The project's build, or <c>null</c> when its code was not compiled.</param>
+    /// <returns>The services; disposing them leaves the build and the device alone.</returns>
+    internal static ServiceProvider BuildEditorServices(HeadlessProject project, BuildManager? build)
     {
         var services = new ServiceCollection()
             .AddSingleton<IAppSettings>(project.Settings);
+
+        if (build is not null)
+        {
+            _ = services.AddSingleton(build);
+        }
 
         if (project.Device is not null)
         {

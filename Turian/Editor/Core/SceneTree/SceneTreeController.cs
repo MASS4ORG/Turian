@@ -146,8 +146,8 @@ public sealed class SceneTreeController(
 
     /// <summary>
     /// Round-trips every cached scene root through JSON so that Node/Component
-    /// instances are rebuilt against the currently-loaded user assembly. Scenes
-    /// with live user components are left as they are (see <see cref="SceneRebindRule"/>). Must be
+    /// instances are rebuilt against the currently-loaded user assembly, keeping unsaved
+    /// edits. Scenes without user components are left as they are (see <see cref="SceneRebindRule"/>). Must be
     /// called after user code is recompiled and <see cref="Serializer.ResetOptions"/>
     /// has been invoked — otherwise cached trees keep references to stale Types
     /// from the previous (unloaded) assembly load context.
@@ -164,6 +164,9 @@ public sealed class SceneTreeController(
         {
             RebindScene(assetId);
         }
+
+        // Reading the old instances cached their types again, which would keep the old assembly loaded.
+        CollectibleAssemblies.Release([]);
 
         SceneLoaded?.Invoke(CurrentSceneRoot);
         SelectionRestoreRequested?.Invoke(RememberedSelection());

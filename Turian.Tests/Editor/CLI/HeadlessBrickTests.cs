@@ -30,6 +30,38 @@ public sealed class HeadlessBrickTests : IDisposable
         Assert.DoesNotContain("MissingComponent", loaded.Output, StringComparison.Ordinal);
     }
 
+    /// <summary>A play session registers a source brick's services, whatever the game's own classes are called.</summary>
+    [Fact]
+    public async Task PlayModeInjectsSourceBrickServices()
+    {
+        var (project, scene) = await CreateProjectAsync();
+        File.Delete(Path.Combine(project, "Assets", "Game.cs"));
+        File.WriteAllText(Path.Combine(project, "Assets", "Other.cs"), "namespace Usercode; public sealed class Other { }");
+        File.WriteAllText(Path.Combine(root, "user.mateo.headless", "Runtime", "HeadlessComponent.cs"), """
+            using System;
+            using Microsoft.Extensions.DependencyInjection;
+            using Turian.Engine.Core;
+            namespace Mateo.Headless;
+            public sealed class Greeter { }
+            public sealed class GreeterModule : IEngineServiceModule
+            {
+                public void ConfigureServices(IServiceCollection services) => services.AddSingleton<Greeter>();
+            }
+            public sealed class HeadlessComponent : Component
+            {
+                [InjectService(Optional = true), System.Text.Json.Serialization.JsonIgnore]
+                public Greeter Greeter { get; private set; }
+                public override void OnStart() => Console.WriteLine(Greeter is null ? "greeter missing" : "greeter injected");
+            }
+            """);
+
+        var played = await PrecastBrickFixture.RunCli(root, "playmode", project, "--scene", scene, "--load-usercode",
+            "--reimport", "--frames", "3");
+
+        Assert.True(played.ExitCode == 0, played.Output);
+        Assert.Contains("greeter injected", played.Output, StringComparison.Ordinal);
+    }
+
     /// <summary>The preparation owner keeps source types registered until scene processing completes.</summary>
     [Fact]
     public async Task PreparationLifetimeOwnsLoadedSourceTypes()

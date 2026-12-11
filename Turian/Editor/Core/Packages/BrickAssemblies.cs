@@ -279,7 +279,7 @@ public static partial class BrickAssemblies
         foreach (var directory in PrecastDirectories(brick)
                      .SelectMany(static payload => new[] { Path.Combine(payload, "lib"), Path.Combine(payload, "editor") }))
         {
-            if (BuiltForThisEngine(brick) && Directory.Exists(directory))
+            if (IsPrecast(brick) && Directory.Exists(directory))
             {
                 _ = ProbeDirectories.Add(directory);
             }

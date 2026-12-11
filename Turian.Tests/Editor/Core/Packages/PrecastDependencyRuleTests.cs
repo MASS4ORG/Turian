@@ -42,6 +42,49 @@ public sealed class PrecastDependencyRuleTests : IDisposable
         Assert.Empty(warnings);
     }
 
+    /// <summary>
+    /// A payload compiled against a newer host library than this one has would fail to load and take the brick's types
+    /// with it, so the brick compiles from its sources; without sources it is reported as unusable.
+    /// </summary>
+    [Theory]
+    [InlineData("99.0.0.0", true, false)]
+    [InlineData("99.0.0.0", false, false)]
+    [InlineData("0.0.0.1", true, true)]
+    public void PayloadNeedingANewerHostLibraryFallsBackToItsSources(string required, bool sources, bool precast)
+    {
+        var brick = Brick("top.newer", sources, precast: true);
+        var top = Brick("top.dependent", sources: true, precast: true, dependsOn: "top.newer");
+        var payload = Path.Combine(BrickAssemblies.PrecastDirectory(brick), "lib", "top.newer.dll");
+        File.WriteAllBytes(payload, CompileAgainst(typeof(Component).Assembly.GetName().Name!, required));
+
+        BrickAssemblies.ApplyDependencyRule([brick, top], Logger());
+
+        Assert.Equal(precast, BrickAssemblies.IsPrecast(brick));
+        // Without sources the brick has no code to compile, so nothing above it has to wait for it.
+        Assert.Equal(precast || !sources, BrickAssemblies.IsPrecast(top));
+        Assert.Equal(!precast && sources, warnings.Any(w => w.Contains("top.newer") && w.Contains(required)));
+        Assert.Equal(!precast && !sources, errors.Any(e => e.Contains("unusable") && e.Contains(required)));
+    }
+
+    static byte[] CompileAgainst(string library, string version)
+    {
+        var core = MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
+        var reference = Emit(library, $$"""
+            [assembly: System.Reflection.AssemblyVersion("{{version}}")]
+            public class Shared;
+            """, core);
+        return Emit("Payload", "public class Uses : Shared;", core, MetadataReference.CreateFromImage(reference));
+    }
+
+    static byte[] Emit(string name, string source, params MetadataReference[] references)
+    {
+        using var stream = new MemoryStream();
+        var result = CSharpCompilation.Create(name, [CSharpSyntaxTree.ParseText(source)], references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)).Emit(stream);
+        Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+        return stream.ToArray();
+    }
+
     /// <summary>The rule follows dependencies transitively, so a brick above a fallen-back one falls back too.</summary>
     [Fact]
     public void FallbackPropagatesThroughPrecastDependencies()

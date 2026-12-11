@@ -6,15 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Added: Studio CJK font pack and Japanese and Simplified Chinese interface translations #464
+- Fixed: Studio localization of empty task details
+- Added: Japanese and Chinese translations
 - Added: Int and Short versions for Vector2 and Vector3
 - Added: Studio survives crashing scripts
 - Changed: Studio Play runs the game in its own process
-- Changed: external MASS4.Localization #464
-- Changed: project string tables load through the localization brick; `.strings` files no longer load #302 #464
-- Fixed: play mode registers the services and reads the settings of source bricks
-- Fixed: a project switched between source and precast brick no longer reuses a stale compiled slot
-- Fixed: component tests can use the types of the project's bricks
+- Changed: external MASS4.Localization #302 #464
 
 ## [5.9.0] - 2026-12-04
 
