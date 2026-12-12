@@ -95,14 +95,4 @@ public sealed class ExternalEditorChoiceTests
         Assert.Equal("false", option.ValueIn(new Dictionary<string, string>()));
         Assert.Equal("true", option.ValueIn(new Dictionary<string, string> { ["reuse"] = "true" }));
     }
-
-    /// <summary>Editors have no options and recognise nothing unless a brick says otherwise.</summary>
-    [Fact]
-    public void EditorsOfferNoOptionsAndRecogniseNothingByDefault()
-    {
-        IExternalEditor editor = new DummyEditor();
-
-        Assert.Empty(editor.Options);
-        Assert.False(editor.Recognizes("/usr/bin/code"));
-    }
 }

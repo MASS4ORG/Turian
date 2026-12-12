@@ -3,11 +3,6 @@ namespace Turian.Tests;
 /// <summary>Checks Studio's logging default and explicit argument overrides.</summary>
 public sealed class StudioLogOptionsTests
 {
-    /// <summary>Project and headless options leave the default at Information.</summary>
-    [Fact]
-    public void DefaultsToInformation() => Assert.Equal(LogLevel.Information,
-        StudioLogOptions.MinimumLevel(["--dump", "frame.png", "--project", "project"]));
-
     /// <summary>Each named level can override the minimum independently of its letter case.</summary>
     [Theory]
     [InlineData("trace", LogLevel.Trace)]

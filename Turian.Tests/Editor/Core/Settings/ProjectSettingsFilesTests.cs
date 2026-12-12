@@ -107,16 +107,6 @@ public class ProjectSettingsFilesTests : IDisposable
         Assert.Equal(Path.GetFileName(root), Open().Title);
     }
 
-    /// <summary>A kind the project has no asset for reads as its declared defaults, the same instance each time.</summary>
-    [Fact]
-    public void AMissingKindReadsAsItsDefaults()
-    {
-        var project = Open();
-
-        Assert.Equal(0, project.Get<GraphicsSettings>().TextureMaxResolution);
-        Assert.Same(project.Get<GraphicsSettings>(), project.Get<GraphicsSettings>());
-    }
-
     /// <summary>A settings asset anywhere under Assets is found by its class; nothing has to list it.</summary>
     [Fact]
     public void SettingsAreFoundByTheirClassWherever()

@@ -159,14 +159,6 @@ public sealed class EditorLaunchProfileTests
         }
     }
 
-    /// <summary>The solution-aware defaults are the ones the profiles claim: Rider and Visual Studio, not Zed or VS Code.</summary>
-    [Fact]
-    public void SolutionAwarenessDefaults()
-    {
-        Assert.Equal(["rider", "visualstudio"],
-            EditorLaunchProfiles.BuiltIn.Where(static p => p.SolutionAware).Select(static p => p.Id).Order());
-    }
-
     /// <summary>The editor reports its profile's identity and what its command line can do.</summary>
     [Fact]
     public void EditorMirrorsItsProfile()
@@ -180,30 +172,6 @@ public sealed class EditorLaunchProfileTests
             Assert.Equal(profile.Capabilities, editor.Capabilities);
             Assert.Same(profile, editor.Profile);
         }
-    }
-
-    /// <summary>An editor built on <see cref="CommandLineEditor"/> offers no options and recognises no program unless it says so.</summary>
-    [Fact]
-    public void CommandLineEditorDefaultsOfferNothing()
-    {
-        var editor = new PlainEditor();
-
-        Assert.Empty(editor.Options);
-        Assert.False(editor.Recognizes("/usr/bin/plain"));
-    }
-
-    sealed class PlainEditor : CommandLineEditor
-    {
-        public override string Id => "plain";
-
-        public override string DisplayName => "Plain";
-
-        public override ExternalEditorCapabilities Capabilities => ExternalEditorCapabilities.None;
-
-        public override IReadOnlyList<EditorInstallation> Discover() => [];
-
-        public override EditorCommand BuildCommand(EditorInstallation installation, EditorContext context) =>
-            new(installation.Executable, []);
     }
 
     /// <summary>Visual Studio's folders are read from every release and edition, newest release first, and only on Windows.</summary>

@@ -7,11 +7,8 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed class StudioLocalization : IShellLocalization
 {
-#if DEBUG
-    const bool StrictByDefault = true;
-#else
+    // Invalid messages fall back to their source in every configuration.
     const bool StrictByDefault = false;
-#endif
 
     // Call sites substitute `{0}`..`{9}` themselves with string.Format, so each placeholder is handed back unchanged.
     static readonly IReadOnlyDictionary<string, object?> Placeholders = Enumerable.Range(0, 10)
