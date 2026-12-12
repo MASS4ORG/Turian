@@ -433,6 +433,7 @@ public sealed class PlayModeService(
             .AddSingleton<ISessionLifetime>(_ => lifetimes!)
             .AddSingleton<IAssetLoader>(_ => new RuntimeAssetLoader(assetDatabase, () => DataAssets))
             .AddSingleton<IInputSource>(Input)
+            .AddSingleton<SafeAreaService>()
             .AddInputActions()
             .AddSimulationLoop();
 
@@ -491,6 +492,8 @@ public sealed class PlayModeService(
             return;
         }
 
+        // The project decides whether a finger also drives the mouse, as it does on the device.
+        Input.TouchEmulatesMouse = settings.Get<InputSettings>().TouchEmulatesMouse;
         var maps = InputActionsLoader.Resolve(settings, provider.GetService<IAssetLoader>());
 
         provider.GetRequiredService<InputActionService>().Load(maps);

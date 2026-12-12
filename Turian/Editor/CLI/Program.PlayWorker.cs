@@ -85,6 +85,8 @@ public static partial class Program
             }
 
             var capture = CreateWorkerCapture(project, play, width, height);
+            var safeArea = play.Services?.GetService<SafeAreaService>();
+            safeArea?.SetScreen(new Int2((int)width, (int)height));
             var frames = Channel.CreateBounded<WorkerFrame>(new BoundedChannelOptions(1)
             {
                 FullMode = BoundedChannelFullMode.DropOldest,
@@ -101,6 +103,8 @@ public static partial class Program
             Node? trackedRoot = null;
             var trackedStructure = 0;
             var renderOnce = false;
+            uint presentWidth = 0;
+            uint presentHeight = 0;
             var stop = false;
             try
             {
@@ -140,7 +144,24 @@ public static partial class Program
                                     width = resizedWidth;
                                     height = resizedHeight;
                                     capture = CreateWorkerCapture(project, play, width, height);
+                                    capture.SetOutputSize(presentWidth, presentHeight);
                                     renderOnce = true;
+                                    safeArea?.SetScreen(new Int2((int)width, (int)height));
+                                }
+                                break;
+                            case "present":
+                                if (PlayWorkerProtocol.TryReadDimensions(control.X, control.Y, out var newPresentWidth,
+                                        out var newPresentHeight))
+                                {
+                                    (presentWidth, presentHeight) = (newPresentWidth, newPresentHeight);
+                                    capture.SetOutputSize(presentWidth, presentHeight);
+                                    renderOnce = true;
+                                }
+                                break;
+                            case "safe-area":
+                                if (PlayWorkerProtocol.TryReadSafeArea(control.JsonValue, out var insets))
+                                {
+                                    safeArea?.SetInsets(insets);
                                 }
                                 break;
                             case "resume": play.Resume(); break;
@@ -286,7 +307,8 @@ public static partial class Program
                 if (message.Version != PlayWorkerProtocol.Version || message.SessionId != session ||
                     message.Generation != generation || message.ProjectRevision != revision ||
                     message.Sequence <= previousSequence || message.Kind is not ("start" or "pause" or "resume" or "step"
-                        or "stop" or "release-all" or "input" or "runtime-snapshot" or "runtime-edit" or "resize"))
+                        or "stop" or "release-all" or "input" or "runtime-snapshot" or "runtime-edit" or "resize"
+                        or "safe-area" or "present"))
                 {
                     throw new InvalidDataException("Invalid Play worker control message.");
                 }
@@ -362,6 +384,10 @@ public static partial class Program
 
     static void ApplyWorkerInput(BufferedInputSource input, WorkerControl control)
     {
+        if (PlayWorkerProtocol.TryApplyTouch(input, control.Button, control.TouchId, control.X, control.Y))
+        {
+            return;
+        }
         if (control.Key is { } key && Enum.TryParse<Key>(key, ignoreCase: true, out var parsedKey))
         {
             if (control.Down == true)
@@ -402,5 +428,5 @@ public static partial class Program
         long ProjectRevision, long Sequence, int ProcessId = 0, string? Key = null, bool? Down = null,
         string? Button = null, float? X = null, float? Y = null, float? Scroll = null, int? ExitCode = null,
         long? ExpectedSceneRevision = null, Guid? ObjectId = null, Guid? ComponentId = null,
-        string? Member = null, string? JsonValue = null);
+        string? Member = null, string? JsonValue = null, int? TouchId = null);
 }

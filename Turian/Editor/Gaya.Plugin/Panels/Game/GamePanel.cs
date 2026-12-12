@@ -5,9 +5,14 @@ namespace Gaya.Plugin.Turian;
 /// started from this tab. Another tab's Game panel only names the tab the game plays in. All rendering lives in
 /// <see cref="GameViewport"/>; the panel is the dock tab around it.
 /// </summary>
-sealed class GamePanel(GameViewport viewport, IDocument document, PlayingDocument playing, PlayModeService playMode,
-    StudioLocalization localization) : IPanel, ISuspendablePanel, IDisposable
+sealed partial class GamePanel(GameViewport viewport, IDocument document, PlayingDocument playing,
+    PlayModeService playMode, StudioLocalization localization, GameViewSettings? settings = null,
+    GameViewPresetCatalog? catalog = null, IEditorSettings? editorSettings = null)
+    : IPanel, ISuspendablePanel, IDisposable
 {
+    readonly GameToolbar toolbar = new(viewport, localization, settings, catalog,
+        () => editorSettings?.NotifyChanged(GameViewSettings.PageId));
+
     bool suspendDeferred;
     bool watching;
 
@@ -17,33 +22,12 @@ sealed class GamePanel(GameViewport viewport, IDocument document, PlayingDocumen
         : null;
 
     /// <inheritdoc />
-    public void RenderHeader(Gui gui, PanelHeaderContext context)
-    {
-        var theme = ThemeTokens.Current;
-        using (gui.Node(theme.Scale(48), -1, $"{context.PanelId}/stats").ExpandHeight().BlockInput()
-                   .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
-        {
-            var interactable = gui.GetInteractable();
-            if (gui.Pass == Pass.Pass2Render && interactable.OnHover())
-            {
-                gui.DrawBackgroundRect(theme.Hover);
-            }
-
-            gui.DrawText(localization.T("Stats"), theme.Text(11), viewport.ShowStatistics ? theme.Accent : theme.InkDim);
-            if (gui.Pass == Pass.Pass2Render && interactable.OnClick())
-            {
-                viewport.ShowStatistics = !viewport.ShowStatistics;
-            }
-        }
-    }
-
-    /// <inheritdoc />
     public void Render(Gui gui)
     {
         ArgumentNullException.ThrowIfNull(gui);
 
         suspendDeferred = false;
-        using (gui.Node().Expand().Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Enter())
         {
             if (PlaceholderText is { } text)
             {
@@ -55,7 +39,14 @@ sealed class GamePanel(GameViewport viewport, IDocument document, PlayingDocumen
                 return;
             }
 
-            viewport.Render(gui);
+            toolbar.Render(gui);
+
+            // The viewport fits, maps input and clips within this node, which is the panel below the toolbar.
+            using (gui.Node().Expand().Enter())
+            {
+                gui.ClipContent();
+                viewport.Render(gui);
+            }
         }
     }
 

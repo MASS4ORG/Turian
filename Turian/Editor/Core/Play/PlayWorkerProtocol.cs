@@ -59,6 +59,97 @@ public static class PlayWorkerProtocol
         return IsValidDimensions(width, height);
     }
 
+    /// <summary>The prefix of an "input" control's Button that marks a touch: "touch:began", "touch:moved" or "touch:ended".</summary>
+    public const string TouchPrefix = "touch:";
+
+    /// <summary>Formats the Button value of a touch "input" control; the finger id travels in TouchId, the position in X and Y.</summary>
+    /// <param name="phase">Began, Moved or Ended; any other phase is not part of the protocol.</param>
+    /// <returns>The Button text, or null for an unsupported phase.</returns>
+    public static string? FormatTouchButton(TouchPhase phase) => phase switch
+    {
+        TouchPhase.Began => TouchPrefix + "began",
+        TouchPhase.Moved => TouchPrefix + "moved",
+        TouchPhase.Ended => TouchPrefix + "ended",
+        _ => null,
+    };
+
+    /// <summary>
+    /// Applies a touch "input" control to the worker's input source. A Button that is not a touch is left alone;
+    /// a touch with an unknown phase, a missing id, or (for began and moved) a missing or non-finite position is
+    /// consumed and ignored.
+    /// </summary>
+    /// <param name="input">The worker's input source.</param>
+    /// <param name="button">The control's Button field.</param>
+    /// <param name="touchId">The control's finger id.</param>
+    /// <param name="x">The control's X in render pixels.</param>
+    /// <param name="y">The control's Y in render pixels.</param>
+    /// <returns>True when the control was a touch, so the caller must not treat it as a mouse event.</returns>
+    public static bool TryApplyTouch(BufferedInputSource input, string? button, int? touchId, float? x, float? y)
+    {
+        if (button is null || !button.StartsWith(TouchPrefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (touchId is not { } id)
+        {
+            return true;
+        }
+
+        var phase = button[TouchPrefix.Length..];
+        if (phase == "ended")
+        {
+            input.PushTouchUp(id);
+        }
+        else if (phase is "began" or "moved" && x is { } px && y is { } py && float.IsFinite(px) && float.IsFinite(py))
+        {
+            if (phase == "began")
+            {
+                input.PushTouchDown(id, new Vector2(px, py));
+            }
+            else
+            {
+                input.PushTouchMove(id, new Vector2(px, py));
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Writes safe-area insets as the "l,t,r,b" text a "safe-area" control carries.</summary>
+    /// <param name="insets">The insets in pixels.</param>
+    /// <returns>Four comma-separated integers.</returns>
+    public static string FormatSafeArea(SafeAreaInsets insets) =>
+        string.Create(CultureInfo.InvariantCulture, $"{insets.Left},{insets.Top},{insets.Right},{insets.Bottom}");
+
+    /// <summary>Reads a "safe-area" control's "l,t,r,b" text; negative values clamp to zero.</summary>
+    /// <param name="value">The control's text value.</param>
+    /// <param name="insets">The parsed insets, or default.</param>
+    /// <returns>True when the text holds exactly four integers.</returns>
+    public static bool TryReadSafeArea(string? value, out SafeAreaInsets insets)
+    {
+        insets = default;
+        var parts = value?.Split(',');
+        if (parts is not { Length: 4 })
+        {
+            return false;
+        }
+
+        Span<int> numbers = stackalloc int[4];
+        for (var i = 0; i < 4; i++)
+        {
+            if (!int.TryParse(parts[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+            {
+                return false;
+            }
+
+            numbers[i] = Math.Max(number, 0);
+        }
+
+        insets = new SafeAreaInsets(numbers[0], numbers[1], numbers[2], numbers[3]);
+        return true;
+    }
+
     /// <summary>Reads one length-prefixed JSON control message.</summary>
     public static async Task<byte[]> ReadControlAsync(Stream stream, CancellationToken cancellationToken = default)
     {

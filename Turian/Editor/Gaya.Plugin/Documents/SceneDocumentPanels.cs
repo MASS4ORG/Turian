@@ -76,11 +76,16 @@ static class SceneDocumentPanels
                         keyboard: sp.GetRequiredService<GameKeyboardInput>(),
                         pickers: sp.GetRequiredService<ViewportPickerCatalog>(),
                         processPlay: sp.GetService<StudioPlayProcessSession>(),
-                        localization: sp.GetRequiredService<StudioLocalization>()),
+                        localization: sp.GetRequiredService<StudioLocalization>(),
+                        gameView: sp.GetRequiredService<GameViewSettings>(),
+                        presets: sp.GetRequiredService<GameViewPresetCatalog>()),
                     document,
                     sp.GetRequiredService<PlayingDocument>(),
                     playMode,
-                    sp.GetRequiredService<StudioLocalization>());
+                    sp.GetRequiredService<StudioLocalization>(),
+                    sp.GetRequiredService<GameViewSettings>(),
+                    sp.GetRequiredService<GameViewPresetCatalog>(),
+                    sp.GetService<IEditorSettings>());
             }));
     }
 }
