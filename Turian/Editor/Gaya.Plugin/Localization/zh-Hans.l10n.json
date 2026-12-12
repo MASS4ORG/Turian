@@ -1891,6 +1891,12 @@
             "state": "translated"
         },
         {
+            "key": "Engine Logs",
+            "source": "Engine Logs",
+            "translation": "引擎日志",
+            "state": "translated"
+        },
+        {
             "key": "Engines",
             "source": "Engines",
             "translation": null,
@@ -5009,6 +5015,12 @@
             "key": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "source": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "translation": "快捷键：绑定到 {CommandId} 的 {Sequence} 不是有效按键序列",
+            "state": "translated"
+        },
+        {
+            "key": "Show Engine Logs",
+            "source": "Show Engine Logs",
+            "translation": "显示引擎日志",
             "state": "translated"
         },
         {

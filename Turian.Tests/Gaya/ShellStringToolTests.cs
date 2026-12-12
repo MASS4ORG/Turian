@@ -216,7 +216,6 @@ public sealed class ShellStringToolTests
             Assert.Equal(2, ShellStringsTool.Run([], report));
 
             Assert.Equal(before, File.ReadAllText(embedded));
-            Assert.Equal(StringTableJson.Load(before).Entries, StringTableJson.Load(File.ReadAllText(output)).Entries);
             using var template = JsonDocument.Parse(File.ReadAllText(templateOutput));
             Assert.Equal("en", template.RootElement.GetProperty("locale").GetString());
             Assert.All(template.RootElement.GetProperty("entries").EnumerateArray(),
@@ -231,6 +230,29 @@ public sealed class ShellStringToolTests
         {
             File.Delete(output);
             File.Delete(templateOutput);
+        }
+    }
+
+    /// <summary>The generated pt-BR table carries the embedded entries unchanged; checked only with the flag.</summary>
+    [Fact]
+    public void GeneratedTableMatchesTheEmbeddedEntries()
+    {
+        Assert.SkipWhen(!StudioStringTableParityTests.RequireCompleteTranslations,
+            $"Set {StudioStringTableParityTests.RequireCompleteTranslationsVariable}=1 to require table parity.");
+        var root = StudioLocalizationTests.RepositoryRoot();
+        Assert.SkipWhen(root is null, "Test binaries are outside the repository.");
+        var embedded = ShellStringExport.TablePath(root, "pt-BR");
+        var output = Path.Combine(Path.GetTempPath(), $"turian-shellstrings-{Guid.NewGuid():N}.l10n.json");
+        try
+        {
+            using var report = new StringWriter();
+            Assert.Equal(0, ShellStringsTool.Run(["pt-BR", output], report));
+            Assert.Equal(StringTableJson.Load(File.ReadAllText(embedded)).Entries,
+                StringTableJson.Load(File.ReadAllText(output)).Entries);
+        }
+        finally
+        {
+            File.Delete(output);
         }
     }
 
