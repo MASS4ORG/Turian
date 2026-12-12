@@ -64,6 +64,9 @@ public sealed class RegistryVersion
     /// <summary>The fingerprint of the publisher's key.</summary>
     public string? PublisherKey { get; set; }
 
+    /// <summary>The store's unsigned signing-transition warning, when one applies.</summary>
+    public string? SigningWarning { get; set; }
+
     /// <summary>When the version was published.</summary>
     [UsedImplicitly]
     public DateTimeOffset? PublishedAt { get; set; }
