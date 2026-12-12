@@ -4,6 +4,24 @@ namespace Gaya.Tests;
 [Collection(SerialTests.Name)]
 public sealed class ThemeLookTests : IDisposable
 {
+    sealed class ControlScalePanel(
+        List<(float Font, float CompactFont, float FieldHeight, float CompactHeight)> observed) : IPanel
+    {
+        string text = string.Empty;
+
+        public void Render(Gui gui)
+        {
+            gui.TextInput(ref text, id: "scale/text").Width(120).Height(gui.ControlStyle.FieldHeight);
+            var selection = 0;
+            gui.Dropdown(["Option"], ref selection, id: "scale/dropdown");
+            if (gui.Pass == Pass.Pass2Render)
+            {
+                var style = gui.ControlStyle;
+                observed.Add((style.FontSize, style.CompactFontSize, style.FieldHeight, style.CompactHeight));
+            }
+        }
+    }
+
     const string Square = """
         @const look-id = "test.square";
         @const look-name = "Square";
@@ -169,6 +187,37 @@ public sealed class ThemeLookTests : IDisposable
 
         Assert.Equal("gaya.nord", service.Current.Id);
         Assert.Contains("missing.sheet", service.Diagnostic!.Message);
+    }
+
+    /// <summary>The built-in color icon theme uses the Tabler base without depending on Fluent Emoji assets.</summary>
+    [Fact]
+    public void ColorIconThemeUsesMonochromeTablerAssets()
+    {
+        var service = Service();
+
+        service.ApplyIconTheme("gaya.icons.color");
+
+        Assert.Equal("gaya.icons.color", service.CommittedIconTheme);
+        Assert.Null(service.Diagnostic);
+    }
+
+    /// <summary>Text fields and dropdowns inherit the appearance text size and zoom through the workbench scope.</summary>
+    [Fact]
+    public void WorkbenchScalesControlTextAndHeights()
+    {
+        var observed = new List<(float Font, float CompactFont, float FieldHeight, float CompactHeight)>();
+        using var frame = new WorkbenchFrame(configure: app => app.Panels.Register(
+            new PanelDescriptor("scale-probe", "Scale Probe", PanelPlacement.Center,
+                _ => new ControlScalePanel(observed))));
+        frame.Themes.SetScale(16f, 1.5f);
+
+        frame.Draw();
+
+        var style = Assert.Single(observed);
+        Assert.Equal(16f, style.Font, 0.01f);
+        Assert.Equal(16f, style.CompactFont, 0.01f);
+        Assert.Equal(48f, style.FieldHeight, 0.01f);
+        Assert.Equal(36f, style.CompactHeight, 0.01f);
     }
 
     /// <summary>A look that appears with a brick is applied once its folder is scanned.</summary>

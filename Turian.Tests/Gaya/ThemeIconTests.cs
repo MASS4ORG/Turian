@@ -18,7 +18,7 @@ public sealed class ThemeIconTests
         }
     }
 
-    /// <summary>Mono icons take the text color; the colored theme keeps the true colors of asset icons.</summary>
+    /// <summary>Both themes use tintable icons; the colored theme applies semantic colors.</summary>
     [Fact]
     public void ColoredThemeKeepsAssetColorsAndMonoTints()
     {
@@ -26,8 +26,8 @@ public sealed class ThemeIconTests
         using var colored = Frame("gaya.icons.color");
 
         Assert.True(mono.Gui.ResolveIcon(Icons.AssetFolder)!.Tintable);
-        Assert.False(colored.Gui.ResolveIcon(Icons.AssetFolder)!.Tintable);
-        Assert.NotSame(mono.Gui.ResolveIcon(Icons.AssetScene), colored.Gui.ResolveIcon(Icons.AssetScene));
+        Assert.True(colored.Gui.ResolveIcon(Icons.AssetFolder)!.Tintable);
+        Assert.Equal(colored.Themes.Current.Info, colored.Gui.ResolveIcon(Icons.AssetScene)!.Color);
         Assert.True(colored.Gui.ResolveIcon(Icons.PlayStop)!.Tintable);
         Assert.Equal(colored.Themes.Current.Error, colored.Gui.ResolveIcon(Icons.PlayStop)!.Color);
     }

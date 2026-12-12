@@ -1764,6 +1764,11 @@
             "translation": "Linhas por entrada"
         },
         {
+            "key": "Text size",
+            "source": "Text size",
+            "translation": "Tamanho do texto"
+        },
+        {
             "key": "Error",
             "source": "Error",
             "translation": "Erro",

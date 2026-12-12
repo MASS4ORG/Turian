@@ -2,6 +2,8 @@ namespace Gaya.Plugin.Turian;
 
 sealed partial class InspectorPanel
 {
+    readonly Dictionary<string, Icon> presentationIcons = new(StringComparer.Ordinal);
+
     /// <summary>
     /// An asset: the file name, then what there is to edit about it — a data asset's own class, the
     /// way a ScriptableObject is edited, or the settings its importer reads when it bakes the file. Content is saved
@@ -82,7 +84,7 @@ sealed partial class InspectorPanel
             gui.CurrentNode.Cursor(PointerCursor.Hand);
             using (gui.Node(Theme.Scale(16f), Theme.Scale(16f), "inspector/asset/icon").Enter())
             {
-                _ = gui.ThemedIcon(KindIcon(inspection), Theme.Text(13), hot ? 1f : 0.85f);
+                DrawKindIcon(gui, inspection, Theme.Text(13), hot ? 1f : 0.85f);
             }
 
             using (gui.Node().Expand().Enter())
@@ -98,9 +100,37 @@ sealed partial class InspectorPanel
         }
     }
 
-    /// <summary>The icon the asset browser gives this asset's type, so the name row shows the browser's glyph.</summary>
-    string KindIcon(AssetInspection inspection) =>
-        types?.Resolve(inspection.AbsolutePath)?.DefaultIcon ?? Icons.AssetFile;
+    /// <summary>Draws the same typed icon and tint used by the asset browser for the inspected asset.</summary>
+    void DrawKindIcon(Gui gui, AssetInspection inspection, float size, float opacity)
+    {
+        var entry = new AssetEntry(inspection.AbsolutePath, false, inspection.Metadata, null);
+        var presentation = types?.PresentationFor(entry);
+        if (presentation is not null)
+        {
+            var icon = gui.ResolveIcon(presentation.Icon);
+            if (icon is null && presentation.ImageData is { } encoded)
+            {
+                if (!presentationIcons.TryGetValue(presentation.Id, out icon)
+                    && SKImage.FromEncodedData(encoded) is { } decoded)
+                {
+                    presentationIcons[presentation.Id] = icon = Icon.FromImage(decoded);
+                }
+            }
+            if (icon is null && presentation.Glyph is { } glyph)
+            {
+                if (!presentationIcons.TryGetValue(glyph, out icon))
+                {
+                    presentationIcons[glyph] = icon = Icon.FromGlyph(glyph);
+                }
+            }
+            var color = presentation.Color;
+            gui.Icon(icon, size * 0.8f, GuiColor.FromArgb(color.A, color.R, color.G, color.B), opacity);
+            return;
+        }
+
+        var iconId = types?.Resolve(inspection.AbsolutePath)?.DefaultIcon ?? Icons.AssetFile;
+        gui.ThemedIcon(iconId, size * 0.8f, opacity);
+    }
 
     /// <summary>
     /// The asset's file name followed by its kind in parentheses, the way Unity titles an inspected asset; the

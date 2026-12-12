@@ -46,10 +46,6 @@ sealed partial class AssetBrowserPanel
     bool GridRows(Gui gui)
     {
         var clicked = false;
-        if (gridEntries.Count == 0)
-        {
-            gui.DrawText(T("none"),ThemeTokens.Current.Text(11), ThemeTokens.Current.InkDim);
-        }
 
         Spacer(gui, "assets/grid/top", gridWindow.FirstRow * cellHeight);
         for (var row = gridWindow.FirstRow; row < gridWindow.LastRow; row++)
@@ -75,7 +71,7 @@ sealed partial class AssetBrowserPanel
     {
         if (queryDirty)
         {
-            gridEntries = AssetQuery.Apply(entries, navigation.Current!, frameFilter, types, favorites!.Paths);
+            gridEntries = VisibleEntries(navigation.Current!);
             gridIds = [.. gridEntries.Select(static entry => entry.AbsolutePath)];
             queryDirty = false;
         }
@@ -84,6 +80,20 @@ sealed partial class AssetBrowserPanel
         cellHeight = previewSize + ThemeTokens.Current.Scale(AssetQuery.IsActive(frameFilter) ? 56 : 36);
         gridWindow = AssetGridLayout.Calculate(gridEntries.Count, gridWidth, cellWidth, cellHeight,
             gridReset ? 0 : gridScroll, gridHeight);
+    }
+
+    IReadOnlyList<AssetEntry> VisibleEntries(string folder)
+    {
+        if (folder != FavoritesFolderPath)
+        {
+            return AssetQuery.Apply(entries, folder, frameFilter, types, favorites!.Paths);
+        }
+
+        return [.. entries.Where(entry => favorites!.Paths.Contains(entry.AbsolutePath)
+                && AssetQuery.Matches(entry, frameFilter, types, favorites.Paths))
+            .OrderByDescending(static entry => entry.IsDirectory)
+            .ThenBy(static entry => Path.GetFileName(entry.AbsolutePath), StringComparer.OrdinalIgnoreCase)
+            .ThenBy(static entry => entry.AbsolutePath, StringComparer.Ordinal)];
     }
 
     void GridScroll(Gui gui)

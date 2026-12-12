@@ -10,7 +10,30 @@ public static class StatusReadout
     /// <param name="memoryBytes">The studio process's memory in bytes.</param>
     /// <returns>The text to draw.</returns>
     public static string Format(float fps, long memoryBytes) => string.Create(CultureInfo.InvariantCulture,
-        $"{fps:0} fps  ·  {FrameMilliseconds(fps):0.0} ms  ·  {Bytes(memoryBytes)}  ·  Gaya");
+        $"{fps:0} fps  ·  {FrameMilliseconds(fps):0.0} ms  ·  {Bytes(memoryBytes)}");
+
+    /// <summary>Formats the status readout with optional performance metrics.</summary>
+    /// <param name="fps">The smoothed frames per second.</param>
+    /// <param name="memoryBytes">The studio process's memory in bytes.</param>
+    /// <param name="showFps">Whether to include frame rate and frame time.</param>
+    /// <param name="showMemory">Whether to include resident memory.</param>
+    /// <returns>The enabled metrics followed by the application name.</returns>
+    public static string Format(float fps, long memoryBytes, bool showFps, bool showMemory)
+    {
+        var metrics = new List<string>(2);
+        if (showFps)
+        {
+            metrics.Add(string.Create(CultureInfo.InvariantCulture,
+                $"{fps:0} fps  ·  {FrameMilliseconds(fps):0.0} ms"));
+        }
+
+        if (showMemory)
+        {
+            metrics.Add(Bytes(memoryBytes));
+        }
+
+        return metrics.Count == 0 ? "Gaya" : $"{string.Join("  ·  ", metrics)}";
+    }
 
     /// <summary>The time one frame takes at <paramref name="fps"/>, in milliseconds; zero when nothing is measured yet.</summary>
     /// <param name="fps">Frames per second.</param>

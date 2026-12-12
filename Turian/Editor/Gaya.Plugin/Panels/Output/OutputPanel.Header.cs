@@ -11,7 +11,7 @@ sealed partial class OutputPanel
     public void RenderHeader(Gui gui, PanelHeaderContext context)
     {
         var theme = ThemeTokens.Current;
-        var contentHeight = theme.Scale(10 * theme.RowHeight + 6f + 16f);
+        var contentHeight = theme.Scale(11 * theme.RowHeight + 6f + 16f);
         var titleBar = theme.Scale(24f);
 
         using (gui.Node(theme.Scale(theme.HeaderHeight), -1, $"{context.PanelId}/tabMenu")
@@ -93,6 +93,22 @@ sealed partial class OutputPanel
             changed |= Toggle(gui, "clearOnRecompile", localization.T("Clear on Recompile"), entryHeight,
                 () => settings.ClearOnRecompile, value => settings.ClearOnRecompile = value);
 
+            using (gui.Node(-1, entryHeight + theme.Scale(6f), "gaya.turian.output/tabMenu/textSize")
+                       .Direction(Axis.Horizontal).Gap(theme.Scale(6f)).AlignContentY(0.5f).Enter())
+            {
+                gui.DrawText(localization.T("Text size"), size, theme.InkDim);
+                if (StudioControls.SmallTextButton(gui, "−", "gaya.turian.output/tabMenu/textSizeMinus", theme.Scale(20f)))
+                {
+                    changed |= StepTextSize(settings, settings.TextSize - 1);
+                }
+
+                gui.DrawText(settings.TextSize.ToString(CultureInfo.InvariantCulture), size, theme.Ink);
+                if (StudioControls.SmallTextButton(gui, "+", "gaya.turian.output/tabMenu/textSizePlus", theme.Scale(20f)))
+                {
+                    changed |= StepTextSize(settings, settings.TextSize + 1);
+                }
+            }
+
             using (gui.Node(-1, entryHeight + theme.Scale(6f), "gaya.turian.output/tabMenu/entry")
                        .Direction(Axis.Horizontal).Gap(theme.Scale(6f)).AlignContentY(0.5f).Enter())
             {
@@ -160,6 +176,17 @@ sealed partial class OutputPanel
         }
 
         settings.EntryLines = value;
+        return true;
+    }
+
+    static bool StepTextSize(OutputPanelSettings settings, int value)
+    {
+        if (value == settings.TextSize)
+        {
+            return false;
+        }
+
+        settings.TextSize = value;
         return true;
     }
 }

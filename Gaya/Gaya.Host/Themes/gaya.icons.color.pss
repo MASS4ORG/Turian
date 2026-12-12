@@ -1,5 +1,4 @@
-// Gaya's colored icon theme: Fluent Emoji Flat (MIT, see Icons/color/LICENSE) for assets, over the mono icons given a
-// hue. Ids it leaves out come from the mono theme underneath.
+// Gaya's color icon theme applies semantic colors to the Tabler monochrome icons from the base theme.
 @const icon-theme-id = "gaya.icons.color";
 @const icon-theme-name = "Color";
 @const icon-theme-kind = any;
@@ -13,19 +12,14 @@ icon#play\.stop { color = $error; }
 icon#play\.restart, icon#play\.step { color = $info; }
 icon#ui\.revert { color = $info; }
 icon#ui\.close { color = $error; }
+icon#ui\.favorite { color = $warning; }
+icon#ui\.lock, icon#ui\.unlock { color = $ink-dim; }
 
-icon#ui\.favorite { src = url("Icons/color/star.svg"); tint = false; }
-icon#ui\.lock { src = url("Icons/color/locked.svg"); tint = false; }
-icon#ui\.unlock { src = url("Icons/color/unlocked.svg"); tint = false; }
-
-icon#asset\.folder { src = url("Icons/color/file_folder.svg"); tint = false; }
-icon#asset\.file { src = url("Icons/color/page_facing_up.svg"); tint = false; }
-icon#asset\.scene { src = url("Icons/color/clapper_board.svg"); tint = false; }
-icon#asset\.material { src = url("Icons/color/artist_palette.svg"); tint = false; }
-icon#asset\.data { src = url("Icons/color/file_cabinet.svg"); tint = false; }
-icon#asset\.image { src = url("Icons/color/framed_picture.svg"); tint = false; }
-icon#asset\.model { src = url("Icons/color/package.svg"); tint = false; }
-icon#asset\.script { src = url("Icons/color/scroll.svg"); tint = false; }
-icon#asset\.text { src = url("Icons/color/memo.svg"); tint = false; }
-icon#asset\.ui-document { src = url("Icons/color/window.svg"); tint = false; }
-icon#asset\.style-sheet { src = url("Icons/color/paintbrush.svg"); tint = false; }
+icon#asset\.folder { color = $folder; }
+icon#asset\.scene { color = $info; }
+icon#asset\.material { color = $accent; }
+icon#asset\.image { color = $success; }
+icon#asset\.model { color = $warning; }
+icon#asset\.script { color = $info; }
+icon#asset\.ui-document { color = $accent; }
+icon#asset\.style-sheet { color = $warning; }

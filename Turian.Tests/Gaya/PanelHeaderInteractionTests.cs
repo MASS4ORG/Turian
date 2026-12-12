@@ -116,6 +116,11 @@ public sealed class PanelHeaderInteractionTests
         Assert.Equal(lines + 1, preferences.EntryLines);
         frame.Click("gaya.turian.output/tabMenu/minus");
         Assert.Equal(lines, preferences.EntryLines);
+        var textSize = preferences.TextSize;
+        frame.Click("gaya.turian.output/tabMenu/textSizePlus");
+        Assert.Equal(textSize + 1, preferences.TextSize);
+        frame.Click("gaya.turian.output/tabMenu/textSizeMinus");
+        Assert.Equal(textSize, preferences.TextSize);
         frame.Settings.Received().NotifyChanged(OutputPanelSettings.PageId);
     }
 }

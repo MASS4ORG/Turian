@@ -11,6 +11,14 @@ public sealed class StatusBarTests
     public void ReadoutShowsRateFrameTimeAndMemory() =>
         Assert.Equal("60 fps  ·  16.7 ms  ·  1.5 GB  ·  Gaya", StatusReadout.Format(60f, 3L << 29));
 
+    /// <summary>The performance readout can hide either metric or both without leaving separators behind.</summary>
+    [Theory]
+    [InlineData(true, false, "60 fps  ·  16.7 ms  ·  Gaya")]
+    [InlineData(false, true, "1.5 GB  ·  Gaya")]
+    [InlineData(false, false, "Gaya")]
+    public void ReadoutIncludesOnlyEnabledMetrics(bool showFps, bool showMemory, string expected) =>
+        Assert.Equal(expected, StatusReadout.Format(60f, 3L << 29, showFps, showMemory));
+
     /// <summary>Frame time is the inverse of the rate and zero before anything is measured.</summary>
     [Theory]
     [InlineData(0f, 0f)]

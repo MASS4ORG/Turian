@@ -29,7 +29,7 @@ sealed partial class OutputPanel
             }
         }
 
-        var size = Theme.Text(12);
+        var size = Theme.Text(settings.TextSize + 1);
         var id = detailNodeId;
 
         using (gui.Node(-1, -1, id).Expand().Enter())

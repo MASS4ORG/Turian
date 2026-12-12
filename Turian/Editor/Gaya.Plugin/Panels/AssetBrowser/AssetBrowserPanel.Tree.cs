@@ -5,10 +5,21 @@ sealed partial class AssetBrowserPanel
     readonly Dictionary<string, Icon> presentationIcons = new(StringComparer.Ordinal);
     void Append(AssetEntry entry, int depth)
     {
+        if (frameMode == AssetBrowserViewMode.Split && !entry.IsDirectory)
+        {
+            return;
+        }
+
+        var projectRoot = settings.Settings!.ProjectAbsoluteDir;
+        var packagesRoot = Path.Combine(projectRoot, ProjectManifest.DirectoryName);
+        var label = entry.AbsolutePath == packagesRoot
+            ? T("Bricks")
+            : entry.ParentPath == packagesRoot
+                ? brickTree.DisplayName(entry.AbsolutePath)
+                : DisplayName(entry.AbsolutePath);
         rows.Add(new TreeItem(
             entry.AbsolutePath,
-            entry.AbsolutePath == Path.Combine(settings.Settings!.ProjectAbsoluteDir, ProjectManifest.DirectoryName)
-                ? T("Bricks") : DisplayName(entry.AbsolutePath),
+            label,
             depth,
             entry.IsDirectory,
             Icon: IconFor(entry),
@@ -96,10 +107,9 @@ sealed partial class AssetBrowserPanel
 
     void OnClick(TreeViewEvent e)
     {
-        if (e.Item.Id == "assets/favorites")
+        if (e.Item.Id == FavoritesFolderPath)
         {
-            favoritesOnly = true;
-            QueryChanged();
+            NavigateTo(FavoritesFolderPath);
             return;
         }
         if (e.Item.Tag is not AssetEntry entry)

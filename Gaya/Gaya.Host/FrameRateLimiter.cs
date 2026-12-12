@@ -13,6 +13,9 @@ public sealed class FrameRateLimiter
     /// <summary>Whether the live performance preferences enable on-demand rendering.</summary>
     public bool RenderOnDemand => settings.RenderOnDemand;
 
+    /// <summary>The live performance preferences used by the desktop workbench.</summary>
+    public FrameRateSettings Settings => settings;
+
     /// <summary>Creates a limiter that reads live preferences and sleeps between frames.</summary>
     public FrameRateLimiter(FrameRateSettings settings)
         : this(settings, Stopwatch.GetTimestamp, Stopwatch.Frequency,

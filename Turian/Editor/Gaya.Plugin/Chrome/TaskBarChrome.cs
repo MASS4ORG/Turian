@@ -29,7 +29,8 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
             gui.RequestFrameIn(0.1);
         }
 
-        using (gui.Node(-1, Height).Expand().Direction(Axis.Horizontal).Gap(8).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.Scale(Height)).Expand().Direction(Axis.Horizontal).Gap(Theme.Scale(8f))
+                   .AlignContentY(0.5f).Enter())
         {
             if (snapshot.Count == 0)
             {
@@ -53,12 +54,13 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
         else
         {
             var rollup = BackgroundTaskTree.Rollup(snapshot, primary);
-            Label(gui, TaskText.Describe(text, primary, rollup), Theme.Ink);
+            gui.DrawText(TaskText.Describe(text, primary, rollup), Theme.Text(12), Theme.Ink, clip: true)
+                .ExpandWidth();
 
             // Work that has not reported yet has nothing honest to show, so it animates rather than
             // sitting at an unmoving zero.
             var fraction = rollup.Progress > 0 ? rollup.Progress : (float?)null;
-            gui.ProgressBar(fraction).Width(barWidth).Height(5);
+            gui.ProgressBar(fraction).Width(Theme.Scale(barWidth)).Height(Theme.Scale(5f));
 
             if (activeRoots > 1)
             {

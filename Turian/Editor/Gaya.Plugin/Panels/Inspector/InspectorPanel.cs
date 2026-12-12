@@ -618,6 +618,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     {
         assets.AssetAltered -= OnAssetAltered;
         ReleaseSubjectForm();
+        foreach (var icon in presentationIcons.Values) { icon.Image?.Dispose(); }
+        presentationIcons.Clear();
         referenceRegistration?.Dispose();
         preview.Dispose();
     }

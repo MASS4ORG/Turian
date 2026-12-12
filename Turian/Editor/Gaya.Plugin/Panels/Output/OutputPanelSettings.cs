@@ -47,4 +47,12 @@ public sealed class OutputPanelSettings
         get;
         set => field = value is >= 1 and <= 6 ? value : 1;
     } = 1;
+
+    /// <summary>How large the Output panel draws log text, in points before the active theme scale.</summary>
+    [EditorSetting("Text size")]
+    public int TextSize
+    {
+        get;
+        set => field = value is >= 8 and <= 20 ? value : 11;
+    } = 11;
 }

@@ -279,6 +279,13 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
 
         var t = Theme;
         SyncStyleSheets(gui);
+        gui.CurrentNodeScope.Set([
+            new LayoutNodeScopeTextSize { Value = t.Text(t.FontSize) },
+            ControlStyles.Value<ControlFontSize, float>(t.Text(t.FontSize)),
+            ControlStyles.Value<ControlCompactFontSize, float>(t.Text(t.FontSize)),
+            ControlStyles.Value<ControlFieldHeight, float>(t.Scale(ControlMetrics.FieldHeight)),
+            ControlStyles.Value<ControlCompactHeight, float>(t.Scale(ControlMetrics.CompactHeight)),
+        ]);
         gui.DrawRect(gui.ScreenRect, t.Background);
 
         using (gui.Node().Expand().Direction(Axis.Vertical).Gap(t.Gap).Padding(t.Gap).Enter())

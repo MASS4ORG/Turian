@@ -194,6 +194,15 @@ public class OutputPanelSettingsTests
     {
         Assert.Equal(value, new OutputPanelSettings { EntryLines = value }.EntryLines);
     }
+
+    /// <summary>Text size remains readable and bounded when restored from user settings.</summary>
+    [Theory]
+    [InlineData(7, 11)]
+    [InlineData(8, 8)]
+    [InlineData(16, 16)]
+    [InlineData(21, 11)]
+    public void TextSizeClampsToSupportedRange(int value, int expected) =>
+        Assert.Equal(expected, new OutputPanelSettings { TextSize = value }.TextSize);
 }
 
 /// <summary>

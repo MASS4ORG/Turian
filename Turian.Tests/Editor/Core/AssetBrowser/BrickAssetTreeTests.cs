@@ -24,12 +24,15 @@ public sealed class BrickAssetTreeTests : IDisposable
             Package(embedded, PackageOrigin.Embedded),
         };
 
-        var entries = new BrickAssetTree(files).Scan(project, packages);
+        var tree = new BrickAssetTree(files);
+        var entries = tree.Scan(project, packages);
 
         Assert.DoesNotContain(entries, entry => entry.AbsolutePath.Contains("Precast~", StringComparison.Ordinal));
         var source = Assert.Single(entries, entry => !entry.IsDirectory &&
             entry.AbsolutePath.EndsWith("InstalledComponent.cs", StringComparison.Ordinal));
         Assert.True(source.IsReadOnly);
+        var manifest = PackageManifest.Load(installed, ["turian"]);
+        Assert.Equal(manifest.DisplayName ?? manifest.Name, tree.DisplayName(installed));
         Assert.Equal(Asset.Load(source.AbsolutePath + ".meta")!.Id, source.AssetMetadata!.Id);
         Assert.All(entries.Where(entry => entry.AbsolutePath.StartsWith(embedded, StringComparison.Ordinal)),
             entry => Assert.False(entry.IsReadOnly));

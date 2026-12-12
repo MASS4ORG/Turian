@@ -270,19 +270,21 @@ public sealed class AssetBrowserInteractionTests
         var store = new EditorSettings(NullLogger.Instance, settingsPath);
         store.Register(browser.Preferences);
         browser.Invoke("SetFavorites", new[] { browser.Entry("a.txt") }, true);
-        browser.Preferences.ShowFavoritesInTree = true;
-        browser.Preferences.ViewMode = AssetBrowserViewMode.Tree;
+        browser.Preferences.ViewMode = AssetBrowserViewMode.Split;
         browser.Invoke("OnEditorSettingsChanged");
         browser.Frame();
         browser.Frame();
         browser.Click("treeview/row0");
-        Assert.True(browser.Field<bool>("favoritesOnly"));
+        Assert.Contains(browser.Entry("a.txt"), browser.Field<IReadOnlyList<AssetEntry>>("gridEntries"));
+        Assert.Contains(browser.Nodes(), static node => node.Id == "treeview/row0");
         browser.Panel.ClearFilters();
         browser.Preferences.ViewMode = AssetBrowserViewMode.Split;
         browser.Invoke("OnEditorSettingsChanged");
         browser.Frame();
         Assert.DoesNotContain(browser.Nodes(), static node => node.Id == "assets/view");
         Assert.Equal(AssetBrowserViewMode.Split, browser.Preferences.ViewMode);
+        Assert.All(browser.Field<List<TreeItem>>("rows"), static row =>
+            Assert.True(row.Tag is not AssetEntry entry || entry.IsDirectory));
         browser.Preferences.GridZoom = 160;
         store.NotifyChanged(AssetBrowserSettings.PageId);
         store.Save();
@@ -291,7 +293,6 @@ public sealed class AssetBrowserInteractionTests
             restored);
         Assert.Equal(160, restored.GridZoom);
         Assert.Equal(AssetBrowserViewMode.Split, restored.ViewMode);
-        Assert.True(restored.ShowFavoritesInTree);
         Assert.Contains(browser.Entry("a.txt").AbsolutePath, new AssetFavoritesStore(browser.Project).Paths);
     }
 

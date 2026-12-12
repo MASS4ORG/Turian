@@ -38,7 +38,7 @@ sealed partial class AssetBrowserPanel
         if (detailsDirty)
         {
             var folder = navigation.Current ?? settings.Settings!.AssetsAbsoluteDir;
-            var visible = AssetQuery.Apply(entries, folder, frameFilter, types, favorites!.Paths);
+            var visible = VisibleEntries(folder);
             detailsRows = [.. visible.Select(CreateDetailsRow)];
             detailsPaths = detailsRows.Select(static row => row.Entry.AbsolutePath).ToHashSet(StringComparer.Ordinal);
             detailsSource.Replace(detailsRows);

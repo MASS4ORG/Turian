@@ -55,7 +55,7 @@ public sealed class AssetBrowserFileDropTests
         var search = browser.Find("assets/searchField");
         var filters = browser.Find(compact ? "assets/filters" : "assets/tools");
         Assert.Same(filters, search.Parent);
-        Assert.Equal(5, filters.Children.Count);
+        Assert.Equal(4, filters.Children.Count);
         if (compact)
         {
             Assert.True(search.Rect.Y >= navigation.Y + navigation.H);

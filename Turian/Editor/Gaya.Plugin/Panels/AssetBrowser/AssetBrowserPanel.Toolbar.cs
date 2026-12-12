@@ -6,7 +6,6 @@ sealed partial class AssetBrowserPanel
     string search = "";
     IReadOnlyList<string> filterTypes = [];
     IReadOnlyList<string> filterLabels = [];
-    bool favoritesOnly;
     bool searchFocusRequested;
     AssetFilter frameFilter = new();
     IReadOnlyList<BreadcrumbItem> breadcrumbs = [];
@@ -109,7 +108,6 @@ sealed partial class AssetBrowserPanel
     void FilterGroup(Gui gui)
     {
         FilterControls(gui);
-        FavoriteControl(gui);
     }
 
     void SnapshotFilters(Gui gui)
@@ -121,7 +119,6 @@ sealed partial class AssetBrowserPanel
                 Name = search.Trim(),
                 Types = filterTypes.ToHashSet(),
                 Labels = filterLabels.ToHashSet(),
-                FavoritesOnly = favoritesOnly,
             };
         }
     }
@@ -145,13 +142,6 @@ sealed partial class AssetBrowserPanel
                 gui.ClearFocus();
             }
         }
-    }
-
-    void FavoriteControl(Gui gui)
-    {
-        var value = favoritesOnly;
-        gui.Checkbox(ref value, T("Fav"));
-        if (value != favoritesOnly) { favoritesOnly = value; QueryChanged(gui); }
     }
 
     void FilterControls(Gui gui)
@@ -200,7 +190,9 @@ sealed partial class AssetBrowserPanel
         }
     }
 
-    IReadOnlyList<BreadcrumbItem> BuildBreadcrumbs() => navigation.Current is { } current
+    IReadOnlyList<BreadcrumbItem> BuildBreadcrumbs() => navigation.Current == FavoritesFolderPath
+        ? [new BreadcrumbItem(T("Favorites"), () => NavigateTo(FavoritesFolderPath), IsCurrent: true)]
+        : navigation.Current is { } current
         ? [.. AssetPathSegments.Build(current, entries).Select(segment => new BreadcrumbItem(segment.Name,
             () => NavigateTo(segment.Path), IsCurrent: segment.Path == current,
             Children: [.. ChildrenOf(segment.Path).Where(entry => entry.IsDirectory)
@@ -244,7 +236,6 @@ sealed partial class AssetBrowserPanel
         search = "";
         filterTypes = [];
         filterLabels = [];
-        favoritesOnly = false;
         QueryChanged(gui);
     }
 
