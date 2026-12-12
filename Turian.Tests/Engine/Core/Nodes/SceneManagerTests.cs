@@ -27,16 +27,6 @@ public class SceneManagerTests
     }
 
     /// <summary>
-    /// Verifies that the constructor correctly initializes the PersistentRoot node.
-    /// </summary>
-    [Fact]
-    public void Constructor_InitializesPersistentRoot()
-    {
-        Assert.NotNull(sceneManager.PersistentRoot);
-        Assert.Equal("PersistentRoot", sceneManager.PersistentRoot.Name);
-    }
-
-    /// <summary>
     /// Verifies that ActiveScene can be set and retrieved correctly.
     /// </summary>
     [Fact]

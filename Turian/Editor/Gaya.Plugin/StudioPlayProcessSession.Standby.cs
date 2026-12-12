@@ -107,7 +107,7 @@ public sealed partial class StudioPlayProcessSession
         }
         catch (Exception error)
         {
-            logger.LogDebug(error, "Play standby worker could not be prepared");
+            studio.LogDebug(error, "Play standby worker could not be prepared");
         }
         finally
         {
@@ -224,7 +224,7 @@ public sealed partial class StudioPlayProcessSession
         catch (Exception error)
         {
             failedFingerprint = fingerprint;
-            logger.LogDebug(error, "Play standby worker could not start");
+            studio.LogDebug(error, "Play standby worker could not start");
         }
     }
 
@@ -282,7 +282,7 @@ public sealed partial class StudioPlayProcessSession
         if (string.IsNullOrWhiteSpace(workerPath) || !File.Exists(workerPath))
         {
             const string message = "Studio Play could not locate the Studio executable for its worker process.";
-            logger.LogError("{Message}", message);
+            studio.LogError("{Message}", message);
             throw new InvalidOperationException(message);
         }
         if (process is { } finished)

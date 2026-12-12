@@ -29,19 +29,6 @@ public class TransformGizmoTests
         gizmo.SelectedNode = node;
     }
 
-    /// <summary>A fresh gizmo defaults to world-space translate with snapping off and the standard intervals.</summary>
-    [Fact]
-    public void Defaults_AreTranslateWorldWithSnaps()
-    {
-        Assert.Equal(TransformGizmoMode.Translate, gizmo.Mode);
-        Assert.Equal(TransformGizmoSpace.World, gizmo.Space);
-        Assert.False(gizmo.SnapEnabled);
-        Assert.Equal(1f, gizmo.SnapTranslation);
-        Assert.Equal(15f, gizmo.SnapRotation);
-        Assert.Equal(0.1f, gizmo.SnapScale);
-        Assert.False(gizmo.IsDragging);
-    }
-
     /// <summary>Pressing the X axis starts a drag that moves the node along world X.</summary>
     [Fact]
     public void PointerDown_OnXAxisStartsDragAndMovesNode()

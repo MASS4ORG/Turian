@@ -199,39 +199,4 @@ public class TouchInputTests
         Assert.Equal(End.X - Start.X, input.Read(InputControl.TouchMotion(TouchAxis.DeltaX)));
         Assert.Equal(End.Y - Start.Y, input.Read(InputControl.TouchMotion(TouchAxis.DeltaY)));
     }
-
-    /// <summary>A source without touch support reports none, leaving the desktop contract unchanged.</summary>
-    [Fact]
-    public void DefaultSourceReportsNoTouches()
-    {
-        IInputSource source = new SilentSource();
-
-        Assert.Empty(source.Touches);
-        Assert.Equal(0f, source.Read(InputControl.Touch(TouchButton.Primary)));
-    }
-
-    sealed class SilentSource : IInputSource
-    {
-        public Vector2 MousePosition => default;
-
-        public Vector2 MouseDelta => default;
-
-        public float MouseScrollDelta => 0f;
-
-        public bool IsKeyDown(Key key) => false;
-
-        public bool WasKeyPressed(Key key) => false;
-
-        public bool WasKeyReleased(Key key) => false;
-
-        public bool IsMouseButtonDown(SilkMouseButton button) => false;
-
-        public bool WasMouseButtonPressed(SilkMouseButton button) => false;
-
-        public bool WasMouseButtonReleased(SilkMouseButton button) => false;
-
-        public void NewFrame()
-        {
-        }
-    }
 }

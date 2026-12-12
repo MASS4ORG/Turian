@@ -6,21 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Fixed: Studio localization of empty task details
 - Added: Japanese and Chinese translations
 - Added: Int and Short versions for Vector2 and Vector3
 - Added: Studio survives crashing scripts
 - Changed: Studio Play runs the game in its own process
 - Changed: external MASS4.Localization #302 #464
+- Changed: several small Studio QoL
 
 ## [5.9.0] - 2026-12-04
 
+- Added: playmode --out-every frame sequence
 - Changed: several code style optimizations
+- Changed: Settings scopes: Global, Workspace and Personal Workspace
+- Fixed: brick NuGet restore tolerates package version skew
 - Fixed: Studio startup in published desktop packages and recovery from invalid brick settings.
 - Fixed: headless playmode camera aspect
-- Added: playmode --out-every frame sequence
-- Fixed: brick NuGet restore tolerates package version skew
-- Changed: Settings scopes: Global, Workspace and Personal Workspace
 
 ## [5.8.0] - 2026-12-03
 

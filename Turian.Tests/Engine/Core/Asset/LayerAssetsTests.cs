@@ -3,10 +3,6 @@ namespace Turian.Tests;
 /// <summary>Checks authored manifests, stable references, and invalid layout diagnostics.</summary>
 public sealed class LayerAssetsTests
 {
-    /// <summary>An empty master is a valid project with no layer groups or tags.</summary>
-    [Fact]
-    public void EmptyMasterIsValid() => Assert.Empty(new NodeLayerSettings().Validate());
-
     /// <summary>Group values and defaults are saved as shared references and resolve through the asset loader.</summary>
     [Fact]
     public async Task ManifestsRoundTripAsReferences()

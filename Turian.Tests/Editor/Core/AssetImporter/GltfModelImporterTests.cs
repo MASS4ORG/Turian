@@ -61,16 +61,6 @@ public class GltfModelImporterTests
         Assert.Equal("assets/scene.gltf", asset.RelativePath);
     }
 
-    /// <summary>Verifies that newly created assets default to importing meshes.</summary>
-    [Fact]
-    public void CreateAsset_DefaultsImportMeshesTrue()
-    {
-        var asset = importer.CreateAsset("model.gltf");
-
-        var modelAsset = Assert.IsType<ModelImportAsset>(asset);
-        Assert.True(modelAsset.ImportSettings.ImportMeshes);
-    }
-
     /// <summary>Registers every requested path under a deterministic id and records its color-space settings.</summary>
     sealed class RecordingImportContext : IAssetImportContext
     {

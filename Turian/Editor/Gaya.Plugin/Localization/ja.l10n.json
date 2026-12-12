@@ -1891,6 +1891,12 @@
             "state": "translated"
         },
         {
+            "key": "Engine Logs",
+            "source": "Engine Logs",
+            "translation": "エンジンログ",
+            "state": "translated"
+        },
+        {
             "key": "Engines",
             "source": "Engines",
             "translation": null,
@@ -4904,12 +4910,6 @@
             "state": "translated"
         },
         {
-            "key": "Select a runtime node",
-            "source": "Select a runtime node",
-            "translation": "ランタイムノードを選択",
-            "state": "translated"
-        },
-        {
             "key": "Select all",
             "source": "Select all",
             "translation": "すべて選択",
@@ -5015,6 +5015,12 @@
             "key": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "source": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "translation": "ショートカット: {CommandId}に割り当てられた{Sequence}はキーシーケンスではありません",
+            "state": "translated"
+        },
+        {
+            "key": "Show Engine Logs",
+            "source": "Show Engine Logs",
+            "translation": "エンジンログを表示",
             "state": "translated"
         },
         {

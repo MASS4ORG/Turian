@@ -96,7 +96,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
                     Categories(gui, pages);
                 }
 
-                using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Scale(8f))
+                using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Scale(2f))
                            .Padding(Theme.Scale(16f), Theme.Scale(12f)).Enter())
                 {
                     gui.ScrollY();
@@ -306,7 +306,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
         var custom = fieldEditors?.Find(page.Id, field.Name);
         float? rowHeight = custom is null ? null : Theme.Scale(Theme.RowHeight * 8f);
 
-        using (gui.Node().ExpandWidth().Margin(0, 6f).Enter())
+        using (gui.Node().ExpandWidth().Enter())
         {
             if (gui.Pass == Pass.Pass2Render && modified && gui.GetInteractable().OnClick(MouseButton.Right))
             {

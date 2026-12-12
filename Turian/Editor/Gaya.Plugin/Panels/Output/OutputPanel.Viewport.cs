@@ -22,7 +22,7 @@ sealed partial class OutputPanel
         }
 
         var options = new LogProjectionOptions(filter, showErrors, showWarnings,
-            showLog, collapse, showInformation, settings.ShowStudio, localization.ActiveLocale, translateLog);
+            showLog, collapse, showInformation, settings.ShowEngineLogs, localization.ActiveLocale, translateLog);
         var priorRevision = projection.Revision;
         projection.Update(changes, options);
         if (changes.FirstId > projectionFirst)

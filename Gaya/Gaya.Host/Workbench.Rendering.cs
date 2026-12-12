@@ -241,6 +241,8 @@ public sealed partial class Workbench
         using (gui.AppBar(windowControls: !frameNativeTitlebar,
                    nativeTitlebar: frameNativeTitlebar, resizable: true, minimumWindowSize: new Vector2(640, 400)))
         {
+            // Guinevere controls without a size of their own inherit this, so they follow the Appearance text size.
+            gui.CurrentNodeScope.Set(new LayoutNodeScopeTextSize { Value = t.Text(t.FontSize) });
             using (gui.Node(-1, height, "menubar").Direction(Axis.Horizontal).Enter())
             {
                 gui.CurrentNodeScope.Set([

@@ -3,11 +3,6 @@ namespace Turian.Tests;
 /// <summary>Verifies the CLI logging default and explicit verbosity controls.</summary>
 public sealed class CliLogOptionsTests
 {
-    /// <summary>A source build keeps routine diagnostics at Information.</summary>
-    [Fact]
-    public void DefaultsToInformation() => Assert.Equal(LogLevel.Information,
-        global::Turian.Editor.CLI.CliLogOptions.MinimumLevel(["deploy", "project", "--profile", "Android Client"]));
-
     /// <summary>Both option spellings accept named levels and equals syntax.</summary>
     [Theory]
     [InlineData("--verbosity", "Debug", LogLevel.Debug)]

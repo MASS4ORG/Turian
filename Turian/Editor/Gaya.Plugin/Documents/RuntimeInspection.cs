@@ -2,10 +2,14 @@ using System.Text.Json;
 
 namespace Gaya.Plugin.Turian;
 
-/// <summary>Draws and edits the playing hierarchy using only data received from its worker.</summary>
-sealed class RuntimeInspection(StudioPlayProcessSession session, StudioLocalization? localization = null)
+/// <summary>
+/// Draws and edits the playing hierarchy using only data received from its worker. The Inspector shows a runtime
+/// node only while one is selected in the runtime tree; an editor selection made afterwards takes the Inspector back.
+/// </summary>
+sealed class RuntimeInspection
 {
-    readonly StudioLocalization text = localization ?? new StudioLocalization();
+    readonly StudioPlayProcessSession session;
+    readonly StudioLocalization text;
     readonly List<TreeItem> rows = [];
     TreeViewState tree = new();
     PlayRuntimeResult? frameResult;
@@ -14,6 +18,28 @@ sealed class RuntimeInspection(StudioPlayProcessSession session, StudioLocalizat
     long snapshotRequested;
     Edit? edit;
     string value = "";
+
+    /// <summary>Creates the view and drops its runtime selection whenever the editor's selection changes.</summary>
+    /// <param name="session">The play session whose worker supplies the hierarchy.</param>
+    /// <param name="inspector">The editor selection that takes the Inspector back from a runtime node.</param>
+    /// <param name="localization">Translates the view's strings; null leaves them in English.</param>
+    public RuntimeInspection(StudioPlayProcessSession session, NodeInspectorController? inspector = null,
+        StudioLocalization? localization = null)
+    {
+        this.session = session;
+        text = localization ?? new StudioLocalization();
+        if (inspector is not null)
+        {
+            inspector.Selection.Changed += ClearSelection;
+        }
+    }
+
+    /// <summary>Forgets the runtime node, so the Inspector shows the editor's selection again.</summary>
+    internal void ClearSelection()
+    {
+        selected = null;
+        edit = null;
+    }
 
     internal bool RenderTree(Gui gui, string? documentId)
     {
@@ -51,11 +77,22 @@ sealed class RuntimeInspection(StudioPlayProcessSession session, StudioLocalizat
             return false;
         }
 
-        var snapshot = frameResult?.Snapshot;
-        if (snapshot is null || selected is not { } id || Find(snapshot.Root, id) is not { } node)
+        // Without a runtime node picked, the Inspector shows the editor's own selection.
+        if (selected is not { } id)
         {
-            DrawLine(gui, text.T("Select a runtime node"), "runtime/inspector/status");
+            return false;
+        }
+
+        var snapshot = frameResult?.Snapshot;
+        if (snapshot is null)
+        {
+            DrawLine(gui, text.T("Loading runtime hierarchy"), "runtime/inspector/status");
             return true;
+        }
+
+        if (Find(snapshot.Root, id) is not { } node)
+        {
+            return false;
         }
 
         DrawMember(gui, snapshot.SceneRevision, node.Id, null, "Name", JsonSerializer.Serialize(node.Name));

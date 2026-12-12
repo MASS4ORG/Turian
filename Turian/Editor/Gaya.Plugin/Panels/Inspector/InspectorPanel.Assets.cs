@@ -68,7 +68,7 @@ sealed partial class InspectorPanel
     {
         var single = frameAssets.Count == 1;
         using (gui.Node(-1, Theme.Scale(24f), "inspector/asset/name").ExpandWidth()
-                   .Padding(6, 2).AlignContentY(0.5f).Enter())
+                   .Padding(6, 2).Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
         {
             if (!single)
             {
@@ -80,8 +80,16 @@ sealed partial class InspectorPanel
             var interactable = gui.GetInteractable();
             var hot = interactable.OnHover();
             gui.CurrentNode.Cursor(PointerCursor.Hand);
-            gui.DrawText(AssetHeading(inspection, text), Theme.Text(13), hot ? Theme.AccentHover : Theme.Info,
-                centerInRect: false);
+            using (gui.Node(Theme.Scale(16f), Theme.Scale(16f), "inspector/asset/icon").Enter())
+            {
+                _ = gui.ThemedIcon(KindIcon(inspection), Theme.Text(13), hot ? 1f : 0.85f);
+            }
+
+            using (gui.Node().Expand().Enter())
+            {
+                gui.DrawText(AssetHeading(inspection, text), Theme.Text(13), hot ? Theme.AccentHover : Theme.Info,
+                    centerInRect: false);
+            }
 
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick() && inspection.Metadata is { } metadata)
             {
@@ -89,6 +97,10 @@ sealed partial class InspectorPanel
             }
         }
     }
+
+    /// <summary>The icon the asset browser gives this asset's type, so the name row shows the browser's glyph.</summary>
+    string KindIcon(AssetInspection inspection) =>
+        types?.Resolve(inspection.AbsolutePath)?.DefaultIcon ?? Icons.AssetFile;
 
     /// <summary>
     /// The asset's file name followed by its kind in parentheses, the way Unity titles an inspected asset; the

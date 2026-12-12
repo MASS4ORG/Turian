@@ -41,7 +41,7 @@ sealed class InspectorInstances(IPanelRegistry panels)
                 sp.GetRequiredService<LayerFilter>(),
                 sp.GetRequiredService<InspectorSourceCatalog>(),
                 sp.GetRequiredService<IDocumentService>(), sp.GetService<RuntimeInspection>(),
-                sp.GetRequiredService<StudioLocalization>())));
+                sp.GetRequiredService<StudioLocalization>(), sp.GetService<AssetTypeCatalog>())));
 
     }
 }

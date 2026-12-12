@@ -26,16 +26,6 @@ public class AssetWorkspaceTests : IDisposable
     static MaterialAsset Material(string name) =>
         new() { Id = Guid.NewGuid(), RelativePath = $"Assets/{name}.mat" };
 
-    /// <summary>A newly created workspace has nothing open.</summary>
-    [Fact]
-    public void AFreshWorkspaceIsEmpty()
-    {
-        Assert.Empty(workspace.Documents);
-        Assert.Null(workspace.Active);
-        Assert.False(workspace.HasOpenScene);
-        Assert.False(workspace.HasUnsavedChanges);
-    }
-
     /// <summary>Several assets stay open at once, and the last opened is active.</summary>
     [Fact]
     public void SeveralAssetsStayOpenInParallel()

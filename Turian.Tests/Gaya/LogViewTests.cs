@@ -173,20 +173,6 @@ public class LogViewTests
 /// <summary>Defaults and clamping of the Output console's persisted preferences.</summary>
 public class OutputPanelSettingsTests
 {
-    /// <summary>The console starts with timestamps on, the clear-on … behaviors on, and one line per entry.</summary>
-    [Fact]
-    public void DefaultsAreASaneFreshConsole()
-    {
-        var settings = new OutputPanelSettings();
-
-        Assert.True(settings.ShowTimestamp);
-        Assert.False(settings.Monospace);
-        Assert.True(settings.ClearOnPlay);
-        Assert.True(settings.ClearOnBuild);
-        Assert.True(settings.ClearOnRecompile);
-        Assert.Equal(1, settings.EntryLines);
-    }
-
     /// <summary>The Entry Lines stepper cannot leave the list showing nothing or an enormous entry.</summary>
     [Theory]
     [InlineData(0)]

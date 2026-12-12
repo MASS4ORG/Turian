@@ -19,6 +19,47 @@ public sealed class PlayChildOutputTests
     public void MapsTheChildConsolePrefixToALogLevel(string line, PlayProcessStream stream, LogLevel expected) =>
         Assert.Equal(expected, StudioPlayProcessSession.ChildLogLevel(new PlayProcessOutput(stream, line)));
 
+    /// <summary>A child line that names an engine category is Studio output; a project category is not.</summary>
+    [Theory]
+    [InlineData("Turian[0] play-input", true)]
+    [InlineData("Turian.Engine.Core[0] started", true)]
+    [InlineData("MyGame[0] player spawned", false)]
+    [InlineData("plain output", false)]
+    public void ClassifiesEngineLinesAsStudioOutput(string line, bool engine) =>
+        Assert.Equal(engine, StudioPlayProcessSession.IsEngineLine(line));
+
+    /// <summary>Engine lines go to the Studio log, so the Output's Studio filter hides them; project lines do not.</summary>
+    [Fact]
+    public async Task RoutesEngineLinesToTheStudioLog()
+    {
+        LogBuffer.Clear();
+        try
+        {
+            var session = new StudioPlayProcessSession(null, LogBuffer.Provider.CreateLogger("Project.Play"),
+                LogBuffer.Provider.CreateLogger("Studio.Play"));
+            typeof(StudioPlayProcessSession).GetField("playing", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(session, true);
+            var onOutput = (Func<PlayProcessOutput, ValueTask>)Delegate.CreateDelegate(
+                typeof(Func<PlayProcessOutput, ValueTask>), session, "OnOutput");
+            await onOutput(new PlayProcessOutput(PlayProcessStream.StandardOutput,
+                "info: Turian[0] Compiling user code"));
+            await onOutput(new PlayProcessOutput(PlayProcessStream.StandardOutput, "MyGame[0] player spawned"));
+
+            var engine = Assert.Single(LogBuffer.Snapshot(),
+                static line => line.Text.Contains("Compiling user code", StringComparison.Ordinal));
+            Assert.Equal("Studio.Play", engine.Category);
+            Assert.True(engine.IsInternal);
+            var project = Assert.Single(LogBuffer.Snapshot(),
+                static line => line.Text.Contains("player spawned", StringComparison.Ordinal));
+            Assert.Equal("Project.Play", project.Category);
+            Assert.False(project.IsInternal);
+        }
+        finally
+        {
+            LogBuffer.Clear();
+        }
+    }
+
     /// <summary>The unexpected-exit record carries the exit code, the first 10 stderr lines and the last 40.</summary>
     [Fact]
     public async Task UnexpectedExitRecordCarriesTheFirstAndLastStderrLines()

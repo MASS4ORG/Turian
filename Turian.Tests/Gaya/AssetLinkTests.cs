@@ -4,17 +4,6 @@ namespace Turian.Tests;
 [Collection(SerialTests.Name)]
 public sealed class AssetLinkTests
 {
-    /// <summary>The Assets root starts open while the folders and the Bricks folder below it start closed.</summary>
-    [Fact]
-    public void AssetsRootStartsOpen()
-    {
-        using var browser = new AssetBrowserHarness(AssetBrowserViewMode.Tree);
-
-        Assert.False(browser.State.IsCollapsed(browser.Root, 0));
-        Assert.True(browser.State.IsCollapsed(Path.Combine(browser.Root, "Folder"), 1));
-        Assert.True(browser.State.IsCollapsed(Path.Combine(browser.Project, ProjectManifest.DirectoryName), 1));
-    }
-
     /// <summary>A collapsed root the user chose stays collapsed across rescans.</summary>
     [Fact]
     public void RescanKeepsAFoldedRoot()

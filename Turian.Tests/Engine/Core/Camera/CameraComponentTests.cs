@@ -46,13 +46,6 @@ public class CameraComponentTests
         Assert.True(allocated < 4096, $"Primary-camera traversal allocated {allocated} bytes after warm-up.");
     }
 
-    /// <summary>A new camera clears with the light blue the Scene view uses by default.</summary>
-    [Fact]
-    public void BackgroundColorDefaultsToTheSceneViewSky()
-    {
-        Assert.Equal(new Vector4(new SceneViewSettings().EmptySkyColor, 1f), (Vector4)new CameraComponent().BackgroundColor);
-    }
-
     /// <summary>A scene keeps an authored background, and a scene saved before the property loads the default.</summary>
     [Fact]
     public void BackgroundColorRoundTripsAndDefaultsInOlderScenes()

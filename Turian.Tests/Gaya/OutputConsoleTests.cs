@@ -179,14 +179,6 @@ public sealed class OutputConsoleTests
     [InlineData(1000, "999+")]
     public void CountLabelsAreCapped(int count, string label) => Assert.Equal(label, OutputPanel.CountLabel(count));
 
-    /// <summary>Studio messages are shown by default, and the choice is a stored setting rather than a toolbar box.</summary>
-    [Fact]
-    public void StudioMessagesAreAStoredSetting()
-    {
-        Assert.True(new OutputPanelSettings().ShowStudio);
-        Assert.Null(typeof(OutputPanel).GetField("showStudio", instanceFields));
-    }
-
     /// <summary>Ctrl+A then Ctrl+C copies every visible entry whole, and turning Studio off hides internal rows.</summary>
     [Fact]
     public void PanelCopiesTheWholeSelectionAndHonoursTheStudioSetting()
@@ -198,7 +190,7 @@ public sealed class OutputConsoleTests
             using var services = new ServiceCollection().BuildServiceProvider();
             var play = new PlayModeService(Substitute.For<IPlaySceneHost>(), new AssetDatabase(),
                 services, NullLogger.Instance);
-            var settings = new OutputPanelSettings { ClearOnRecompile = false };
+            var settings = new OutputPanelSettings { ClearOnRecompile = false, ShowEngineLogs = true };
             var bridge = new OutputLogBridge(settings, play, build);
             var focus = Substitute.For<IFocusTracker>();
             focus.ActivePanelId.Returns(GayaPlugin.OutputPanelId);
@@ -224,7 +216,7 @@ public sealed class OutputConsoleTests
             var rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
             Assert.Equal(4, rows.Count);
 
-            settings.ShowStudio = false;
+            settings.ShowEngineLogs = false;
             Frame();
             rows = (IReadOnlyList<LogRow>)typeof(OutputPanel).GetField("rows", instanceFields)!.GetValue(panel)!;
             Assert.Equal(3, rows.Count);

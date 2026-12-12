@@ -5,7 +5,7 @@ namespace Turian.Tests;
 /// </summary>
 public sealed class StudioStringTableParityTests
 {
-    const string RequireCompleteTranslationsVariable = "TURIAN_REQUIRE_COMPLETE_TRANSLATIONS";
+    internal const string RequireCompleteTranslationsVariable = "TURIAN_REQUIRE_COMPLETE_TRANSLATIONS";
 
     static string Describe(IEnumerable<string> keys) => string.Join('\n', keys.Select(static key => $"  {key}"));
 
@@ -135,7 +135,7 @@ public sealed class StudioStringTableParityTests
         }
     }
 
-    static bool RequireCompleteTranslations =>
+    internal static bool RequireCompleteTranslations =>
         Environment.GetEnvironmentVariable(RequireCompleteTranslationsVariable) == "1";
 
     static List<string> TranslationIssues(string locale, IEnumerable<string> expectedKeys,

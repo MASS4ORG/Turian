@@ -1643,6 +1643,11 @@
             "note": "Stages turning a brick on."
         },
         {
+            "key": "Engine Logs",
+            "source": "Engine Logs",
+            "translation": "Logs do motor"
+        },
+        {
             "key": "Engines",
             "source": "Engines",
             "translation": null,
@@ -4236,11 +4241,6 @@
             "translation": "Ferramenta Selecionar"
         },
         {
-            "key": "Select a runtime node",
-            "source": "Select a runtime node",
-            "translation": "Selecione um nó em execução"
-        },
-        {
             "key": "Select all",
             "source": "Select all",
             "translation": "Selecionar tudo"
@@ -4331,6 +4331,11 @@
             "key": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "source": "Shortcuts: {Sequence} bound to {CommandId} is not a key sequence",
             "translation": "Atalhos: {Sequence}, associado a {CommandId}, não é uma sequência de teclas"
+        },
+        {
+            "key": "Show Engine Logs",
+            "source": "Show Engine Logs",
+            "translation": "Mostrar logs do motor"
         },
         {
             "key": "Show Normal Axis",

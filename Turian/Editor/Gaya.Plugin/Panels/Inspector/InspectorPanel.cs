@@ -11,7 +11,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     InspectorSettings settings, Vulkan vulkan, AssetPreviewCatalog previews, UndoService undo, AssetAutoSave autoSave,
     PrefabOverrideOperations prefabOperations, PrefabStage prefabStage, AssetDatabase database,
     LayerFilter? layers = null, InspectorSourceCatalog? sources = null, IDocumentService? documents = null,
-    RuntimeInspection? runtimeInspection = null, StudioLocalization? localization = null)
+    RuntimeInspection? runtimeInspection = null, StudioLocalization? localization = null,
+    AssetTypeCatalog? types = null)
     : IPanel, IDisposable
 {
     readonly StudioLocalization text = localization ?? new StudioLocalization();

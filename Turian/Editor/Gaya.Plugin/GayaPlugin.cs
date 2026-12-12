@@ -40,7 +40,7 @@ public sealed class GayaPlugin : IPlugin
     {
         context.Services.AddEditorServices(context.Logger);
         context.Services.AddSingleton(_ => new StudioPlayProcessSession(Environment.ProcessPath,
-            LogBuffer.Provider.CreateLogger("Project.Play")));
+            LogBuffer.Provider.CreateLogger("Project.Play"), LogBuffer.Provider.CreateLogger("Studio.Play")));
         context.Services.AddSingleton<IUiBlocker, BackgroundTaskUiBlocker>();
         context.Services.AddSingleton<GameKeyboardInput>();
         context.Services.AddSingleton<IWindowIdentity, ProjectWindowIdentity>();

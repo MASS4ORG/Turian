@@ -166,6 +166,27 @@ public sealed class RuntimeInspectionTests
             value.GetType().GetProperty(name)!.GetValue(value);
     }
 
+    /// <summary>The Inspector shows a runtime node only once one is picked; an editor selection takes it back.</summary>
+    [Fact]
+    public void InspectorFollowsTheEditorUntilARuntimeNodeIsPicked()
+    {
+        using var host = new Harness();
+        var beforePick = true;
+        host.Frame(gui => beforePick = host.Inspection.RenderInspector(gui, "runtime-doc"));
+        Assert.False(beforePick);
+
+        host.Frame(gui => host.Inspection.RenderTree(gui, "runtime-doc"));
+        host.ClickTree(FindTreeRow(host.Gui.RootNode!, host.Root.Id, 0));
+        var picked = false;
+        host.Frame(gui => picked = host.Inspection.RenderInspector(gui, "runtime-doc"));
+        Assert.True(picked);
+
+        host.Inspection.ClearSelection();
+        var afterEditorSelection = true;
+        host.Frame(gui => afterEditorSelection = host.Inspection.RenderInspector(gui, "runtime-doc"));
+        Assert.False(afterEditorSelection);
+    }
+
     static IEnumerable<LayoutNode> Descendants(LayoutNode node) =>
         new[] { node }.Concat(node.Children.SelectMany(Descendants));
 

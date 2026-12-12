@@ -13,7 +13,11 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     const int StderrTailLength = 40;
     static readonly string[] ChildLevelPrefixes = ["crit: ", "fail: ", "warn: ", "info: ", "dbug: ", "trce: "];
 
+    // The child's console format: its logger category, then the event id in brackets, then the message.
+    static readonly Regex ChildCategory = new(@"^(?<category>[A-Za-z][\w.]*)\[\d+\] ", RegexOptions.Compiled);
+
     readonly ILogger logger;
+    readonly ILogger studio;
     readonly string? workerPath;
     readonly object gate = new();
     readonly PlayInputLatency latency = new();
@@ -43,10 +47,14 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     PlayProjectInput? projectInput;
 
     /// <summary>Creates a process session from the Studio executable path.</summary>
-    public StudioPlayProcessSession(string? workerPath, ILogger logger)
+    /// <param name="workerPath">The Studio executable that runs the child process, or null when none is launched.</param>
+    /// <param name="logger">Receives the child's output from project code.</param>
+    /// <param name="studio">Receives Studio's own diagnostics and the engine's output; null logs them to <paramref name="logger"/>.</param>
+    public StudioPlayProcessSession(string? workerPath, ILogger logger, ILogger? studio = null)
     {
         this.workerPath = workerPath;
         this.logger = logger;
+        this.studio = studio ?? logger;
     }
 
     /// <summary>Gets whether a child session is playing; a standby worker that has not been started is not active.</summary>
@@ -163,7 +171,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         }
         catch (Exception ex)
         {
-            logger.LogDebug(ex, "Play child stop message could not be sent");
+            studio.LogDebug(ex, "Play child stop message could not be sent");
         }
         controls?.Writer.TryComplete();
         if (writerTask is not null)
@@ -171,7 +179,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
             try { await writerTask.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); }
             catch (Exception ex) when (ex is TimeoutException or IOException or OperationCanceledException)
             {
-                logger.LogDebug(ex, "Play worker control writer did not drain before stop");
+                studio.LogDebug(ex, "Play worker control writer did not drain before stop");
             }
         }
         process = null;
@@ -228,7 +236,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
             }
             catch (IOException ex)
             {
-                logger.LogWarning(ex, "Could not delete Play scene snapshot {Path}", path);
+                studio.LogWarning(ex, "Could not delete Play scene snapshot {Path}", path);
             }
         }
         try
@@ -237,7 +245,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         }
         catch (IOException ex)
         {
-            logger.LogWarning(ex, "Could not delete Play project input snapshot");
+            studio.LogWarning(ex, "Could not delete Play project input snapshot");
         }
     }
 
@@ -377,7 +385,9 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
             }
         }
         // Output from a standby worker is only diagnostic: its startup text must not read as a Play log.
-        logger.Log(playing ? ChildLogLevel(output) : LogLevel.Debug, "{Line}", ChildMessage(output.Line));
+        var text = ChildMessage(output.Line);
+        var target = IsEngineLine(text) ? studio : logger;
+        target.Log(playing ? ChildLogLevel(output) : LogLevel.Debug, "{Line}", text);
         return ValueTask.CompletedTask;
     }
 
@@ -387,6 +397,15 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         var prefix = ChildLevelPrefixes.FirstOrDefault(candidate =>
             line.StartsWith(candidate, StringComparison.Ordinal));
         return prefix is null ? line : line[prefix.Length..];
+    }
+
+    /// <summary>
+    /// Whether a child line names an engine category, such as <c>Turian[0]</c>: that is Studio output, not project output.
+    /// </summary>
+    internal static bool IsEngineLine(string text)
+    {
+        var match = ChildCategory.Match(text);
+        return match.Success && LogOrigin.IsInternal(match.Groups["category"].Value);
     }
 
     /// <summary>Maps the console level prefix the child's logger writes to a log level, else falls back to its stream.</summary>
@@ -419,13 +438,13 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
             }
             if (wasPlaying)
             {
-                logger.LogError(transportFailure, "Play child exited unexpectedly (PID {ProcessId}, exit code {ExitCode}, "
+                studio.LogError(transportFailure, "Play child exited unexpectedly (PID {ProcessId}, exit code {ExitCode}, "
                     + "session {SessionId}, generation {Generation}, revision {ProjectRevision})\n{StderrTail}",
                     exit.ProcessId, exit.ExitCode, sessionId, generation, 1, tail);
             }
             else
             {
-                logger.LogWarning("Play standby worker exited unexpectedly (PID {ProcessId}, exit code {ExitCode})\n{StderrTail}",
+                studio.LogWarning("Play standby worker exited unexpectedly (PID {ProcessId}, exit code {ExitCode})\n{StderrTail}",
                     exit.ProcessId, exit.ExitCode, tail);
             }
         }
@@ -436,7 +455,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         }
         if (latency.Count > 0)
         {
-            logger.LogInformation("Play input latency p95 {Milliseconds} over {Samples} samples",
+            studio.LogInformation("Play input latency p95 {Milliseconds} over {Samples} samples",
                 Math.Round(latency.P95Milliseconds(), 1), latency.Count);
         }
         State = PlayState.Stopped;
