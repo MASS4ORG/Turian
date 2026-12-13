@@ -119,7 +119,7 @@ public sealed class AssemblySlotManager
             Serializer.ResetOptions();
             UserCodeTypeManifest.RegisterFromManifest(assemblyPath, userAssemblies, logger);
 
-            logger.LogInformation("Assembly swapped to {Slot}: {Path}", activeSlot, assemblyPath);
+            logger.LogDebug("Assembly swapped to {Slot}: {Path}", activeSlot, assemblyPath);
             return true;
         }
         catch (Exception ex)

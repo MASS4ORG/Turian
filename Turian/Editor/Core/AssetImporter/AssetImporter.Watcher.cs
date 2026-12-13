@@ -75,7 +75,7 @@ public sealed partial class AssetImporter
             return;
         }
 
-        logger.LogInformation(
+        logger.LogDebug(
             "Asset metadata {Action}: {MetaFilePath}",
             overwriteExisting ? "updated" : "created",
             DisplayPath(metaFilePath));
@@ -467,11 +467,6 @@ public sealed partial class AssetImporter
         };
 
         Serializer.Save(manifestPath, manifest);
-
-        logger.LogInformation(
-            "Imported asset {Source} into cache: {Target}",
-            DisplaySource(sourceFilePath, asset.Id),
-            DisplayPath(primaryArtifactPath));
         return true;
     }
 

@@ -128,6 +128,38 @@ public class GltfModelImporterTests
         }
     }
 
+    /// <summary>Verifies that glTF alpha modes map onto materials, and that a missing mode defaults to opaque with a 0.5 cutoff.</summary>
+    [Fact]
+    public void CreateChildAssets_MapsAlphaModeAndCutoff()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"gltf-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var gltfPath = Path.Combine(dir, "alpha.gltf");
+            File.WriteAllText(gltfPath, @"{
+                ""asset"":{""version"":""2.0""},
+                ""materials"":[
+                    {""alphaMode"":""MASK"",""alphaCutoff"":0.25},
+                    {""alphaMode"":""BLEND""},
+                    {}]
+            }");
+
+            var materials = importer.CreateChildAssets(Guid.NewGuid(), gltfPath, new RecordingImportContext())
+                .OfType<MaterialAsset>().ToList();
+
+            Assert.Equal(AlphaMode.Mask, materials[0].AlphaMode);
+            Assert.Equal(0.25f, materials[0].AlphaCutoff);
+            Assert.Equal(AlphaMode.Blend, materials[1].AlphaMode);
+            Assert.Equal(AlphaMode.Opaque, materials[2].AlphaMode);
+            Assert.Equal(0.5f, materials[2].AlphaCutoff);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     /// <summary>
     /// Verifies that an embedded image becomes a child texture whose payload is the image's own
     /// bytes, so it decodes like a file rather than as the child's metadata.

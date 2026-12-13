@@ -12,6 +12,8 @@ namespace Turian.Engine.Core;
 /// <param name="RenderLayer">The owning node's rendering layer index.</param>
 /// <param name="Color">The per-instance tint multiplied into the base color.</param>
 /// <param name="CustomData">Free per-instance values passed to the shader.</param>
+/// <param name="Blended">True when the draw is alpha-blended and is recorded after every opaque draw.</param>
+/// <param name="ViewDepth">The view-space depth of a blended draw's bounds centre; the farther draw is recorded first.</param>
 readonly record struct DrawItem(
     VulkanModel Model,
     int SubMesh,
@@ -23,7 +25,9 @@ readonly record struct DrawItem(
     Bounds WorldBounds = default,
     int RenderLayer = 0,
     Color Color = default,
-    Vector4 CustomData = default);
+    Vector4 CustomData = default,
+    bool Blended = false,
+    float ViewDepth = 0f);
 
 /// <summary>
 /// The scene content one frame draws: models and lights gathered from a structural index, and the submesh draws sorted so
@@ -136,8 +140,9 @@ sealed class RenderList
     public static long SortKey(int materialOrder, int modelOrder) => ((long)materialOrder << 32) | (uint)modelOrder;
 
     /// <summary>
-    /// Orders <see cref="Draws"/> by material, model, then submesh, so recording rebinds as little as possible and
-    /// draws of the same submesh are contiguous and can merge into one instanced draw.
+    /// Orders <see cref="Draws"/> opaque first, by material, model, then submesh, so recording rebinds as little as
+    /// possible and draws of the same submesh are contiguous and can merge into one instanced draw. Blended draws
+    /// follow, farthest first, so each composites over everything behind it.
     /// </summary>
     public void Sort()
     {
@@ -154,6 +159,21 @@ sealed class RenderList
 
     static int Compare(in DrawItem a, in DrawItem b)
     {
+        if (a.Blended != b.Blended)
+        {
+            return a.Blended ? 1 : -1;
+        }
+
+        if (a.Blended)
+        {
+            // View space looks down -Z, so the farther draw has the smaller depth and is recorded first.
+            var depth = a.ViewDepth.CompareTo(b.ViewDepth);
+            if (depth != 0)
+            {
+                return depth;
+            }
+        }
+
         var order = a.SortKey.CompareTo(b.SortKey);
         if (order == 0)
         {

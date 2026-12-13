@@ -6,8 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Changed: new icon set
+- Added: material alpha modes opaque, mask and blend #4
 - Added: game view resolution and options #176
+- Changed: new icon set
+- Changed: standard shader compiled from Slang #60
 
 ## [5.10.0] - 2026-12-12
 

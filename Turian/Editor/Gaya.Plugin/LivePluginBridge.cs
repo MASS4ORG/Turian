@@ -110,7 +110,7 @@ sealed class LivePluginBridge : IDisposable
                 lifetimes.Add(plugin.Activate(context)
                               ?? throw new InvalidOperationException("Activate returned no lifetime."));
                 var added = DocumentKindIds().Except(before).ToList();
-                log.LogInformation("Editor plugin {Plugin} activated; document kinds added: {Kinds}", type.FullName,
+                log.LogDebug("Editor plugin {Plugin} activated; document kinds added: {Kinds}", type.FullName,
                     added.Count == 0 ? "none" : string.Join(", ", added));
             }
             catch (Exception ex)

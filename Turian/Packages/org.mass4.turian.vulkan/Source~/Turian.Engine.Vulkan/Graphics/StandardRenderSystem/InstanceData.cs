@@ -2,7 +2,7 @@ namespace Turian.Engine.Core;
 
 /// <summary>
 /// Per-instance shader data read at set 2, binding 0 by <c>gl_InstanceIndex</c>; must match <c>InstanceData</c> in
-/// standardShader.vert (std430, 160 bytes).
+/// standardShader.slang (std430, 160 bytes).
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
 struct InstanceData

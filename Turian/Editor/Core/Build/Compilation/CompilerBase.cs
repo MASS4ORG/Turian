@@ -71,10 +71,6 @@ public abstract class CompilerBase(IAppSettings settings, ILogger logger)
                     await RestorePackages(csprojFilePath).ConfigureAwait(false);
                     UpdateRestoreStamp(csprojFilePath);
                 }
-                else
-                {
-                    Logger.LogInformation("Skipping package restore; project inputs unchanged: {Path}", csprojFilePath);
-                }
             }
             catch (Exception e)
             {
@@ -114,7 +110,7 @@ public abstract class CompilerBase(IAppSettings settings, ILogger logger)
     /// <summary>Restores NuGet packages for the given project.</summary>
     public async Task RestorePackages(string csprojFilePath)
     {
-        Logger.LogInformation("Restoring packages: {Path}", csprojFilePath);
+        Logger.LogDebug("Restoring packages: {Path}", csprojFilePath);
 
         var startInfo = new ProcessStartInfo(DotnetLocator.Find())
         {
@@ -145,8 +141,6 @@ public abstract class CompilerBase(IAppSettings settings, ILogger logger)
             Logger.LogError("Package restore failed.\nSTDOUT:\n{Out}\nSTDERR:\n{Err}", stdout, stderr);
             throw new InvalidOperationException("Package restore failed.");
         }
-
-        Logger.LogInformation("Package restore succeeded");
     }
 
     /// <summary>

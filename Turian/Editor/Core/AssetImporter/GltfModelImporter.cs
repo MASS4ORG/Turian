@@ -325,6 +325,22 @@ public class GltfModelImporter : IAssetImporter
             asset.EmissiveFactor = new Vector3(ef[0].GetSingle(), ef[1].GetSingle(), ef[2].GetSingle());
         }
 
+        // glTF defaults: OPAQUE, and a cutoff of 0.5 that only MASK reads.
+        if (mat.TryGetProperty("alphaMode", out var am))
+        {
+            asset.AlphaMode = am.GetString() switch
+            {
+                "MASK" => AlphaMode.Mask,
+                "BLEND" => AlphaMode.Blend,
+                _ => AlphaMode.Opaque,
+            };
+        }
+
+        if (mat.TryGetProperty("alphaCutoff", out var ac))
+        {
+            asset.AlphaCutoff = ac.GetSingle();
+        }
+
         if (mat.TryGetProperty("normalTexture", out var nt))
         {
             asset.NormalTexture = TextureRefFromInfo(nt, textureToImage, imageIds);

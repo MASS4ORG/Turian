@@ -6,9 +6,11 @@ This guide explains how to build Turian on your local machine.
 
 1. **.NET 10 SDK**: [Download here](https://dotnet.microsoft.com/download/dotnet/10.0).
 2. **Vulkan SDK**: Required for shader compilation and development.
-3. **glslc**: Part of the Vulkan SDK or via package manager:
+3. **glslc**: Part of the Vulkan SDK or via package manager. Compiles the remaining GLSL shaders:
    - Ubuntu: `sudo apt-get install glslc`
    - Windows: Included in Vulkan SDK.
+
+The Slang standard shader (`standardShader.slang`) is compiled by the `Slangc.NET` package, which the build restores. No separate Slang install is needed.
 
 ## Build Steps
 
@@ -20,7 +22,7 @@ Turian uses [Nuke Build](https://nuke.build/) for orchestration.
 ```
 This will:
 - Restore dependencies
-- Compile GLSL shaders to SPIR-V
+- Compile GLSL shaders to SPIR-V with `glslc`, and the Slang standard shader with Slangc.NET
 - Build all C# projects
 
 ### 2. Run Tests

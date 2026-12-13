@@ -94,7 +94,6 @@ public abstract class ProjectDirectoryWatcher : IDisposable
         watcher.Deleted += OnDeletedCore;
         watcher.Renamed += OnRenamedCore;
 
-        Logger.LogInformation("{WatcherType} started: {Directory}", GetType().Name, LogName(fullPath));
         OnStarted(fullPath);
     }
 

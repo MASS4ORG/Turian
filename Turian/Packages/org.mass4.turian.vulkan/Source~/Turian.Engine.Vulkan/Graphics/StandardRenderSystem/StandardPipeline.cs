@@ -177,6 +177,19 @@ public class StandardPipeline : IDisposable
     }
 
     /// <summary>
+    /// Makes the provided <paramref name="configInfo"/> a transparent pipeline: alpha blending with depth tested but not
+    /// written, so a blended surface does not hide the blended surfaces drawn after it.
+    /// </summary>
+    /// <param name="configInfo">The pipeline configuration information to be modified.</param>
+    public static void EnableTransparency(ref PipelineConfigInfo configInfo)
+    {
+        EnableAlphaBlending(ref configInfo);
+        var depthStencilInfo = configInfo.DepthStencilInfo;
+        depthStencilInfo.DepthWriteEnable = Vk.False;
+        configInfo.DepthStencilInfo = depthStencilInfo;
+    }
+
+    /// <summary>
     /// Enables multisampling with the specified <paramref name="msaaSamples"/> in the provided <paramref name="configInfo"/>.
     /// </summary>
     /// <param name="configInfo">The pipeline configuration information to be modified.</param>

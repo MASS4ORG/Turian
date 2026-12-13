@@ -11,6 +11,12 @@ public class MaterialAsset : Asset
     [ColorUsage]
     public Vector4 BaseColorFactor { get; set; } = new(1f, 1f, 1f, 1f);
 
+    /// <summary>How the base color alpha is used: ignored, cut out by <see cref="AlphaCutoff"/>, or blended over the background.</summary>
+    public AlphaMode AlphaMode { get; set; } = AlphaMode.Opaque;
+
+    /// <summary>Alpha threshold for <see cref="AlphaMode.Mask"/>: fragments below it are discarded. Ignored in other modes.</summary>
+    public float AlphaCutoff { get; set; } = 0.5f;
+
     /// <summary>Metallic factor in [0,1]. Multiplied with the B channel of the metallic-roughness texture.</summary>
     public float MetallicFactor { get; set; } = 1.0f;
 

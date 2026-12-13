@@ -1,3 +1,5 @@
+using Slangc.NET;
+
 namespace Build;
 
 /// <summary>
@@ -22,6 +24,13 @@ sealed partial class Build
         "**/*.comp",
         "**/*.task",
         "**/*.mesh"
+    ];
+
+    // Slang sources hold several entry points; each writes `<name>.<suffix>.spv`, the names the renderer loads.
+    static readonly (string Entry, string Stage, string Suffix)[] SlangEntryPoints =
+    [
+        ("vsMain", "vertex", "vert"),
+        ("psMain", "fragment", "frag"),
     ];
 
     public Target CompileShaders => td =>
@@ -49,6 +58,23 @@ sealed partial class Build
                             $"\"{shader}\" -o \"{output}\" --target-env=vulkan1.2 --target-spv={SpirVVersion}"
                         );
                         _ = process.AssertZeroExitCode();
+                    }
+                }
+
+                var slangProfile = "spirv_" + SpirVVersion.Replace("spv", string.Empty).Replace('.', '_');
+                foreach (var shader in EngineProjectDirectory.GlobFiles("**/*.slang"))
+                {
+                    compiled++;
+                    foreach (var (entry, stage, suffix) in SlangEntryPoints)
+                    {
+                        var output = shader.Parent / $"{shader.NameWithoutExtension}.{suffix}.spv";
+                        // Slangc.NET is the pinned compiler; it throws on a compile error, which fails the build.
+                        var spirv = SlangCompiler.Compile(
+                        [
+                            shader.ToString(), "-target", "spirv", "-profile", slangProfile,
+                            "-entry", entry, "-stage", stage
+                        ]);
+                        File.WriteAllBytes(output, spirv);
                     }
                 }
 

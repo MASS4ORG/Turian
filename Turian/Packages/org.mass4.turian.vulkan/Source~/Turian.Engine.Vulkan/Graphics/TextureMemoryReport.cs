@@ -36,7 +36,7 @@ public static class TextureMemoryReport
         _lastReportedBytes = bytes;
 
         var budget = device.DeviceLocalMemoryBytes;
-        Log.Logger.LogInformation(
+        Log.Logger.LogDebug(
             "Texture memory: {Megabytes:F1} MiB across {Count} textures ({Percent:F1}% of {BudgetMegabytes:F0} MiB device-local)",
             bytes / bytesPerMebibyte,
             TextureAsset.UploadedCount,

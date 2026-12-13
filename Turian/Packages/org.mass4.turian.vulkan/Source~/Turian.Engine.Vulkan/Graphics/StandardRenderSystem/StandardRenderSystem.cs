@@ -3,9 +3,9 @@ namespace Turian.Engine.Core;
 /// <summary>
 /// PBR forward render system. Binds the global UBO at set 0, the material descriptor set at set 1 and the
 /// per-instance data at set 2. Materials come from the model's material slots, falling back to a default material
-/// for submeshes that declare none. Draws are sorted by material, model, then submesh, so each is bound once per run
-/// and every run of the same submesh becomes one instanced draw; <see cref="InstancedModelComponent"/> batches draw
-/// from their own instance buffers.
+/// for submeshes that declare none. Opaque draws are sorted by material, model, then submesh, so each is bound once per
+/// run and every run of the same submesh becomes one instanced draw. Blended materials draw last, farthest first, on a
+/// transparent pipeline; <see cref="InstancedModelComponent"/> batches draw from their own instance buffers.
 /// </summary>
 public class StandardRenderSystem : IRenderSystem
 {
@@ -14,6 +14,7 @@ public class StandardRenderSystem : IRenderSystem
     const string fragShaderPath = "standardShader.frag.spv";
 
     StandardPipeline pipeline = null!;
+    StandardPipeline transparentPipeline = null!;
     PipelineLayout pipelineLayout;
     readonly MaterialDescriptorContext materials;
     readonly RenderList renderList = new();
@@ -90,15 +91,15 @@ public class StandardRenderSystem : IRenderSystem
 
         renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask, frameInfo.NodeFilter);
         UpdateLights(renderList.Lights, ubo);
+        var view = frameInfo.Camera.GetViewMatrix();
         if (UseFrustumCulling && (renderList.Models.Count != 0 || renderList.InstancedModels.Count != 0))
         {
-            GeometryUtility.CalculateFrustumPlanes(
-                frameInfo.Camera.GetViewMatrix() * frameInfo.Camera.GetProjectionMatrix(), frustumPlanes);
+            GeometryUtility.CalculateFrustumPlanes(view * frameInfo.Camera.GetProjectionMatrix(), frustumPlanes);
         }
 
         CullingStats = default;
         retired.NextFrame();
-        BuildDraws();
+        BuildDraws(view);
         var stats = CullingStats;
         batches.Prepare(renderList.InstancedModels, UseFrustumCulling ? frustumPlanes : [], ref stats);
         CullingStats = stats;
@@ -178,7 +179,7 @@ public class StandardRenderSystem : IRenderSystem
         TextureMemoryReport.ReportIfChanged(vulkan.Device);
     }
 
-    void BuildDraws()
+    void BuildDraws(Matrix4x4 view)
     {
         while (preparedBounds.Count < renderList.Models.Count)
         {
@@ -203,7 +204,7 @@ public class StandardRenderSystem : IRenderSystem
                     entry = (component, worldBounds.GetValue(component, static _ => new WorldBoundsCache()));
                 }
 
-                AddDraws(component, model, node.GlobalTransform, entry.Bounds!, ref order);
+                AddDraws(component, model, node.GlobalTransform, entry.Bounds!, view, ref order);
             }
             else
             {
@@ -216,7 +217,7 @@ public class StandardRenderSystem : IRenderSystem
     }
 
     void AddDraws(ModelComponent component, VulkanModel model, Transform global, WorldBoundsCache cached,
-        ref DrawOrder order)
+        Matrix4x4 view, ref DrawOrder order)
     {
         var start = 0;
         var last = model.SubMeshes.Count;
@@ -246,9 +247,11 @@ public class StandardRenderSystem : IRenderSystem
             var material = ResolveDrawMaterial(ref order, modelAssetId, model.SubMeshes[i].MaterialIndex,
                 overrideReference);
             var key = RenderList.SortKey(order.MaterialOrder, order.ModelOrder);
+            var blended = material.Blended;
+            var depth = blended ? Vector3.Transform(cached.Bounds[i - start].Center, view).Z : 0f;
             renderList.Draws.Add(new DrawItem(model, i, material, cached.ModelMatrix, cached.NormalMatrix, key,
                 renderList.Draws.Count, cached.Bounds[i - start], component.Node!.RenderLayer, component.Color,
-                component.CustomData));
+                component.CustomData, blended, depth));
         }
     }
 
@@ -358,6 +361,13 @@ public class StandardRenderSystem : IRenderSystem
 
     void Bind(CommandBuffer commandBuffer, ref RecordState state, VulkanModel model, MaterialResource material)
     {
+        // Both pipelines share one layout, so the sets bound at frame start stay valid across the switch.
+        if (material.Blended != state.Blended)
+        {
+            (material.Blended ? transparentPipeline : pipeline).Bind(commandBuffer);
+            state.Blended = material.Blended;
+        }
+
         if (!ReferenceEquals(material, state.Material))
         {
             BindMaterial(commandBuffer, material);
@@ -520,6 +530,7 @@ public class StandardRenderSystem : IRenderSystem
         derivedMaterials.Clear();
         overrideMaterials.Clear();
         pipeline.Dispose();
+        transparentPipeline.Dispose();
         materials.Dispose();
         vulkan.Vk.DestroyPipelineLayout(vulkan.Device.VkDevice, pipelineLayout, null);
         GC.SuppressFinalize(this);
@@ -554,21 +565,25 @@ public class StandardRenderSystem : IRenderSystem
     void CreatePipeline(RenderPass renderPass)
     {
         Debug.Assert(pipelineLayout.Handle != 0, "Cannot create pipeline before pipeline layout");
+        pipeline = BuildPipeline(renderPass, transparent: false);
+        transparentPipeline = BuildPipeline(renderPass, transparent: true);
+    }
 
+    // Each variant fills its own config: the color blend state points at the config it was filled in.
+    StandardPipeline BuildPipeline(RenderPass renderPass, bool transparent)
+    {
         var pipelineConfig = new PipelineConfigInfo();
         StandardPipeline.DefaultPipelineConfigInfo(ref pipelineConfig);
 
         StandardPipeline.EnableMultiSampling(ref pipelineConfig, vulkan.Device.MsaaSamples);
+        if (transparent)
+        {
+            StandardPipeline.EnableTransparency(ref pipelineConfig);
+        }
 
         pipelineConfig.RenderPass = renderPass;
         pipelineConfig.PipelineLayout = pipelineLayout;
-        pipeline = new StandardPipeline(
-            vulkan.Vk,
-            vulkan.Device,
-            vertShaderPath,
-            fragShaderPath,
-            pipelineConfig
-        );
+        return new StandardPipeline(vulkan.Vk, vulkan.Device, vertShaderPath, fragShaderPath, pipelineConfig);
     }
 
     /// <summary>The state bound while recording one frame, and the counts it reports.</summary>
@@ -576,6 +591,7 @@ public class StandardRenderSystem : IRenderSystem
     {
         public VulkanModel? Model;
         public MaterialResource? Material;
+        public bool Blended;
         public int Draws;
         public int Instances;
         public long Triangles;

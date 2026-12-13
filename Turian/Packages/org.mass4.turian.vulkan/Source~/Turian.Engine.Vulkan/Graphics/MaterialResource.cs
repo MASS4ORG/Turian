@@ -13,6 +13,9 @@ public sealed class MaterialResource : IDisposable
     /// <summary>The descriptor set bound at set=1 during a draw using this material.</summary>
     public DescriptorSet DescriptorSet => descriptorSet;
 
+    /// <summary>True when draws of this material are alpha-blended, so they use the transparent pipeline.</summary>
+    public bool Blended { get; }
+
     /// <summary>
     /// Builds a descriptor set for the given material. Texture references resolve through
     /// <see cref="TextureAssetContent.GetContent(TextureAsset, Vulkan, AssetDatabase)"/>; empty or unresolved slots bind the matching
@@ -27,6 +30,7 @@ public sealed class MaterialResource : IDisposable
         // be resolved before the UBO is written.
         var normalAsset = material.NormalTexture?.Resolve(context.Assets);
 
+        Blended = material.AlphaMode == AlphaMode.Blend;
         var uboData = new MaterialPbrUbo
         {
             BaseColorFactor = material.BaseColorFactor,
@@ -35,6 +39,7 @@ public sealed class MaterialResource : IDisposable
             RoughnessFactor = material.RoughnessFactor,
             OcclusionStrength = 1f,
             FlipGreenChannel = normalAsset?.FlipGreenChannel == true ? 1f : 0f,
+            Alpha = new Vector4(material.AlphaMode == AlphaMode.Mask ? material.AlphaCutoff : 0f, 0f, 0f, 0f),
         };
 
         ubo = new Buffer(

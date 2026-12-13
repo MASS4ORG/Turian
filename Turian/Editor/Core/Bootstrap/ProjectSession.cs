@@ -132,8 +132,6 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
 
     void CompleteOpen(string? openScene)
     {
-        log.LogInformation("Opened project {Project}", Settings!.ProjectAbsoluteDir);
-
         Restoring?.Invoke();
         RestoreSession(Settings);
         services.GetService<SceneRecovery>()?.Restore();
@@ -341,7 +339,6 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         var session = services.GetRequiredService<WorkspaceSessionStore>().Load(settings.ProjectAbsoluteDir);
         if (session.OpenAssetIds.Count == 0)
         {
-            log.LogInformation("No documents were open last time; nothing to restore");
             return;
         }
 
@@ -363,8 +360,6 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         {
             workspace.Open(active);
         }
-
-        log.LogInformation("Restored {Count} open document(s)", workspace.Documents.Count);
     }
 
     void OpenAsset(AppSettings settings, string reference)
@@ -390,11 +385,11 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         var root = services.GetRequiredService<SceneTreeController>().CurrentSceneRoot;
         if (root is null)
         {
-            log.LogInformation("Opened {Asset}", asset.DisplayName);
+            log.LogDebug("Opened {Asset}", asset.DisplayName);
         }
         else
         {
-            log.LogInformation("Loaded scene {Scene} with {Children} child node(s)", root.Name, root.Children.Count);
+            log.LogDebug("Loaded scene {Scene} with {Children} child node(s)", root.Name, root.Children.Count);
         }
     }
 

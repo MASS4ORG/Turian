@@ -80,7 +80,6 @@ public static class UserCodeTypeManifestGenerator
             logger.LogDebug("TypeManifest: {Fqn} ({TypeId})", fqn, typeId);
         }
 
-        logger.LogInformation("Type manifest generated: {Count} entry(ies)", manifest.Types.Count);
         return manifest;
     }
 

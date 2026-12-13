@@ -473,7 +473,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         }
         if (latency.Count > 0)
         {
-            studio.LogInformation("Play input latency p95 {Milliseconds} over {Samples} samples",
+            studio.LogDebug("Play input latency p95 {Milliseconds} over {Samples} samples",
                 Math.Round(latency.P95Milliseconds(), 1), latency.Count);
         }
         State = PlayState.Stopped;
