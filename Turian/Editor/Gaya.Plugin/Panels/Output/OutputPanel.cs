@@ -156,6 +156,12 @@ sealed partial class OutputPanel(
         using (gui.Node(-1, height, $"{headerId}/filters").ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f)
                    .Enter())
         {
+            gui.CurrentNodeScope.Set(new ILayoutNodeScopeValue[]
+            {
+                ControlStyles.Value<ControlCompactHeight, float>(Theme.Scale(16f)),
+                ControlStyles.Value<ControlSpacing, float>(Theme.Scale(3f)),
+                ControlStyles.Value<ControlFieldHeight, float>(height),
+            });
             gui.Toggle(ref collapse, localization.T("Collapse"), id: $"{headerId}/collapse");
             gui.TextInput(ref filter, placeholder: localization.T("Search (category:, source:)"),
                 id: filterId).ExpandWidth().Height(height).Padding(5);
@@ -359,7 +365,7 @@ sealed partial class OutputPanel(
     /// <summary>The height one list entry occupies: its timestamp/text block, clamped to the minimum row.</summary>
     float RowHeight(LogRow row)
     {
-        var size = Theme.Text(11);
+        var size = Theme.Text(settings.TextSize);
         var shownLines = 1;
         var lineLimit = Math.Max(1, settings.EntryLines);
         foreach (var character in Shown(row.Line))
@@ -392,7 +398,7 @@ sealed partial class OutputPanel(
 
     void Row(Gui gui, LogRow row, int index)
     {
-        var size = Theme.Text(11);
+        var size = Theme.Text(settings.TextSize);
         var text = LogView.FirstLines(Shown(row.Line), Math.Max(1, settings.EntryLines));
         var shownLines = text.Count(character => character == '\n') + 1;
         var lineHeight = size * 1.2f;

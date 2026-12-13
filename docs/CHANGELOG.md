@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Changed: new icon set
 - Added: game view resolution and options #176
 
 ## [5.10.0] - 2026-12-12

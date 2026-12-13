@@ -224,6 +224,7 @@ public sealed partial class Workbench
     void StatusBar(Gui gui)
     {
         var t = Theme;
+        var performance = FrameRate.Settings;
         var items = ChromeFor(ChromeSlot.StatusBar);
         var height = t.Scale(items.Count == 0
             ? t.StatusHeight
@@ -237,14 +238,23 @@ public sealed partial class Workbench
             {
                 using (gui.Node(-1, height, $"chrome/StatusBar/{item.Id}").ExpandWidth(item.Weight).ExpandHeight().Enter())
                 {
+                    gui.ClipContent();
                     RenderChrome(gui, item);
                 }
             }
 
-            using (gui.Node(t.Scale(statusSummaryWidth), height, "chrome/StatusBar/readout").AlignContentY(0.5f)
+            var readoutWidth = (performance.ShowFps, performance.ShowMemory) switch
+            {
+                (true, true) => statusSummaryWidth,
+                (true, false) or (false, true) => statusMetricWidth,
+                _ => statusBrandWidth,
+            };
+            using (gui.Node(t.Scale(t.Text(readoutWidth)), height, "chrome/StatusBar/readout").AlignContentY(0.5f)
                        .AlignContentX(1f).Padding(t.Gap, 0f).Enter())
             {
-                gui.DrawText(StatusReadout.Format(gui.Time.SmoothFps, MemoryBytes(gui.Time.Elapsed)),
+                var memoryBytes = performance.ShowMemory ? MemoryBytes(gui.Time.Elapsed) : 0L;
+                gui.DrawText(StatusReadout.Format(gui.Time.SmoothFps, memoryBytes,
+                        performance.ShowFps, performance.ShowMemory),
                     t.Text(12), t.InkDim);
             }
         }
@@ -267,5 +277,7 @@ public sealed partial class Workbench
 
     /// <summary>Width reserved on the right of the status bar for the workbench's own readout.</summary>
     const float statusSummaryWidth = 300f;
+    const float statusMetricWidth = 156f;
+    const float statusBrandWidth = 48f;
 
 }

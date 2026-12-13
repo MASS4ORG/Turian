@@ -176,7 +176,7 @@ public sealed class MultiSelectionPanelTests
             using var panel = new AssetBrowserPanel(files, settings, null!,
                 new AssetInspectionService(importer, types, settings, loader, logger), selection,
                 reveal, new AssetCreationCatalog(files, settings, build, logger),
-                new AssetBrowserSettings(), Substitute.For<IEditorSettings>(), types,
+                new AssetBrowserSettings { ViewMode = AssetBrowserViewMode.Tree }, Substitute.For<IEditorSettings>(), types,
                 null!, operations,
                 new BricksController(null, null, null, logger), confirm, build);
             var state = (TreeViewState)typeof(AssetBrowserPanel)
@@ -215,9 +215,9 @@ public sealed class MultiSelectionPanelTests
                 input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
                 Frame();
             }
-            ClickRow(1);
-            input.IsKeyDown(GKey.LeftShift).Returns(true);
             ClickRow(2);
+            input.IsKeyDown(GKey.LeftShift).Returns(true);
+            ClickRow(3);
             input.IsKeyDown(GKey.LeftShift).Returns(false);
             Assert.Equal(paths.Take(2), state.SelectedIds);
             Frame();

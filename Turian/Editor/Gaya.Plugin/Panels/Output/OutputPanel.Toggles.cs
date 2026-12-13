@@ -31,10 +31,10 @@ sealed partial class OutputPanel
         ButtonGroupItem Item(string key, string label, string icon, int count) =>
             new(Content.Build(() =>
             {
-                using (gui.Node().Direction(Axis.Horizontal).Gap(Theme.Scale(4f)).AlignContentY(0.5f).Enter())
+                using (gui.Node().Direction(Axis.Horizontal).Gap(Theme.Scale(3f)).AlignContentY(0.5f).Enter())
                 {
-                    _ = gui.ThemedIcon(icon, Theme.Scale(14f));
-                    gui.DrawText(CountLabel(count), Theme.Text(11f), Theme.Ink);
+                    _ = gui.ThemedIcon(icon, Theme.Scale(13f));
+                    gui.DrawText(CountLabel(count), Theme.Text(10f), Theme.Ink);
                 }
             }).Labeled($"{localization.T(label)} {CountLabel(count)}"), Id: key);
 

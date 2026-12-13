@@ -141,6 +141,11 @@ public sealed partial class PackageResolver
                       ?? await AdvisoryProblemAsync(client, twin, entry, warnings, cancellationToken).ConfigureAwait(false);
         if (problem is null)
         {
+            if (!string.IsNullOrWhiteSpace(entry.SigningWarning))
+            {
+                warnings.Add($"{twin.Id} {twin.Version}: Publisher-signed release; store signing will be required. "
+                    + "Contact the namespace owner for the cutover date.");
+            }
             return twin;
         }
 

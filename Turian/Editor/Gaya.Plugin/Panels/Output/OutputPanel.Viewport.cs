@@ -55,7 +55,8 @@ sealed partial class OutputPanel
                 priorTailBottom = MathF.Max(0f, priorTailBottom - removedHeight);
             }
         }
-        else if (geometryLines != settings.EntryLines || MathF.Abs(geometryScale - Theme.Scale(Theme.Text(11))) > 0.01f)
+        else if (geometryLines != settings.EntryLines
+            || MathF.Abs(geometryScale - Theme.Scale(Theme.Text(settings.TextSize))) > 0.01f)
         {
             UpdateGeometry(0, 0);
         }
@@ -63,7 +64,7 @@ sealed partial class OutputPanel
 
     void UpdateGeometry(int removed, int changed)
     {
-        var scale = Theme.Scale(Theme.Text(11));
+        var scale = Theme.Scale(Theme.Text(settings.TextSize));
         if (geometryLines != settings.EntryLines || MathF.Abs(scale - geometryScale) > 0.01f)
         {
             removed = 0;

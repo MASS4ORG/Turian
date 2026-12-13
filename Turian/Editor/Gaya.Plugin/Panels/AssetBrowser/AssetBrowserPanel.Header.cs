@@ -56,18 +56,14 @@ sealed partial class AssetBrowserPanel
             gui.Checkbox(ref value, T("Show file extensions"));
         }
 
-        var favorites = settings.ShowFavoritesInTree;
-        gui.Checkbox(ref favorites, T("Favorites in tree"));
         var mode = settings.ViewMode;
         gui.EnumDropdown(ref mode, display: option => T(StudioEnumText.Name(option))).Width(theme.Scale(150)).Height(height);
-        if (value == settings.ShowFileExtensions && favorites == settings.ShowFavoritesInTree
-            && mode == settings.ViewMode)
+        if (value == settings.ShowFileExtensions && mode == settings.ViewMode)
         {
             return;
         }
 
         settings.ShowFileExtensions = value;
-        settings.ShowFavoritesInTree = favorites;
         settings.ViewMode = mode;
         editorSettings.NotifyChanged(AssetBrowserSettings.PageId);
     }

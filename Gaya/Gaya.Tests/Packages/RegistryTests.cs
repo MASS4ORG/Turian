@@ -100,6 +100,22 @@ public sealed class RegistryTests : IDisposable
         Assert.Contains("bake of 1.1.0", stale.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Reports a store signing transition after verifying the downloaded registry entry.</summary>
+    [Fact]
+    public async Task ResolutionReportsSigningTransition()
+    {
+        Publish("user.mateo.rules", "1.0.0");
+        Scope(("user.mateo.rules", "^1.0.0"));
+        var path = Path.Combine(registry, "v1", "index.json");
+        var index = RegistryIndex.Parse(File.ReadAllText(path));
+        index.Bricks["user.mateo.rules"].Versions["1.0.0"].SigningWarning = "publisher warning";
+        File.WriteAllText(path, index.Serialize());
+
+        var resolution = await Resolver().ResolveAsync(project, TestContext.Current.CancellationToken);
+
+        Assert.Contains("store signing will be required", Assert.Single(resolution.Warnings), StringComparison.Ordinal);
+    }
+
     /// <summary>Unfiltered registries discover new publishers and resolve dependencies across prefixes.</summary>
     [Theory]
     [InlineData(false)]

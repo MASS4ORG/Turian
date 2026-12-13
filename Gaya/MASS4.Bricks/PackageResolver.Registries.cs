@@ -5,7 +5,7 @@ public sealed partial class PackageResolver
 {
     async Task<ResolvedPackage> MaterializeFromRegistryAsync(RegistryClient client, string id,
         IReadOnlyList<(string Id, VersionRange Range, string RequiredBy, int Depth)> asked, LockFile? existingLock,
-        RegistryIndex? knownIndex, CancellationToken cancellationToken)
+        RegistryIndex? knownIndex, List<string> warnings, CancellationToken cancellationToken)
     {
         var registry = client.Registry;
         var ranges = asked.Select(static a => a.Range).ToList();
@@ -26,7 +26,13 @@ public sealed partial class PackageResolver
 
         var index = knownIndex ?? await client.GetIndexAsync(cancellationToken).ConfigureAwait(false);
         var (version, entry, signer) = Choose(index, id, registry, ranges, asked[0].RequiredBy, locked);
-        return await DownloadAsync(client, id, version, entry, signer, depth, cancellationToken).ConfigureAwait(false);
+        var package = await DownloadAsync(client, id, version, entry, signer, depth, cancellationToken).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(entry.SigningWarning))
+        {
+            warnings.Add($"{id} {version}: Publisher-signed release; store signing will be required. "
+                + "Contact the namespace owner for the cutover date.");
+        }
+        return package;
     }
 
     /// <summary>

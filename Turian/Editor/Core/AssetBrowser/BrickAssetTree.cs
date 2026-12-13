@@ -5,6 +5,10 @@ namespace Turian.Editor.Core;
 /// <summary>Builds the browser's brick tree from resolved sources, including bricks outside the project.</summary>
 public sealed class BrickAssetTree(AssetFileSystem files)
 {
+    readonly Dictionary<string, string> titles = new(StringComparer.Ordinal);
+
+    /// <summary>Returns the authored brick title for a source root, or its directory name when unavailable.</summary>
+    public string DisplayName(string root) => titles.GetValueOrDefault(root) ?? Path.GetFileName(root);
     /// <summary>Scans a project's resolved bricks; unresolved projects retain an empty brick root.</summary>
     /// <param name="projectRoot">The installing project.</param>
     /// <returns>The brick tree entries.</returns>
@@ -28,6 +32,7 @@ public sealed class BrickAssetTree(AssetFileSystem files)
     /// <returns>A flat tree rooted at the project's Packages directory.</returns>
     public IReadOnlyList<AssetEntry> Scan(string projectRoot, IReadOnlyList<ResolvedPackage> bricks)
     {
+        titles.Clear();
         var root = Path.Combine(projectRoot, ProjectManifest.DirectoryName);
         var entries = new List<AssetEntry> { new(root, true, null, null, IsReadOnly: true) };
         var assetsRoot = Path.Combine(projectRoot, "Assets") + Path.DirectorySeparatorChar;
@@ -40,6 +45,7 @@ public sealed class BrickAssetTree(AssetFileSystem files)
             }
 
             var readOnly = brick.IsReadOnly;
+            titles[brick.RootPath] = brick.Manifest.DisplayName ?? brick.Manifest.Name;
             entries.Add(new AssetEntry(brick.RootPath, true, null, root, readOnly));
             entries.AddRange(files.ScanDirectory(brick.RootPath)
                 .Where(entry => !Path.GetRelativePath(brick.RootPath, entry.AbsolutePath)

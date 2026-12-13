@@ -529,7 +529,7 @@ public sealed partial class PackageResolver(PackageStore store, PackageResolverO
             }
 
             var package = await resolver.MaterializeFromRegistryAsync(client, id, asked, existingLock, known,
-                cancellationToken).ConfigureAwait(false);
+                Warnings, cancellationToken).ConfigureAwait(false);
 
             // A twin asked for by its own id is checked against its source, unless the lock already pinned it.
             if (package.Manifest.BakeOf is not null && existingLock?.Dependencies.GetValueOrDefault(id)?.Integrity != package.Integrity)

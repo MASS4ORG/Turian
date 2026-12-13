@@ -20,6 +20,14 @@ public sealed class FrameRateSettings
         set => field = Math.Max(0, value);
     } = 60;
 
+    /// <summary>Gets or sets whether the status bar shows frame rate and frame time.</summary>
+    [EditorSetting("Show FPS")]
+    public bool ShowFps { get; set; } = true;
+
+    /// <summary>Gets or sets whether the status bar shows the editor's resident memory.</summary>
+    [EditorSetting("Show RAM")]
+    public bool ShowMemory { get; set; } = true;
+
     /// <summary>Registers the shared performance page and restores persisted preferences.</summary>
     public static FrameRateSettings Register(IEditorSettings settings)
     {

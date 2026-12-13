@@ -2025,6 +2025,12 @@
             "state": "translated"
         },
         {
+            "key": "Text size",
+            "source": "Text size",
+            "translation": "文字サイズ",
+            "state": "translated"
+        },
+        {
             "key": "Error",
             "source": "Error",
             "translation": "エラー",

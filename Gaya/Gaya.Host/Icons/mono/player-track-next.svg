@@ -1,20 +1,14 @@
 <!--
-tags: [next, next-track, skip, fast-forward, forward, media, music, audio, controls, player, track]
-category: Media
-version: "1.28"
-unicode: "ed4b"
+version: "2.0"
+unicode: "f696"
 -->
 <svg
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
   viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
+  fill="currentColor"
 >
-  <path d="M3 5v14l8 -7l-8 -7" />
-  <path d="M14 5v14l8 -7l-8 -7" />
+  <path d="M2 5v14c0 .86 1.012 1.318 1.659 .753l8 -7a1 1 0 0 0 0 -1.506l-8 -7c-.647 -.565 -1.659 -.106 -1.659 .753z" />
+  <path d="M13 5v14c0 .86 1.012 1.318 1.659 .753l8 -7a1 1 0 0 0 0 -1.506l-8 -7c-.647 -.565 -1.659 -.106 -1.659 .753z" />
 </svg>

@@ -32,10 +32,6 @@ public sealed class AssetBrowserSettings
     [EditorSetting("Grid zoom")]
     public int GridZoom { get; set; } = 64;
 
-    /// <summary>Whether the tree includes a shortcut section for favorites.</summary>
-    [EditorSetting("Favorites in tree")]
-    public bool ShowFavoritesInTree { get; set; }
-
     /// <summary>The sortable details view's persisted columns and sort keys.</summary>
     public AssetBrowserTableSnapshot? DetailsTable { get; set; }
 }

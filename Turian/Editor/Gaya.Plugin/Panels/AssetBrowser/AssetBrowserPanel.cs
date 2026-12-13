@@ -159,8 +159,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
 
         if (gui.Pass == Pass.Pass1Build)
         {
-            PrepareTree(root);
             frameMode = browserSettings.ViewMode;
+            PrepareTree(root);
         }
         if (gui.Pass == Pass.Pass2Render)
         {
@@ -350,7 +350,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
             navigation.Reset(root);
             state.SetExpanded(root, true);
         }
-        if (!entries.Any(entry => entry.IsDirectory && entry.AbsolutePath == navigation.Current))
+        if (navigation.Current != FavoritesFolderPath
+            && !entries.Any(entry => entry.IsDirectory && entry.AbsolutePath == navigation.Current))
         {
             navigation.Visit(root);
         }
@@ -386,15 +387,20 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         }
     }
 
+    const string FavoritesFolderPath = "assets/favorites";
+
     void AppendFavorites()
     {
-        if (browserSettings.ShowFavoritesInTree && favorites is { Paths.Count: > 0 })
+        if (favorites is not null)
         {
-            rows.Add(new TreeItem("assets/favorites", T("Favorites"), 0, true,
+            rows.Add(new TreeItem(FavoritesFolderPath, T("Favorites"), 0, true,
                 Icon: gui => gui.ThemedIcon(Icons.Favorite, ThemeTokens.Current.Text(12))));
             foreach (var entry in entries.Where(entry => favorites.Paths.Contains(entry.AbsolutePath)))
             {
-                rows.Add(new TreeItem(entry.AbsolutePath, DisplayName(entry.AbsolutePath), 1, Icon: IconFor(entry), Tag: entry));
+                if (frameMode != AssetBrowserViewMode.Split)
+                {
+                    rows.Add(new TreeItem(entry.AbsolutePath, DisplayName(entry.AbsolutePath), 1, Icon: IconFor(entry), Tag: entry));
+                }
             }
         }
     }
