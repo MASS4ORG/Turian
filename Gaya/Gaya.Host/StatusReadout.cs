@@ -32,7 +32,7 @@ public static class StatusReadout
             metrics.Add(Bytes(memoryBytes));
         }
 
-        return metrics.Count == 0 ? "Gaya" : $"{string.Join("  ·  ", metrics)}";
+        return metrics.Count == 0 ? string.Empty : $"{string.Join("  ·  ", metrics)}";
     }
 
     /// <summary>The time one frame takes at <paramref name="fps"/>, in milliseconds; zero when nothing is measured yet.</summary>
