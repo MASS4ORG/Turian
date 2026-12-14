@@ -98,6 +98,8 @@ public sealed class FrameStatistics
             case 4:
                 writer.Append("Material binds: ");
                 writer.Append(stats.MaterialBinds);
+                writer.Append("  |  Pipeline binds: ");
+                writer.Append(stats.PipelineBinds);
                 writer.Append("  |  Alloc: ");
                 writer.Append(stats.AllocatedBytes / 1024.0, "F1");
                 writer.Append(" KiB");
@@ -119,7 +121,7 @@ public sealed class FrameStatistics
 
     RenderFrameStats Average()
     {
-        long draws = 0, instances = 0, triangles = 0, binds = 0, allocated = 0, submitted = 0, culled = 0;
+        long draws = 0, instances = 0, triangles = 0, binds = 0, pipelines = 0, allocated = 0, submitted = 0, culled = 0;
         for (var i = 0; i < count; i++)
         {
             var stats = samples[i].Stats;
@@ -127,6 +129,7 @@ public sealed class FrameStatistics
             instances += stats.Instances;
             triangles += stats.Triangles;
             binds += stats.MaterialBinds;
+            pipelines += stats.PipelineBinds;
             allocated += stats.AllocatedBytes;
             submitted += stats.Submeshes.Submitted;
             culled += stats.Submeshes.Culled;
@@ -138,6 +141,7 @@ public sealed class FrameStatistics
             Instances = (int)(instances / divisor),
             Triangles = triangles / divisor,
             MaterialBinds = (int)(binds / divisor),
+            PipelineBinds = (int)(pipelines / divisor),
             AllocatedBytes = allocated / divisor,
             Submeshes = new RenderCullingStats((int)(submitted / divisor), (int)(culled / divisor)),
         };

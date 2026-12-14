@@ -148,7 +148,8 @@ public partial class SwapChain
             Format = device.FindDepthFormat(),
             Samples = device.MsaaSamples,
             LoadOp = AttachmentLoadOp.Clear,
-            StoreOp = AttachmentStoreOp.DontCare,
+            // The decal pass resolves this depth after the pass ends, so it must be kept.
+            StoreOp = AttachmentStoreOp.Store,
             StencilLoadOp = AttachmentLoadOp.DontCare,
             StencilStoreOp = AttachmentStoreOp.DontCare,
             InitialLayout = ImageLayout.Undefined,

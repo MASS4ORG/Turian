@@ -399,6 +399,8 @@ public class RenderListTests
         directionals[1].SetColor(Vector4.One, 2f);
         expected.AddRange(points.AsBytes());
         expected.AddRange(directionals.AsBytes());
+        ubo.SetTime(2.5f);
+        expected.AddRange(new Vector4(2.5f, 0, 0, 0).AsBytes());
 
         var bytes = ubo.AsBytes();
 

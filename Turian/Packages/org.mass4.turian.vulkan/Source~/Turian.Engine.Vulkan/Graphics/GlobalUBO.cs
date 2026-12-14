@@ -23,6 +23,8 @@ public class GlobalUbo
 
     // size = 4 * 32 = 128
 
+    Vector4 timing; // 16: x = seconds the renderer has run, read by generated shaders that animate
+
     /// <summary>
     /// Gets the number of point lights in the UBO.
     /// </summary>
@@ -134,6 +136,7 @@ public class GlobalUbo
         MemoryMarshal.Write(span[144..], in ambientColor);
         MemoryMarshal.AsBytes(pointLights.AsSpan()).CopyTo(span[160..]);
         MemoryMarshal.AsBytes(directionalLights.AsSpan()).CopyTo(span[(160 + ((int)uboLights * 32))..]);
+        MemoryMarshal.Write(span[TimingOffset..], in timing);
 
         return bytes;
     }
@@ -142,5 +145,11 @@ public class GlobalUbo
     /// Gets the size, in bytes, of the UBO.
     /// </summary>
     /// <returns>The size of the UBO in bytes.</returns>
-    public uint SizeOf => 160 + (uboLights * 32) + (uboDirectionalLights * 32);
+    public uint SizeOf => TimingOffset + 16;
+
+    const int TimingOffset = 160 + ((int)uboLights * 32) + ((int)uboDirectionalLights * 32);
+
+    /// <summary>Sets the time shaders animate with, in seconds.</summary>
+    /// <param name="seconds">The seconds the renderer has run.</param>
+    public void SetTime(float seconds) => timing = new Vector4(seconds, 0f, 0f, 0f);
 }

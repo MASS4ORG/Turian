@@ -41,6 +41,12 @@ public class MaterialAsset : Asset
     /// <summary>Optional sRGB emissive texture.</summary>
     public AssetReference<TextureAsset>? EmissiveTexture { get; set; }
 
+    /// <summary>The fragment program a shader graph baked into this material, or null for the standard surface.</summary>
+    public SurfaceProgram? SurfaceProgram { get; set; }
+
+    /// <summary>The decal program a shader graph baked into this material, or null when the material is not a decal.</summary>
+    public DecalProgram? DecalProgram { get; set; }
+
     /// <summary>
     /// Reads a material's stored property values from its artifact.
     /// </summary>

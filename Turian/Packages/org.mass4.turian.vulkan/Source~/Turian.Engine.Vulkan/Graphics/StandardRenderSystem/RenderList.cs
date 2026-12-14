@@ -14,6 +14,7 @@ namespace Turian.Engine.Core;
 /// <param name="CustomData">Free per-instance values passed to the shader.</param>
 /// <param name="Blended">True when the draw is alpha-blended and is recorded after every opaque draw.</param>
 /// <param name="ViewDepth">The view-space depth of a blended draw's bounds centre; the farther draw is recorded first.</param>
+/// <param name="PipelineOrder">The pipeline's <see cref="RenderList.OrderOf"/> number; draws of one pipeline run together.</param>
 readonly record struct DrawItem(
     VulkanModel Model,
     int SubMesh,
@@ -27,7 +28,8 @@ readonly record struct DrawItem(
     Color Color = default,
     Vector4 CustomData = default,
     bool Blended = false,
-    float ViewDepth = 0f);
+    float ViewDepth = 0f,
+    int PipelineOrder = 0);
 
 /// <summary>
 /// The scene content one frame draws: models and lights gathered from a structural index, and the submesh draws sorted so
@@ -39,7 +41,7 @@ sealed class RenderList
     {
         foreach (var component in node.Components)
         {
-            if (component is ModelComponent or InstancedModelComponent or LightComponent) { return true; }
+            if (component is ModelComponent or InstancedModelComponent or LightComponent or DecalComponent) { return true; }
         }
 
         return false;
@@ -61,7 +63,10 @@ sealed class RenderList
     /// <summary>The submesh draws, in recording order after <see cref="Sort"/>.</summary>
     public List<DrawItem> Draws { get; } = [];
 
-    /// <summary>Collects the active models, instances and lights under <paramref name="roots"/>, depth-first.</summary>
+    /// <summary>The active decal components found by the last <see cref="Gather"/>, drawn after the scene.</summary>
+    public List<DecalComponent> Decals { get; } = [];
+
+    /// <summary>Collects the active models, instances, lights and decals under <paramref name="roots"/>, depth-first.</summary>
     /// <param name="roots">The scene's top-level nodes.</param>
     /// <param name="cullingMask">Rendering layers accepted by the camera; null includes all layers.</param>
     /// <param name="nodeFilter">Optional filter applied to each node.</param>
@@ -70,6 +75,7 @@ sealed class RenderList
         Models.Clear();
         Lights.Clear();
         InstancedModels.Clear();
+        Decals.Clear();
         Draws.Clear();
         for (var i = 0; i < roots.Count; i++)
         {
@@ -114,6 +120,9 @@ sealed class RenderList
             case InstancedModelComponent instanced:
                 InstancedModels.Add(instanced);
                 break;
+            case DecalComponent decal:
+                Decals.Add(decal);
+                break;
         }
     }
 
@@ -140,8 +149,8 @@ sealed class RenderList
     public static long SortKey(int materialOrder, int modelOrder) => ((long)materialOrder << 32) | (uint)modelOrder;
 
     /// <summary>
-    /// Orders <see cref="Draws"/> opaque first, by material, model, then submesh, so recording rebinds as little as
-    /// possible and draws of the same submesh are contiguous and can merge into one instanced draw. Blended draws
+    /// Orders <see cref="Draws"/> opaque first, by pipeline, material, model, then submesh, so recording rebinds as little
+    /// as possible and draws of the same submesh are contiguous and can merge into one instanced draw. Blended draws
     /// follow, farthest first, so each composites over everything behind it.
     /// </summary>
     public void Sort()
@@ -174,7 +183,12 @@ sealed class RenderList
             }
         }
 
-        var order = a.SortKey.CompareTo(b.SortKey);
+        var order = a.PipelineOrder.CompareTo(b.PipelineOrder);
+        if (order == 0)
+        {
+            order = a.SortKey.CompareTo(b.SortKey);
+        }
+
         if (order == 0)
         {
             order = a.SubMesh.CompareTo(b.SubMesh);
@@ -210,6 +224,7 @@ sealed class RenderList
         Models.Clear();
         Lights.Clear();
         InstancedModels.Clear();
+        Decals.Clear();
         Draws.Clear();
     }
 }

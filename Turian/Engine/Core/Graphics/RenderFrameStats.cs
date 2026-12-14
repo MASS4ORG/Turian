@@ -27,6 +27,9 @@ public readonly record struct RenderFrameStats
     /// <summary>Material descriptor binds recorded for standard geometry.</summary>
     public int MaterialBinds { get; init; }
 
+    /// <summary>Pipeline binds recorded for standard geometry, counting each switch between standard and surface pipelines.</summary>
+    public int PipelineBinds { get; init; }
+
     /// <summary>Standard submeshes submitted and rejected by CPU frustum culling.</summary>
     public RenderCullingStats Submeshes { get; init; }
 

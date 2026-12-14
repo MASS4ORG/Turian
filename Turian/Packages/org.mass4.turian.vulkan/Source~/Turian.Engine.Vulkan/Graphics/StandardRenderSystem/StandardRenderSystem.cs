@@ -7,7 +7,7 @@ namespace Turian.Engine.Core;
 /// run and every run of the same submesh becomes one instanced draw. Blended materials draw last, farthest first, on a
 /// transparent pipeline; <see cref="InstancedModelComponent"/> batches draw from their own instance buffers.
 /// </summary>
-public class StandardRenderSystem : IRenderSystem
+public partial class StandardRenderSystem : IRenderSystem
 {
     readonly Vulkan vulkan;
     const string vertShaderPath = "standardShader.vert.spv";
@@ -15,6 +15,8 @@ public class StandardRenderSystem : IRenderSystem
 
     StandardPipeline pipeline = null!;
     StandardPipeline transparentPipeline = null!;
+    readonly RenderPass renderPass;
+    readonly Dictionary<(string Key, bool Blended), StandardPipeline> surfacePipelines = [];
     PipelineLayout pipelineLayout;
     readonly MaterialDescriptorContext materials;
     readonly RenderList renderList = new();
@@ -24,6 +26,7 @@ public class StandardRenderSystem : IRenderSystem
     readonly List<(ModelComponent? Component, WorldBoundsCache? Bounds)> preparedBounds = [];
     readonly Plane[] frustumPlanes = new Plane[6];
     bool prepared;
+    float elapsedSeconds;
     readonly Silk.NET.Vulkan.DescriptorSetLayout globalLayout;
     IOcclusionCuller? occlusion;
     OcclusionDraw[] candidates = [];
@@ -73,6 +76,7 @@ public class StandardRenderSystem : IRenderSystem
     {
         this.vulkan = vulkan;
         globalLayout = globalSetLayout;
+        this.renderPass = renderPass;
         materials = new MaterialDescriptorContext(vulkan, assets);
         OcclusionCullingFactory = OcclusionCullers.Find();
         UseOcclusionCulling = OcclusionCullingFactory?.IsEnabled(assets) ?? false;
@@ -81,7 +85,7 @@ public class StandardRenderSystem : IRenderSystem
             .Build();
         batches = new InstanceBatches(vulkan, instanceLayout, retired);
         CreatePipelineLayout(globalSetLayout);
-        CreatePipeline(renderPass);
+        CreatePipeline();
     }
 
     /// <inheritdoc />
@@ -89,6 +93,8 @@ public class StandardRenderSystem : IRenderSystem
     {
         ArgumentNullException.ThrowIfNull(ubo);
 
+        elapsedSeconds += frameInfo.FrameTime;
+        ubo.SetTime(elapsedSeconds);
         renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask, frameInfo.NodeFilter);
         UpdateLights(renderList.Lights, ubo);
         var view = frameInfo.Camera.GetViewMatrix();
@@ -251,7 +257,7 @@ public class StandardRenderSystem : IRenderSystem
             var depth = blended ? Vector3.Transform(cached.Bounds[i - start].Center, view).Z : 0f;
             renderList.Draws.Add(new DrawItem(model, i, material, cached.ModelMatrix, cached.NormalMatrix, key,
                 renderList.Draws.Count, cached.Bounds[i - start], component.Node!.RenderLayer, component.Color,
-                component.CustomData, blended, depth));
+                component.CustomData, blended, depth, order.PipelineOrder));
         }
     }
 
@@ -270,6 +276,7 @@ public class StandardRenderSystem : IRenderSystem
         {
             order.Material = material;
             order.MaterialOrder = renderList.OrderOf(material);
+            order.PipelineOrder = renderList.OrderOf(PipelineFor(material));
         }
 
         order.MaterialModelId = modelAssetId;
@@ -284,88 +291,21 @@ public class StandardRenderSystem : IRenderSystem
         public int ModelOrder;
         public MaterialResource? Material;
         public int MaterialOrder;
+        public int PipelineOrder;
         public Guid MaterialModelId;
         public int? MaterialIndex;
         public AssetReference<MaterialAsset>? MaterialOverride;
     }
 
-    void RecordDraws(CommandBuffer commandBuffer, int frameIndex)
-    {
-        var draws = CollectionsMarshal.AsSpan(renderList.Draws);
-        var state = new RecordState();
-        if (!draws.IsEmpty)
-        {
-            // One instance per draw, at the draw's index: merged runs read consecutive instances, and an indirect
-            // command's first instance is its candidate index.
-            var instances = FrameInstances(frameIndex, draws.Length);
-            WriteInstances(instances.Instances, draws);
-            BindInstances(commandBuffer, instances.Set);
-            RecordDrawItems(commandBuffer, draws, ref state);
-        }
-
-        RecordBatches(commandBuffer, ref state);
-        FrameStats = CollectStatistics ? new RenderFrameStats
-        {
-            DrawCalls = state.Draws,
-            Instances = state.Instances,
-            Triangles = state.Triangles,
-            MaterialBinds = state.MaterialBinds,
-            Submeshes = CullingStats,
-            Indirect = indirect,
-        } : default;
-    }
-
-    void RecordDrawItems(CommandBuffer commandBuffer, ReadOnlySpan<DrawItem> draws, ref RecordState state)
-    {
-        for (var start = 0; start < draws.Length;)
-        {
-            ref readonly var draw = ref draws[start];
-            var count = indirect ? 1 : RenderList.RunLength(draws, start);
-            Bind(commandBuffer, ref state, draw.Model, draw.Material);
-            if (indirect)
-            {
-                draw.Model.DrawSubMeshIndirect(commandBuffer, occlusion!.IndirectBuffer, (ulong)start * 20);
-            }
-            else
-            {
-                draw.Model.DrawSubMesh(commandBuffer, draw.SubMesh, (uint)count, (uint)start);
-            }
-
-            state.Count(draw.Model, draw.SubMesh, count);
-            start += count;
-        }
-    }
-
-    void RecordBatches(CommandBuffer commandBuffer, ref RecordState state)
-    {
-        foreach (var batch in batches.Visible)
-        {
-            // A batch whose upload was never recorded has nothing valid to draw yet.
-            if (batch.Buffer is not { } buffer || batch.Count == 0)
-            {
-                continue;
-            }
-
-            BindInstances(commandBuffer, buffer.Set);
-            var model = batch.Model;
-            for (var i = 0; i < model.SubMeshes.Count; i++)
-            {
-                var material = ResolveMaterial(batch.Component.ModelAssetId, model.SubMeshes[i].MaterialIndex,
-                    batch.Component.Material);
-                Bind(commandBuffer, ref state, model, material);
-                model.DrawSubMesh(commandBuffer, i, (uint)batch.Count, 0);
-                state.Count(model, i, batch.Count);
-            }
-        }
-    }
-
     void Bind(CommandBuffer commandBuffer, ref RecordState state, VulkanModel model, MaterialResource material)
     {
-        // Both pipelines share one layout, so the sets bound at frame start stay valid across the switch.
-        if (material.Blended != state.Blended)
+        // Every pipeline shares one layout, so the sets bound at frame start stay valid across the switch.
+        var next = PipelineFor(material);
+        if (!ReferenceEquals(next, state.Pipeline))
         {
-            (material.Blended ? transparentPipeline : pipeline).Bind(commandBuffer);
-            state.Blended = material.Blended;
+            next.Bind(commandBuffer);
+            state.Pipeline = next;
+            state.PipelineBinds++;
         }
 
         if (!ReferenceEquals(material, state.Material))
@@ -467,51 +407,6 @@ public class StandardRenderSystem : IRenderSystem
         return handle.GetContent(materials);
     }
 
-    /// <summary>Fills the UBO's light slots from <paramref name="lights"/>, clearing slots no light uses.</summary>
-    /// <param name="lights">The active lights, in scene order; lights beyond the slot count are ignored.</param>
-    /// <param name="ubo">The global UBO to fill.</param>
-    internal static void UpdateLights(List<LightComponent> lights, GlobalUbo ubo)
-    {
-        // Slots are filled from scratch every frame: a slot left over from a scene with more lights
-        // would keep shining, and a default point light sits on the world origin at full intensity.
-        ubo.ClearLights();
-
-        var pointIndex = 0;
-        var directionalIndex = 0;
-        foreach (var component in lights)
-        {
-            if (component.Node is not { } lightNode)
-            {
-                continue;
-            }
-
-            if (component.Type == LightType.Directional)
-            {
-                if (directionalIndex == ubo.DirectionalCount)
-                {
-                    continue;
-                }
-
-                ubo.SetDirectionalLight(
-                    directionalIndex,
-                    lightNode.GlobalTransform.Forward,
-                    component.Color,
-                    component.Intensity);
-                ubo.SetDirectionalLightMask(directionalIndex++, component.CullingMask);
-                continue;
-            }
-
-            if (pointIndex == ubo.Count)
-            {
-                continue;
-            }
-
-            ubo.SetPointLightPosition(pointIndex, lightNode.GlobalTransform.Position);
-            ubo.SetPointLightColor(pointIndex, component.Color, component.Intensity);
-            ubo.SetPointLightMask(pointIndex++, component.CullingMask);
-        }
-    }
-
     /// <inheritdoc />
     public unsafe void Dispose()
     {
@@ -531,78 +426,15 @@ public class StandardRenderSystem : IRenderSystem
         overrideMaterials.Clear();
         pipeline.Dispose();
         transparentPipeline.Dispose();
+        foreach (var surface in surfacePipelines.Values)
+        {
+            surface.Dispose();
+        }
+
+        surfacePipelines.Clear();
         materials.Dispose();
         vulkan.Vk.DestroyPipelineLayout(vulkan.Device.VkDevice, pipelineLayout, null);
         GC.SuppressFinalize(this);
     }
 
-    unsafe void CreatePipelineLayout(Silk.NET.Vulkan.DescriptorSetLayout globalSetLayout)
-    {
-        Silk.NET.Vulkan.DescriptorSetLayout[] descriptorSetLayouts =
-        [
-            globalSetLayout,
-            materials.SetLayout.GetDescriptorSetLayout(),
-            instanceLayout.GetDescriptorSetLayout(),
-        ];
-
-        fixed (Silk.NET.Vulkan.DescriptorSetLayout* descriptorSetLayoutPtr = descriptorSetLayouts)
-        {
-            PipelineLayoutCreateInfo pipelineLayoutInfo = new()
-            {
-                SType = StructureType.PipelineLayoutCreateInfo,
-                SetLayoutCount = (uint)descriptorSetLayouts.Length,
-                PSetLayouts = descriptorSetLayoutPtr,
-            };
-
-            var resultVulkan = vulkan.Vk.CreatePipelineLayout(vulkan.Device.VkDevice, in pipelineLayoutInfo, null, out pipelineLayout);
-            if (resultVulkan != Result.Success)
-            {
-                throw new VulkanException("Vulkan: failed to create pipeline layout: {0}", resultVulkan);
-            }
-        }
-    }
-
-    void CreatePipeline(RenderPass renderPass)
-    {
-        Debug.Assert(pipelineLayout.Handle != 0, "Cannot create pipeline before pipeline layout");
-        pipeline = BuildPipeline(renderPass, transparent: false);
-        transparentPipeline = BuildPipeline(renderPass, transparent: true);
-    }
-
-    // Each variant fills its own config: the color blend state points at the config it was filled in.
-    StandardPipeline BuildPipeline(RenderPass renderPass, bool transparent)
-    {
-        var pipelineConfig = new PipelineConfigInfo();
-        StandardPipeline.DefaultPipelineConfigInfo(ref pipelineConfig);
-
-        StandardPipeline.EnableMultiSampling(ref pipelineConfig, vulkan.Device.MsaaSamples);
-        if (transparent)
-        {
-            StandardPipeline.EnableTransparency(ref pipelineConfig);
-        }
-
-        pipelineConfig.RenderPass = renderPass;
-        pipelineConfig.PipelineLayout = pipelineLayout;
-        return new StandardPipeline(vulkan.Vk, vulkan.Device, vertShaderPath, fragShaderPath, pipelineConfig);
-    }
-
-    /// <summary>The state bound while recording one frame, and the counts it reports.</summary>
-    struct RecordState
-    {
-        public VulkanModel? Model;
-        public MaterialResource? Material;
-        public bool Blended;
-        public int Draws;
-        public int Instances;
-        public long Triangles;
-        public int MaterialBinds;
-
-        /// <summary>Counts one draw command of <paramref name="instances"/> instances of a submesh.</summary>
-        public void Count(VulkanModel model, int subMesh, int instances)
-        {
-            Draws++;
-            Instances += instances;
-            Triangles += model.SubMeshes[subMesh].IndexCount / 3 * instances;
-        }
-    }
 }

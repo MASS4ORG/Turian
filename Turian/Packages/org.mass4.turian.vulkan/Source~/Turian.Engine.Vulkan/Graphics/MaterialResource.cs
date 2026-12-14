@@ -16,6 +16,15 @@ public sealed class MaterialResource : IDisposable
     /// <summary>True when draws of this material are alpha-blended, so they use the transparent pipeline.</summary>
     public bool Blended { get; }
 
+    /// <summary>The baked surface program this material draws with, or null when it uses the standard shader.</summary>
+    public SurfaceProgram? SurfaceProgram { get; }
+
+    /// <summary>A hash of the surface program's bytes, so materials with the same program share one pipeline.</summary>
+    public string? SurfaceKey { get; }
+
+    /// <summary>The baked decal program this material projects with, or null when the material is not a decal.</summary>
+    public DecalProgram? DecalProgram { get; }
+
     /// <summary>
     /// Builds a descriptor set for the given material. Texture references resolve through
     /// <see cref="TextureAssetContent.GetContent(TextureAsset, Vulkan, AssetDatabase)"/>; empty or unresolved slots bind the matching
@@ -31,6 +40,9 @@ public sealed class MaterialResource : IDisposable
         var normalAsset = material.NormalTexture?.Resolve(context.Assets);
 
         Blended = material.AlphaMode == AlphaMode.Blend;
+        SurfaceProgram = material.SurfaceProgram;
+        SurfaceKey = SurfaceProgram is { } program ? HashProgram(program) : null;
+        DecalProgram = material.DecalProgram;
         var uboData = new MaterialPbrUbo
         {
             BaseColorFactor = material.BaseColorFactor,
@@ -39,7 +51,8 @@ public sealed class MaterialResource : IDisposable
             RoughnessFactor = material.RoughnessFactor,
             OcclusionStrength = 1f,
             FlipGreenChannel = normalAsset?.FlipGreenChannel == true ? 1f : 0f,
-            Alpha = new Vector4(material.AlphaMode == AlphaMode.Mask ? material.AlphaCutoff : 0f, 0f, 0f, 0f),
+            // y flags blended materials, so a surface program writes its opacity only where blending uses it.
+            Alpha = new Vector4(material.AlphaMode == AlphaMode.Mask ? material.AlphaCutoff : 0f, Blended ? 1f : 0f, 0f, 0f),
         };
 
         ubo = new Buffer(
@@ -73,6 +86,19 @@ public sealed class MaterialResource : IDisposable
         {
             throw new VulkanException("Vulkan: failed to allocate per-material descriptor set");
         }
+    }
+
+    static string HashProgram(SurfaceProgram program)
+    {
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(
+            System.Security.Cryptography.HashAlgorithmName.SHA256);
+        hash.AppendData(program.Fragment);
+        if (program.Vertex is { } vertex)
+        {
+            hash.AppendData(vertex);
+        }
+
+        return Convert.ToHexString(hash.GetHashAndReset());
     }
 
     /// <summary>

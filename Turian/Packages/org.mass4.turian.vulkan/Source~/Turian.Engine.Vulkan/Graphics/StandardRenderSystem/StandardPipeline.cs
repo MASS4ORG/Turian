@@ -57,6 +57,22 @@ public class StandardPipeline : IDisposable
     }
 
     /// <summary>
+    /// Initializes a standard pipeline from vertex and fragment SPIR-V already in memory, such as a baked surface program.
+    /// </summary>
+    /// <param name="vk">The Vulkan context for graphics operations.</param>
+    /// <param name="device">The Vulkan device used for rendering.</param>
+    /// <param name="vertBytes">The SPIR-V of the vertex stage, with entry point <c>main</c>.</param>
+    /// <param name="fragBytes">The SPIR-V of the fragment stage, with entry point <c>main</c>.</param>
+    /// <param name="configInfo">The configuration information for the pipeline.</param>
+    public StandardPipeline(Vk vk, Device device, byte[] vertBytes, byte[] fragBytes, PipelineConfigInfo configInfo)
+    {
+        this.vk = vk;
+        this.device = device;
+        pipelineType = GraphicsPipelineTypes.Std;
+        CreateGraphicsPipelineStd(vertBytes, fragBytes, configInfo);
+    }
+
+    /// <summary>
     /// Binds the graphics pipeline to a Vulkan command buffer for rendering.
     /// </summary>
     /// <param name="commandBuffer">The Vulkan command buffer.</param>
@@ -215,15 +231,21 @@ public class StandardPipeline : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    unsafe void CreateGraphicsPipelineStd(
+    void CreateGraphicsPipelineStd(
         string vertPath,
         string fragPath,
         PipelineConfigInfo configInfo,
         string renderSystemName
     )
     {
-        var vertBytes = FileUtil.GetShaderBytes(vertPath, renderSystemName);
-        var fragBytes = FileUtil.GetShaderBytes(fragPath, renderSystemName);
+        CreateGraphicsPipelineStd(
+            FileUtil.GetShaderBytes(vertPath, renderSystemName),
+            FileUtil.GetShaderBytes(fragPath, renderSystemName),
+            configInfo);
+    }
+
+    unsafe void CreateGraphicsPipelineStd(byte[] vertBytes, byte[] fragBytes, PipelineConfigInfo configInfo)
+    {
         vertShaderModule = CreateShaderModule(vertBytes);
         fragShaderModule = CreateShaderModule(fragBytes);
 
