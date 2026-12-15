@@ -21,6 +21,7 @@ sealed partial class InspectorPanel
             if (frameAssets.Count == 1)
             {
                 preview.Draw(gui, inspection.Metadata);
+                RenderAssetButtons(gui, inspection);
             }
 
             if (model.Sections.Count == 0)
@@ -36,6 +37,27 @@ sealed partial class InspectorPanel
         }
         referenceDrawer.DrawPendingPicker(gui);
         ApplyAssetRequests();
+    }
+
+    // The buttons an inspector source adds to an asset, such as a graph's Open button. The asset's own fields stay as they are.
+    void RenderAssetButtons(Gui gui, AssetInspection inspection)
+    {
+        if (sources?.SourceFor(inspection)?.Describe(inspection) is not { Actions: { Count: > 0 } actions })
+        {
+            return;
+        }
+
+        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(6f).Enter())
+        {
+            foreach (var action in actions)
+            {
+                if (gui.Button(T(action.Label), id: $"inspector/asset/action/{action.Label}")
+                    && (action.CanInvoke?.Invoke() ?? true))
+                {
+                    action.Invoke();
+                }
+            }
+        }
     }
 
     void PrepareAssetForm(Gui gui, AssetInspection inspection)

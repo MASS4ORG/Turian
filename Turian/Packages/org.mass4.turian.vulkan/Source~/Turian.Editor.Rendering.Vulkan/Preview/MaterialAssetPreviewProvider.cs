@@ -1,12 +1,12 @@
 namespace Turian.Editor.Core;
 
 /// <summary>
-/// Previews a <see cref="MaterialAsset"/> on <see cref="PreviewQuadMesh"/>, as a swatch because the engine has no built-in primitive sphere mesh.
+/// Previews a <see cref="MaterialAsset"/> on <see cref="PreviewSphereMesh"/>, so lighting and normal maps show on a curved surface.
 /// </summary>
 [AssetPreview(typeof(MaterialAsset))]
 public sealed class MaterialAssetPreviewProvider : IScenePreviewProvider
 {
-    static readonly Bounds QuadBounds = new(new(-0.5f, -0.5f, -0.01f), new(0.5f, 0.5f, 0.01f));
+    static readonly Bounds SphereBounds = new(new(-0.5f, -0.5f, -0.5f), new(0.5f, 0.5f, 0.5f));
 
     /// <inheritdoc/>
     public AssetPreviewScene BuildPreview(Asset asset, Vulkan vulkan, AssetDatabase assets)
@@ -19,19 +19,19 @@ public sealed class MaterialAssetPreviewProvider : IScenePreviewProvider
 
         var root = new Node { Name = "__AssetPreview" };
 
-        var quadNode = new Node { Name = "Swatch" };
+        var sphereNode = new Node { Name = "Sphere" };
 
 #pragma warning disable CA2000
-        quadNode.AddComponent(new ModelComponent
+        sphereNode.AddComponent(new ModelComponent
         {
-            ModelOverride = PreviewQuadMesh.Get(vulkan),
+            ModelOverride = PreviewSphereMesh.Get(vulkan),
             Materials = [new AssetReference<MaterialAsset>(materialAsset.Id)],
         });
 #pragma warning restore CA2000
-        root.Children.Add(quadNode);
+        root.Children.Add(sphereNode);
 
         root.Children.Add(PreviewLighting.CreateLightNode());
 
-        return new AssetPreviewScene(root, QuadBounds);
+        return new AssetPreviewScene(root, SphereBounds);
     }
 }

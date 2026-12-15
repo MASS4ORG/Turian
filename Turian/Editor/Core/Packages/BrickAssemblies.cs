@@ -59,6 +59,7 @@ public static partial class BrickAssemblies
     public static int Generation => Volatile.Read(ref _generation);
     static readonly Lock ProbeLock = new();
     static readonly HashSet<string> ProbeDirectories = new(StringComparer.Ordinal);
+    static readonly HashSet<string> NativeDirectories = new(StringComparer.Ordinal);
     static readonly Dictionary<string, AssemblyDependencyResolver> Resolvers = new(StringComparer.Ordinal);
     static bool _resolvingRegistered;
 
@@ -102,10 +103,7 @@ public static partial class BrickAssemblies
         {
             var loaded = AppDomain.CurrentDomain.GetAssemblies().Select(static a => a.GetName().Name).ToHashSet();
             var installed = bricks.Where(static b => !b.Manifest.CompileTimeOnly).ToList();
-            if (projectRoot is not null)
-            {
-                RegisterProbing(installed, BrickNuGetRestore.EnsureRestored(installed, projectRoot, logger));
-            }
+            RegisterProbing(installed, projectRoot is null ? [] : BrickNuGetRestore.EnsureRestored(installed, projectRoot, logger));
             foreach (var path in installed.SelectMany(static b => RuntimeAssemblies(b).Concat(EditorAssemblies(b))))
             {
                 loadedAny |= LoadAssembly(path, loaded, logger);
@@ -259,6 +257,8 @@ public static partial class BrickAssemblies
             {
                 AssemblyLoadContext.Default.Resolving += static (_, args) =>
                     args.Name is { } name && ResolveDependency(new AssemblyName(name)) is { } path ? LoadFromProbedPath(path) : null;
+                // Bricks load into the default context, which has no LoadUnmanagedDll override to hook.
+                AssemblyLoadContext.Default.ResolvingUnmanagedDll += static (_, name) => ResolveNativeLibrary(name);
                 _resolvingRegistered = true;
             }
 
@@ -284,10 +284,33 @@ public static partial class BrickAssemblies
                 _ = ProbeDirectories.Add(directory);
             }
         }
+        foreach (var native in PrecastDirectories(brick).SelectMany(static payload => new[] { "lib", "editor" }
+                     .Select(role => Path.Combine(payload, role, "runtimes", RuntimeInformation.RuntimeIdentifier, "native"))))
+        {
+            if (IsPrecast(brick) && Directory.Exists(native))
+            {
+                _ = NativeDirectories.Add(native);
+            }
+        }
         foreach (var path in RuntimeAssemblies(brick).Concat(EditorAssemblies(brick)))
         {
             Resolvers.TryAdd(path, new AssemblyDependencyResolver(path));
         }
+    }
+
+    // The loader asks for a native library by its bare name, such as slang-compiler; probing adds the platform's file name.
+    static IntPtr ResolveNativeLibrary(string name)
+    {
+        lock (ProbeLock)
+        {
+            return FindNativeLibrary(NativeDirectories, name) is { } path ? NativeLibrary.Load(path) : IntPtr.Zero;
+        }
+    }
+
+    internal static string? FindNativeLibrary(IEnumerable<string> directories, string name)
+    {
+        string[] files = [name, $"lib{name}.so", $"{name}.so", $"lib{name}.dylib", $"{name}.dll"];
+        return directories.SelectMany(directory => files.Select(file => Path.Combine(directory, file))).FirstOrDefault(File.Exists);
     }
 
     static void RegisterPackageProbing(string package)
