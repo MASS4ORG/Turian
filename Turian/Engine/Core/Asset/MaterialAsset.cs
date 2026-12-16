@@ -24,6 +24,7 @@ public class MaterialAsset : Asset
     public float RoughnessFactor { get; set; } = 1.0f;
 
     /// <summary>Emissive RGB factor. Multiplied with the emissive texture sample if present.</summary>
+    [ColorUsage]
     public Vector3 EmissiveFactor { get; set; } = new(0f, 0f, 0f);
 
     /// <summary>Optional sRGB base color texture.</summary>

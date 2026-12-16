@@ -175,14 +175,22 @@ public sealed partial class AssetImporter
     /// </summary>
     void WarnUnavailableType(string metaFilePath, Exception ex)
     {
-        _ = deferredImports.Add(GetAssetPathFromMeta(metaFilePath));
+        var assetPath = GetAssetPathFromMeta(metaFilePath);
+        _ = deferredImports.Add(assetPath);
         var typeId = ex is UnresolvableTypeIdException unresolved ? unresolved
             : ex.InnerException is not null ? FindUnresolvable(ex) : null;
+        var type = typeId is not null ? $"type {typeId.TypeId}" : BrokenAssemblies.MissingAssembly(ex) ?? "its type";
+        // Every asset of one missing type fails the same way; one warning names it and the rest are counted as skipped.
+        if (!warnedUnavailableTypes.Add(type))
+        {
+            return;
+        }
+
         logger.LogWarning(
-            "Asset meta file {MetaFilePath} names type {TypeId}, which cannot be loaded: {Reason}; the asset is skipped until it can",
-            DisplayPath(metaFilePath),
-            typeId?.TypeId.ToString() ?? "unknown",
-            BrokenAssemblies.MissingAssembly(ex) ?? ex.GetBaseException().Message);
+            "{Asset} is skipped because {Type} is not loaded. Other assets of that type are skipped too. " +
+            "Compile the user code or install the brick that defines it, then reimport.",
+            DisplayPath(assetPath),
+            type);
     }
 
     static UnresolvableTypeIdException? FindUnresolvable(Exception ex)

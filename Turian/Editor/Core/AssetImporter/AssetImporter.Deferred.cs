@@ -5,6 +5,9 @@ public sealed partial class AssetImporter
     // Source files skipped because their meta names a type nothing has registered yet.
     readonly HashSet<string> deferredImports = new(StringComparer.Ordinal);
 
+    // Types whose missing-type warning is already logged; each unknown type warns once per importer.
+    readonly HashSet<string> warnedUnavailableTypes = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Whether a failure means the meta's type cannot be resolved or loaded right now, as opposed to the meta being
     /// malformed: an unknown type id, or an assembly, type or initializer that fails to load, anywhere in the chain.

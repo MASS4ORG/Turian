@@ -117,10 +117,6 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
             using (gui.Node().Expand().Direction(Axis.Vertical).Gap(2f).Enter())
             {
                 gui.ScrollY();
-                if (profiles.Count == 0)
-                {
-                    Line(gui, T("No build profiles"), Theme.InkDim);
-                }
 
                 foreach (var profile in profiles)
                 {
