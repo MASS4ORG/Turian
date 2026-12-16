@@ -437,7 +437,10 @@ public sealed class BrickReleaseTests : IAsyncLifetime
             Assert.Null(Environment.GetEnvironmentVariable("MASS4_BRICKS_CI_SIGNING_KEY"));
             Assert.Equal(0, await ReleaseProgram.Main(["validate", Archive, QualificationFile]));
             Assert.Equal(1, await ReleaseProgram.Main([]));
-            Assert.Equal(1, await ReleaseProgram.Main(["sign", Archive, QualificationFile, Output]));
+            Assert.Equal(0, await ReleaseProgram.Main(["sign", Archive, QualificationFile, Output]));
+            var unsigned = File.ReadAllText(Output);
+            Assert.DoesNotContain("signature", unsigned, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("signedBy", unsigned, StringComparison.Ordinal);
             File.WriteAllText(QualificationFile, "{}");
             Assert.Equal(1, await ReleaseProgram.Main(["validate", Archive, QualificationFile]));
             await ReleaseProgram.ExecuteAsync(["qualify", Archive, "v1.0.0", new string('a', 40),

@@ -11,7 +11,7 @@ public static class BrickStorePublishing
     /// </summary>
     /// <param name="packageRoot">The brick folder.</param>
     /// <param name="store">The store to upload to.</param>
-    /// <param name="registryKeyFile">The private key the store trusts to sign releases.</param>
+    /// <param name="registryKeyFile">The private key the store trusts to sign releases; null uploads unsigned for the store to sign.</param>
     /// <param name="publisherKeyFile">The private key owning the brick's name prefix; the registry key when null.</param>
     /// <param name="isPrivate">Whether only readers with access to the publisher's bricks can download it.</param>
     /// <param name="sourceRevision">The source revision to record; the CI commit when null and one is known.</param>
@@ -20,7 +20,7 @@ public static class BrickStorePublishing
     /// <param name="cancellationToken">Cancels the upload.</param>
     /// <returns>The releases the store holds: the brick, then its twin.</returns>
     /// <exception cref="PackageException">The brick is invalid, or the store refused it.</exception>
-    public static async Task<IReadOnlyList<StoreRelease>> PublishAsync(string packageRoot, StoreClient store, string registryKeyFile,
+    public static async Task<IReadOnlyList<StoreRelease>> PublishAsync(string packageRoot, StoreClient store, string? registryKeyFile,
         string? publisherKeyFile = null, bool isPrivate = false, string? sourceRevision = null,
         PackagePrecast? precast = null, bool twin = false, CancellationToken cancellationToken = default)
     {
@@ -31,8 +31,10 @@ public static class BrickStorePublishing
             var releases = new List<StoreRelease>();
             foreach (var packed in BrickService.PackFiles(packageRoot, scratch, precast, twin))
             {
-                releases.Add(await store.PublishAsync(packed.Path, new SshKeygenSigner(registryKeyFile),
-                    new SshKeygenSigner(publisherKeyFile ?? registryKeyFile), isPrivate, sourceRevision ?? CiRevision(),
+                var publisher = publisherKeyFile ?? registryKeyFile;
+                releases.Add(await store.PublishAsync(packed.Path,
+                    registryKeyFile is null ? null : new SshKeygenSigner(registryKeyFile),
+                    publisher is null ? null : new SshKeygenSigner(publisher), isPrivate, sourceRevision ?? CiRevision(),
                     ["gaya", ProjectPackages.HostName], cancellationToken).ConfigureAwait(false));
             }
 
