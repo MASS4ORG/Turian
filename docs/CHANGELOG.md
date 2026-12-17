@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - Added: material alpha modes opaque, mask and blend #4
+
+## [5.11.0] - 2026-12-13
+
+- Changed: new icon set
 - Added: game view resolution and options #176
 - Changed: new icon set
 - Changed: shaders converted from GLSL to Slang #60
@@ -306,7 +310,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.10.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.11.0...HEAD
+[5.11.0]: https://github.com/MASS4ORG/Turian/compare/v5.10.0...v5.11.0
 [5.10.0]: https://github.com/MASS4ORG/Turian/compare/v5.9.0...v5.10.0
 [5.9.0]: https://github.com/MASS4ORG/Turian/compare/v5.8.0...v5.9.0
 [5.8.0]: https://github.com/MASS4ORG/Turian/compare/v5.7.0...v5.8.0
