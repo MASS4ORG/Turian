@@ -41,6 +41,7 @@
         <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="MASS4.Autoformers.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="MASS4.Localization" Version="6.*" Condition="'$(LocalizationLocalPath)' == ''" />
+        <PackageReference Include="SkiaSharp" Version="4.159.0" />
     </ItemGroup>
 
 </Project>
