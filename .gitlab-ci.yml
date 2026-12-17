@@ -48,12 +48,6 @@ cache:
     artifacts:
         expire_in: 1 week
 
-# install GLSL compiler to convert GLSL shader to SPIR-V (Vulkan)
-.build_glsl: &build_glsl
-    before_script:
-        - apt-get update -yqq
-        - apt-get install -yqq glslc
-
 # SkiaSharp (via Guinevere) needs fontconfig + a font to load libSkiaSharp.so and resolve font
 # families; the dotnet SDK image ships neither.
 .build_fontconfig: &build_fontconfig
@@ -70,7 +64,6 @@ test:
         - if: '$CI_PIPELINE_SOURCE != "schedule" && $CI_PIPELINE_SOURCE != "web"'
           allow_failure: false
     before_script:
-        - !reference [.build_glsl, before_script]
         - !reference [.build_fontconfig, before_script]
         - !reference [.dotnet_nuke_template, before_script]
     script:
@@ -103,7 +96,6 @@ package-check:
     variables:
         CONTAINERS_STORAGE_DRIVER: vfs
     before_script:
-        - !reference [.build_glsl, before_script]
         - !reference [.build_fontconfig, before_script]
         - apt-get install -yqq podman
         - !reference [.dotnet_nuke_template, before_script]
@@ -181,7 +173,6 @@ build:
         - if: '$CI_COMMIT_TAG'
           allow_failure: false
     before_script:
-        - !reference [.build_glsl, before_script]
         - !reference [.build_fontconfig, before_script]
         - !reference [.dotnet_nuke_template, before_script]
     script:
@@ -222,7 +213,6 @@ build-macos:
           when: manual
           allow_failure: true
     before_script:
-        - !reference [.build_glsl, before_script]
         - !reference [.build_fontconfig, before_script]
         - !reference [.dotnet_nuke_template, before_script]
     script:

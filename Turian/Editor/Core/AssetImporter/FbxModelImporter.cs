@@ -13,7 +13,7 @@ public sealed partial class FbxModelImporter : IAssetImporter
     FbxImport? cached;
 
     /// <inheritdoc/>
-    public int Version => 3;
+    public int Version => 4;
 
     /// <inheritdoc/>
     public bool IsValid(string filePath) =>
@@ -42,9 +42,48 @@ public sealed partial class FbxModelImporter : IAssetImporter
             import.Meshes.Count,
             import.SubMeshCount,
             import.Materials.Count);
+        LogBaseColorAlpha(import, sourcePath, asset.Id, importDirectory);
 
         return [blobFileName];
     }
+
+    /// <summary>Logs each non-opaque alpha mode inferred from a base color texture, so transparency is traceable.</summary>
+    static void LogBaseColorAlpha(FbxImport import, string sourcePath, Guid assetId, string importDirectory)
+    {
+        var projectRoot = ImportLogNames.ProjectRootOf(importDirectory);
+        var source = ImportLogNames.Source(sourcePath, assetId, projectRoot);
+        for (var i = 0; i < import.TexturePaths.Count; i++)
+        {
+            if (!import.Materials.Any(material => material.BaseColor == i))
+            {
+                continue;
+            }
+
+            var texturePath = TexturePathOf(sourcePath, import.TexturePaths[i]);
+            var texture = ImportLogNames.Relative(texturePath, projectRoot);
+            if (import.TextureAlpha[i] is { } mode)
+            {
+                if (mode != AlphaMode.Opaque)
+                {
+                    Log.Logger.LogInformation(
+                        "Inferred {AlphaMode} alpha mode for {Source} from base color texture {Texture}",
+                        mode,
+                        source,
+                        texture);
+                }
+            }
+            else if (File.Exists(texturePath))
+            {
+                Log.Logger.LogWarning(
+                    "Could not scan the alpha of base color texture {Texture} of {Source}; its materials import as Opaque",
+                    texture,
+                    source);
+            }
+        }
+    }
+
+    static string TexturePathOf(string filePath, string texture) =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? string.Empty, texture));
 
     /// <inheritdoc/>
     /// <remarks>
@@ -60,7 +99,7 @@ public sealed partial class FbxModelImporter : IAssetImporter
 
         for (var i = 0; i < import.Materials.Count; i++)
         {
-            yield return BuildMaterial(parentAssetId, filePath, import.Materials[i], i, textureIds);
+            yield return BuildMaterial(parentAssetId, filePath, import.Materials[i], i, textureIds, import.TextureAlpha);
         }
 
         for (var i = 0; i < import.Meshes.Count; i++)
@@ -152,12 +191,11 @@ public sealed partial class FbxModelImporter : IAssetImporter
     /// <returns>Asset ids indexed by texture, <see cref="Guid.Empty"/> where the file is missing.</returns>
     static Guid[] ResolveTextures(FbxImport import, string filePath, IAssetImportContext context)
     {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? string.Empty;
         var ids = new Guid[import.TexturePaths.Count];
 
         for (var i = 0; i < import.TexturePaths.Count; i++)
         {
-            var texturePath = Path.GetFullPath(Path.Combine(directory, import.TexturePaths[i]));
+            var texturePath = TexturePathOf(filePath, import.TexturePaths[i]);
             ids[i] = context.EnsureAsset(texturePath);
             if (ids[i] == Guid.Empty)
             {
@@ -178,7 +216,8 @@ public sealed partial class FbxModelImporter : IAssetImporter
         string filePath,
         FbxMaterialInfo material,
         int index,
-        Guid[] textureIds)
+        Guid[] textureIds,
+        IReadOnlyList<AlphaMode?> textureAlpha)
     {
         AssetReference<TextureAsset>? Reference(int textureIndex) =>
             textureIndex < 0 || textureIndex >= textureIds.Length || textureIds[textureIndex] == Guid.Empty
@@ -190,6 +229,8 @@ public sealed partial class FbxModelImporter : IAssetImporter
             Id = AssetIdFactory.Derive(parentAssetId, $"material:{index}"),
             RelativePath = $"{Path.GetFileName(filePath)}#material:{index}",
             BaseColorTexture = Reference(material.BaseColor),
+            // The base color texture's alpha is the material's opacity; without a readable texture it stays opaque.
+            AlphaMode = Reference(material.BaseColor) is null ? AlphaMode.Opaque : textureAlpha[material.BaseColor] ?? AlphaMode.Opaque,
             // ORCA packs occlusion, roughness and metalness into the legacy specular slot.
             MetallicRoughnessTexture = Reference(material.OcclusionRoughnessMetallic),
             OcclusionTexture = Reference(material.OcclusionRoughnessMetallic),

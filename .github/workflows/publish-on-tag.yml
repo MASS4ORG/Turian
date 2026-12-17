@@ -83,16 +83,9 @@ jobs:
         if: runner.os == 'Windows'
         run: ./ci/install-nsis.ps1
 
-      # Shaders ship from the .spv committed in the tag (--skip-shaders), but glslc must still be
-      # reachable so an un-skipped shader build fails on the shader rather than on exit 127.
       - name: Install native dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update -yqq && sudo apt-get install -yqq glslc libfontconfig1 fontconfig fonts-dejavu-core
-
-      # Homebrew's shaderc formula is the one that provides the glslc binary.
-      - name: Install glslc (macOS)
-        if: runner.os == 'macOS'
-        run: brew install shaderc
+        run: sudo apt-get update -yqq && sudo apt-get install -yqq libfontconfig1 fontconfig fonts-dejavu-core
 
       # Windows artifacts are built on Windows so the installer is installed, used and uninstalled before release.
       - name: Pack and test ${{ matrix.rid }}

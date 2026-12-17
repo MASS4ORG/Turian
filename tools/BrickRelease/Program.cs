@@ -107,8 +107,15 @@ static class Program
     static async Task SignAsync(string root, string archive, string qualification, string output, ReleaseBuild? build,
         CancellationToken cancellationToken)
     {
-        var key = Required("MASS4_BRICKS_CI_SIGNING_KEY");
+        var key = Environment.GetEnvironmentVariable("MASS4_BRICKS_CI_SIGNING_KEY");
         Environment.SetEnvironmentVariable("MASS4_BRICKS_CI_SIGNING_KEY", null);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            // No key: upload unsigned metadata; the store signs it with its own service key.
+            await ReleaseSigner.WriteUnsignedAsync(archive, qualification, output, cancellationToken, build);
+            return;
+        }
+
         await ReleaseSigner.SignAsync(root, archive, qualification, output,
             Required("MASS4_BRICKS_CI_PUBLIC_KEY"), key, Required("RUNNER_TEMP"), cancellationToken, build);
     }

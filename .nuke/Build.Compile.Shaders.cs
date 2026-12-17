@@ -1,3 +1,5 @@
+using Slangc.NET;
+
 namespace Build;
 
 /// <summary>
@@ -14,15 +16,17 @@ sealed partial class Build
     readonly string SpirVVersion = "spv1.5";
     readonly AbsolutePath EngineProjectDirectory = RootDirectory / ShaderSourceDirectoryName;
 
-    // Compiling shaders
-    static readonly string[] ShaderPatterns =
-    [
-        "**/*.vert",
-        "**/*.frag",
-        "**/*.comp",
-        "**/*.task",
-        "**/*.mesh"
-    ];
+    // Each `[shader("stage")]` entry point of a Slang source writes `<name>.<suffix>.spv`, the names the renderer loads.
+    static readonly Dictionary<string, string> StageSuffixes = new()
+    {
+        ["vertex"] = "vert",
+        ["fragment"] = "frag",
+        ["mesh"] = "mesh",
+        ["amplification"] = "task",
+    };
+
+    // Captures the stage and the entry point name of each `[shader("stage")] ... name(` declaration.
+    static readonly Regex EntryPointPattern = new(@"\[shader\(""(\w+)""\)\](?:\s*\[[^\]]*\])*\s*\w+\s+(\w+)\s*\(");
 
     public Target CompileShaders => td =>
         td
@@ -35,20 +39,23 @@ sealed partial class Build
                 {
                     file.DeleteFile();
                 }
-                var compiled = 0;
-                foreach (var pattern in ShaderPatterns)
-                {
-                    var shaders = EngineProjectDirectory.GlobFiles(pattern);
 
-                    foreach (var shader in shaders)
+                var slangProfile = "spirv_" + SpirVVersion.Replace("spv", string.Empty).Replace('.', '_');
+                var compiled = 0;
+                foreach (var shader in EngineProjectDirectory.GlobFiles("**/*.slang"))
+                {
+                    compiled++;
+                    foreach (Match entry in EntryPointPattern.Matches(File.ReadAllText(shader)))
                     {
-                        compiled++;
-                        var output = $"{shader}.spv";
-                        var process = ProcessTasks.StartProcess(
-                            "glslc",
-                            $"\"{shader}\" -o \"{output}\" --target-env=vulkan1.2 --target-spv={SpirVVersion}"
-                        );
-                        _ = process.AssertZeroExitCode();
+                        var stage = entry.Groups[1].Value;
+                        var output = shader.Parent / $"{shader.NameWithoutExtension}.{StageSuffixes[stage]}.spv";
+                        // Slangc.NET is the pinned compiler; it throws on a compile error, which fails the build.
+                        var spirv = SlangCompiler.Compile(
+                        [
+                            shader.ToString(), "-target", "spirv", "-profile", slangProfile,
+                            "-entry", entry.Groups[2].Value, "-stage", stage
+                        ]);
+                        File.WriteAllBytes(output, spirv);
                     }
                 }
 

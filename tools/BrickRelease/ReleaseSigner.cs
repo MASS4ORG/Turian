@@ -76,6 +76,23 @@ static partial class ReleaseSigner
         }
     }
 
+    /// <summary>Writes the release metadata without signatures, for a store that signs releases itself.</summary>
+    internal static async Task WriteUnsignedAsync(string archive, string qualificationFile, string output,
+        CancellationToken cancellationToken, ReleaseBuild? build = null)
+    {
+        var qualification = ReleaseArchive.Validate(archive, qualificationFile);
+        var metadata = new
+        {
+            qualification.PackageId,
+            qualification.Version,
+            qualification.Integrity,
+            qualification.SourceRevision,
+            isPrivate = false,
+            build,
+        };
+        await File.WriteAllTextAsync(output, JsonSerializer.Serialize(metadata, ReleaseJson) + "\n", cancellationToken);
+    }
+
     internal static void ValidateIdentity(string root, string publicKey)
     {
         var master = File.ReadAllText(Path.Combine(root, "Turian/Editor/Core/Packages/registry-mass4.pub"));

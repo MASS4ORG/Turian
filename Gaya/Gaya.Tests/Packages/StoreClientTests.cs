@@ -136,6 +136,23 @@ public sealed class StoreClientTests : IDisposable
         Assert.Contains("name=archive", body, StringComparison.Ordinal);
     }
 
+    /// <summary>Without a registry signer the upload carries no signatures, for the store to sign.</summary>
+    [Fact]
+    public async Task KeylessPublishingUploadsWithoutSignatures()
+    {
+        var brick = Brick("org.mass4.demo", "1.2.0");
+        var handler = new StoreHandler();
+        handler.Routes["/api/v1/publish"] = """{ "id": "6f9619ff-8b86-d011-b42d-00cf4fc964ff", "packageId": "org.mass4.demo", "version": "1.2.0", "approved": true }""";
+        var store = new StoreClient("store.example", "secret", new HttpClient(handler));
+
+        _ = await store.PublishAsync(brick, null, null, cancellationToken: TestContext.Current.CancellationToken);
+
+        var body = Assert.Single(handler.Requests).Body.Replace(" ", "", StringComparison.Ordinal);
+        Assert.DoesNotContain("\"signature\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"signedBy\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"packageId\":\"org.mass4.demo\"", body, StringComparison.Ordinal);
+    }
+
     /// <summary>Metadata signed elsewhere is uploaded as it is, once it is checked to describe the archive.</summary>
     [Fact]
     public async Task PresignedReleasesAreUploadedAsTheyAre()
@@ -341,9 +358,9 @@ public sealed class StoreClientTests : IDisposable
         var other = await Assert.ThrowsAsync<PackageException>(() => store.PublishSignedAsync(brick, releaseFile, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Contains("not this archive", other.Message, StringComparison.Ordinal);
 
-        File.WriteAllText(releaseFile, $$"""{ "packageId": "org.mass4.demo", "version": "1.2.0", "integrity": "{{integrity}}" }""");
+        File.WriteAllText(releaseFile, $$"""{ "packageId": "org.mass4.demo", "version": "1.2.0", "integrity": "{{integrity}}", "signature": "s" }""");
         var unsigned = await Assert.ThrowsAsync<PackageException>(() => store.PublishSignedAsync(brick, releaseFile, cancellationToken: TestContext.Current.CancellationToken));
-        Assert.Contains("no registry signature", unsigned.Message, StringComparison.Ordinal);
+        Assert.Contains("half a registry signature", unsigned.Message, StringComparison.Ordinal);
 
         File.WriteAllText(releaseFile, "{ not json");
         await Assert.ThrowsAsync<PackageException>(() => store.PublishSignedAsync(brick, releaseFile, cancellationToken: TestContext.Current.CancellationToken));

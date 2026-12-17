@@ -64,7 +64,7 @@ public sealed partial class FbxModelImporter
                 AssimpModelConverter.ConvertToGlb(scene, filePath, glbPath);
             }
 
-            return import;
+            return import with { TextureAlpha = ScanBaseColorAlpha(import, filePath) };
         }
         finally
         {
@@ -89,7 +89,38 @@ public sealed partial class FbxModelImporter
         var meshes = new List<FbxMeshInfo>();
         uint subMeshCount = 0;
         var root = BuildNode(scene, scene->MRootNode, meshes, ref subMeshCount);
-        return new FbxImport(meshes, subMeshCount, materials, textures.Paths, textures.Srgb, textures.GreenFlipped, root);
+        return new FbxImport(meshes, subMeshCount, materials, textures.Paths, textures.Srgb, textures.GreenFlipped, root, []);
+    }
+
+    /// <summary>
+    /// Infers the alpha mode of each texture a material uses as its base color, from the texture file's alpha.
+    /// Other textures, and base color textures that are missing or cannot be scanned, stay null.
+    /// </summary>
+    /// <param name="import">The parsed file.</param>
+    /// <param name="filePath">Absolute path of the FBX file, which texture paths are relative to.</param>
+    /// <returns>An inferred mode indexed by texture.</returns>
+    static AlphaMode?[] ScanBaseColorAlpha(FbxImport import, string filePath)
+    {
+        var alpha = new AlphaMode?[import.TexturePaths.Count];
+        foreach (var index in import.Materials.Select(static material => material.BaseColor).Where(static i => i >= 0).Distinct())
+        {
+            var texturePath = TexturePathOf(filePath, import.TexturePaths[index]);
+            if (!File.Exists(texturePath))
+            {
+                continue;
+            }
+
+            try
+            {
+                alpha[index] = TextureAlphaScan.Infer(File.ReadAllBytes(texturePath));
+            }
+            catch (Exception)
+            {
+                // Best effort: a texture the decoder rejects must not fail the model import. Left null; the log reports it.
+            }
+        }
+
+        return alpha;
     }
 
     sealed class TextureTable(AssimpApi api)
@@ -194,7 +225,8 @@ public sealed partial class FbxModelImporter
         IReadOnlyList<string> TexturePaths,
         IReadOnlySet<int> SrgbTextures,
         IReadOnlySet<int> GreenFlippedTextures,
-        FbxNodeInfo Root);
+        FbxNodeInfo Root,
+        IReadOnlyList<AlphaMode?> TextureAlpha);
 
     sealed record FbxMeshInfo(uint SubMeshStart, uint SubMeshCount, Bounds Bounds);
 

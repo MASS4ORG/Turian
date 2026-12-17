@@ -85,6 +85,8 @@ public sealed class SceneViewerService : IDisposable
     WorldUiRenderSystem worldUiSystem = null!;
     WorldGraphicsRenderSystem worldGraphicsSystem = null!;
     OverlayRenderSystem overlayUiSystem = null!;
+    DecalPass decalPass = null!;
+    readonly List<DecalDraw> decals = [];
 
     /// <summary>Gets the submitted and culled submesh counts from this viewer's latest frame.</summary>
     public RenderCullingStats CullingStats => standardSystem.CullingStats;
@@ -275,6 +277,7 @@ public sealed class SceneViewerService : IDisposable
             overlayUiSystem.Render(frameInfo, ref ubo);
 
             frameTarget.EndRenderPass(cmd.Value);
+            RecordDecals(cmd.Value, activeCamera);
             frameTarget.EndFrame();
         }
         FrameStats = measurement.Complete(standardSystem.FrameStats);
@@ -381,6 +384,7 @@ public sealed class SceneViewerService : IDisposable
         worldUiSystem.Dispose();
         worldGraphicsSystem.Dispose();
         overlayUiSystem.Dispose();
+        decalPass.Dispose();
         globalSetLayout.Dispose();
         globalPool.Dispose();
         uboBuffer.Dispose();
@@ -443,6 +447,29 @@ public sealed class SceneViewerService : IDisposable
             .WriteBuffer(0, uboBuffer.DescriptorInfo())
             .WriteBuffer(1, sboBuffer.DescriptorInfo())
             .Build(globalPool, globalSetLayout.GetDescriptorSetLayout(), ref globalDescriptorSet);
+        decalPass = new DecalPass(vulkan, globalSetLayout.GetDescriptorSetLayout(), 1);
+    }
+
+    // Decals blend over the finished scene, as on the swap chain, so the viewer shows what the game shows.
+    void RecordDecals(CommandBuffer cmd, ICamera camera)
+    {
+        standardSystem.CollectDecals(decals);
+        if (decals.Count == 0)
+        {
+            return;
+        }
+
+        var target = new DecalTarget(
+            frameTarget.ResolveColorView,
+            OffscreenFrameTarget.ColorFormat,
+            ImageLayout.ColorAttachmentOptimal,
+            new Extent2D(frameTarget.Width, frameTarget.Height),
+            frameTarget.DepthView,
+            vulkan.Device.FindDepthFormat(),
+            vulkan.Device.MsaaSamples,
+            0);
+        var viewProjection = Matrix4x4.Multiply(camera.GetViewMatrix(), camera.GetProjectionMatrix());
+        decalPass.Record(cmd, target, globalDescriptorSet, viewProjection, decals);
     }
 
     void InitializeRenderSystems()

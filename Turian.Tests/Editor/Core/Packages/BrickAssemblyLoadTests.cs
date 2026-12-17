@@ -17,6 +17,17 @@ public sealed class BrickAssemblyLoadTests : IDisposable
         Assert.Null(BrickAssemblies.ResolveDependency(new AssemblyName($"NoSuchAssembly{Guid.NewGuid():N}")));
     }
 
+    /// <summary>A native library a brick ships resolves from its runtimes folder by the platform's file name.</summary>
+    [Fact]
+    public void NativeLibrariesResolveByPlatformFileName()
+    {
+        var native = Directory.CreateDirectory(Path.Combine(root, "runtimes", "linux-x64", "native")).FullName;
+        File.WriteAllBytes(Path.Combine(native, "libslang-compiler.so"), []);
+
+        Assert.Equal(Path.Combine(native, "libslang-compiler.so"), BrickAssemblies.FindNativeLibrary([native], "slang-compiler"));
+        Assert.Null(BrickAssemblies.FindNativeLibrary([native], "slang-missing"));
+    }
+
     /// <summary>A file in a probed package folder resolves by simple name.</summary>
     [Fact]
     public void PackageFoldersResolveBySimpleName()

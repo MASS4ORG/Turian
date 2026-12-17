@@ -80,6 +80,9 @@ public partial class Renderer(Vk vk, Device device, ISurfaceHost surfaceHost, bo
     /// <returns>The index of the current rendering frame.</returns>
     public int FrameIndex => currentFrameIndex;
 
+    /// <summary>Gets the swap chain image the current frame renders into.</summary>
+    public int ImageIndex => (int)currentImageIndex;
+
     /// <summary>
     /// Gets or sets a value indicating whether FIFO presentation mode should be used.
     /// </summary>

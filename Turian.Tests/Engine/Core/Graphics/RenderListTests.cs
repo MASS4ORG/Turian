@@ -322,6 +322,21 @@ public class RenderListTests
         Assert.Equal(full.Draws.Where(static draw => draw.Sequence % 5 != 0), culled.Draws);
     }
 
+    /// <summary>Blended draws are recorded after every opaque draw, farthest first, whatever their material keys say.</summary>
+    [Fact]
+    public void SortRecordsBlendedDrawsLastFarthestFirst()
+    {
+        var list = new RenderList();
+        list.Draws.Add(new DrawItem(null!, 0, null!, default, default, RenderList.SortKey(0, 0), 0, Blended: true, ViewDepth: -2f));
+        list.Draws.Add(new DrawItem(null!, 0, null!, default, default, RenderList.SortKey(0, 0), 1));
+        list.Draws.Add(new DrawItem(null!, 0, null!, default, default, RenderList.SortKey(1, 0), 2, Blended: true, ViewDepth: -8f));
+        list.Draws.Add(new DrawItem(null!, 0, null!, default, default, RenderList.SortKey(2, 0), 3));
+
+        list.Sort();
+
+        Assert.Equal(new[] { 1, 3, 2, 0 }, list.Draws.Select(static draw => draw.Sequence));
+    }
+
     /// <summary>Lights fill their slots in scene order, past the slot count are dropped, and stale slots clear.</summary>
     [Fact]
     public void UpdateLightsFillsAndClearsSlots()
@@ -384,6 +399,8 @@ public class RenderListTests
         directionals[1].SetColor(Vector4.One, 2f);
         expected.AddRange(points.AsBytes());
         expected.AddRange(directionals.AsBytes());
+        ubo.SetTime(2.5f);
+        expected.AddRange(new Vector4(2.5f, 0, 0, 0).AsBytes());
 
         var bytes = ubo.AsBytes();
 

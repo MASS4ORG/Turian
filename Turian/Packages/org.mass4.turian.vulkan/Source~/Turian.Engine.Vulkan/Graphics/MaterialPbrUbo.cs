@@ -5,7 +5,7 @@ namespace Turian.Engine.Core;
 /// is std140-compatible: the trailing scalars pack into a single vec4. Update this
 /// struct and the matching <c>PbrMaterial</c> uniform block in the shader together.
 /// </summary>
-[StructLayout(LayoutKind.Sequential, Pack = 4, Size = 48)]
+[StructLayout(LayoutKind.Sequential, Pack = 4, Size = 64)]
 public struct MaterialPbrUbo
 {
     /// <summary>RGBA base color factor multiplied with the base color texture sample.</summary>
@@ -30,4 +30,9 @@ public struct MaterialPbrUbo
     /// std140 vec4.
     /// </summary>
     public float FlipGreenChannel;
+
+    /// <summary>
+    /// X is the alpha-mask cutoff, zero when the fragment is never discarded. YZW are padding.
+    /// </summary>
+    public Vector4 Alpha;
 }

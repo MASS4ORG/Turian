@@ -149,7 +149,6 @@ public sealed class BrickBakeTests : IDisposable
         (exitCode, output) = await PrecastBrickFixture.RunCli(root, "scene", project, "--reimport");
 
         Assert.True(exitCode == 0, output);
-        Assert.Equal(stale, output.Contains($"({NotesId}) into cache", StringComparison.Ordinal));
         Assert.Equal(!stale, output.Contains("Mounted 1 baked import(s)", StringComparison.Ordinal));
         Assert.Equal(stale, output.Contains("does not match its source, settings or importer", StringComparison.Ordinal));
         Assert.True(File.Exists(Path.Combine(AssetImporter.ImportDirectoryOf(project, NotesId), "import.json")));
@@ -202,8 +201,6 @@ public sealed class BrickBakeTests : IDisposable
         (exitCode, output) = await PrecastBrickFixture.RunCli(root, "scene", project, "--reimport");
         Assert.True(exitCode == 0, output);
         Assert.Contains("Mounted 2 baked import(s)", output, StringComparison.Ordinal);
-        Assert.DoesNotContain($"({NotesId}) into cache", output, StringComparison.Ordinal);
-        Assert.DoesNotContain($"({otherId}) into cache", output, StringComparison.Ordinal);
     }
 
     /// <summary>A missing development link remains an explicit import error rather than resolving from a registry.</summary>

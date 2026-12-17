@@ -61,17 +61,6 @@ public sealed class ImportLogPathTests : IAsyncLifetime
             " asset files in Assets", StringComparison.Ordinal));
     }
 
-    /// <summary>The import-into-cache line names the source with its id and a project-relative cache target.</summary>
-    [Fact]
-    public void ImportIntoCacheLine_NamesTheSourceAndARelativeTarget()
-    {
-        Scan(force: false);
-
-        var id = Asset.Load(CubeSource + ".meta")!.Id;
-        Assert.Contains(logs.Messages, message => message.StartsWith(
-            $"Imported asset Assets/Models/cube.fbx ({id}) into cache: .Cache/", StringComparison.Ordinal));
-    }
-
     /// <summary>The FBX import line names the source by project-relative path, then its id in parentheses.</summary>
     [Fact]
     public void FbxImportLine_NamesTheSourceAndItsGuid()

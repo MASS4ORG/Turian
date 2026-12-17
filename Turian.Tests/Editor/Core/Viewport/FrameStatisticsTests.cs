@@ -88,7 +88,7 @@ public sealed class FrameStatisticsTests
         Assert.Equal("Render CPU + wait: 2.00 ms", Format(1));
         Assert.Equal("Draws: 6  |  Instances: 15  |  Submitted tris: 18", Format(2));
         Assert.Equal("Submeshes: 10 submitted / 8 CPU culled", Format(3));
-        Assert.Equal("Material binds: 2  |  Alloc: 2.0 KiB", Format(4));
+        Assert.Equal("Material binds: 2  |  Pipeline binds: 0  |  Alloc: 2.0 KiB", Format(4));
         Assert.Equal("Scene load: 123.4 ms  |  Texture payload: 1.0 MiB", Format(5));
         var length = stats.FormatLine(5, buffer, null, 1048576);
         Assert.Equal("Texture payload: 1.0 MiB", new string(buffer[..length]));

@@ -87,14 +87,14 @@ public sealed class BuildTaskRunner : IDisposable
         }
 
         TaskStarted?.Invoke(task.Name);
-        logger.LogInformation("[BuildTask] Starting: {TaskName}", task.Name);
+        logger.LogDebug("[BuildTask] Starting: {TaskName}", task.Name);
 
         BuildTaskStatus status;
         try
         {
             var result = await task.RunAsync(cts.Token).ConfigureAwait(false);
             status = new BuildTaskStatus(task.Name, BuildTaskState.Succeeded, result, task.LocksUi);
-            logger.LogInformation("[BuildTask] Succeeded: {TaskName} – {Message}", task.Name, result);
+            logger.LogDebug("[BuildTask] Succeeded: {TaskName} – {Message}", task.Name, result);
         }
         catch (OperationCanceledException)
         {

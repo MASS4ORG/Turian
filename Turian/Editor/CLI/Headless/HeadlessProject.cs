@@ -90,12 +90,6 @@ sealed class HeadlessProject : IDisposable
 
         services = registrations.BuildServiceProvider();
         SceneManager.BindServices(services);
-
-        logger.LogInformation(
-            "Opened {Title}: {RecordCount} asset records from {CacheDir}",
-            settings.Title,
-            Database.Assets.Count,
-            settings.CacheAbsoluteDir);
     }
 
     /// <summary>

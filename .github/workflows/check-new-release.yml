@@ -31,10 +31,6 @@ jobs:
           dotnet-version: 10.0.x
           global-json-file: global.json
 
-      # glslc: shader compilation (CompileShaders).
-      - name: Install glslc
-        run: sudo apt-get update -yqq && sudo apt-get install -yqq glslc
-
       - name: Tag release if there are new commits
         run: |
           echo "HEAD_BEFORE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"

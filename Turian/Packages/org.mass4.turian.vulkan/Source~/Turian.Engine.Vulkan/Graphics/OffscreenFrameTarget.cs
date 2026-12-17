@@ -14,6 +14,12 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
     /// <summary>Gets the render pass. Compatible with any pipeline built for the same format + MSAA sample count.</summary>
     public RenderPass RenderPass => renderPass;
 
+    /// <summary>Gets the resolved single-sample colour view, which decals blend into after the scene pass.</summary>
+    internal ImageView ResolveColorView => resolveColorView;
+
+    /// <summary>Gets the multisampled depth view the scene rendered into.</summary>
+    internal ImageView DepthView => depthView;
+
     /// <summary>Gets the current render width in pixels.</summary>
     public uint Width { get; private set; }
 
@@ -324,7 +330,8 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
             Format = depthFormat,
             Samples = samples,
             LoadOp = AttachmentLoadOp.Clear,
-            StoreOp = AttachmentStoreOp.DontCare,
+            // The decal pass resolves this depth after the pass ends, so it must be kept.
+            StoreOp = AttachmentStoreOp.Store,
             StencilLoadOp = AttachmentLoadOp.DontCare,
             StencilStoreOp = AttachmentStoreOp.DontCare,
             InitialLayout = ImageLayout.Undefined,

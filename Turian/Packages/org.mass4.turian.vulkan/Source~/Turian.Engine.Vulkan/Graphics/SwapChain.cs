@@ -32,6 +32,12 @@ public partial class SwapChain : IDisposable
     public ImageView[] GetSwapChainImageViews() => swapChainImageViews;
 
     /// <summary>
+    /// Gets the multisampled depth views the scene renders into, one per swap chain image.
+    /// </summary>
+    /// <returns>An array of depth image views.</returns>
+    public ImageView[] GetDepthImageViews() => depthImageViews;
+
+    /// <summary>
     /// Gets the framebuffer at a specified index for rendering.
     /// </summary>
     /// <param name="i">The index of the framebuffer to retrieve.</param>

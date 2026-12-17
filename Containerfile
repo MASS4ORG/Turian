@@ -43,13 +43,12 @@ LABEL org.opencontainers.image.title="Turian CLI" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="MPL-2.0"
 
-# glslc: shader compilation. fontconfig/dejavu: SkiaSharp text rendering (Guinevere UI).
+# fontconfig/dejavu: SkiaSharp text rendering (Guinevere UI).
 # libvulkan1/mesa-vulkan-drivers: software Vulkan (lavapipe) for headless screenshot/playmode.
 # openssh-client: ssh-keygen signs bricks published to a registry or asset store.
 # curl/unzip: the Android toolchain script downloads its pinned tools at job time.
 RUN apt-get update -yqq \
     && apt-get install -yqq --no-install-recommends \
-       glslc \
        libfontconfig1 fontconfig fonts-dejavu-core \
        libvulkan1 mesa-vulkan-drivers \
        openssh-client curl unzip \

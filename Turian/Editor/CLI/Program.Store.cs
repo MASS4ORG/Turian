@@ -204,7 +204,7 @@ public static partial class Program
     }
 
     /// <summary>Uploads a brick to a store and reports whether consumers can see it yet.</summary>
-    static async Task PublishToStoreAsync(string path, string address, string key, string? publisherKey, bool isPrivate,
+    static async Task PublishToStoreAsync(string path, string address, string? key, string? publisherKey, bool isPrivate,
         PackagePrecast? precast, bool twin, CancellationToken cancellationToken)
     {
         var store = new StoreClient(address);

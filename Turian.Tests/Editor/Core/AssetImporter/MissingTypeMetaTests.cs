@@ -125,6 +125,32 @@ public sealed class MissingTypeMetaTests : IDisposable
         Assert.Equal(0, importer.ImportDeferredAssets());
     }
 
+    /// <summary>Two assets of one unknown type log one warning: a project-relative path, the type, and no exception.</summary>
+    [Fact]
+    public void UnknownTypeWarnsOncePerTypeWithAProjectPath()
+    {
+        var typeId = Guid.NewGuid();
+        Directory.CreateDirectory(Path.Combine(project, "Assets", "UI"));
+        foreach (var name in new[] { "one.txt", "two.txt" })
+        {
+            var asset = Path.Combine(project, "Assets", "UI", name);
+            File.WriteAllText(asset, "a");
+            File.WriteAllText($"{asset}.meta", $$"""{ "__TypeId": "{{typeId}}", "Id": "{{Guid.NewGuid()}}" }""");
+        }
+
+        var logger = new CapturingLogger();
+        var settings = new SettingsService();
+        settings.Set(new AppSettings { Title = "Game", ProjectAbsoluteDir = project });
+        using var importer = new AssetImporter(logger, new AssetDatabase(), settings);
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+
+        var warning = Assert.Single(logger.Entries, static entry => entry.Level == LogLevel.Warning);
+        Assert.Null(warning.Exception);
+        Assert.Contains(typeId.ToString(), warning.Message);
+        Assert.Contains("UI", warning.Message);
+        Assert.DoesNotContain(project, warning.Message);
+    }
+
     AssetImporter Importer()
     {
         var settings = new SettingsService();
@@ -140,6 +166,23 @@ public sealed class MissingTypeMetaTests : IDisposable
             .Invoke(null, [exception])!;
 
     sealed class DeferredAsset : Asset;
+
+    sealed class CapturingLogger : ILogger
+    {
+        /// <summary>Every entry logged, with its formatted message.</summary>
+        public List<(LogLevel Level, string Message, Exception? Exception)> Entries { get; } = [];
+
+        /// <inheritdoc />
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        /// <inheritdoc />
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        /// <inheritdoc />
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception), exception));
+    }
 
     sealed class FailingInitializerAsset : Asset
     {

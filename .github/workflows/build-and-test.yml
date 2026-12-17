@@ -35,12 +35,11 @@ jobs:
           dotnet-version: 10.0.x
           global-json-file: global.json
 
-      # glslc: shader compilation (CompileShaders). fontconfig/dejavu: SkiaSharp text rendering
-      # at test-run time (Guinevere UI); the ubuntu-latest image ships neither.
+      # fontconfig/dejavu: SkiaSharp text rendering at test-run time (Guinevere UI); the ubuntu-latest image ships neither.
       - name: Install native dependencies
         run: |
           sudo apt-get update -yqq
-          sudo apt-get install -yqq glslc libfontconfig1 fontconfig fonts-dejavu-core
+          sudo apt-get install -yqq libfontconfig1 fontconfig fonts-dejavu-core
 
       # KTX-Software's validator runs in CI only and is never shipped. TextureCookValidationTests runs it over
       # the importer's cooked output; the tests skip when KTX_VALIDATE is unset.
@@ -82,7 +81,7 @@ jobs:
           retention-days: 7
 
   # The full suite on Windows and macOS, where paths, file locking and atomic replaces differ from Linux.
-  # Compiled shaders are tracked, so glslc is not needed; GPU tests skip on runners without Vulkan. Coverage is
+  # Compiled shaders are tracked, so no shader compiler is needed; GPU tests skip on runners without Vulkan. Coverage is
   # measured on Linux only: here it would only slow the run down.
   test-desktop:
     strategy:
@@ -135,7 +134,7 @@ jobs:
       - name: Install packaging tools
         run: |
           sudo apt-get update -yqq
-          sudo apt-get install -yqq glslc libfontconfig1 fontconfig fonts-dejavu-core
+          sudo apt-get install -yqq libfontconfig1 fontconfig fonts-dejavu-core
 
       - name: Build Linux packages
         run: |
@@ -188,7 +187,7 @@ jobs:
       - name: Install packaging tools
         run: |
           sudo apt-get update -yqq
-          sudo apt-get install -yqq glslc podman
+          sudo apt-get install -yqq podman
 
       - name: Build container image
         run: |

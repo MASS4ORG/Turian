@@ -99,7 +99,7 @@ public sealed class StoreClient
     /// Publishing the same file again returns the existing release.
     /// </summary>
     /// <param name="brickFile">The packed brick.</param>
-    /// <param name="registrySigner">The key the store trusts to sign releases.</param>
+    /// <param name="registrySigner">The key the store trusts to sign releases; null uploads unsigned, for the store to sign.</param>
     /// <param name="publisherSigner">The key owning the brick's name prefix, or null when none is required.</param>
     /// <param name="isPrivate">Whether only readers with access to the publisher's bricks can download it.</param>
     /// <param name="sourceRevision">The source revision recorded with the release, such as a git commit.</param>
@@ -107,11 +107,10 @@ public sealed class StoreClient
     /// <param name="cancellationToken">Cancels the upload.</param>
     /// <returns>The release; check <see cref="StoreRelease.Approved"/> before telling consumers it is available.</returns>
     /// <exception cref="PackageException">The store refused the release or cannot be reached.</exception>
-    public async Task<StoreRelease> PublishAsync(string brickFile, IBrickSigner registrySigner, IBrickSigner? publisherSigner,
+    public async Task<StoreRelease> PublishAsync(string brickFile, IBrickSigner? registrySigner, IBrickSigner? publisherSigner,
         bool isPrivate = false, string? sourceRevision = null, IReadOnlyCollection<string>? reservedCategoryPrefixes = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(registrySigner);
         var manifest = BrickArchive.ReadManifest(brickFile, reservedCategoryPrefixes);
         var id = manifest.Name;
         var version = manifest.Version!.ToString();
@@ -122,8 +121,6 @@ public sealed class StoreClient
             ["packageId"] = id,
             ["version"] = version,
             ["integrity"] = integrity,
-            ["signature"] = RegistrySignatures.Strip(registrySigner.Sign(RegistrySignatures.RegistryNamespace, message)),
-            ["signedBy"] = SshSignature.Fingerprint(registrySigner.PublicKey),
             ["publisherKey"] = publisherSigner?.PublicKey,
             ["publisherSignature"] = publisherSigner is null
                 ? null
@@ -131,6 +128,12 @@ public sealed class StoreClient
             ["sourceRevision"] = sourceRevision,
             ["isPrivate"] = isPrivate,
         };
+        if (registrySigner is not null)
+        {
+            release["signature"] = RegistrySignatures.Strip(registrySigner.Sign(RegistrySignatures.RegistryNamespace, message));
+            release["signedBy"] = SshSignature.Fingerprint(registrySigner.PublicKey);
+        }
+
         return await UploadAsync(brickFile, release, id, version, cancellationToken).ConfigureAwait(false);
     }
 
@@ -175,9 +178,9 @@ public sealed class StoreClient
                 $"{releaseFile} is signed for {signedFor.Item1} {signedFor.Item2} ({signedFor.Item3}), not this archive, {id} {version} ({expected.Item3}).");
         }
 
-        if (release["signature"] is null || release["signedBy"] is null)
+        if ((release["signature"] is null) != (release["signedBy"] is null))
         {
-            throw new PackageException($"{releaseFile} carries no registry signature; sign the release before uploading it.");
+            throw new PackageException($"{releaseFile} carries half a registry signature; sign the release or leave both out for the store to sign.");
         }
 
         var build = ReadBuild(release, releaseFile);

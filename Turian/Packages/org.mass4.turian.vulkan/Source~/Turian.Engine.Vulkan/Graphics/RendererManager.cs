@@ -36,6 +36,8 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
     readonly List<IRenderSystem> renderSystems = [];
     StandardRenderSystem standardSystem = null!;
     OverlayRenderSystem overlayUiSystem = null!;
+    DecalPass decalPass = null!;
+    readonly List<DecalDraw> decals = [];
 
     /// <summary>Gets the submitted and culled submesh counts from the runtime's latest frame.</summary>
     public RenderCullingStats CullingStats => standardSystem.CullingStats;
@@ -82,6 +84,7 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
         InitializeTestBuffer();
         InitializeGlobalSetLayout(frames);
         InitializeRenderSystems();
+        decalPass = new DecalPass(vulkan, globalSetLayout.GetDescriptorSetLayout(), SwapChain.MaxFramesInFlight);
     }
 
     /// <summary>
@@ -139,8 +142,33 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
         }
 
         Renderer.EndSwapChainRenderPass(commandBuffer);
+        RecordDecals(commandBuffer, camera, frameIndex);
 
         Renderer.EndFrame();
+    }
+
+    // Decals blend over the finished scene, so they run after the swap chain pass, which resolves into the presented image.
+    void RecordDecals(CommandBuffer commandBuffer, ICamera camera, int frameIndex)
+    {
+        standardSystem.CollectDecals(decals);
+        if (decals.Count == 0)
+        {
+            return;
+        }
+
+        var swapChain = Renderer.SwapChain;
+        var image = Renderer.ImageIndex;
+        var target = new DecalTarget(
+            swapChain.GetSwapChainImageViews()[image],
+            swapChain.SwapChainImageFormat,
+            ImageLayout.PresentSrcKhr,
+            swapChain.SwapChainExtent,
+            swapChain.GetDepthImageViews()[image],
+            swapChain.SwapChainDepthFormat,
+            vulkan.Device.MsaaSamples,
+            frameIndex);
+        var viewProjection = Matrix4x4.Multiply(camera.GetViewMatrix(), camera.GetProjectionMatrix());
+        decalPass.Record(commandBuffer, target, globalDescriptorSets[frameIndex], viewProjection, decals);
     }
 
     /// <summary>Uses an authored camera background when the camera exposes one.</summary>
@@ -170,6 +198,7 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
     public void Dispose()
     {
         Renderer.RenderPassChanged -= RebuildRenderSystems;
+        decalPass.Dispose();
         Renderer.Dispose();
         globalSetLayout.Dispose();
         globalPool.Dispose();

@@ -419,7 +419,7 @@ public static partial class Program
         var pathArg = new Argument<DirectoryInfo>("path") { Description = "Brick folder", DefaultValueFactory = _ => new DirectoryInfo("./") };
         var storeOption = new Option<string?>("--store") { Description = "Upload to this asset store, such as store.mass4.org (needs 'brick login' first)" };
         var registryOption = new Option<DirectoryInfo?>("--registry") { Description = "Or add it to this static registry folder (what you upload to its host)" };
-        var keyOption = new Option<FileInfo>("--key") { Description = "The registry's private key file (an OpenSSH ed25519 key)", Required = true };
+        var keyOption = new Option<FileInfo?>("--key") { Description = "The registry's private key file (an OpenSSH ed25519 key); optional for a store, which then signs the release itself" };
         var publisherOption = new Option<FileInfo?>("--publisher-key") { Description = "The private key owning the brick's names; the --key for a store when omitted" };
         var claimOption = new Option<string?>("--claim") { Description = "Static registry: a name prefix to claim with the publisher key, such as com.acme (user.<name> is claimed on first publish)" };
         var privateOption = new Option<bool>("--private") { Description = "Store: only readers with access to your bricks can download it" };
@@ -437,7 +437,7 @@ public static partial class Program
     }
 
     static async Task PublishAsync(ParseResult result, Argument<DirectoryInfo> pathArg, Option<string?> storeOption,
-        Option<DirectoryInfo?> registryOption, Option<FileInfo> keyOption, Option<FileInfo?> publisherOption,
+        Option<DirectoryInfo?> registryOption, Option<FileInfo?> keyOption, Option<FileInfo?> publisherOption,
         Option<string?> claimOption, Option<bool> privateOption, Option<bool> precastOption, Option<bool> twinOption,
         System.Threading.CancellationToken cancellationToken)
     {
@@ -446,7 +446,7 @@ public static partial class Program
         var path = result.GetValue(pathArg)!.FullName;
         var precast = await PreparePublishAsync(path, result.GetValue(precastOption), result.GetValue(twinOption))
             .ConfigureAwait(false);
-        var key = result.GetValue(keyOption)!.FullName;
+        var key = result.GetValue(keyOption)?.FullName;
         var publisherKey = result.GetValue(publisherOption)?.FullName;
         if (store is not null)
         {
@@ -455,7 +455,7 @@ public static partial class Program
             return;
         }
 
-        PublishToRegistry(path, registry!, key, publisherKey, result.GetValue(claimOption), precast,
+        PublishToRegistry(path, registry!, key ?? throw new PackageException("A static registry needs --key."), publisherKey, result.GetValue(claimOption), precast,
             result.GetValue(twinOption));
     }
 
