@@ -38,7 +38,7 @@ public sealed class StudioStringTableParityTests
         Assert.Contains(scan.Sources, static source => source is { Text: "File: Save", Kind: ShellStringKind.Marker });
         Assert.Contains(scan.Sources, static source => source is { Text: "Everything", Kind: ShellStringKind.Marker });
         Assert.Contains(scan.Sources, static source => source.Kind == ShellStringKind.Attribute);
-        Assert.Contains(scan.Sources, static source => source is { Text: "Restored {Count} open document(s)", Kind: ShellStringKind.Log });
+        Assert.Contains(scan.Sources, static source => source is { Text: "Registered {Count}/{Total} user type(s) from manifest", Kind: ShellStringKind.Log });
     }
 
     // Logged only by the game player or its renderer, so their lines reach Output as plain text from the Play process.
