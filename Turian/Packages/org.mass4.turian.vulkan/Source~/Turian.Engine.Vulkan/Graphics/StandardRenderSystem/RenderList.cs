@@ -50,6 +50,7 @@ sealed class RenderList
     // Weak keys, so a model or material released by a scene switch is not kept alive by its number.
     readonly ConditionalWeakTable<object, StrongBox<int>> stateOrder = [];
     int nextOrder;
+    MaterialOverride? materialOverride;
 
     /// <summary>The active model components found by the last <see cref="Gather"/>.</summary>
     public List<ModelComponent> Models { get; } = [];
@@ -71,9 +72,11 @@ sealed class RenderList
     /// <param name="cullingMask">Rendering layers accepted by the camera; null includes all layers.</param>
     /// <param name="nodeFilter">Optional filter applied to each node.</param>
     /// <param name="extra">An additional hierarchy collected after the roots, or null for none.</param>
+    /// <param name="materialOverride">A render-time material swap applied by <see cref="MaterialFor"/>, or null.</param>
     public void Gather(IList<Node> roots, LayerMask? cullingMask = null, Func<Node, bool>? nodeFilter = null,
-        Node? extra = null)
+        Node? extra = null, MaterialOverride? materialOverride = null)
     {
+        this.materialOverride = materialOverride;
         Models.Clear();
         Lights.Clear();
         InstancedModels.Clear();
@@ -88,6 +91,15 @@ sealed class RenderList
         {
             Collect(extra, cullingMask ?? LayerMask.Everything, nodeFilter);
         }
+    }
+
+    /// <summary>The material reference a submesh draws: the swap, else the component's own override, else null for the imported one.</summary>
+    /// <param name="component">The component being drawn.</param>
+    /// <param name="slot">The component-relative submesh index.</param>
+    public AssetReference<MaterialAsset>? MaterialFor(ModelComponent component, int slot)
+    {
+        var own = slot < component.Materials.Count ? component.Materials[slot] : null;
+        return materialOverride is { } swap ? swap.Apply(component, slot, own) : own;
     }
 
     void Collect(Node root, LayerMask cullingMask, Func<Node, bool>? nodeFilter)

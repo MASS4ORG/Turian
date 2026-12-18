@@ -92,6 +92,15 @@ public sealed partial class TransformGizmo
     /// <summary>Gets the snapped rotation angle of the active gesture in degrees.</summary>
     public float RotationDegrees => AppliedRotationAngle * 180f / MathF.PI;
 
+    /// <summary>
+    /// Lets the host place the selection itself while the centre handle of the Move tool is dragged. It receives the
+    /// gesture's selection and the pointer; returning false leaves the plain free move in charge.
+    /// </summary>
+    public Func<TransformSelection, Vector2, bool>? FreeMoveOverride { get; set; }
+
+    /// <summary>The selection the active drag transforms, or null when nothing is being dragged.</summary>
+    public TransformSelection? DragSelection => isDragging ? transformSelection : null;
+
     /// <summary>Raised once when a drag operation begins.</summary>
     public event Action? DragStarted;
 
@@ -116,8 +125,30 @@ public sealed partial class TransformGizmo
             return;
         }
 
-        axis = hit.Axis;
-        handleMode = hit.Mode;
+        BeginDrag(hit.Axis, hit.Mode, screenPos, camera, viewportSize);
+    }
+
+    /// <summary>
+    /// Starts a free move of the selection without a handle under the pointer, as dragging the centre handle would.
+    /// </summary>
+    /// <returns>False when the gizmo cannot be dragged now.</returns>
+    public bool BeginFreeMove(Vector2 screenPos, ICamera camera, Vector2 viewportSize)
+    {
+        ArgumentNullException.ThrowIfNull(camera);
+        if (!CanInteract || isDragging || Mode != TransformGizmoMode.Translate)
+        {
+            return false;
+        }
+
+        BeginDrag(TransformGizmoAxis.Center, TransformGizmoMode.Translate, screenPos, camera, viewportSize);
+        return true;
+    }
+
+    void BeginDrag(TransformGizmoAxis target, TransformGizmoMode operation, Vector2 screenPos, ICamera camera,
+        Vector2 viewportSize)
+    {
+        axis = target;
+        handleMode = operation;
         isDragging = true;
         pointerScreen = dragStartScreen = screenPos;
         axisStartAnchorWorld = PivotPosition;
@@ -171,7 +202,11 @@ public sealed partial class TransformGizmo
             case TransformGizmoMode.Rotate: ApplyRotation(screenPos, camera, viewportSize); break;
             case TransformGizmoMode.Scale: ApplyScale(screenPos); break;
             case TransformGizmoMode.Translate:
-                if (IntersectScreenPlane(screenPos, camera, viewportSize, axisStartAnchorWorld) is { } point)
+                if (axis == TransformGizmoAxis.Center && FreeMoveOverride?.Invoke(transformSelection!, screenPos) == true)
+                {
+                    TransformEdited?.Invoke();
+                }
+                else if (IntersectScreenPlane(screenPos, camera, viewportSize, axisStartAnchorWorld) is { } point)
                 {
                     ApplyTranslation(point);
                 }

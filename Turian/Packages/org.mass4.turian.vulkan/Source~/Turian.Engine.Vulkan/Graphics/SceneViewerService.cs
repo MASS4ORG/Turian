@@ -72,6 +72,9 @@ public sealed class SceneViewerService : IDisposable
     /// <summary>An extra hierarchy drawn with the scene and never part of it, such as a drag preview.</summary>
     public Node? PreviewRoot { get; set; }
 
+    /// <summary>A material drawn in place of a component's own, never written to the scene, such as a drag preview.</summary>
+    public MaterialOverride? MaterialOverride { get; set; }
+
     readonly Vulkan vulkan;
     readonly AssetDatabase assets;
     readonly OffscreenFrameTarget frameTarget;
@@ -246,6 +249,7 @@ public sealed class SceneViewerService : IDisposable
             Nodes = sceneRoot.Children,
             NodeFilter = NodeFilter,
             ExtraRoot = PreviewRoot,
+            MaterialOverride = MaterialOverride,
             ViewportWidth = frameTarget.Width,
             ViewportHeight = frameTarget.Height,
         };

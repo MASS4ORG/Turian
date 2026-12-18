@@ -2,6 +2,48 @@ namespace Turian.Editor.Core;
 
 public sealed partial class AssetImporter
 {
+    // The model prefab's JSON as it was before a re-import cleared it, and the ones whose content then changed.
+    readonly ConcurrentDictionary<Guid, string> prefabsBeforeImport = new();
+    readonly ConcurrentDictionary<Guid, string> changedPrefabs = new();
+
+    /// <summary>
+    /// The model prefabs a re-import rewrote with different content, with what each held before, so the thread that
+    /// owns the open scenes can refresh their instances. Each prefab is returned once.
+    /// </summary>
+    /// <returns>The prefab ids and their previous JSON; empty when nothing changed.</returns>
+    public IReadOnlyList<(Guid PrefabId, string PreviousJson)> TakeChangedPrefabs()
+    {
+        List<(Guid, string)> taken = [];
+        foreach (var prefabId in changedPrefabs.Keys)
+        {
+            if (changedPrefabs.TryRemove(prefabId, out var previous))
+            {
+                taken.Add((prefabId, previous));
+            }
+        }
+
+        return taken;
+    }
+
+    void RememberPrefabBeforeClear(Guid assetId, string importDirectory)
+    {
+        var prefabId = AssetIdFactory.Derive(assetId, "prefab");
+        var path = Path.Combine(importDirectory, childAssetsDirectoryName, $"{prefabId:N}.json");
+        if (File.Exists(path))
+        {
+            prefabsBeforeImport[prefabId] = File.ReadAllText(path);
+        }
+    }
+
+    void NotePrefabChange(Guid prefabId, string? childPath)
+    {
+        if (prefabsBeforeImport.TryRemove(prefabId, out var previous) && childPath is not null
+            && File.ReadAllText(childPath) != previous)
+        {
+            changedPrefabs.TryAdd(prefabId, previous);
+        }
+    }
+
     static Dictionary<string, string> MapTargetArtifacts(
         IAssetImporter? importer,
         IReadOnlyList<string> artifacts)
@@ -169,6 +211,10 @@ public sealed partial class AssetImporter
             if (!assetDatabase.RegisterChildAsset(asset.Id, child, childPath))
             {
                 registered.Remove(child.Id);
+            }
+            else if (child is Prefab)
+            {
+                NotePrefabChange(child.Id, childPath);
             }
         }
 

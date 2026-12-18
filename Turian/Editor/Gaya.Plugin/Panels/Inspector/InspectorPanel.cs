@@ -421,7 +421,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                     OpenOverrideMenu(gui, menu =>
                     {
                         menu.Item(T("Revert"), () => Edited(prefabOperations.RevertMember(target, member)));
-                        menu.Item(T("Apply to Prefab"), () => Edited(prefabOperations.ApplyMember(target, member)));
+                        menu.Item(T("Apply to Prefab"), () => Edited(prefabOperations.ApplyMember(target, member)),
+                            enabled: prefabOperations.CanApply(target));
                     });
                 }
 
@@ -463,7 +464,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
 
             if (TextButton(gui, T("Open"), "inspector/prefab/open", record is not null))
             {
-                prefabStage.OpenPrefab(instance);
+                OpenPrefabOf(instance, record!);
             }
 
             if (TextButton(gui, T("Revert All"), "inspector/prefab/revert", differs))
@@ -472,10 +473,24 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                 Edited(true);
             }
 
-            if (TextButton(gui, T("Apply All"), "inspector/prefab/apply", differs))
+            if (TextButton(gui, T("Apply All"), "inspector/prefab/apply",
+                    differs && prefabOperations.CanApply(instance)))
             {
                 Edited(prefabOperations.ApplyAll(instance));
             }
+        }
+    }
+
+    // A model's imported prefab has no editable document, so Open shows the model it came from.
+    void OpenPrefabOf(Node instance, AssetRecord record)
+    {
+        if (record.ParentAssetId != Guid.Empty)
+        {
+            reveal.Reveal(record.ParentAssetId);
+        }
+        else
+        {
+            prefabStage.OpenPrefab(instance);
         }
     }
 
@@ -521,7 +536,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             {
                 prefabOperations.ApplyComponent(component);
                 Edited(true);
-            });
+            }, enabled: prefabOperations.CanApply(component));
         }
     }
 

@@ -44,7 +44,7 @@ public sealed partial class SceneViewportAssetDropTests
 
         var node = Assert.Single(h.Floor.Children);
         Assert.Equal("Statue", node.Name);
-        Assert.Null(node.PrefabInstance);
+        Assert.NotNull(node.PrefabInstance);
         var component = Assert.Single(node.GetComponentsInChildren<ModelComponent>());
         Assert.Null(component.Model);
         Assert.False(component.Mesh!.IsEmpty);
@@ -59,7 +59,7 @@ public sealed partial class SceneViewportAssetDropTests
         Assert.Equal("Place Model", h.Undo.UndoLabel);
     }
 
-    /// <summary>Hovering draws the hierarchy at its real size, and no model of the file is linked to its source.</summary>
+    /// <summary>Hovering draws the hierarchy at its real size, and it is a link to the model's imported prefab.</summary>
     [Fact]
     public void HoverDrawsTheHierarchyAtItsRealSize()
     {
@@ -72,7 +72,7 @@ public sealed partial class SceneViewportAssetDropTests
         h.Move(aimAtFloor);
 
         var preview = Assert.Single(h.Viewer.PreviewRoot!.Children);
-        Assert.Null(preview.PrefabInstance);
+        Assert.NotNull(preview.PrefabInstance);
         AssertNear(new Vector3(0.01f), preview.GlobalTransform.Scale);
         Assert.NotEqual(without, h.Pixels());
         Assert.Empty(h.Floor.Children);

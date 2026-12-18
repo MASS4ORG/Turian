@@ -136,8 +136,27 @@ static class PanelCommands
         GizmoMode(context, panelId, "scale", L("Scene View: Scale Tool"), L("Scale Tool"), TransformGizmoMode.Scale, KeyboardKey.R);
         GizmoMode(context, panelId, "select", L("Scene View: Select Tool"), L("Select Tool"), TransformGizmoMode.Select, KeyboardKey.Q);
         GizmoMode(context, panelId, "combined", L("Scene View: All Tool"), L("All Tool"), TransformGizmoMode.Combined, KeyboardKey.T);
+        ViewportAction(context, panelId, KeyboardKey.Y, "toggleSnapping", L("Scene View: Toggle Snapping"),
+            L("Toggle Snapping"), panel => panel.ToggleSnapping());
+        ViewportAction(context, panelId, KeyboardKey.Y, "toggleSurfaceSnapping", L("Scene View: Toggle Surface Snapping"),
+            L("Toggle Surface Snapping"), panel => panel.ToggleSurfaceSnapping(), KeyModifiers.Shift);
+        ViewportAction(context, panelId, KeyboardKey.End, "snapToFloor", L("Scene View: Snap to Floor"),
+            L("Snap to Floor"), panel => panel.SnapToFloor());
         SceneNavigationBindings.Register(context);
     }
+
+    static void ViewportAction(IPluginContext context, string panelId, KeyboardKey key, string id, string title,
+        string label, Action<ScenePanel> action, KeyModifiers modifiers = KeyModifiers.None) =>
+        Add(context, panelId, key, new CommandDescriptor(
+            $"gaya.turian.viewport.{id}", title,
+            services =>
+            {
+                if (Panel<ScenePanel>(services, panelId) is { } panel)
+                {
+                    action(panel);
+                }
+            })
+        { MenuLabel = label }, modifiers);
 
     static void GizmoMode(IPluginContext context, string panelId, string id, string title, string label,
         TransformGizmoMode mode, KeyboardKey key) =>

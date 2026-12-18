@@ -31,34 +31,44 @@ public static class ModelPlacement
         return (null, ray.GetPoint(airDistance), Mathf.Up);
     }
 
-    /// <summary>Creates the detached node for a dropped model: its imported hierarchy, else one node drawing the whole model.</summary>
+    /// <summary>Creates the detached node for a dropped model: a linked instance of its imported prefab, else one node drawing the whole model.</summary>
     /// <param name="database">The database holding the model and its imported prefab.</param>
     /// <param name="modelId">The model asset.</param>
     /// <param name="name">The root node's name.</param>
-    public static Node CreateModelNode(AssetDatabase database, Guid modelId, string name)
+    /// <param name="loader">Resolves the data assets the prefab references, or null to leave them pending.</param>
+    public static Node CreateModelNode(AssetDatabase database, Guid modelId, string name, IAssetLoader? loader = null)
     {
-        var node = LoadHierarchy(database, AssetIdFactory.Derive(modelId, "prefab"));
+        var node = CreatePrefabNode(database, AssetIdFactory.Derive(modelId, "prefab"), name, loader);
         if (node is null)
         {
-            node = new Node();
+            node = new Node { Name = name };
             node.AddComponent(new ModelComponent { Model = new AssetReference<ModelAsset>(modelId) });
         }
 
-        node.Name = name;
         return node;
     }
 
-    static Node? LoadHierarchy(AssetDatabase database, Guid prefabId)
+    /// <summary>Creates the detached, linked instance of a prefab with fresh ids, its nested prefabs expanded.</summary>
+    /// <param name="database">The database holding the prefab and the prefabs nested in it.</param>
+    /// <param name="prefabId">The prefab asset, a user prefab or a model's imported one.</param>
+    /// <param name="name">The root node's name.</param>
+    /// <param name="loader">Resolves the data assets the prefab references, or null to leave them pending.</param>
+    /// <returns>The instance root, or null when the prefab cannot be read.</returns>
+    public static Node? CreatePrefabNode(AssetDatabase database, Guid prefabId, string name, IAssetLoader? loader = null)
     {
-        if (PrefabInstances.ReadPrefabJson(database, prefabId) is not { } prefab)
+        string? Load(Guid id) => PrefabInstances.ReadPrefabJson(database, id);
+        if (Load(prefabId) is null)
         {
             return null;
         }
 
-        var json = PrefabInstances.Expand(PrefabInstances.CreateInstanceJson(prefabId, Guid.NewGuid()), _ => prefab);
-        var node = Serializer.LoadData<Node>(json);
-        // An imported prefab's source is the model file itself, so a live link would let "Apply to Prefab" overwrite it.
-        node?.PrefabInstance = null;
+        var json = PrefabInstances.Expand(PrefabInstances.CreateInstanceJson(prefabId, Guid.NewGuid()), Load);
+        var node = Serializer.LoadData<Node>(json, loader);
+        if (node is not null)
+        {
+            node.Name = name;
+        }
+
         return node;
     }
 
@@ -66,11 +76,35 @@ public static class ModelPlacement
     /// <param name="point">The world-space point on the surface.</param>
     /// <param name="normal">The unit surface normal.</param>
     /// <param name="localBounds">The model's bounds, or empty to skip the base offset.</param>
-    public static Transform OnSurface(Vector3 point, Vector3 normal, Bounds localBounds) => new()
+    /// <param name="align">False keeps the model upright and rests the lowest point of its bounds on the point.</param>
+    public static Transform OnSurface(Vector3 point, Vector3 normal, Bounds localBounds, bool align = true)
     {
-        Position = localBounds.IsEmpty ? point : point - (normal * localBounds.Min.Y),
-        Orientation = ShortestArc(Mathf.Up, normal),
-    };
+        normal = align ? normal : Mathf.Up;
+        return new Transform
+        {
+            Position = localBounds.IsEmpty ? point : point - (normal * localBounds.Min.Y),
+            Orientation = ShortestArc(Mathf.Up, normal),
+        };
+    }
+
+    /// <summary>Rounds a point to the world grid, then slides it along the normal back onto the plane it came from.</summary>
+    /// <param name="point">A point on a surface.</param>
+    /// <param name="normal">The unit normal of that surface.</param>
+    /// <param name="interval">The grid interval in world units; zero or less returns the point unchanged.</param>
+    public static Vector3 SnapToGrid(Vector3 point, Vector3 normal, float interval)
+    {
+        if (interval <= 0f)
+        {
+            return point;
+        }
+
+        var grid = new Vector3(MathF.Round(point.X / interval), MathF.Round(point.Y / interval),
+            MathF.Round(point.Z / interval)) * interval;
+        return grid - (normal * Vector3.Dot(grid - point, normal));
+    }
+
+    /// <summary>The rotation that turns the unit vector <paramref name="from"/> onto <paramref name="to"/> by the shortest arc.</summary>
+    public static Quaternion Between(Vector3 from, Vector3 to) => ShortestArc(from, to);
 
     /// <summary>The nearest of <paramref name="surface"/> and its ancestors the Scene view lets be selected, else the root.</summary>
     /// <param name="surface">The node that was hit, if any.</param>

@@ -10,7 +10,7 @@ namespace Turian.Engine.Core;
 /// stable across loads, unique per instance, so references into an instance survive saving. Nested prefabs expand
 /// recursively; a prefab whose root is an instance of another prefab is a variant of it.
 /// </remarks>
-public static class PrefabInstances
+public static partial class PrefabInstances
 {
     const string instanceMember = nameof(Node.PrefabInstance);
     const string childrenMember = nameof(Node.Children);

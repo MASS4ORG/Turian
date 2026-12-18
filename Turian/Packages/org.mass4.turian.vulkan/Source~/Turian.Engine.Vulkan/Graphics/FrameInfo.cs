@@ -42,6 +42,9 @@ public struct FrameInfo
     /// <summary>Optional extra hierarchy drawn with the scene, such as an editor preview.</summary>
     public Node? ExtraRoot { get; set; }
 
+    /// <summary>Optional render-time material swap, such as an editor drag preview.</summary>
+    public MaterialOverride? MaterialOverride { get; set; }
+
     /// <summary>Gets or sets the width of the framebuffer in pixels.</summary>
     public uint ViewportWidth { get; set; }
 

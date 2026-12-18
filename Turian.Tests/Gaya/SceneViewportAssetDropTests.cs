@@ -216,7 +216,7 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
         Assert.True(Vector3.Distance(expected, actual) < 1e-3f, $"expected {expected} but was {actual}");
 
     /// <summary>A scene with a tilted, scaled floor in front of the editor camera and a drag source for a small box.</summary>
-    sealed class Harness : IDisposable
+    internal sealed class Harness : IDisposable
     {
         // Half of the box's side: its origin is at its centre, so the base lies this far below it.
         const float boxHalf = 0.25f;
@@ -234,6 +234,7 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
         readonly ModelImportAsset boxAsset;
         readonly ModelImportAsset statueAsset;
         readonly ModelImportAsset floorAsset;
+        readonly ModelImportAsset splitAsset;
         SceneTreePanel? panel;
         Gui? panelGui;
 
@@ -243,6 +244,7 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
             var directory = Directory.CreateDirectory(Path.Combine(folder, "Assets")).FullName;
             floorAsset = Import(directory, "floor.glb", FloorGeometry());
             boxAsset = Import(directory, "Box.glb", BoxGeometry());
+            splitAsset = Import(directory, "Split.glb", FloorGeometry(), splitAt: 3);
             statueAsset = Import(directory, "Statue.glb", StatueGeometry(), StatueSceneGraph);
             Database = new AssetDatabase();
             using (var importer = new AssetImporter(NullLogger.Instance, Database, settings))
@@ -281,8 +283,10 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
             typeof(SceneTreeController).GetField("sceneRoot", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(tree, Root);
             Play = new PlayModeService(Substitute.For<IPlaySceneHost>(), Database, playServices, NullLogger.Instance);
+            // Grid snapping would round every pointer position; the tests of it switch it on themselves.
+            View.Tools.SnapEnabled = false;
             viewport = new SceneViewport(fixture.Vulkan, Database, tree, Inspector, new GizmoDrawerCatalog(build), Play,
-                new EditorCameraSettings(), NullLogger.Instance, Undo);
+                View, NullLogger.Instance, Undo, types: Types);
 
             Input.MousePosition.Returns(outside);
             Gui = new Gui { Input = Input };
@@ -295,6 +299,9 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
             Quaternion.CreateFromAxisAngle(Vector3.UnitX, -30f * MathF.PI / 180f);
 
         internal IInputHandler Input { get; } = Substitute.For<IInputHandler>();
+        internal EditorCameraSettings View { get; } = new();
+        internal AssetTypeCatalog Types { get; } = new();
+        internal SceneViewport Viewport => viewport;
         internal Gui Gui { get; }
         internal AssetDatabase Database { get; }
         internal Prefab Scene { get; }
@@ -308,11 +315,32 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
         internal AssetEntry StatueEntry { get; }
         internal AssetEntry TextureEntry { get; }
         internal Guid BoxId => boxAsset.Id;
+
+        /// <summary>The floor's quad as a model of two submeshes: one triangle each.</summary>
+        internal Guid SplitId => splitAsset.Id;
+
         internal string BoxName => "Box";
         internal Vector3 FloorNormal => Vector3.Transform(Vector3.UnitY, FloorOrientation);
 
         /// <summary>The world point where a box dropped at its node's origin would have its base.</summary>
         internal static Vector3 BaseOf(Node node) => node.GlobalTransform.Position - (node.GlobalTransform.Up * boxHalf);
+
+        internal SceneTreePanel TreePanel => panel!;
+        internal SceneTreeController Tree => tree;
+
+        /// <summary>Saves a node as a prefab file in the project and returns its browser entry.</summary>
+        internal AssetEntry AddPrefab(string name, Node content)
+        {
+            var directory = Path.Combine(folder, "Assets");
+            var path = Path.Combine(directory, name + ".prefab");
+            File.WriteAllText(path, PrefabAuthoring.Serialize(content, id => PrefabInstances.ReadPrefabJson(Database, id)));
+            using (var importer = new AssetImporter(NullLogger.Instance, Database, settings))
+            {
+                importer.GenerateMetaFiles(directory);
+            }
+
+            return new AssetEntry(path, false, Asset.Load(path + ".meta"), directory);
+        }
 
         internal static ReferenceDragPayload Payload(params AssetEntry[] entries) =>
             new(Guid.Empty, "drag") { Entries = entries };
@@ -389,7 +417,7 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
             panelGui = new Gui { Input = Substitute.For<IInputHandler>() };
             panelGui.Input.MousePosition.Returns(outside);
             panel = new SceneTreePanel(tree, Inspector, assets, null!, null!, settings, Undo, null!, null!, null!,
-                Database);
+                Database, View, types: Types);
             ((TreeViewState)typeof(SceneTreePanel).GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .GetValue(panel)!).DefaultExpandedDepth = 3;
             SceneTreeFrame();
@@ -411,14 +439,15 @@ public sealed partial class SceneViewportAssetDropTests(VulkanFixture fixture) :
             ModelAsset.InvalidateCacheEntry(boxAsset.Id);
             ModelAsset.InvalidateCacheEntry(statueAsset.Id);
             ModelAsset.InvalidateCacheEntry(floorAsset.Id);
+            ModelAsset.InvalidateCacheEntry(splitAsset.Id);
             Directory.Delete(folder, recursive: true);
         }
 
         static ModelImportAsset Import(string directory, string file, (Vertex[] Vertices, uint[] Indices) geometry,
-            string? sceneGraph = null)
+            string? sceneGraph = null, int splitAt = 0)
         {
             var path = Path.Combine(directory, file);
-            GltfGeometryFixture.Save(path, geometry.Vertices, geometry.Indices, sceneGraph);
+            GltfGeometryFixture.Save(path, geometry.Vertices, geometry.Indices, sceneGraph, splitAt);
             var asset = (ModelImportAsset)new GltfModelImporter().CreateAsset(path);
             Serializer.Save(path + ".meta", asset);
             return asset;

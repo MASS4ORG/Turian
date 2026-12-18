@@ -394,6 +394,7 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
             .AddSingleton(harness.Database)
             .AddSingleton(harness.Tree)
             .AddSingleton(harness.Inspector)
+            .AddSingleton(new AssetTypeCatalog())
             .AddSingleton(new GizmoDrawerCatalog(build))
             .AddSingleton(new ViewportPickerCatalog())
             .AddSingleton(new GameKeyboardInput(new ShortcutService(NullLogger.Instance)))

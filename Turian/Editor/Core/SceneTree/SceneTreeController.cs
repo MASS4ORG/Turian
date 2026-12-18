@@ -4,7 +4,7 @@ namespace Turian.Editor.Core;
 /// Owns the scene graph state for the scene tree panel: loading, saving,
 /// node CRUD, selection memory, and asset dirty-marking.
 /// </summary>
-public sealed class SceneTreeController(
+public sealed partial class SceneTreeController(
     AssetManager assetManager,
     SettingsService settingsService,
     AssetImporter assetImporter,
@@ -27,6 +27,9 @@ public sealed class SceneTreeController(
 
     /// <summary>Gets the currently opened asset, if any.</summary>
     public Asset? CurrentAsset { get; private set; }
+
+    /// <summary>Resolves the data assets that nodes loaded for this scene reference.</summary>
+    public IAssetLoader AssetLoader => assetLoader;
 
     /// <summary>
     /// Gets the scene root the editor panels should display, or <c>null</c> when no scene is open.
@@ -226,7 +229,8 @@ public sealed class SceneTreeController(
     public void SaveAsset(Asset asset)
     {
         ArgumentNullException.ThrowIfNull(asset);
-        if (asset is not Prefab prefab)
+        // An imported prefab's file is the model itself; it is never written.
+        if (asset is not Prefab prefab || PrefabOverrideOperations.IsImported(database, prefab.Id))
         {
             return;
         }

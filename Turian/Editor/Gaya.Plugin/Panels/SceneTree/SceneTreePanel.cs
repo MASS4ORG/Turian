@@ -61,20 +61,24 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
     /// <param name="adornments">Plugin contributions to hierarchy rows.</param>
     /// <param name="runtimeInspection">The separation between Studio and the running hierarchy.</param>
     /// <param name="documentId">The scene document this panel represents.</param>
+    /// <param name="types">What assets become when they are dropped; null means the built-in rules.</param>
     public SceneTreePanel(SceneTreeController sceneTree, NodeInspectorController inspector, AssetManager assets,
         PrefabAuthoring prefabs, PrefabStage prefabStage, SettingsService settings, UndoService undo,
         PrefabOverrideOperations overrides, ConfirmDialogChrome confirm, StudioLocalization? localization,
         AssetDatabase database, EditorCameraSettings? cameraSettings = null, SceneTreeAdornmentCatalog? adornments = null,
-        RuntimeInspection? runtimeInspection = null, string? documentId = null)
+        RuntimeInspection? runtimeInspection = null, string? documentId = null, AssetTypeCatalog? types = null)
     {
         this.sceneTree = sceneTree;
         this.runtimeInspection = runtimeInspection;
         this.documentId = documentId;
         prefabLinks = new PrefabLinkClassifier(id => PrefabInstances.ReadPrefabJson(database, id));
+        this.types = types ?? new AssetTypeCatalog();
+        drops = new SceneAssetDrops(this.types, GayaPlugin.SceneTreePanelId, database, sceneTree);
         this.inspector = inspector;
         this.prefabs = prefabs;
         this.prefabStage = prefabStage;
         this.settings = settings;
+        materialDatabase = database;
         this.undo = undo;
         this.overrides = overrides;
         this.confirm = confirm;
@@ -207,16 +211,27 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
 
     bool CanDrop(object payload) => payload is ScriptDragPayload drop
                     && typeof(Component).IsAssignableFrom(drop.ComponentType)
-                || payload is ReferenceDragPayload dragged && sceneTree.FindNodeById(dragged.Id) is not null;
+                || payload is ReferenceDragPayload dragged && (sceneTree.FindNodeById(dragged.Id) is not null
+                    || MaterialAssignment.FirstMaterial(dragged.Entries, types, GayaPlugin.SceneTreePanelId) is not null || CanDropAssets(dragged));
 
     void Drop(TreeItem item, object payload)
     {
+        if (DropMaterial(item, payload) || DropAssets(item, payload))
+        {
+            return;
+        }
+
         if (item.Tag is Node node && !view.IsLocked(node) && payload is ScriptDragPayload drop)
         {
             DropComponent(node, drop.ComponentType);
         }
 
-        // A node row dropped on another row moves under it.
+        DropNode(item, payload);
+    }
+
+    /// <summary>A node row dropped on another row moves under it.</summary>
+    void DropNode(TreeItem item, object payload)
+    {
         if (item.Tag is Node target && !view.IsLocked(target) && payload is ReferenceDragPayload dragged
             && sceneTree.FindNodeById(dragged.Id) is { } dropped && !view.IsLocked(dropped))
         {

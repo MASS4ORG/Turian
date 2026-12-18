@@ -437,6 +437,7 @@ public sealed partial class AssetImporter
             return false;
         }
 
+        RememberPrefabBeforeClear(asset.Id, importDirectory);
         ClearImportDirectory(importDirectory);
         Directory.CreateDirectory(importDirectory);
 

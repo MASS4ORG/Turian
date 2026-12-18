@@ -27,12 +27,13 @@ public sealed class PrefabStage : IDisposable
 
     /// <summary>Opens the prefab <paramref name="instance"/> was made from, remembering the current document.</summary>
     /// <param name="instance">A prefab instance root.</param>
-    /// <returns>True when the prefab was found and opened.</returns>
+    /// <returns>True when the prefab was found and opened; a prefab a model importer generated is never opened.</returns>
     public bool OpenPrefab(Node instance)
     {
         ArgumentNullException.ThrowIfNull(instance);
 
         if (instance.PrefabInstance?.Source.AssetId is not { } prefabId
+            || PrefabOverrideOperations.IsImported(database, prefabId)
             || !database.TryGetAsset(prefabId, out var record) || record is null
             || AssetReferenceQuery.CreateAsset(record) is not { } prefab)
         {
