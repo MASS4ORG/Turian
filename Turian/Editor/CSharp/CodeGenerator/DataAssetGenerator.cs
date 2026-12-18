@@ -290,7 +290,8 @@ public sealed class DataAssetGenerator : IIncrementalGenerator
             : attribute.NamedArguments.FirstOrDefault(static a => a.Key == "Condition").Value.Value as int? ?? 1;
     }
 
-    static bool IsIgnored(ISymbol symbol) => IgnoreCondition(symbol) == 1;
+    static bool IsIgnored(ISymbol symbol) =>
+        IgnoreCondition(symbol) == 1 || HasAttribute(symbol, "System.NonSerializedAttribute");
 
     static string Keyword(Accessibility accessibility) => accessibility switch
     {

@@ -640,8 +640,7 @@ public static partial class ObjectReferences
 
     static MemberInfo? FindMember(Type type, string name) =>
         Members.GetOrAdd((type, name), static key =>
-            (MemberInfo?)key.Item1.GetProperty(key.Item2, BindingFlags.Public | BindingFlags.Instance)
-            ?? key.Item1.GetField(key.Item2, BindingFlags.Public | BindingFlags.Instance));
+            SerializedMembers.Find(key.Item1, key.Item2));
 
     static Type MemberType(MemberInfo member) =>
         member is PropertyInfo p ? p.PropertyType : ((FieldInfo)member).FieldType;

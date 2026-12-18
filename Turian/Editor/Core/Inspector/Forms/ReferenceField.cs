@@ -158,6 +158,9 @@ public sealed class ReferenceField
             return false;
         }
 
+        // A missing list element already reads as null, so clearing it drops only the pending id: the form sees
+        // no change and the owner has to be told here.
+        var pending = target is null && IsDirect && source.GetValue() is null && PendingId() != Guid.Empty;
         foreach (var field in source.Sources)
         {
             if (field.Target is not IdObject owner)
@@ -175,7 +178,22 @@ public sealed class ReferenceField
             }
         }
 
-        return source.SetValue(target);
+        if (source.SetValue(target))
+        {
+            return true;
+        }
+
+        if (!pending)
+        {
+            return false;
+        }
+
+        foreach (var field in source.Sources)
+        {
+            field.Options.MutationNotifier?.Invoke(field.Target);
+        }
+
+        return true;
     }
 
     /// <summary>The id read from data for a direct reference whose target is not loaded, or empty.</summary>

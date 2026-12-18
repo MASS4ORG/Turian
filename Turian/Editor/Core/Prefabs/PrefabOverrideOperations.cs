@@ -442,8 +442,7 @@ public sealed class PrefabOverrideOperations(
     }
 
     static MemberInfo? MemberNamed(Type type, string name) =>
-        (MemberInfo?)type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance)
-        ?? type.GetField(name, BindingFlags.Public | BindingFlags.Instance);
+        SerializedMembers.Find(type, name);
 
     static Node? NodeOf(IdObject target) => target switch
     {

@@ -59,6 +59,7 @@ public class ObjectJsonSerializer<T> : JsonConverter<T>
     static void ReadObject(JsonElement root, Type type, T result, GeneratedSerializer? generated,
         JsonSerializerOptions options)
     {
+        root = SerializedMembers.ApplyFormerNames(type, root);
         if (generated is null)
         {
             if (!RuntimeFeature.IsDynamicCodeSupported)
@@ -296,6 +297,7 @@ public class ObjectJsonSerializer<T> : JsonConverter<T>
                     || (
                         field.IsPublic
                         && !IsIgnored(field)
+                        && field.GetCustomAttribute<NonSerializedAttribute>() is null
                     );
             default:
                 throw new ArgumentException("Member is not a property or field", nameof(member));
@@ -324,6 +326,12 @@ public class ObjectJsonSerializer<T> : JsonConverter<T>
             )
             {
                 members[field.Name] = field;
+            }
+
+            // Reflection does not list a base class's private members.
+            foreach (var member in SerializedMembers.NonPublicIncluded(type))
+            {
+                _ = members.TryAdd(member.Name, member);
             }
 
             ObjectJsonSerializerCache.Members[type] = members;

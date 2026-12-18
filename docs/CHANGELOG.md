@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: inspector attributes #21 #22 #23 #24 #25 #26
+- Added: saved private members and `FormerlySerializedAs` #20
+
 ## [5.12.0] - 2026-12-17
 
 - Added: material alpha modes opaque, mask and blend #4

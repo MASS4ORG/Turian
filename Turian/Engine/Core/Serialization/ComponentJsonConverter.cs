@@ -55,7 +55,7 @@ public class ComponentJsonConverter : JsonConverter<Component>
         if (GeneratedSerializers.TryGet(type, out var generated))
         {
             var created = (Component)generated.Create();
-            foreach (var property in root.EnumerateObject())
+            foreach (var property in SerializedMembers.ApplyFormerNames(type, root).EnumerateObject())
             {
                 generated.ReadMember(created, property, options);
             }
@@ -71,7 +71,7 @@ public class ComponentJsonConverter : JsonConverter<Component>
         var instance = Activator.CreateInstance(type) as Component
             ?? throw new JsonException($"Cannot instantiate {type.FullName}");
 
-        foreach (var prop in root.EnumerateObject())
+        foreach (var prop in SerializedMembers.ApplyFormerNames(type, root).EnumerateObject())
         {
             if (prop.Name == ObjectJsonSerializer<Component>.TypeIdProperty)
             {
@@ -131,7 +131,9 @@ public class ComponentJsonConverter : JsonConverter<Component>
             .Cast<MemberInfo>()
             .Concat(value.GetType()
                 .GetFields(BindingFlags.Public | BindingFlags.Instance)
-                .Where(static f => f.GetCustomAttribute<JsonIgnoreAttribute>() is null));
+                .Where(static f => f.GetCustomAttribute<JsonIgnoreAttribute>() is null
+                                   && f.GetCustomAttribute<NonSerializedAttribute>() is null))
+            .Concat(SerializedMembers.NonPublicIncluded(value.GetType()));
 
         foreach (var member in members)
         {
@@ -179,25 +181,21 @@ public class ComponentJsonConverter : JsonConverter<Component>
     static void TrySetMember(Component instance, Type type, JsonProperty prop, JsonSerializerOptions options)
     {
         // Members Write skips are skipped here too, so values older files still carry for them are not applied.
-        var property = type.GetProperty(prop.Name, BindingFlags.Public | BindingFlags.Instance);
-        if (property?.GetCustomAttribute<JsonIgnoreAttribute>() is not null)
+        var member = SerializedMembers.Find(type, prop.Name);
+        if (member?.GetCustomAttribute<JsonIgnoreAttribute>() is not null
+            || member?.GetCustomAttribute<NonSerializedAttribute>() is not null)
         {
             return;
         }
 
-        if (property?.CanWrite == true)
+        if (member is PropertyInfo { CanWrite: true } property)
         {
             property.SetValue(instance, ReadMember(instance, prop, property, property.PropertyType, options));
-            return;
         }
-
-        var field = type.GetField(prop.Name, BindingFlags.Public | BindingFlags.Instance);
-        if (field is null || field.GetCustomAttribute<JsonIgnoreAttribute>() is not null)
+        else if (member is FieldInfo field)
         {
-            return;
+            field.SetValue(instance, ReadMember(instance, prop, field, field.FieldType, options));
         }
-
-        field.SetValue(instance, ReadMember(instance, prop, field, field.FieldType, options));
     }
 
     // A member saved as a reference reads back the object it names; any other value deserializes as its type.
