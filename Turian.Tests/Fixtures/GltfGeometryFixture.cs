@@ -5,7 +5,8 @@ namespace Turian.Tests;
 /// <summary>Creates small glTF fixtures from procedural geometry for asset integration tests.</summary>
 static class GltfGeometryFixture
 {
-    internal static void Save(string path, Vertex[] vertices, uint[] indices)
+    /// <summary>Writes a glb; <paramref name="sceneGraph"/> holds extra top-level members such as nodes and scenes.</summary>
+    internal static void Save(string path, Vertex[] vertices, uint[] indices, string? sceneGraph = null)
     {
         var vertexBytes = MemoryMarshal.AsBytes(vertices.AsSpan()).ToArray();
         var indexBytes = MemoryMarshal.AsBytes(indices.AsSpan()).ToArray();
@@ -41,7 +42,13 @@ static class GltfGeometryFixture
                 indices = 5,
             } } } },
         };
-        var text = JsonSerializer.SerializeToUtf8Bytes(json);
+        var document = JsonSerializer.SerializeToNode(json)!.AsObject();
+        foreach (var (name, value) in JsonNode.Parse("{" + sceneGraph + "}")!.AsObject().ToArray())
+        {
+            document[name] = value?.DeepClone();
+        }
+
+        var text = JsonSerializer.SerializeToUtf8Bytes(document);
         var padded = (text.Length + 3) & ~3;
         using var writer = new BinaryWriter(File.Create(path));
         writer.Write(0x46546c67u);

@@ -5,9 +5,10 @@ namespace Turian.Editor.Core;
 /// Emits one child <see cref="MaterialAsset"/> per glTF material and one child
 /// <see cref="TextureAsset"/> per embedded image, with deterministic ids derived from the parent
 /// via <see cref="AssetIdFactory.Derive"/>. Images stored as files of their own are registered
-/// as assets in place and referenced by their own ids.
+/// as assets in place and referenced by their own ids. A file with a scene graph also emits one
+/// <see cref="MeshAsset"/> per mesh-bearing node and a <see cref="Prefab"/> mirroring the node hierarchy.
 /// </summary>
-public class GltfModelImporter : IAssetImporter
+public partial class GltfModelImporter : IAssetImporter
 {
     static readonly string[] SupportedExtensions = [".gltf", ".glb"];
 
@@ -15,7 +16,7 @@ public class GltfModelImporter : IAssetImporter
 
     /// <inheritdoc/>
     /// <remarks>Source geometry is retained unchanged and external buffers are addressable child assets.</remarks>
-    public int Version => 4;
+    public int Version => 5;
 
     /// <inheritdoc/>
     public bool IsValid(string filePath)
@@ -68,9 +69,7 @@ public class GltfModelImporter : IAssetImporter
         string json;
         try
         {
-            json = Path.GetExtension(filePath).Equals(".glb", StringComparison.OrdinalIgnoreCase)
-                ? ModelUtils.LoadJsonFromGlb(filePath)
-                : File.ReadAllText(filePath);
+            json = ReadJson(filePath);
         }
         catch
         {
@@ -114,6 +113,11 @@ public class GltfModelImporter : IAssetImporter
                 yield return BuildMaterial(parentAssetId, filePath, mat, i, textureToImage, imageIds);
                 i++;
             }
+        }
+
+        foreach (var asset in HierarchyAssets(parentAssetId, filePath, root))
+        {
+            yield return asset;
         }
     }
 
@@ -168,9 +172,7 @@ public class GltfModelImporter : IAssetImporter
     static byte[] LoadExternalBuffer(string sourcePath, string childPath)
     {
         var index = int.Parse(childPath.AsSpan(childPath.LastIndexOf(':') + 1), CultureInfo.InvariantCulture);
-        var json = Path.GetExtension(sourcePath).Equals(".glb", StringComparison.OrdinalIgnoreCase)
-            ? ModelUtils.LoadJsonFromGlb(sourcePath) : File.ReadAllText(sourcePath);
-        using var doc = JsonDocument.Parse(json);
+        using var doc = JsonDocument.Parse(ReadJson(sourcePath));
         var uri = doc.RootElement.GetProperty("buffers")[index].GetProperty("uri").GetString()!;
         return File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(sourcePath)!, Uri.UnescapeDataString(uri)));
     }

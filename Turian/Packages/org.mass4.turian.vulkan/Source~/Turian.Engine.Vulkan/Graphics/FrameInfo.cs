@@ -39,6 +39,9 @@ public struct FrameInfo
     /// <summary>Optional per-frame filter for scene nodes.</summary>
     public Func<Node, bool>? NodeFilter { get; set; }
 
+    /// <summary>Optional extra hierarchy drawn with the scene, such as an editor preview.</summary>
+    public Node? ExtraRoot { get; set; }
+
     /// <summary>Gets or sets the width of the framebuffer in pixels.</summary>
     public uint ViewportWidth { get; set; }
 

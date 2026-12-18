@@ -30,7 +30,8 @@ public static class NodeClipboard
         {
             [KindMember] = NodesKind,
             [VersionMember] = CurrentVersion,
-            [NodesMember] = new JsonArray([.. nodes.Select(static node => JsonNode.Parse(Serializer.Serialize(node)))]),
+            [NodesMember] = new JsonArray(
+                [.. nodes.Select(static node => Serializer.ParseNode(Serializer.Serialize(node)))]),
         };
         return envelope.ToJsonString();
     }
@@ -85,7 +86,7 @@ public static class NodeClipboard
         {
             [KindMember] = ComponentKind,
             [VersionMember] = CurrentVersion,
-            [ComponentMember] = JsonNode.Parse(Serializer.Serialize(component)),
+            [ComponentMember] = Serializer.ParseNode(Serializer.Serialize(component)),
         }.ToJsonString();
     }
 
@@ -135,7 +136,7 @@ public static class NodeClipboard
 
         try
         {
-            if (JsonNode.Parse(text) is not JsonObject root
+            if (Serializer.ParseNode(text) is not JsonObject root
                 || root[KindMember]?.GetValue<string>() != kind)
             {
                 return false;

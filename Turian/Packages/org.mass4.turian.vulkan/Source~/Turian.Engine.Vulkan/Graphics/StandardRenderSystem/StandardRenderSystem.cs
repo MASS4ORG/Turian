@@ -95,7 +95,8 @@ public partial class StandardRenderSystem : IRenderSystem
 
         elapsedSeconds += frameInfo.FrameTime;
         ubo.SetTime(elapsedSeconds);
-        renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask, frameInfo.NodeFilter);
+        renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask, frameInfo.NodeFilter,
+            frameInfo.ExtraRoot);
         UpdateLights(renderList.Lights, ubo);
         var view = frameInfo.Camera.GetViewMatrix();
         if (UseFrustumCulling && (renderList.Models.Count != 0 || renderList.InstancedModels.Count != 0))

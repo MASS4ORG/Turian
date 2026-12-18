@@ -106,6 +106,8 @@ sealed partial class SceneViewport : IDisposable
         Gizmo.Settings = cameraSettings.Gizmos;
         Gizmo.ViewSettings = cameraSettings.View;
 
+        surfaces = new SceneSurfacePicker(id => new ModelAsset { Id = id }.ReadGeometry(assets));
+        assets.AssetReimported += surfaces.Invalidate;
         sceneTree.FrameNodeRequested += OnFrameNodeRequested;
         inspector.SelectionChanged += OnSelectionChanged;
 
@@ -184,6 +186,7 @@ sealed partial class SceneViewport : IDisposable
         orientationWidget.Render(gui, controller, inspector.SelectedNode, cameraSettings.Gizmos);
         ApplyGizmoTheme(ThemeTokens.Current);
         HandleInput(gui, rect);
+        var drop = OfferAssetDrop(gui, rect);
         try
         {
             RenderFrame(gui, rect);
@@ -194,6 +197,8 @@ sealed partial class SceneViewport : IDisposable
             failure = L("Scene rendering failed — see the log.");
             gui.DrawText(Text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
         }
+        // The real model is the preview, so the indicator draws only the border and leaves the picture untinted.
+        gui.DrawDropIndicator(drop, style: new DropIndicatorStyle(FillAlpha: 0));
         DrawGestureFeedback(gui);
     }
 
@@ -297,8 +302,10 @@ sealed partial class SceneViewport : IDisposable
         {
             ReadSelectionModifiers(input);
         }
-        DispatchPointer(phase, local, hovered);
-        UpdateGizmoCursor(gui, hovered);
+        // A drag from another panel must not light up gizmo handles under the pointer.
+        var pointerHovered = hovered && !gui.IsDragging;
+        DispatchPointer(phase, local, pointerHovered);
+        UpdateGizmoCursor(gui, pointerHovered);
 
         if (hovered && input.MouseWheelDelta != 0f)
         {
@@ -654,6 +661,7 @@ sealed partial class SceneViewport : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        assets.AssetReimported -= surfaces.Invalidate;
         sceneTree.FrameNodeRequested -= OnFrameNodeRequested;
         inspector.SelectionChanged -= OnSelectionChanged;
         Gizmo.DragStarted -= OnGizmoDragStarted;

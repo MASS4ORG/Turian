@@ -70,7 +70,9 @@ sealed class RenderList
     /// <param name="roots">The scene's top-level nodes.</param>
     /// <param name="cullingMask">Rendering layers accepted by the camera; null includes all layers.</param>
     /// <param name="nodeFilter">Optional filter applied to each node.</param>
-    public void Gather(IList<Node> roots, LayerMask? cullingMask = null, Func<Node, bool>? nodeFilter = null)
+    /// <param name="extra">An additional hierarchy collected after the roots, or null for none.</param>
+    public void Gather(IList<Node> roots, LayerMask? cullingMask = null, Func<Node, bool>? nodeFilter = null,
+        Node? extra = null)
     {
         Models.Clear();
         Lights.Clear();
@@ -80,6 +82,11 @@ sealed class RenderList
         for (var i = 0; i < roots.Count; i++)
         {
             Collect(roots[i], cullingMask ?? LayerMask.Everything, nodeFilter);
+        }
+
+        if (extra is not null)
+        {
+            Collect(extra, cullingMask ?? LayerMask.Everything, nodeFilter);
         }
     }
 
