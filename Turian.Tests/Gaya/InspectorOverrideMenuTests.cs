@@ -62,7 +62,7 @@ public sealed class InspectorOverrideMenuTests : IDisposable
         Frame();
         var intensity = Array.FindIndex([.. InspectorForms.BuildForNode(instance).Sections[1].BodyFields],
             static field => field.Name == nameof(LightComponent.Intensity));
-        var row = Nodes(gui.RootNode!).Single(node => node.Id == $"inspector/section1/field{intensity}/prefab").Rect;
+        var row = Nodes(gui.RootNode!).Single(node => node.Id == $"inspector/section1/body/f{intensity}/prefab").Rect;
         var position = new Vector2(row.X + 20, row.Y + row.H / 2);
 
         Click(position, GMouseButton.Right);

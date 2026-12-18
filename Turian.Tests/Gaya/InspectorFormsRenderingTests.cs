@@ -146,7 +146,7 @@ public sealed class InspectorFormsRenderingTests
         RenderFrame();
         var fields = InspectorForms.BuildForNodes(nodes).Sections[1].BodyFields;
         var index = fields.ToList().FindIndex(field => field.Name == nameof(LightComponent.Intensity));
-        var editor = Descendants(gui.RootNode!).Single(node => node.Id == $"inspector/section1/field{index}/editor");
+        var editor = Descendants(gui.RootNode!).Single(node => node.Id == $"inspector/section1/body/f{index}/editor");
         input.MousePosition.Returns(new Vector2(editor.Rect.X + editor.Rect.W / 2, editor.Rect.Y + editor.Rect.H / 2));
         input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
         input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
@@ -305,7 +305,7 @@ public sealed class InspectorFormsRenderingTests
         using var surface = SKSurface.Create(new SKImageInfo(640, 800));
         var font = Font.FromFamilyName("sans-serif", 14);
         Frame(gui, surface, font, panel.Render);
-        var button = Descendants(gui.RootNode!).Single(n => n.Id == "inspector/section0/button0");
+        var button = Descendants(gui.RootNode!).Single(n => n.Id == "inspector/section0/body/bSave");
         input.MousePosition.Returns(new Vector2(button.Rect.X + 5, button.Rect.Y + 5));
         input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
         Frame(gui, surface, font, panel.Render);

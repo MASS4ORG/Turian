@@ -94,9 +94,9 @@ public sealed class InspectorSubjectPanelTests
         using var host = new Harness();
         var subject = host.Select();
 
-        Assert.True(host.Shows("inspector/section0/field1/prefab"));
-        Assert.True(host.Shows("inspector/section1/field0/prefab"));
-        var editor = host.Find("inspector/section0/field0/editor").Rect;
+        Assert.True(host.Shows("inspector/section0/body/f1/prefab"));
+        Assert.True(host.Shows("inspector/section1/body/f0/prefab"));
+        var editor = host.Find("inspector/section0/body/f0/editor").Rect;
         host.Click(new Vector2(editor.X + 6, editor.Y + editor.H / 2));
 
         Assert.True(subject.Visible);
@@ -113,7 +113,7 @@ public sealed class InspectorSubjectPanelTests
         var subject = host.Select();
         host.Model.Sections[1].Fields[0].SetValue(40);
         host.Frame();
-        var row = host.Find("inspector/section1/field0/prefab").Rect;
+        var row = host.Find("inspector/section1/body/f0/prefab").Rect;
 
         var position = new Vector2(row.X + 20, row.Y + row.H / 2);
 
@@ -132,7 +132,7 @@ public sealed class InspectorSubjectPanelTests
     {
         using var host = new Harness();
         host.Select();
-        Assert.True(host.Shows("inspector/section1/field0/prefab"));
+        Assert.True(host.Shows("inspector/section1/body/f0/prefab"));
 
         var node = new Node();
         node.AddComponent(new LightComponent());
@@ -140,7 +140,7 @@ public sealed class InspectorSubjectPanelTests
         host.Frame();
 
         Assert.True(host.Shows("inspector/section1"));
-        Assert.False(host.Shows("inspector/section1/field0/prefab"));
+        Assert.False(host.Shows("inspector/section1/body/f0/prefab"));
     }
 
     /// <summary>A subject that reports a change is described again and the panel shows the new properties.</summary>
@@ -152,12 +152,12 @@ public sealed class InspectorSubjectPanelTests
 
         subject.HasWidth = false;
         host.Frame();
-        Assert.True(host.Shows("inspector/section1/field0/prefab"));
+        Assert.True(host.Shows("inspector/section1/body/f0/prefab"));
         subject.Invalidate();
         host.Frame();
 
         Assert.Equal(2, host.Source.Descriptions);
-        Assert.False(host.Shows("inspector/section1/field0/prefab"));
+        Assert.False(host.Shows("inspector/section1/body/f0/prefab"));
     }
 
     /// <summary>Several subjects are shown together, and replacing one rebuilds the form.</summary>
@@ -188,7 +188,7 @@ public sealed class InspectorSubjectPanelTests
         var second = new FakeSubject { Name = "second", Log = history };
         host.Selection.SelectMany([first, second], second);
         host.Frame();
-        var editor = host.Find("inspector/section0/field0/editor").Rect;
+        var editor = host.Find("inspector/section0/body/f0/editor").Rect;
 
         host.Click(new Vector2(editor.X + 6, editor.Y + editor.H / 2));
 
@@ -239,7 +239,7 @@ public sealed class InspectorSubjectPanelTests
         subject.IsAlive = false;
         host.Frame();
 
-        Assert.False(host.Shows("inspector/section0/field0/prefab"));
+        Assert.False(host.Shows("inspector/section0/body/f0/prefab"));
         Assert.Equal(0, subject.Listeners);
 
         // Locking refuses a dead subject instead of pinning it.
@@ -292,13 +292,13 @@ public sealed class InspectorSubjectPanelTests
         host.Documents.Open(new DocumentInfo("other", "test.fake", "Other"));
         host.Frame();
         Assert.True(host.Panel.Locked);
-        Assert.True(host.Shows("inspector/section0/field0/prefab"));
+        Assert.True(host.Shows("inspector/section0/body/f0/prefab"));
 
         host.Documents.Close("menu");
         host.Frame();
 
         Assert.False(host.Panel.Locked);
-        Assert.False(host.Shows("inspector/section0/field0/prefab"));
+        Assert.False(host.Shows("inspector/section0/body/f0/prefab"));
         Assert.Equal(0, subject.Listeners);
     }
 

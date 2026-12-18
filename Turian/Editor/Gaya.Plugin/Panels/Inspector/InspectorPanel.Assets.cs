@@ -197,15 +197,8 @@ sealed partial class InspectorPanel
         using (gui.Node(-1, -1, "inspector/asset/fields").ExpandWidth().Direction(Axis.Vertical)
                    .Padding(8, 2).Gap(2f).Enter())
         {
-            var fields = model.Sections[0].BodyFields;
-            for (var f = 0; f < fields.Count; f++)
-            {
-                gui.FormField(fields[f], $"inspector/asset/field{f}", FormContext);
-            }
-
-            DrawButtons(gui, model.Sections[0].Buttons, "inspector/asset/button");
+            gui.FormBody(model.Sections[0], "inspector/asset/body", FormContext);
         }
-
     }
 
     void ApplyAssetRequests()

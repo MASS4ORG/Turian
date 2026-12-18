@@ -134,6 +134,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             Collapsed = collapsed,
             CanInline = TurianForms.CanInline,
             IsModified = _ => fieldOverridden,
+            FieldDecorator = DrawField,
             Translate = T,
         };
     }
@@ -272,13 +273,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         using (gui.Node(-1, -1, "inspector/header/fields").ExpandWidth().Direction(Axis.Vertical)
                    .Padding(8, 2).Gap(2f).Enter())
         {
-            var rest = section.BodyFields.Where(f => f != name).ToList();
-            for (var f = 0; f < rest.Count; f++)
-            {
-                DrawField(gui, rest[f], $"inspector/header/field{f}");
-            }
-
-            DrawButtons(gui, section.Buttons, "inspector/header/button");
+            var rest = section with { Fields = [.. section.BodyFields.Where(f => f != name)], EnabledField = null };
+            gui.FormBody(rest, "inspector/header/body", FormContext);
         }
     }
 
@@ -400,15 +396,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         using (gui.Node(-1, -1, $"inspector/section{index}/fields").ExpandWidth()
                    .Direction(Axis.Vertical).Padding(8, 2).Gap(2f).Enter())
         {
-            if (section.BodyFields.Count > 0)
-            {
-                for (var f = 0; f < section.BodyFields.Count; f++)
-                {
-                    DrawField(gui, section.BodyFields[f], $"inspector/section{index}/field{f}");
-                }
-            }
-
-            DrawButtons(gui, section.Buttons, $"inspector/section{index}/button");
+            gui.FormBody(section, $"inspector/section{index}/body", FormContext);
         }
     }
 
@@ -416,11 +404,13 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     /// Draws a field of the selected node, marked when a prefab instance overrides it; right-clicking a marked field
     /// offers to revert it or apply it to the prefab.
     /// </summary>
-    void DrawField(Gui gui, FormField field, string id)
+    void DrawField(Gui gui, FormField field, string id, Action draw)
     {
         var member = field.CollectionMember ?? field.Name;
         var bindings = BindingsOf(field);
-        fieldOverridden = IsMarked(field, member, bindings);
+        // A nested object's fields are decorated too, and keep the mark of the field that holds them.
+        var outer = fieldOverridden;
+        fieldOverridden = outer || IsMarked(field, member, bindings);
         try
         {
             using (gui.Node(-1, -1, $"{id}/prefab").ExpandWidth().Direction(Axis.Vertical).Gap(2f).Enter())
@@ -435,13 +425,13 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                     });
                 }
 
-                gui.FormField(field, id, FormContext);
+                draw();
                 DecorateProperty(gui, bindings);
             }
         }
         finally
         {
-            fieldOverridden = false;
+            fieldOverridden = outer;
         }
     }
 
@@ -572,22 +562,6 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         }
     }
 
-
-    /// <summary>
-    /// The <c>[Button]</c> methods under a section's fields, each invoking its action the frame it is
-    /// pressed.
-    /// </summary>
-    void DrawButtons(Gui gui, IReadOnlyList<Button> buttons, string id)
-    {
-        for (var b = 0; b < buttons.Count; b++)
-        {
-            var buttonId = $"{id}{b}";
-            if (FormControls.TextButton(gui, T(buttons[b].Label), buttonId, buttons[b].IsEnabled))
-            {
-                buttons[b].Invoke();
-            }
-        }
-    }
 
     /// <summary>A bool field as a checkbox that swallows the click, for use inside a clickable header.</summary>
     static void Toggle(Gui gui, FormField field, string id)

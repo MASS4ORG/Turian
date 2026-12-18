@@ -70,8 +70,8 @@ public sealed class InspectorMembershipTests
         {
             var ownerId = widget switch
             {
-                "tags" => "inspector/header/field1/editor",
-                "layer-mask" => "inspector/section1/field0/editor",
+                "tags" => "inspector/header/body/f1/editor",
+                "layer-mask" => "inspector/section1/body/f0/editor",
                 _ => throw new ArgumentOutOfRangeException(nameof(widget)),
             };
             var owner = Nodes.Single(node => node.Id == ownerId);
