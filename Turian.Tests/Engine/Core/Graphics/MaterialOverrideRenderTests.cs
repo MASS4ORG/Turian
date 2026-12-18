@@ -48,15 +48,15 @@ public sealed class MaterialOverrideRenderTests(VulkanFixture fixture) : IClassF
         model.Materials = [own, own];
         var list = new RenderList();
 
-        list.Gather([], materialOverride: new MaterialOverride(model, 1, material));
+        list.Gather(new Node(), materialOverride: new MaterialOverride(model, 1, material));
         Assert.Same(own, list.MaterialFor(model, 0));
         Assert.Same(material, list.MaterialFor(model, 1));
         Assert.Null(list.MaterialFor(other, 1));
 
-        list.Gather([], materialOverride: new MaterialOverride(model, -1, material));
+        list.Gather(new Node(), materialOverride: new MaterialOverride(model, -1, material));
         Assert.Same(material, list.MaterialFor(model, 0));
         Assert.Same(material, list.MaterialFor(model, 5));
-        list.Gather([]);
+        list.Gather(new Node());
         Assert.Same(own, list.MaterialFor(model, 0));
     }
 

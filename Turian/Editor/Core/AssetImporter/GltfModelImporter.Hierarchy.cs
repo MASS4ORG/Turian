@@ -60,19 +60,11 @@ public partial class GltfModelImporter
         }
 
         var walker = new HierarchyWalker(parentAssetId, filePath, root, meshes, nodes);
-        var rootName = Path.GetFileNameWithoutExtension(filePath);
-        var sceneRoots = roots.EnumerateArray().Select(static value => value.GetInt32()).ToArray();
-        if (sceneRoots.Length == 1)
+        // The file's own root scale stays on a child, so resetting the placed model's transform never resizes it.
+        var container = walker.CreateNode(Path.GetFileNameWithoutExtension(filePath), new Transform());
+        foreach (var sceneRoot in roots.EnumerateArray())
         {
-            var single = walker.Visit(sceneRoots[0]);
-            single.Name = rootName;
-            return new Hierarchy(walker.Meshes, single);
-        }
-
-        var container = walker.CreateNode(rootName, new Transform());
-        foreach (var sceneRoot in sceneRoots)
-        {
-            walker.Visit(sceneRoot).Parent = container;
+            walker.Visit(sceneRoot.GetInt32()).Parent = container;
         }
 
         return new Hierarchy(walker.Meshes, container);

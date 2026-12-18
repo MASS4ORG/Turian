@@ -48,7 +48,8 @@ public sealed partial class SceneViewportAssetDropTests
         var component = Assert.Single(node.GetComponentsInChildren<ModelComponent>());
         Assert.Null(component.Model);
         Assert.False(component.Mesh!.IsEmpty);
-        var global = node.GlobalTransform;
+        AssertNear(Vector3.One, node.GlobalTransform.Scale);
+        var global = component.Node!.GlobalTransform;
         AssertNear(new Vector3(0.01f), global.Scale);
         var expected = Quaternion.Normalize(Harness.FloorOrientation * fileRotation);
         Assert.True(MathF.Abs(Quaternion.Dot(expected, global.Orientation)) > 0.9999f,
@@ -73,7 +74,7 @@ public sealed partial class SceneViewportAssetDropTests
 
         var preview = Assert.Single(h.Viewer.PreviewRoot!.Children);
         Assert.NotNull(preview.PrefabInstance);
-        AssertNear(new Vector3(0.01f), preview.GlobalTransform.Scale);
+        AssertNear(new Vector3(0.01f), preview.GetComponentsInChildren<ModelComponent>().Single().Node!.GlobalTransform.Scale);
         Assert.NotEqual(without, h.Pixels());
         Assert.Empty(h.Floor.Children);
     }

@@ -67,13 +67,13 @@ sealed class RenderList
     /// <summary>The active decal components found by the last <see cref="Gather"/>, drawn after the scene.</summary>
     public List<DecalComponent> Decals { get; } = [];
 
-    /// <summary>Collects the active models, instances, lights and decals under <paramref name="roots"/>, depth-first.</summary>
-    /// <param name="roots">The scene's top-level nodes.</param>
+    /// <summary>Collects the active models, instances, lights and decals on <paramref name="root"/> and under it, depth-first.</summary>
+    /// <param name="root">The scene root.</param>
     /// <param name="cullingMask">Rendering layers accepted by the camera; null includes all layers.</param>
     /// <param name="nodeFilter">Optional filter applied to each node.</param>
-    /// <param name="extra">An additional hierarchy collected after the roots, or null for none.</param>
+    /// <param name="extra">An additional hierarchy collected after the root, or null for none.</param>
     /// <param name="materialOverride">A render-time material swap applied by <see cref="MaterialFor"/>, or null.</param>
-    public void Gather(IList<Node> roots, LayerMask? cullingMask = null, Func<Node, bool>? nodeFilter = null,
+    public void Gather(Node root, LayerMask? cullingMask = null, Func<Node, bool>? nodeFilter = null,
         Node? extra = null, MaterialOverride? materialOverride = null)
     {
         this.materialOverride = materialOverride;
@@ -82,11 +82,7 @@ sealed class RenderList
         InstancedModels.Clear();
         Decals.Clear();
         Draws.Clear();
-        for (var i = 0; i < roots.Count; i++)
-        {
-            Collect(roots[i], cullingMask ?? LayerMask.Everything, nodeFilter);
-        }
-
+        Collect(root, cullingMask ?? LayerMask.Everything, nodeFilter);
         if (extra is not null)
         {
             Collect(extra, cullingMask ?? LayerMask.Everything, nodeFilter);

@@ -40,7 +40,7 @@ sealed partial class SceneViewport
     {
         var roots = SelectionService.TopLevelNodes(inspector.SelectedNodes.Where(node =>
             cameraSettings.View.CanSelect(node) && cameraSettings.View.IsVisible(node)));
-        return Vertices.Nearest(roots, includeRoots: true, service!.Camera, ViewportSize, pointer,
+        return Vertices.Nearest(roots, service!.Camera, ViewportSize, pointer,
             float.PositiveInfinity, cameraSettings.View);
     }
 
@@ -73,7 +73,7 @@ sealed partial class SceneViewport
             return false;
         }
 
-        vertexTarget = Vertices.Nearest([root], includeRoots: false, service.Camera, ViewportSize, pointer,
+        vertexTarget = Vertices.Nearest([root], service.Camera, ViewportSize, pointer,
             vertexSnapRadius, cameraSettings.View, node => SceneBounds.IsWithin(node, dragNodes));
         if (vertexTarget is not { } target)
         {

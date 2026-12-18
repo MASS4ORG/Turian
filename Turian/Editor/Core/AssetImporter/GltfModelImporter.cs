@@ -16,7 +16,7 @@ public partial class GltfModelImporter : IAssetImporter
 
     /// <inheritdoc/>
     /// <remarks>Source geometry is retained unchanged and external buffers are addressable child assets.</remarks>
-    public int Version => 5;
+    public int Version => 6;
 
     /// <inheritdoc/>
     public bool IsValid(string filePath)

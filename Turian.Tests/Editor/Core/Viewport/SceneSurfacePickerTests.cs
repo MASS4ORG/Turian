@@ -286,18 +286,17 @@ public class SceneSurfacePickerTests
         AssertNear(new Vector3(1f, 1f, 0f), bounds.Max);
     }
 
-    /// <summary>A model on the root is never drawn, so it is no surface, while one on a child behind it is.</summary>
+    /// <summary>The root is a node like any other: its model is a surface, in front of one on a child behind it.</summary>
     [Fact]
-    public void Pick_ModelOnTheRoot_IsIgnoredInFavourOfADescendant()
+    public void Pick_ModelOnTheRoot_IsASurface()
     {
         var root = new Node { Name = "root" };
         root.AddComponent(new ModelComponent { Model = new AssetReference<ModelAsset>(wallId) });
         var picker = Picker();
         var ray = new Ray(new Vector3(0f, 0f, -10f), Vector3.UnitZ);
 
-        Assert.Null(picker.Pick(root, ray));
+        ModelNode(wallId, new Transform { Position = new Vector3(0f, 0f, 5f) }, root);
 
-        var behind = ModelNode(wallId, new Transform { Position = new Vector3(0f, 0f, 5f) }, root);
-        Assert.Same(behind, picker.Pick(root, ray)?.Node);
+        Assert.Same(root, picker.Pick(root, ray)?.Node);
     }
 }

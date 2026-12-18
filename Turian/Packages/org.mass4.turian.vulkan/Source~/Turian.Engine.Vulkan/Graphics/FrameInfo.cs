@@ -32,9 +32,9 @@ public struct FrameInfo
     public DescriptorSet GlobalDescriptorSet { get; set; }
 
     /// <summary>
-    /// Gets or sets the list of nodes included in the frame.
+    /// Gets or sets the root of the hierarchy the frame draws, itself included.
     /// </summary>
-    public NodeCollection Nodes { get; set; }
+    public Node Root { get; set; }
 
     /// <summary>Optional per-frame filter for scene nodes.</summary>
     public Func<Node, bool>? NodeFilter { get; set; }

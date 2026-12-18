@@ -15,15 +15,14 @@ public sealed class VertexSnap(SceneSurfacePicker surfaces)
 {
     /// <summary>The vertex nearest <paramref name="pointer"/> under the roots, within the pixel radius.</summary>
     /// <param name="roots">Roots of the hierarchies to search.</param>
-    /// <param name="includeRoots">Whether models on the roots themselves count; the scene root's never do.</param>
     /// <param name="camera">The camera the pointer looks through.</param>
     /// <param name="viewportSize">Viewport size in pixels.</param>
     /// <param name="pointer">Pointer position in viewport pixels.</param>
     /// <param name="radius">The farthest a vertex may be from the pointer, in pixels; infinity accepts any.</param>
     /// <param name="settings">The Scene view visibility and layers, as for picking.</param>
     /// <param name="exclude">Nodes whose vertices are skipped, or null.</param>
-    public SnapVertex? Nearest(IEnumerable<Node> roots, bool includeRoots, ICamera camera, Vector2 viewportSize,
-        Vector2 pointer, float radius, SceneViewSettings? settings = null, Func<Node, bool>? exclude = null)
+    public SnapVertex? Nearest(IEnumerable<Node> roots, ICamera camera, Vector2 viewportSize, Vector2 pointer,
+        float radius, SceneViewSettings? settings = null, Func<Node, bool>? exclude = null)
     {
         ArgumentNullException.ThrowIfNull(camera);
         var viewProjection = camera.GetViewMatrix() * camera.GetProjectionMatrix();
@@ -31,7 +30,7 @@ public sealed class VertexSnap(SceneSurfacePicker surfaces)
         SnapVertex? found = null;
         foreach (var root in roots)
         {
-            foreach (var part in surfaces.Parts(root, settings, exclude, includeRoots))
+            foreach (var part in surfaces.Parts(root, settings, exclude))
             {
                 found = NearestIn(part, part.World * viewProjection, viewportSize, pointer, ref best) ?? found;
             }

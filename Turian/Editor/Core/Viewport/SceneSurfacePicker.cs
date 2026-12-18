@@ -36,8 +36,8 @@ public sealed class SceneSurfacePicker(Func<Guid, ModelBuilder?> readGeometry)
         public Matrix4x4 World;
     }
 
-    /// <summary>Finds the nearest model triangle along <paramref name="ray"/> among the descendants of the root.</summary>
-    /// <param name="root">Root of the hierarchy to search; models on the root itself are not surfaces.</param>
+    /// <summary>Finds the nearest model triangle along <paramref name="ray"/> under the root.</summary>
+    /// <param name="root">Root of the hierarchy to search.</param>
     /// <param name="ray">The world-space ray with a normalized direction.</param>
     /// <param name="settings">The Scene view visibility and layers; locked nodes still count as surfaces.</param>
     /// <param name="exclude">Nodes whose models are not surfaces, such as the subtrees being moved; null excludes none.</param>
@@ -48,7 +48,7 @@ public sealed class SceneSurfacePicker(Func<Guid, ModelBuilder?> readGeometry)
 
         // shortcut: linear triangle scan and synchronous first read, add a BVH when dense scenes stutter while dragging
         var best = new Candidate { Distance = float.PositiveInfinity };
-        foreach (var part in Parts(root, settings, exclude, includeRoot: false))
+        foreach (var part in Parts(root, settings, exclude))
         {
             Test(part, ray, ref best);
         }
@@ -64,20 +64,14 @@ public sealed class SceneSurfacePicker(Func<Guid, ModelBuilder?> readGeometry)
     /// <param name="root">Root of the hierarchy to search.</param>
     /// <param name="settings">The Scene view visibility and layers.</param>
     /// <param name="exclude">Nodes to skip, or null.</param>
-    /// <param name="includeRoot">Whether models on the root itself count; the scene root's never are drawn.</param>
-    internal IEnumerable<Part> Parts(Node root, SceneViewSettings? settings, Func<Node, bool>? exclude, bool includeRoot)
-    {
-        // The renderer draws only the root's descendants, so a model on the root itself is invisible.
-        bool Counts(Node node) => (includeRoot || !ReferenceEquals(node, root)) && exclude?.Invoke(node) != true;
+    internal IEnumerable<Part> Parts(Node root, SceneViewSettings? settings, Func<Node, bool>? exclude) =>
+        ModelParts(root, settings, exclude).Concat(InstancedParts(root, settings, exclude));
 
-        return ModelParts(root, settings, Counts).Concat(InstancedParts(root, settings, Counts));
-    }
-
-    IEnumerable<Part> ModelParts(Node root, SceneViewSettings? settings, Func<Node, bool> counts)
+    IEnumerable<Part> ModelParts(Node root, SceneViewSettings? settings, Func<Node, bool>? exclude)
     {
         foreach (var component in Node.GetComponentsInChildren<ModelComponent>(root))
         {
-            if (counts(component.Node!)
+            if (exclude?.Invoke(component.Node!) != true
                 && TryGetSurface(component, component.ModelAssetId, settings, out var node, out var model))
             {
                 var (start, count) = component.TryGetSubMeshRange(out var first, out var length)
@@ -87,11 +81,11 @@ public sealed class SceneSurfacePicker(Func<Guid, ModelBuilder?> readGeometry)
         }
     }
 
-    IEnumerable<Part> InstancedParts(Node root, SceneViewSettings? settings, Func<Node, bool> counts)
+    IEnumerable<Part> InstancedParts(Node root, SceneViewSettings? settings, Func<Node, bool>? exclude)
     {
         foreach (var component in Node.GetComponentsInChildren<InstancedModelComponent>(root))
         {
-            if (!counts(component.Node!)
+            if (exclude?.Invoke(component.Node!) == true
                 || !TryGetSurface(component, component.ModelAssetId, settings, out var node, out var model))
             {
                 continue;

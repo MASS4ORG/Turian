@@ -28,9 +28,9 @@ public sealed class SceneViewportMaterialDropTests(VulkanFixture fixture) : ICla
             var picker = new SceneSurfacePicker(id => new ModelAsset { Id = id }.ReadGeometry(H.Database));
             var size = new Vector2(H.Viewer.Width, H.Viewer.Height);
             var found = new Dictionary<int, Vector2>();
-            for (var y = 150f; y < 400f; y += 10f)
+            for (var y = 150; y < 400; y += 10)
             {
-                for (var x = 300f; x < 700f; x += 10f)
+                for (var x = 300; x < 700; x += 10)
                 {
                     var ray = CameraMath.ScreenPointToRay(H.Viewer.Camera, new Vector2(x, y), size)!.Value;
                     if (picker.Pick(H.Root, ray) is { Component: ModelComponent } hit)

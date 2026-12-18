@@ -246,7 +246,7 @@ public sealed class SceneViewerService : IDisposable
             CommandBuffer = cmd.Value,
             Camera = activeCamera,
             GlobalDescriptorSet = globalDescriptorSet,
-            Nodes = sceneRoot.Children,
+            Root = sceneRoot,
             NodeFilter = NodeFilter,
             ExtraRoot = PreviewRoot,
             MaterialOverride = MaterialOverride,

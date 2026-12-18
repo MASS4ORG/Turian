@@ -295,9 +295,9 @@ public sealed class SceneSnappingTests
         var pointer = PixelOf(camera, corner) + new Vector2(3f, -2f);
         var snap = new VertexSnap(Picker());
 
-        var found = snap.Nearest([root], false, camera, Viewport, pointer, 16f);
-        var miss = snap.Nearest([root], false, camera, Viewport, pointer + new Vector2(0f, 200f), 16f);
-        var anywhere = snap.Nearest([near], true, camera, Viewport, pointer, float.PositiveInfinity);
+        var found = snap.Nearest([root], camera, Viewport, pointer, 16f);
+        var miss = snap.Nearest([root], camera, Viewport, pointer + new Vector2(0f, 200f), 16f);
+        var anywhere = snap.Nearest([near], camera, Viewport, pointer, float.PositiveInfinity);
 
         Assert.NotNull(found);
         AssertNear(corner, found.Value.World, 1e-3f);
@@ -305,7 +305,7 @@ public sealed class SceneSnappingTests
         Assert.Same(near, anywhere!.Value.Node);
     }
 
-    /// <summary>Excluded nodes, hidden nodes and the root's own models offer no vertices.</summary>
+    /// <summary>Excluded and hidden nodes offer no vertices.</summary>
     [Fact]
     public void VertexSnapSkipsExcludedAndHiddenNodes()
     {
@@ -316,11 +316,11 @@ public sealed class SceneSnappingTests
         var pointer = PixelOf(camera, skipped.Position + new Vector3(half, half, -half));
         var snap = new VertexSnap(Picker());
 
-        Assert.Null(snap.Nearest([root], false, camera, Viewport, pointer, 16f, exclude: node => node == skipped));
+        Assert.Null(snap.Nearest([root], camera, Viewport, pointer, 16f, exclude: node => node == skipped));
         var view = new SceneViewSettings();
         view.SetVisible(skipped, false);
-        Assert.Null(snap.Nearest([root], false, camera, Viewport, pointer, 16f, view));
-        Assert.NotNull(snap.Nearest([root], false, camera, Viewport, PixelOf(camera, kept.Position), 80f));
+        Assert.Null(snap.Nearest([root], camera, Viewport, pointer, 16f, view));
+        Assert.NotNull(snap.Nearest([root], camera, Viewport, PixelOf(camera, kept.Position), 80f));
     }
 
     /// <summary>A submesh whose projected bounds are out of range is rejected before its vertices are looked at.</summary>
@@ -335,8 +335,8 @@ public sealed class SceneSnappingTests
         var camera = Camera();
         var pointer = PixelOf(camera, new Vector3(half, half, -half));
 
-        Assert.Null(new VertexSnap(picker).Nearest([root], false, camera, Viewport, pointer, 16f));
-        Assert.NotNull(new VertexSnap(Picker()).Nearest([root], false, camera, Viewport, pointer, 16f));
+        Assert.Null(new VertexSnap(picker).Nearest([root], camera, Viewport, pointer, 16f));
+        Assert.NotNull(new VertexSnap(Picker()).Nearest([root], camera, Viewport, pointer, 16f));
     }
 
     /// <summary>The new options exist with their defaults on the Transform settings page.</summary>

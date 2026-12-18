@@ -49,17 +49,19 @@ public sealed class GltfModelImporterHierarchyTests : IDisposable
         Assert.Equal(AssetIdFactory.Derive(modelId, "mesh:2"), meshes[2].Id);
     }
 
-    /// <summary>The prefab mirrors the node tree with local transforms, and a mesh without geometry gets no component.</summary>
+    /// <summary>The prefab mirrors the node tree with local transforms under an identity root, and a mesh without geometry gets no component.</summary>
     [Fact]
     public void CreateChildAssetContent_BuildsTheNodeTreeWithLocalTransforms()
     {
         var path = Write($"{nodesJson},\"scenes\":[{{\"nodes\":[0]}}]");
         var prefab = Assert.Single(Children(path).OfType<Prefab>());
 
-        var root = Serializer.LoadData<Node>(importer.CreateChildAssetContent(modelId, prefab, path)!)!;
+        var model = Serializer.LoadData<Node>(importer.CreateChildAssetContent(modelId, prefab, path)!)!;
 
-        Assert.Equal("model", root.Name);
-        Assert.Equal(AssetIdFactory.Derive(modelId, "node:0"), root.Id);
+        Assert.Equal("model", model.Name);
+        Assert.Equal(Transform.Identity, model.Transform);
+        var root = Assert.Single(model.Children);
+        Assert.Equal(AssetIdFactory.Derive(modelId, "node:1"), root.Id);
         Assert.Equal(new Vector3(0.01f), root.Transform.Scale);
         Assert.True(MathF.Abs(Quaternion.Dot(root.Transform.Orientation, new Quaternion(-0.70710678f, 0f, 0f, 0.70710678f))) > 0.9999f);
         Assert.Equal(["Node", "Matrix"], root.Children.Select(static child => child.Name));

@@ -95,7 +95,7 @@ public partial class StandardRenderSystem : IRenderSystem
 
         elapsedSeconds += frameInfo.FrameTime;
         ubo.SetTime(elapsedSeconds);
-        renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask, frameInfo.NodeFilter,
+        renderList.Gather(frameInfo.Root, frameInfo.Camera.CullingMask, frameInfo.NodeFilter,
             frameInfo.ExtraRoot, frameInfo.MaterialOverride);
         UpdateLights(renderList.Lights, ubo);
         var view = frameInfo.Camera.GetViewMatrix();

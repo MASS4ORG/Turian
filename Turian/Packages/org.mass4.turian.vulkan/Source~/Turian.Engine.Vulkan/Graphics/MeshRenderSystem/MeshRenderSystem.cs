@@ -64,33 +64,30 @@ public class MeshRenderSystem : IRenderSystem
             null
         );
 
-        for (var n = 0; n < frameInfo.Nodes.Count; n++)
+        frameInfo.Root.GetComponentsInChildren(meshes);
+        foreach (var component in meshes)
         {
-            frameInfo.Nodes[n].GetComponentsInChildren(meshes);
-            foreach (var component in meshes)
+            if (component.Node is not { } node || !frameInfo.Camera.CullingMask.Contains(node.RenderLayer)
+                || frameInfo.NodeFilter?.Invoke(node) == false)
             {
-                if (component.Node is not { } node || !frameInfo.Camera.CullingMask.Contains(node.RenderLayer)
-                    || frameInfo.NodeFilter?.Invoke(node) == false)
-                {
-                    continue;
-                }
-
-                StandardPushConstantData push = new()
-                {
-                    ModelMatrix = component.TransformationMatrix(),
-                };
-                vulkan.Vk.CmdPushConstants(
-                    frameInfo.CommandBuffer,
-                    pipelineLayout,
-                    ShaderStageFlags.FragmentBit
-                    | ShaderStageFlags.MeshBitNV
-                    | ShaderStageFlags.TaskBitNV,
-                    0,
-                    StandardPushConstantData.SizeOf(),
-                    ref push
-                );
-                extMeshShader.CmdDrawMeshTask(frameInfo.CommandBuffer, 1, 1, 1);
+                continue;
             }
+
+            StandardPushConstantData push = new()
+            {
+                ModelMatrix = component.TransformationMatrix(),
+            };
+            vulkan.Vk.CmdPushConstants(
+                frameInfo.CommandBuffer,
+                pipelineLayout,
+                ShaderStageFlags.FragmentBit
+                | ShaderStageFlags.MeshBitNV
+                | ShaderStageFlags.TaskBitNV,
+                0,
+                StandardPushConstantData.SizeOf(),
+                ref push
+            );
+            extMeshShader.CmdDrawMeshTask(frameInfo.CommandBuffer, 1, 1, 1);
         }
     }
 
