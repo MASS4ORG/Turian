@@ -3,6 +3,26 @@ namespace Turian.Tests;
 /// <summary>Checks configurable held navigation and its isolation from text entry and tool shortcuts.</summary>
 public sealed class SceneNavigationTests
 {
+    /// <summary>The vertex snap key counts only while the Scene view is focused and no text is being edited.</summary>
+    [Theory]
+    [InlineData(GKey.V, GayaPlugin.ViewportPanelId, false, true)]
+    [InlineData(GKey.V, GayaPlugin.ViewportPanelId, true, false)]
+    [InlineData(GKey.V, "another.panel", false, false)]
+    [InlineData(GKey.B, GayaPlugin.ViewportPanelId, false, false)]
+    public void VertexSnapKeyNeedsTheFocusedSceneView(GKey key, string panel, bool editingText, bool expected)
+    {
+        var shortcuts = new ShortcutService(NullLogger.Instance);
+        var context = Substitute.For<IPluginContext>();
+        context.Shortcuts.Returns(shortcuts);
+        SceneNavigationBindings.Register(context);
+        var focus = Substitute.For<IFocusTracker>();
+        focus.ActivePanelId.Returns(panel);
+        var input = Substitute.For<IInputHandler>();
+        input.IsKeyDown(key).Returns(true);
+
+        Assert.Equal(expected, new SceneNavigationBindings(shortcuts, focus).IsVertexSnapHeld(input, editingText));
+    }
+
     /// <summary>Only arrows navigate by default, and focus, typing and capture suspend movement.</summary>
     [Fact]
     public void NavigationUsesArrowsAndEffectiveBindings()

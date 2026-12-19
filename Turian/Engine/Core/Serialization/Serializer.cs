@@ -5,6 +5,9 @@ namespace Turian.Engine.Core;
 /// </summary>
 public static class Serializer
 {
+    // A node level takes two JSON levels, so the default of 64 stops at 31 nested nodes and imported models go deeper.
+    internal const int MaxDepth = 512;
+
     static JsonSerializerOptions? _jsonOptions;
     static readonly Lock OptionsGate = new();
 
@@ -37,7 +40,8 @@ public static class Serializer
                 {
                     IgnoreReadOnlyProperties = true,
                     IncludeFields = true,
-                    WriteIndented = true
+                    WriteIndented = true,
+                    MaxDepth = MaxDepth,
                 };
 
                 GeneratedJson.Register(new ComponentJsonConverter());
@@ -149,6 +153,11 @@ public static class Serializer
     public static T? LoadData<T>(string data, IAssetLoader? loader) =>
         ObjectReferences.DeserializeWithLoader(loader, () => JsonSerializer.Deserialize(data,
             (System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>)JsonOptions.GetTypeInfo(typeof(T))));
+
+    /// <summary>Parses serialized content, however deeply <see cref="Serialize{T}"/> nested it, into editable JSON.</summary>
+    /// <param name="json">The serialized content.</param>
+    public static JsonNode? ParseNode(string json) =>
+        JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { MaxDepth = MaxDepth });
 
     /// <summary>
     /// Save the Object content to the given path

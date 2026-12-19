@@ -38,7 +38,8 @@ public sealed record AssetTypeDescriptor(
 
 /// <summary>
 /// Every asset kind the studio knows, keyed by source extension. It is the one answer to what opening a file does,
-/// including files a workspace document kind claims, so the Guinevere studio and the CLI agree.
+/// including files a workspace document kind claims, so the Guinevere studio and the CLI agree. It also holds what each
+/// asset becomes when it is dropped into a document.
 /// </summary>
 [InternalService(InternalServiceLifetime.Singleton)]
 public sealed partial class AssetTypeCatalog

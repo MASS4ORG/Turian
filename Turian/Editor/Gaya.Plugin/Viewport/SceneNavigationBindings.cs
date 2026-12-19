@@ -16,6 +16,14 @@ sealed class SceneNavigationBindings(IShortcutService shortcuts, IFocusTracker f
     /// <summary>Returns the stable command id of a camera movement direction.</summary>
     public static string CommandId(int direction) => "gaya.turian.viewport.camera." + Directions[direction].Id;
 
+    /// <summary>The command id of the key held to snap a dragged selection's vertex onto another object's.</summary>
+    public const string VertexSnapCommandId = "gaya.turian.viewport.vertexSnap";
+
+    /// <summary>Whether the vertex snap key is held while the Scene view is focused and input is not being edited.</summary>
+    public bool IsVertexSnapHeld(IInputHandler input, bool editingText) => !editingText
+        && focus.ActivePanelId == GayaPlugin.ViewportPanelId
+        && shortcuts.IsHeld(VertexSnapCommandId, input, focus.ActivePanelId, KeyModifiers.Shift | KeyModifiers.Ctrl);
+
     /// <summary>Returns the user's current shortcut label for a Scene tool or navigation command.</summary>
     public string DisplayFor(string commandId) => shortcuts.DisplayFor(commandId);
 
@@ -53,5 +61,13 @@ sealed class SceneNavigationBindings(IShortcutService shortcuts, IFocusTracker f
                 IsContinuous = true
             });
         }
+
+        // Only held, never fired: the Scene view reads it while a Move drag is under way.
+        context.Commands.Register(new CommandDescriptor(VertexSnapCommandId, L("Scene View: Vertex Snap (Hold)"),
+            static _ => { }));
+        context.Shortcuts.Add(new KeyBinding(VertexSnapCommandId, KeyboardKey.V, context: GayaPlugin.ViewportPanelId)
+        {
+            IsContinuous = true
+        });
     }
 }

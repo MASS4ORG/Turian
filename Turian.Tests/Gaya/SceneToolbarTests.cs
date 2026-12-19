@@ -69,11 +69,11 @@ public sealed class SceneToolbarTests
         settings.Tools.RotationSnap = 35;
         settings.Tools.ScaleSnap = 0.7f;
         Click("scene/toolbar/Transform");
-        MenuClick(4);
+        MenuClick(7);
         Assert.Equal((1f, 15f, 0.1f),
             (settings.Tools.TranslationSnap, settings.Tools.RotationSnap, settings.Tools.ScaleSnap));
         Click("scene/toolbar/Transform");
-        MenuClick(3);
+        MenuClick(6);
         Assert.NotNull(Find("scene/options"));
         Click("scene/toolbar/closeOptions");
         Click("scene/toolbar/View");

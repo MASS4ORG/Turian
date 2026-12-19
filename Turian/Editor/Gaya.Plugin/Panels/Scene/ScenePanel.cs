@@ -49,6 +49,15 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
     /// <summary>The viewport's transform gizmo, which the panel's W / E / R shortcuts switch modes on.</summary>
     public TransformGizmo Gizmo => viewport.Gizmo;
 
+    /// <summary>Turns grid and interval snapping on or off. What the panel's Y shortcut runs.</summary>
+    public void ToggleSnapping() => viewport.ToggleSnapping();
+
+    /// <summary>Turns surface snapping on or off. What the panel's Shift+Y shortcut runs.</summary>
+    public void ToggleSurfaceSnapping() => viewport.ToggleSurfaceSnapping();
+
+    /// <summary>Rests the selection on the first surface below it. What the panel's End shortcut runs.</summary>
+    public void SnapToFloor() => viewport.SnapToFloor();
+
     /// <summary>Moves the Scene camera once in the requested navigation direction.</summary>
     public void MoveCamera(int direction) => viewport.MoveCamera(direction);
 

@@ -5,7 +5,12 @@ namespace Turian.Tests;
 /// <summary>Creates small glTF fixtures from procedural geometry for asset integration tests.</summary>
 static class GltfGeometryFixture
 {
-    internal static void Save(string path, Vertex[] vertices, uint[] indices)
+    /// <summary>
+    /// Writes a glb; <paramref name="sceneGraph"/> holds extra top-level members such as nodes and scenes, and a positive
+    /// <paramref name="splitAt"/> splits the indices into two primitives, so the model has two submeshes.
+    /// </summary>
+    internal static void Save(string path, Vertex[] vertices, uint[] indices, string? sceneGraph = null,
+        int splitAt = 0)
     {
         var vertexBytes = MemoryMarshal.AsBytes(vertices.AsSpan()).ToArray();
         var indexBytes = MemoryMarshal.AsBytes(indices.AsSpan()).ToArray();
@@ -33,15 +38,19 @@ static class GltfGeometryFixture
                 Attribute("Normal", "VEC3", vertices.Length),
                 Attribute("Uv", "VEC2", vertices.Length),
                 Attribute("Tangent", "VEC4", vertices.Length),
-                new { bufferView = 1, componentType = 5125, count = indices.Length, type = "SCALAR" },
+                new { bufferView = 1, componentType = 5125, count = splitAt > 0 ? splitAt : indices.Length, type = "SCALAR" },
+                new { bufferView = 1, byteOffset = splitAt * sizeof(uint), componentType = 5125,
+                    count = indices.Length - splitAt, type = "SCALAR" },
             },
-            meshes = new[] { new { primitives = new[] { new
-            {
-                attributes = new { POSITION = 0, COLOR_0 = 1, NORMAL = 2, TEXCOORD_0 = 3, TANGENT = 4 },
-                indices = 5,
-            } } } },
+            meshes = new[] { new { primitives = Primitives(splitAt > 0 ? [5, 6] : [5]) } },
         };
-        var text = JsonSerializer.SerializeToUtf8Bytes(json);
+        var document = JsonSerializer.SerializeToNode(json)!.AsObject();
+        foreach (var (name, value) in JsonNode.Parse("{" + sceneGraph + "}")!.AsObject().ToArray())
+        {
+            document[name] = value?.DeepClone();
+        }
+
+        var text = JsonSerializer.SerializeToUtf8Bytes(document);
         var padded = (text.Length + 3) & ~3;
         using var writer = new BinaryWriter(File.Create(path));
         writer.Write(0x46546c67u);
@@ -60,6 +69,15 @@ static class GltfGeometryFixture
         writer.Write(vertexBytes);
         writer.Write(indexBytes);
     }
+
+    static object[] Primitives(int[] indexAccessors) =>
+    [
+        .. indexAccessors.Select(static accessor => new
+        {
+            attributes = new { POSITION = 0, COLOR_0 = 1, NORMAL = 2, TEXCOORD_0 = 3, TANGENT = 4 },
+            indices = accessor,
+        }),
+    ];
 
     static object Attribute(string field, string type, int count) => new
     {

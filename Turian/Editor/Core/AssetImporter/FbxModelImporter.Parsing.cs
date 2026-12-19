@@ -97,7 +97,7 @@ public sealed partial class FbxModelImporter
     /// Other textures, and base color textures that are missing or cannot be scanned, stay null.
     /// </summary>
     /// <param name="import">The parsed file.</param>
-    /// <param name="filePath">Absolute path of the FBX file, which texture paths are relative to.</param>
+    /// <param name="filePath">Absolute path of the FBX file, which texture paths are looked up from.</param>
     /// <returns>An inferred mode indexed by texture.</returns>
     static AlphaMode?[] ScanBaseColorAlpha(FbxImport import, string filePath)
     {

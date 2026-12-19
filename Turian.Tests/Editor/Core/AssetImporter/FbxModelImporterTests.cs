@@ -218,6 +218,36 @@ public class FbxModelImporterTests
         Assert.All(context.Requested, static path => Assert.True(Path.IsPathRooted(path)));
     }
 
+    /// <summary>A model moved into a subfolder still finds its textures from a parent folder, but not outside the project.</summary>
+    [Theory]
+    [InlineData("Assets/Textures", true)]
+    [InlineData("Assets/models/Textures", true)]
+    [InlineData("../Textures", false)]
+    public void CreateChildAssets_MovedModelFindsTexturesInParentFolders(string textures, bool found)
+    {
+        var temp = Directory.CreateTempSubdirectory("turian-fbx-moved-").FullName;
+        try
+        {
+            var project = Path.Combine(temp, "project");
+            var model = Path.Combine(project, "Assets", "models", "deep", "cube.fbx");
+            var texture = Path.GetFullPath(Path.Combine(project, textures, "red_BaseColor.dds"));
+            Directory.CreateDirectory(Path.GetDirectoryName(model)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(texture)!);
+            File.Copy(FixturePath, model);
+            File.WriteAllBytes(texture, []);
+
+            _ = importer.CreateChildAssets(ParentAssetId, model, context).ToList();
+
+            var beside = Path.Combine(Path.GetDirectoryName(model)!, "Textures", "red_BaseColor.dds");
+            Assert.Contains(found ? texture : beside, context.Requested);
+            Assert.DoesNotContain(found ? beside : texture, context.Requested);
+        }
+        finally
+        {
+            Directory.Delete(temp, recursive: true);
+        }
+    }
+
     /// <summary>Verifies that textures are bound to their own asset rather than to a child of the model.</summary>
     [Fact]
     public void CreateChildAssets_EmitsNoTextureChildren()

@@ -16,6 +16,6 @@ public sealed class ModelOrientationTests
         Assert.True(Vector3.Distance(Vector3.Transform(Vector3.UnitY, local),
             Vector3.Transform(Vector3.UnitY, Matrix4x4.CreateScale(scale)
                 * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(position))) < 1e-5f);
-        Assert.Equal(4, new FbxModelImporter().Version);
+        Assert.Equal(5, new FbxModelImporter().Version);
     }
 }

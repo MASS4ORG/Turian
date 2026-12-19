@@ -69,6 +69,12 @@ public sealed class SceneViewerService : IDisposable
     /// <summary>Optional filter applied to nodes rendered by this viewer.</summary>
     public Func<Node, bool>? NodeFilter { get; set; }
 
+    /// <summary>An extra hierarchy drawn with the scene and never part of it, such as a drag preview.</summary>
+    public Node? PreviewRoot { get; set; }
+
+    /// <summary>A material drawn in place of a component's own, never written to the scene, such as a drag preview.</summary>
+    public MaterialOverride? MaterialOverride { get; set; }
+
     readonly Vulkan vulkan;
     readonly AssetDatabase assets;
     readonly OffscreenFrameTarget frameTarget;
@@ -240,8 +246,10 @@ public sealed class SceneViewerService : IDisposable
             CommandBuffer = cmd.Value,
             Camera = activeCamera,
             GlobalDescriptorSet = globalDescriptorSet,
-            Nodes = sceneRoot.Children,
+            Root = sceneRoot,
             NodeFilter = NodeFilter,
+            ExtraRoot = PreviewRoot,
+            MaterialOverride = MaterialOverride,
             ViewportWidth = frameTarget.Width,
             ViewportHeight = frameTarget.Height,
         };

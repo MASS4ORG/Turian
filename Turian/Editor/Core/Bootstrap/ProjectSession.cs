@@ -132,12 +132,13 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
 
     void CompleteOpen(string? openScene)
     {
+        var settings = Settings ?? throw new InvalidOperationException("No project is open.");
         Restoring?.Invoke();
-        RestoreSession(Settings);
+        RestoreSession(settings);
         services.GetService<SceneRecovery>()?.Restore();
         if (openScene is not null)
         {
-            OpenAsset(Settings, openScene);
+            OpenAsset(settings, openScene);
         }
     }
 

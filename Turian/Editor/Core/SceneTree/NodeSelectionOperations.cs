@@ -46,7 +46,11 @@ public sealed class NodeSelectionOperations(SceneTreeController sceneTree, NodeI
     /// Attaches freshly copied subtrees to <paramref name="target"/>: beneath it when <paramref name="asChild"/> is
     /// set, otherwise beside it. Each copy keeps a name unique among its new siblings.
     /// </summary>
-    public IReadOnlyList<Node> Paste(IReadOnlyList<Node> nodes, Node target, bool asChild)
+    /// <param name="nodes">The detached subtrees to attach.</param>
+    /// <param name="target">The node to attach beneath or beside.</param>
+    /// <param name="asChild">Whether the copies become children of <paramref name="target"/>.</param>
+    /// <param name="label">The undo step's name.</param>
+    public IReadOnlyList<Node> Paste(IReadOnlyList<Node> nodes, Node target, bool asChild, string label = "Paste")
     {
         ArgumentNullException.ThrowIfNull(target);
         if (nodes.Count == 0)
@@ -55,7 +59,7 @@ public sealed class NodeSelectionOperations(SceneTreeController sceneTree, NodeI
         }
 
         var parent = asChild ? target : target.Parent ?? target;
-        Run("Paste", [parent], () =>
+        Run(label, [parent], () =>
         {
             foreach (var node in nodes)
             {

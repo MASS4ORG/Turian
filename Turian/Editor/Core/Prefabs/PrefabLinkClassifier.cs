@@ -73,7 +73,7 @@ public sealed class PrefabLinkClassifier(Func<Guid, string?> loadPrefab)
         try
         {
             variant = loadPrefab(prefabId) is { } json
-                ? JsonNode.Parse(json) is JsonObject root && root.ContainsKey(nameof(Node.PrefabInstance))
+                ? Serializer.ParseNode(json) is JsonObject root && root.ContainsKey(nameof(Node.PrefabInstance))
                 : null;
         }
         catch (JsonException)

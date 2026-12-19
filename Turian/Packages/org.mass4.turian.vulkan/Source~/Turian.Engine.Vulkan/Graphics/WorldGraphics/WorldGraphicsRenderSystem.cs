@@ -48,10 +48,7 @@ public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
         frame++;
         retired.NextFrame();
         draws.Clear();
-        foreach (var node in frameInfo.Nodes)
-        {
-            Collect(node, frameInfo.Camera, frameInfo.NodeFilter);
-        }
+        Collect(frameInfo.Root, frameInfo.Camera, frameInfo.NodeFilter);
         stale.Clear();
         foreach (var (component, entry) in entries)
         {

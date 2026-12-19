@@ -121,7 +121,7 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
             CommandBuffer = commandBuffer,
             Camera = camera,
             GlobalDescriptorSet = globalDescriptorSets[frameIndex],
-            Nodes = node.Children,
+            Root = node,
             ViewportWidth = Renderer.SwapChain.Width,
             ViewportHeight = Renderer.SwapChain.Height,
         };

@@ -31,7 +31,7 @@ static class SceneDocumentPanels
                 sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<EditorCameraSettings>(),
                 sp.GetRequiredService<SceneTreeAdornmentCatalog>(),
-                sp.GetService<RuntimeInspection>(), document.Id)));
+                sp.GetService<RuntimeInspection>(), document.Id, sp.GetRequiredService<AssetTypeCatalog>())));
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
             GayaPlugin.ViewportPanelId, L("Scene"), PanelPlacement.Center, Kinds,
@@ -53,7 +53,8 @@ static class SceneDocumentPanels
                         sp.GetRequiredService<UndoService>(),
                         isActive: () => ReferenceEquals(documents.Active, document),
                         pickers: sp.GetRequiredService<ViewportPickerCatalog>(),
-                        localization: sp.GetRequiredService<StudioLocalization>()),
+                        localization: sp.GetRequiredService<StudioLocalization>(),
+                        types: sp.GetRequiredService<AssetTypeCatalog>()),
                     tree,
                     inspector,
                     (SceneDocument)document,

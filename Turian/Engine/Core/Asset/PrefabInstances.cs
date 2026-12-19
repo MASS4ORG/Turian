@@ -10,7 +10,7 @@ namespace Turian.Engine.Core;
 /// stable across loads, unique per instance, so references into an instance survive saving. Nested prefabs expand
 /// recursively; a prefab whose root is an instance of another prefab is a variant of it.
 /// </remarks>
-public static class PrefabInstances
+public static partial class PrefabInstances
 {
     const string instanceMember = nameof(Node.PrefabInstance);
     const string childrenMember = nameof(Node.Children);
@@ -24,7 +24,8 @@ public static class PrefabInstances
     static readonly string[] StructuralMembers =
         [ObjectJsonSerializer<IdObject>.TypeIdProperty, idMember, childrenMember, componentsMember, instanceMember];
 
-    static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
+    static readonly JsonSerializerOptions WriteOptions =
+        new() { WriteIndented = true, MaxDepth = Serializer.MaxDepth };
 
     /// <summary>Replaces every saved prefab instance in a serialized node hierarchy with the prefab's content.</summary>
     /// <param name="json">A serialized node hierarchy.</param>
@@ -40,7 +41,7 @@ public static class PrefabInstances
             return json;
         }
 
-        if (JsonNode.Parse(json) is not JsonObject root)
+        if (Serializer.ParseNode(json) is not JsonObject root)
         {
             return json;
         }
@@ -67,7 +68,7 @@ public static class PrefabInstances
             return json;
         }
 
-        if (JsonNode.Parse(json) is not JsonObject root)
+        if (Serializer.ParseNode(json) is not JsonObject root)
         {
             return json;
         }
@@ -93,7 +94,7 @@ public static class PrefabInstances
             return diff;
         }
 
-        if (JsonNode.Parse(json) is not JsonObject root)
+        if (Serializer.ParseNode(json) is not JsonObject root)
         {
             return diff;
         }
@@ -115,7 +116,7 @@ public static class PrefabInstances
 
         var sourceToDerived = new Dictionary<Guid, Guid>();
         if (Instantiate(prefabId, instanceId, loadPrefab, [], sourceToDerived) is not { } instantiated
-            || JsonNode.Parse((normalize ?? NormalizeNode)(instantiated.ToJsonString())) is not JsonObject content)
+            || Serializer.ParseNode((normalize ?? NormalizeNode)(instantiated.ToJsonString())) is not JsonObject content)
         {
             return null;
         }
@@ -136,8 +137,8 @@ public static class PrefabInstances
         ArgumentNullException.ThrowIfNull(instanceJson);
         ArgumentNullException.ThrowIfNull(loadPrefab);
 
-        if (JsonNode.Parse(instanceJson) is not JsonObject instance || ReadId(instance) is not { } instanceId
-            || loadPrefab(prefabId) is not { } prefabJson || JsonNode.Parse(prefabJson) is not JsonObject prefab
+        if (Serializer.ParseNode(instanceJson) is not JsonObject instance || ReadId(instance) is not { } instanceId
+            || loadPrefab(prefabId) is not { } prefabJson || Serializer.ParseNode(prefabJson) is not JsonObject prefab
             || Expect(prefabId, instanceId, loadPrefab) is not { } expectation)
         {
             return null;
@@ -240,7 +241,7 @@ public static class PrefabInstances
         [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out JsonObject? prefab)
     {
         var content = changes.TryGetValue(prefabId, out var pending) ? pending : loadPrefab(prefabId);
-        prefab = content is null ? null : JsonNode.Parse(content) as JsonObject;
+        prefab = content is null ? null : Serializer.ParseNode(content) as JsonObject;
         return prefab is not null;
     }
 
@@ -510,7 +511,7 @@ public static class PrefabInstances
 
         try
         {
-            if (loadPrefab(prefabId) is not { } json || JsonNode.Parse(json) is not JsonObject source)
+            if (loadPrefab(prefabId) is not { } json || Serializer.ParseNode(json) is not JsonObject source)
             {
                 Log.Logger.LogWarning("Prefab {PrefabId} is missing; its instances keep their saved data", prefabId);
                 return null;
@@ -562,7 +563,7 @@ public static class PrefabInstances
 
         var sourceToDerived = new Dictionary<Guid, Guid>();
         if (Instantiate(ReadSourceId(link), instanceId, loadPrefab, [], sourceToDerived) is not { } instantiated
-            || JsonNode.Parse(normalize(instantiated.ToJsonString())) is not JsonObject expected)
+            || Serializer.ParseNode(normalize(instantiated.ToJsonString())) is not JsonObject expected)
         {
             StripUnexpandedContent(actual);
             return;
@@ -695,7 +696,7 @@ public static class PrefabInstances
     {
         var link = (JsonObject)actual[instanceMember]!;
         if (Instantiate(ReadSourceId(link), instanceId, loadPrefab, [], []) is not { } instantiated
-            || JsonNode.Parse(normalize(instantiated.ToJsonString())) is not JsonObject expected)
+            || Serializer.ParseNode(normalize(instantiated.ToJsonString())) is not JsonObject expected)
         {
             diff.MissingPrefabs.Add(instanceId);
             return;

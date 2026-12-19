@@ -19,8 +19,9 @@ public static class NodeDuplication
             RegisterIds(node, ids, loadPrefab);
         }
 
-        var container = JsonNode.Parse(Serializer.Serialize(new Node()))!.AsObject();
-        container[nameof(Node.Children)] = new JsonArray([.. nodes.Select(static node => JsonNode.Parse(Serializer.Serialize(node)))]);
+        var container = Serializer.ParseNode(Serializer.Serialize(new Node()))!.AsObject();
+        container[nameof(Node.Children)] = new JsonArray(
+            [.. nodes.Select(static node => Serializer.ParseNode(Serializer.Serialize(node)))]);
         Remap(container, ids);
         var copied = Serializer.LoadData<Node>(container.ToJsonString(), loader)
             ?? throw new InvalidOperationException("Could not deserialize the copied nodes.");

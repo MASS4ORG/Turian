@@ -13,7 +13,7 @@ public sealed partial class FbxModelImporter : IAssetImporter
     FbxImport? cached;
 
     /// <inheritdoc/>
-    public int Version => 4;
+    public int Version => 5;
 
     /// <inheritdoc/>
     public bool IsValid(string filePath) =>
@@ -82,8 +82,26 @@ public sealed partial class FbxModelImporter : IAssetImporter
         }
     }
 
-    static string TexturePathOf(string filePath, string texture) =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? string.Empty, texture));
+    /// <summary>Finds a texture the file names by relative path: beside the file, else from each parent folder up to the project's.</summary>
+    /// <returns>The texture's absolute path, or the one beside the file when none exists.</returns>
+    static string TexturePathOf(string filePath, string texture)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(filePath));
+        var beside = Path.GetFullPath(Path.Combine(folder ?? string.Empty, texture));
+        // The file keeps its paths when it is moved into a subfolder, away from its textures.
+        while (folder is not null)
+        {
+            var candidate = Path.GetFullPath(Path.Combine(folder, texture));
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            folder = SettingsService.IsValid(folder) ? null : Path.GetDirectoryName(folder);
+        }
+
+        return beside;
+    }
 
     /// <inheritdoc/>
     /// <remarks>
@@ -186,7 +204,7 @@ public sealed partial class FbxModelImporter : IAssetImporter
     /// its slot implies, returning one asset id per texture path.
     /// </summary>
     /// <param name="import">The parsed file.</param>
-    /// <param name="filePath">Absolute path of the FBX file, which texture paths are relative to.</param>
+    /// <param name="filePath">Absolute path of the FBX file, which texture paths are looked up from.</param>
     /// <param name="context">The import pipeline.</param>
     /// <returns>Asset ids indexed by texture, <see cref="Guid.Empty"/> where the file is missing.</returns>
     static Guid[] ResolveTextures(FbxImport import, string filePath, IAssetImportContext context)

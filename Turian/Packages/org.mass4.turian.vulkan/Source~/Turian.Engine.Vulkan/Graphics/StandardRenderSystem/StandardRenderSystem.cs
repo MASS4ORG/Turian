@@ -95,7 +95,8 @@ public partial class StandardRenderSystem : IRenderSystem
 
         elapsedSeconds += frameInfo.FrameTime;
         ubo.SetTime(elapsedSeconds);
-        renderList.Gather(frameInfo.Nodes, frameInfo.Camera.CullingMask, frameInfo.NodeFilter);
+        renderList.Gather(frameInfo.Root, frameInfo.Camera.CullingMask, frameInfo.NodeFilter,
+            frameInfo.ExtraRoot, frameInfo.MaterialOverride);
         UpdateLights(renderList.Lights, ubo);
         var view = frameInfo.Camera.GetViewMatrix();
         if (UseFrustumCulling && (renderList.Models.Count != 0 || renderList.InstancedModels.Count != 0))
@@ -249,7 +250,7 @@ public partial class StandardRenderSystem : IRenderSystem
             }
 
             var slot = i - start;
-            var overrideReference = slot < component.Materials.Count ? component.Materials[slot] : null;
+            var overrideReference = renderList.MaterialFor(component, slot);
             var material = ResolveDrawMaterial(ref order, modelAssetId, model.SubMeshes[i].MaterialIndex,
                 overrideReference);
             var key = RenderList.SortKey(order.MaterialOrder, order.ModelOrder);

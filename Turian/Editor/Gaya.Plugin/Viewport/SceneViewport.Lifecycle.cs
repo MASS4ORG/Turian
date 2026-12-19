@@ -93,6 +93,8 @@ sealed partial class SceneViewport
     void ReleaseRenderTargets()
     {
         DisposePreview();
+        DiscardDropPreview();
+        surfaces.Clear();
         frame?.Dispose();
         frame = null;
         if (service is not null)

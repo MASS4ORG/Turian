@@ -32,12 +32,18 @@ public struct FrameInfo
     public DescriptorSet GlobalDescriptorSet { get; set; }
 
     /// <summary>
-    /// Gets or sets the list of nodes included in the frame.
+    /// Gets or sets the root of the hierarchy the frame draws, itself included.
     /// </summary>
-    public NodeCollection Nodes { get; set; }
+    public Node Root { get; set; }
 
     /// <summary>Optional per-frame filter for scene nodes.</summary>
     public Func<Node, bool>? NodeFilter { get; set; }
+
+    /// <summary>Optional extra hierarchy drawn with the scene, such as an editor preview.</summary>
+    public Node? ExtraRoot { get; set; }
+
+    /// <summary>Optional render-time material swap, such as an editor drag preview.</summary>
+    public MaterialOverride? MaterialOverride { get; set; }
 
     /// <summary>Gets or sets the width of the framebuffer in pixels.</summary>
     public uint ViewportWidth { get; set; }

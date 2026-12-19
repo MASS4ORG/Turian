@@ -99,7 +99,9 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
     void Snapping(Gui gui)
     {
         var settings = viewport.Settings.Tools;
-        if (IconButton(gui, Icons.SceneSnap, "snap", T("Toggle transform snapping"), settings.SnapEnabled))
+        if (IconButton(gui, Icons.SceneSnap, "snap",
+                Hint(L("Toggle grid snapping to the move, rotate and scale intervals"), "toggleSnapping"),
+                settings.SnapEnabled))
         {
             settings.SnapEnabled = !settings.SnapEnabled;
             Changed("sceneTransform");
@@ -196,6 +198,12 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
                 value => viewport.Gizmo.Space = value ? TransformGizmoSpace.Local : TransformGizmoSpace.World)
             .CheckItem(T("Snapping"), () => viewport.Settings.Tools.SnapEnabled,
                 value => SetSnapEnabled(value))
+            .CheckItem(T("Surface snapping"), () => viewport.Settings.Tools.SurfaceSnap,
+                value => SetSurface(settings => settings.SurfaceSnap = value))
+            .CheckItem(T("Align to surface"), () => viewport.Settings.Tools.AlignToSurface,
+                value => SetSurface(settings => settings.AlignToSurface = value))
+            .CheckItem(T("Parent to surface"), () => viewport.Settings.Tools.ParentToSurface,
+                value => SetSurface(settings => settings.ParentToSurface = value))
             .Separator()
             .Item(T("Snap options…"), () => OpenOptions(gui, camera: false))
             .Item(T("Reset snap intervals"), ResetSnapping));
@@ -277,6 +285,12 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
         Changed("sceneTransform");
     }
 
+    void SetSurface(Action<SceneToolSettings> change)
+    {
+        change(viewport.Settings.Tools);
+        Changed("sceneTransform");
+    }
+
     void SetSnapEnabled(bool value)
     {
         viewport.Settings.Tools.SnapEnabled = value;
@@ -309,7 +323,7 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
         }
 
         var camera = frameCameraOptions;
-        using (gui.Node(Theme.Scale(250f), Theme.Scale(camera ? 216f : 134f), "scene/options")
+        using (gui.Node(Theme.Scale(250f), Theme.Scale(camera ? 216f : 221f), "scene/options")
                    .AbsoluteScreen(frameOptionsAt.X, frameOptionsAt.Y).BlockInput().Direction(Axis.Vertical)
                    .Padding(10f).Gap(5f).Enter())
         {
@@ -358,6 +372,24 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
         Field(gui, T("Move (units)"), "move", settings.TranslationSnap, value => settings.TranslationSnap = Math.Max(0, value));
         Field(gui, T("Rotate (°)"), "rotate", settings.RotationSnap, value => settings.RotationSnap = Math.Max(0, value));
         Field(gui, T("Scale"), "scale", settings.ScaleSnap, value => settings.ScaleSnap = Math.Max(0, value));
+        Check(gui, T("Surface snapping"), "surface", settings.SurfaceSnap, value => settings.SurfaceSnap = value);
+        Check(gui, T("Align to surface"), "align", settings.AlignToSurface, value => settings.AlignToSurface = value);
+        Check(gui, T("Parent to surface"), "parent", settings.ParentToSurface, value => settings.ParentToSurface = value);
+    }
+
+    void Check(Gui gui, string label, string id, bool value, Action<bool> change)
+    {
+        using (gui.Node(-1, Theme.Scale(24f), "scene/options/" + id).ExpandWidth().Direction(Axis.Horizontal)
+                   .AlignContentY(0.5f).Enter())
+        {
+            var edited = value;
+            gui.Checkbox(ref edited, label, id: "scene/options/check/" + id);
+            if (gui.Pass == Pass.Pass2Render && edited != value)
+            {
+                change(edited);
+                viewport.Settings.NotifyChanged("gaya.turian.sceneTransform");
+            }
+        }
     }
 
     void Field(Gui gui, string label, string id, float value, Action<float> change)

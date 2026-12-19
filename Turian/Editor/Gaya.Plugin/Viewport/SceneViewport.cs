@@ -74,6 +74,7 @@ sealed partial class SceneViewport : IDisposable
     /// </param>
     /// <param name="pickers">Lets editor bricks handle a selection click before the scene pick; null means none.</param>
     /// <param name="localization">Translates the viewport's messages and its toolbar; null means English.</param>
+    /// <param name="types">What assets become when they are dropped; null means the built-in rules.</param>
     public SceneViewport(
         Vulkan vulkan,
         AssetDatabase assets,
@@ -87,7 +88,8 @@ sealed partial class SceneViewport : IDisposable
         LayerFilter? layers = null,
         Func<bool>? isActive = null,
         ViewportPickerCatalog? pickers = null,
-        StudioLocalization? localization = null)
+        StudioLocalization? localization = null,
+        AssetTypeCatalog? types = null)
     {
         Text = localization ?? new StudioLocalization();
         this.pickers = pickers;
@@ -106,12 +108,17 @@ sealed partial class SceneViewport : IDisposable
         Gizmo.Settings = cameraSettings.Gizmos;
         Gizmo.ViewSettings = cameraSettings.View;
 
+        surfaces = new SceneSurfacePicker(id => new ModelAsset { Id = id }.ReadGeometry(assets));
+        assets.AssetReimported += surfaces.Invalidate;
+        this.types = types ?? new AssetTypeCatalog();
+        drops = new SceneAssetDrops(this.types, GayaPlugin.ViewportPanelId, assets, sceneTree);
         sceneTree.FrameNodeRequested += OnFrameNodeRequested;
         inspector.SelectionChanged += OnSelectionChanged;
 
         Gizmo.DragStarted += OnGizmoDragStarted;
         Gizmo.DragEnded += OnGizmoDragEnded;
         Gizmo.TransformEdited += NotifyGizmoMutation;
+        Gizmo.FreeMoveOverride = OnFreeMove;
     }
 
     /// <summary>Translates the viewport and toolbar text into the Studio language.</summary>
@@ -184,6 +191,7 @@ sealed partial class SceneViewport : IDisposable
         orientationWidget.Render(gui, controller, inspector.SelectedNode, cameraSettings.Gizmos);
         ApplyGizmoTheme(ThemeTokens.Current);
         HandleInput(gui, rect);
+        var drop = OfferAssetDrop(gui, rect);
         try
         {
             RenderFrame(gui, rect);
@@ -194,6 +202,8 @@ sealed partial class SceneViewport : IDisposable
             failure = L("Scene rendering failed — see the log.");
             gui.DrawText(Text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
         }
+        // The real model is the preview, so the indicator draws only the border and leaves the picture untinted.
+        gui.DrawDropIndicator(drop, style: new DropIndicatorStyle(FillAlpha: 0));
         DrawGestureFeedback(gui);
     }
 
@@ -283,6 +293,7 @@ sealed partial class SceneViewport : IDisposable
         var interactable = gui.GetInteractable();
         var hovered = interactable.OnHover();
 
+        ReadSnapKeys(gui);
         SyncCamera(input);
         var phase = gesture.Update(button => interactable.OnHold(button switch
         {
@@ -297,8 +308,11 @@ sealed partial class SceneViewport : IDisposable
         {
             ReadSelectionModifiers(input);
         }
-        DispatchPointer(phase, local, hovered);
-        UpdateGizmoCursor(gui, hovered);
+        // A drag from another panel must not light up gizmo handles under the pointer.
+        var pointerHovered = hovered && !gui.IsDragging;
+        UpdateVertexHover(local, pointerHovered);
+        DispatchPointer(phase, local, pointerHovered);
+        UpdateGizmoCursor(gui, pointerHovered);
 
         if (hovered && input.MouseWheelDelta != 0f)
         {
@@ -348,7 +362,7 @@ sealed partial class SceneViewport : IDisposable
         controller.Camera.FarPlane = Math.Max(cameraSettings.FarClip, controller.Camera.NearPlane + 0.01f);
         controller.IsAlt = input.IsKeyDown(KeyboardKey.LeftAlt) || input.IsKeyDown(KeyboardKey.RightAlt);
         controller.IsFast = input.IsKeyDown(KeyboardKey.LeftShift) || input.IsKeyDown(KeyboardKey.RightShift);
-        Gizmo.SnapEnabled = cameraSettings.Tools.SnapEnabled;
+        Gizmo.SnapEnabled = SnapActive;
         Gizmo.SnapTranslation = cameraSettings.Tools.TranslationSnap;
         Gizmo.SnapRotation = cameraSettings.Tools.RotationSnap;
         Gizmo.SnapScale = cameraSettings.Tools.ScaleSnap;
@@ -389,7 +403,11 @@ sealed partial class SceneViewport : IDisposable
         if (controller!.IsLeftButton && !controller.IsAlt
             && !controller.IsMiddleButton && !controller.IsRightButton && !playMode.IsActive)
         {
-            Gizmo.ProcessPointerDown(local, service!.Camera, ViewportSize);
+            if (!BeginVertexDrag(local))
+            {
+                Gizmo.ProcessPointerDown(local, service!.Camera, ViewportSize);
+            }
+
             gizmoOwnsDrag = Gizmo.IsDragging;
             marqueeOwnsDrag = !gizmoOwnsDrag;
         }
@@ -597,12 +615,14 @@ sealed partial class SceneViewport : IDisposable
         if (!playMode.IsActive)
         {
             Gizmo.Draw(g, service.Camera, ViewportSize);
+            DrawVertexSnap(g);
         }
     }
 
     void OnGizmoDragStarted()
     {
         undo.BeginGesture();
+        BeginSnapDrag();
         mutateNode = inspector.CreateMutationNotifier();
     }
 
@@ -610,6 +630,7 @@ sealed partial class SceneViewport : IDisposable
     {
         NotifyGizmoMutation();
         mutateNode = null;
+        EndSnapDrag();
         undo.EndGesture();
     }
 
@@ -654,6 +675,7 @@ sealed partial class SceneViewport : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        assets.AssetReimported -= surfaces.Invalidate;
         sceneTree.FrameNodeRequested -= OnFrameNodeRequested;
         inspector.SelectionChanged -= OnSelectionChanged;
         Gizmo.DragStarted -= OnGizmoDragStarted;

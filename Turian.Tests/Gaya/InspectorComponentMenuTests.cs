@@ -55,8 +55,11 @@ public sealed class InspectorComponentMenuTests
     {
         using var panel = Panel();
         var menu = new FlyoutBuilder();
+        var component = new MenuComponent();
+        new Node { PrefabInstance = new PrefabInstance { Source = new AssetReference<Prefab>(Guid.NewGuid()) } }
+            .AddComponent(component);
         typeof(InspectorPanel).GetMethod("BuildComponentPrefabMenu", instanceMembers)!
-            .Invoke(panel, [menu, new MenuComponent(), added, overridden]);
+            .Invoke(panel, [menu, component, added, overridden]);
         return Items(menu);
     }
 
@@ -81,12 +84,14 @@ public sealed class InspectorComponentMenuTests
     {
         var assets = new AssetManager();
         var inspector = new NodeInspectorController(assets);
-        var undo = new UndoService(
-            new SceneTreeController(assets, new SettingsService(), null!, Substitute.For<IAssetLoader>(),
-                Substitute.For<ISceneManager>(), new AssetDatabase()),
-            inspector, assets, Substitute.For<IAssetLoader>());
+        var database = new AssetDatabase();
+        var loader = Substitute.For<IAssetLoader>();
+        var sceneTree = new SceneTreeController(assets, new SettingsService(), null!, loader,
+            Substitute.For<ISceneManager>(), database);
+        var undo = new UndoService(sceneTree, inspector, assets, loader);
+        var operations = new PrefabOverrideOperations(sceneTree, undo, null!, database, loader);
         return new InspectorPanel(inspector, assets, new ReferencePicker(null!, null!, null!), null!, null!,
-            new InspectorSettings(), null!, null!, undo, null!, null!, null!, new AssetDatabase());
+            new InspectorSettings(), null!, null!, undo, null!, operations, null!, database);
     }
 
     sealed class MemoryClipboard : IClipboard

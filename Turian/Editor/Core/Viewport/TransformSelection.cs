@@ -14,6 +14,9 @@ public sealed class TransformSelection
         Axes = axes;
     }
 
+    /// <summary>The top-level nodes the gesture transforms.</summary>
+    public IReadOnlyList<Node> Nodes => [.. snapshots.Select(static snapshot => snapshot.Node)];
+
     /// <summary>The world position around which rotation and scaling occur.</summary>
     public Vector3 Pivot { get; }
 
@@ -51,6 +54,22 @@ public sealed class TransformSelection
             var offset = Vector3.Transform(world.Position - Pivot, inverse) * factors;
             node.GlobalTransform = world with { Position = Pivot + Vector3.Transform(offset, Axes) };
             node.Scale = localScale * factors;
+        }
+    }
+
+    /// <summary>Carries the whole selection rigidly with a frame that moves from one world pose to another.</summary>
+    /// <param name="from">The frame's pose when the gesture began.</param>
+    /// <param name="to">The pose the frame is moved to.</param>
+    public void MoveFrame(Transform from, Transform to)
+    {
+        var turn = Quaternion.Normalize(to.Orientation * Quaternion.Inverse(from.Orientation));
+        foreach (var (node, world, _) in snapshots)
+        {
+            node.GlobalTransform = world with
+            {
+                Position = to.Position + Vector3.Transform(world.Position - from.Position, turn),
+                Orientation = Quaternion.Normalize(turn * world.Orientation),
+            };
         }
     }
 

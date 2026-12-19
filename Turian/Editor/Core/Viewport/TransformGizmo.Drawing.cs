@@ -35,6 +35,25 @@ public sealed partial class TransformGizmo
         }
     }
 
+    /// <summary>Draws a cube in front of the scene at a world point, as large on screen as the centre handle.</summary>
+    public static void DrawMarker(Gizmos gizmos, ICamera camera, Vector2 viewportSize, Vector3 world, Vector4 color)
+    {
+        ArgumentNullException.ThrowIfNull(gizmos);
+        ArgumentNullException.ThrowIfNull(camera);
+        var state = (gizmos.DepthTest, gizmos.Matrix, gizmos.Color);
+        try
+        {
+            gizmos.DepthTest = false;
+            gizmos.Matrix = Matrix4x4.Identity;
+            gizmos.Color = color;
+            gizmos.DrawCube(world, new Vector3(ComputeGizmoScale(camera, world, viewportSize) * 0.13f), Quaternion.Identity);
+        }
+        finally
+        {
+            (gizmos.DepthTest, gizmos.Matrix, gizmos.Color) = state;
+        }
+    }
+
     void DrawLinearHandles(Gizmos gizmos, Vector3 anchor, float scale)
     {
         var (x, y, z) = GetAxes();

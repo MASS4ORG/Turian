@@ -42,7 +42,7 @@ sealed partial class SceneTreePanel
     {
         menu.Item(localization.T("Create Prefab"), () => CreatePrefab(node), enabled: node is not null && !isRoot);
         menu.Item(localization.T("Open Prefab"), () => prefabStage.OpenPrefab(node!),
-            enabled: node?.PrefabInstance is not null);
+            enabled: node?.PrefabInstance is not null && !overrides.IsImportedInstance(node));
         menu.Item(localization.T("Unpack Prefab"), () => Unpack(node, completely: false),
             enabled: node?.PrefabInstance is not null);
         menu.Item(localization.T("Unpack Prefab Completely"), () => Unpack(node, completely: true),
@@ -245,9 +245,9 @@ sealed partial class SceneTreePanel
         AttachPasted(clones, target, asChild);
     }
 
-    void AttachPasted(IReadOnlyList<Node> clones, Node target, bool asChild)
+    void AttachPasted(IReadOnlyList<Node> clones, Node target, bool asChild, string label = "Paste")
     {
-        Operations.Paste(clones, target, asChild);
+        Operations.Paste(clones, target, asChild, label);
         Invalidate();
         inspector.SelectMany(clones);
         if (asChild && keysByNode.GetValueOrDefault(target) is { } key)

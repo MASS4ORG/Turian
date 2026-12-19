@@ -14,10 +14,10 @@ public class RenderListTests
         var root = NodeWith("root");
         var child = Child(root, NodeWith("child", model, light));
         var list = new RenderList();
-        list.Gather([root], nodeFilter: node => node != child);
+        list.Gather(root, nodeFilter: node => node != child);
         Assert.Empty(list.Models);
         Assert.Empty(list.Lights);
-        list.Gather([root]);
+        list.Gather(root);
         Assert.Equal([model], list.Models);
         Assert.Equal([light], list.Lights);
     }
@@ -60,7 +60,11 @@ public class RenderListTests
         off.IsActive = false;
         var list = new RenderList();
 
-        list.Gather([a, off]);
+        var root = NodeWith("root");
+        Child(root, a);
+        Child(root, off);
+
+        list.Gather(root);
 
         Assert.Equal([first, second], list.Models);
         Assert.Equal([light], list.Lights);
@@ -75,7 +79,10 @@ public class RenderListTests
         var model = new ModelComponent();
         var list = new RenderList();
 
-        list.Gather([NodeWith("a", instanced, model), NodeWith("b", disabled)]);
+        var root = NodeWith("a", instanced, model);
+        Child(root, NodeWith("b", disabled));
+
+        list.Gather(root);
 
         Assert.Equal([instanced], list.InstancedModels);
         Assert.Equal([model], list.Models);
@@ -88,9 +95,9 @@ public class RenderListTests
     public void GatherReplacesPreviousFrame()
     {
         var list = new RenderList();
-        list.Gather([NodeWith("a", new ModelComponent(), LightComponent.CreatePointLight(1f, Vector4.One))]);
+        list.Gather(NodeWith("a", new ModelComponent(), LightComponent.CreatePointLight(1f, Vector4.One)));
 
-        list.Gather([NodeWith("b")]);
+        list.Gather(NodeWith("b"));
 
         Assert.Empty(list.Models);
         Assert.Empty(list.Lights);
@@ -107,10 +114,10 @@ public class RenderListTests
         var child = Child(parent, NodeWith("child", childModel, childLight));
         child.PhysicsLayer = 7;
         var list = new RenderList();
-        list.Gather([parent], LayerMask.FromLayer(0));
+        list.Gather(parent, LayerMask.FromLayer(0));
         Assert.Equal([childModel], list.Models);
         Assert.Equal([childLight], list.Lights);
-        list.Gather([parent], LayerMask.Nothing);
+        list.Gather(parent, LayerMask.Nothing);
         Assert.Empty(list.Models);
         Assert.Empty(list.Lights);
     }
@@ -127,21 +134,21 @@ public class RenderListTests
         var a = Child(root, NodeWith("a", first, light));
         var b = Child(root, NodeWith("b", second, instanced));
         var list = new RenderList();
-        list.Gather([root]);
+        list.Gather(root);
         Assert.Equal([first, second], list.Models);
 
         root.Children.Move(1, 0);
         a.Components.Add(second);
-        list.Gather([root]);
+        list.Gather(root);
         Assert.Equal([first, second], list.Models);
         Assert.Equal([instanced], list.InstancedModels);
         a.Components.Move(2, 0);
-        list.Gather([root]);
+        list.Gather(root);
         Assert.Equal([second, first], list.Models);
 
         a.IsActive = false;
         instanced.IsActive = false;
-        list.Gather([root]);
+        list.Gather(root);
         Assert.Empty(list.Models);
         Assert.Empty(list.Lights);
         Assert.Empty(list.InstancedModels);
@@ -150,12 +157,12 @@ public class RenderListTests
         a.Components.Clear();
         b.Components.Add(light);
         b.RenderLayer = 3;
-        list.Gather([root], LayerMask.FromLayer(0));
+        list.Gather(root, LayerMask.FromLayer(0));
         Assert.Empty(list.Lights);
-        list.Gather([root], LayerMask.FromLayer(3));
+        list.Gather(root, LayerMask.FromLayer(3));
         Assert.Equal([light], list.Lights);
         b.DestroyImmediate();
-        list.Gather([root]);
+        list.Gather(root);
         Assert.Empty(list.Lights);
     }
 
@@ -169,10 +176,10 @@ public class RenderListTests
         root.IsActive = false;
         var list = new RenderList();
 
-        list.Gather([branch]);
+        list.Gather(branch);
         Assert.Equal([model], list.Models);
         branch.IsActive = false;
-        list.Gather([branch]);
+        list.Gather(branch);
         Assert.Empty(list.Models);
     }
 
