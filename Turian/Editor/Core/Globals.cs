@@ -18,6 +18,7 @@ global using System.Text.Json.Serialization;
 global using System.Text.RegularExpressions;
 global using Autoformers;
 global using Codeuctivity;
+global using Gaya.Sdk;
 global using Ktx2;
 global using MASS4.Attributes;
 global using MASS4.Localization;

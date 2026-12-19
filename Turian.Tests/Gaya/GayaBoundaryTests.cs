@@ -71,6 +71,70 @@ public class GayaBoundaryTests
 
     static bool IsTurian(string assembly) => assembly.StartsWith("Turian", StringComparison.Ordinal);
 
+    /// <summary>The contract assembly sits below the host, so a brick that references only it cannot reach the workbench.</summary>
+    [Fact]
+    public void Sdk_DoesNotReferenceTheHost()
+    {
+        var offenders = AssemblyClosure.Offenders(Assembly.Load("Gaya.Sdk"), static reference =>
+            reference is "Gaya.Host" or "Gaya.Packages.Editor");
+
+        Assert.True(offenders.Length == 0, $"Gaya.Sdk must stay free of the host: {string.Join("; ", offenders)}.");
+    }
+
+    /// <summary>
+    /// The document, source, workspace, language server and debug adapter contracts are in the SDK namespace, and
+    /// their public signatures mention no type of an assembly outside Gaya, the framework and logging. The document
+    /// and workspace contracts sit in the attributes assembly, so the editor core can use them without Guinevere.
+    /// </summary>
+    [Fact]
+    public void EditorServiceContracts_LiveInTheSdkAndUseOnlyNeutralTypes()
+    {
+        Type[] contracts =
+        [
+            typeof(IWorkspaceDocument), typeof(IWorkspaceDocumentKind), typeof(INavigableDocument),
+            typeof(DocumentOpenContext), typeof(IDocumentHistory), typeof(DocumentSaveResult), typeof(ISourceOpener),
+            typeof(IWorkspaceContext), typeof(IWorkspaceContextWriter), typeof(LanguageServerDefinition),
+            typeof(ILanguageServerCatalog), typeof(ILanguageServerConnection), typeof(DebugAdapterDefinition),
+            typeof(IDebugAdapterCatalog), typeof(ProcessLaunch),
+        ];
+
+        var offenders = contracts
+            .SelectMany(static contract => contract.GetMembers(BindingFlags.Public | BindingFlags.Instance
+                    | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .SelectMany(MemberTypes)
+                .Append(contract))
+            .Select(static type => type.Assembly.GetName().Name)
+            .Where(static name => name is not ("Gaya.Sdk" or "Gaya.Attributes" or "System.Private.CoreLib"
+                or "System.Runtime" or "System.Text.Json" or "Microsoft.Extensions.Logging.Abstractions"))
+            .Distinct()
+            .ToArray();
+
+        Assert.True(offenders.Length == 0, $"Editor contracts use types of: {string.Join(", ", offenders)}.");
+        Assert.All(contracts, static contract => Assert.Equal("Gaya.Sdk", contract.Namespace));
+    }
+
+    /// <summary>The editor core keeps no reference to the SDK, which brings in the GUI toolkit.</summary>
+    [Fact]
+    public void DocumentAndWorkspaceContracts_NeedNoGuiToolkit()
+    {
+        foreach (var contract in new[] { typeof(IWorkspaceDocument), typeof(ISourceOpener), typeof(IWorkspaceContext) })
+        {
+            var offenders = AssemblyClosure.Offenders(contract.Assembly, static reference =>
+                reference.StartsWith("Guinevere", StringComparison.Ordinal) || reference == "SkiaSharp");
+
+            Assert.True(offenders.Length == 0, $"{contract.Name} reaches {string.Join("; ", offenders)}.");
+        }
+    }
+
+    static IEnumerable<Type> MemberTypes(MemberInfo member) => member switch
+    {
+        MethodBase method => method.GetParameters().Select(static parameter => parameter.ParameterType)
+            .Concat(method is MethodInfo info ? [info.ReturnType] : []),
+        PropertyInfo property => [property.PropertyType],
+        EventInfo @event => @event.EventHandlerType is { } handler ? [handler] : [],
+        _ => [],
+    };
+
     /// <summary>No project under <c>Gaya/</c> references a Turian project or package.</summary>
     [Fact]
     public void GayaProjects_ReferenceNoTurianProjectOrPackage()

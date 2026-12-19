@@ -107,7 +107,7 @@ public sealed partial class AssetWorkspace : IDisposable
 
         var path = SourcePathOf(asset);
         if (path is not null && KindFor(path) is { } kind
-            && OpenContributed(kind, path, asset.Id, readOnly) is { } contributed)
+            && OpenContributed(kind, path, DocumentIds.ForAsset(asset.Id), readOnly) is { } contributed)
         {
             return contributed;
         }
@@ -130,9 +130,11 @@ public sealed partial class AssetWorkspace : IDisposable
 
     /// <summary>
     /// Opens a source file as a contributed document, or as an asset tab when the studio edits its asset type. A
-    /// source that is already open is only activated, and keeps whether it may be written.
+    /// source that is already open is only activated, and keeps whether it may be written. A file that a contributed
+    /// kind claims needs no asset metadata: it opens under <see cref="DocumentIds.ForFile"/> and, outside the open
+    /// project's folder, read-only.
     /// </summary>
-    /// <param name="sourcePath">Path of the source file, which needs its asset metadata beside it.</param>
+    /// <param name="sourcePath">Path of the source file, which needs its asset metadata beside it unless a kind claims it.</param>
     /// <param name="readOnly">Whether the source may not be written, for a document opened by this call.</param>
     /// <returns>The document, or null when nothing here opens the file, so another program may.</returns>
     public AssetWrapper? Open(string sourcePath, bool readOnly = false)
@@ -147,6 +149,11 @@ public sealed partial class AssetWorkspace : IDisposable
         }
 
         var kind = KindFor(path);
+        if (kind is not null && !File.Exists(path + ".meta"))
+        {
+            return OpenFile(kind, path, readOnly);
+        }
+
         if ((kind is null && types.ActivationFor(path) != AssetActivation.Edit)
             || LoadMetadata(path) is not { } asset)
         {
@@ -155,7 +162,7 @@ public sealed partial class AssetWorkspace : IDisposable
 
         if (kind is not null)
         {
-            return OpenContributed(kind, path, asset.Id, readOnly);
+            return OpenContributed(kind, path, DocumentIds.ForAsset(asset.Id), readOnly);
         }
 
         if (Find(asset) is { } open)
@@ -172,7 +179,7 @@ public sealed partial class AssetWorkspace : IDisposable
     public AssetWrapper NewScene() => Open(new TemporaryScene($"Untitled {++newSceneNumber}"));
 
     /// <summary>The open document with the given id, or null.</summary>
-    /// <param name="id">A document id, which is its asset id.</param>
+    /// <param name="id">A document id: its asset id, or one from <see cref="DocumentIds.ForFile"/>.</param>
     public AssetWrapper? Find(string id) => documents.FirstOrDefault(document => document.Id == id);
 
     /// <summary>Brings an already-open document to the front.</summary>
@@ -312,7 +319,10 @@ public sealed partial class AssetWorkspace : IDisposable
         return false;
     }
 
-    /// <summary>The open documents' asset ids, for restoring the session next time.</summary>
+    /// <summary>
+    /// The open documents' asset ids, for restoring the session next time. A document without an asset, such as a file
+    /// opened by its path, is not kept.
+    /// </summary>
     public WorkspaceSession Capture() =>
         new(documents.Select(SessionId).OfType<Guid>().ToList(), SessionId(Active));
 
@@ -394,7 +404,7 @@ public sealed partial class AssetWorkspace : IDisposable
 
     bool ActivateForHistory(Guid id)
     {
-        if (Find(id.ToString()) is not { } document)
+        if (documents.FirstOrDefault(tab => DocumentIds.HistoryKey(tab.Id) == id) is not { } document)
         {
             return false;
         }

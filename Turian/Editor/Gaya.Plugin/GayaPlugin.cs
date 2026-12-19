@@ -165,7 +165,7 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<StudioLocalization>(),
                 sp.GetRequiredService<OutputRevealService>(),
                 sp.GetRequiredService<FileDialogChrome>(),
-                sp.GetRequiredService<CodeOpener>())));
+                sp.GetRequiredService<ISourceOpener>())));
 
         context.Panels.Register(new PanelDescriptor(
             TasksPanelId, L("Background Tasks"), PanelPlacement.Bottom,
@@ -502,6 +502,7 @@ public sealed class GayaPlugin : IPlugin
 
         services.GetRequiredService<OutputLogBridge>();
         services.GetRequiredService<SceneDocumentBinder>().Attach();
+        services.GetRequiredService<WorkspaceContextPublisher>().Start();
 
         // The followers subscribe before the bridge starts publishing tabs, so none misses an event.
         services.GetRequiredService<PlayingDocument>();

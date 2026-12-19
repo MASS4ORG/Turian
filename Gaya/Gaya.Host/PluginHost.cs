@@ -81,7 +81,8 @@ public sealed class GayaApplication(
             }
         }
 
-        Services.Dispose();
+        // A service that only implements IAsyncDisposable, such as a brick's server host, rejects a synchronous dispose.
+        Services.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 }
 
@@ -137,6 +138,11 @@ public static class PluginHost
         services.AddSingleton<ICommandCatalog>(commands);
         services.AddSingleton<IShortcutService>(shortcuts);
         services.AddSingleton<IFocusTracker>(focus);
+
+        // Replaceable by a host that knows better what is open and which servers exist.
+        services.TryAddSingleton<IWorkspaceContext, WorkspaceContext>();
+        services.TryAddSingleton<ILanguageServerCatalog, LanguageServerCatalog>();
+        services.TryAddSingleton<IDebugAdapterCatalog, DebugAdapterCatalog>();
 
         RegisterShellCommands(commands, shortcuts);
         RegisterSettingsPanel(panels, commands, menus, shortcuts);

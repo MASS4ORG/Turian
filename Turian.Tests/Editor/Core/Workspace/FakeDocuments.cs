@@ -48,9 +48,15 @@ sealed class FakeDocumentKind : IWorkspaceDocumentKind
 }
 
 /// <summary>An in-memory document whose content is a counter that each edit raises.</summary>
-sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
+sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument, INavigableDocument
 {
     public DocumentOpenContext Context => context;
+
+    /// <summary>The positions the document was asked to reveal.</summary>
+    public List<(int Line, int Column)> Revealed { get; } = [];
+
+    /// <inheritdoc />
+    public void Reveal(int line, int column) => Revealed.Add((line, column));
 
     public int Value { get; private set; }
 
@@ -81,7 +87,7 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
     int savedValue;
 
     /// <inheritdoc />
-    public string Id => context.AssetId.ToString();
+    public string Id => context.DocumentId;
 
     /// <inheritdoc />
     public string Kind => FakeDocumentKind.KindId;

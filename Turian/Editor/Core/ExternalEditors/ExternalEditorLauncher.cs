@@ -62,18 +62,39 @@ public sealed class ExternalEditorLauncher(
         }
     }
 
-    async Task<bool> OpenWithDefaultAsync(EditorContext context)
+    /// <summary>Opens a file with the program the operating system associates with it, whatever editor is chosen.</summary>
+    /// <param name="path">Path of the file.</param>
+    /// <returns>Whether a program started; a failure is also posted as a notification.</returns>
+    public async Task<bool> OpenWithSystemAsync(string path)
     {
-        var target = context.File ?? context.Target(solutionAware: false);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return await StartWithSystemAsync(path, $"No program could open {Path.GetFileName(path)}.")
+            .ConfigureAwait(false);
+    }
+
+    async Task<bool> StartWithSystemAsync(string target, string failure)
+    {
         try
         {
             await OpenWithSystem(target).ConfigureAwait(false);
+            return true;
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException
                                               or InvalidOperationException or UnauthorizedAccessException)
         {
             log.LogDebug(exception, "No program opened {Path}", target);
-            return Fail($"No program could open {Path.GetFileName(target)}. Choose an external editor.");
+            return Fail(failure);
+        }
+    }
+
+    async Task<bool> OpenWithDefaultAsync(EditorContext context)
+    {
+        var target = context.File ?? context.Target(solutionAware: false);
+        if (!await StartWithSystemAsync(
+                target, $"No program could open {Path.GetFileName(target)}. Choose an external editor.")
+            .ConfigureAwait(false))
+        {
+            return false;
         }
 
         if (Interlocked.Exchange(ref hinted, 1) == 0)

@@ -20,20 +20,33 @@ public sealed partial class AssetWorkspace
         }
     }
 
-    AssetWrapper? OpenContributed(IWorkspaceDocumentKind kind, string path, Guid assetId, bool readOnly)
+    // A file without metadata is no asset: its id comes from its path, and the project's folder is all it may change.
+    AssetWrapper? OpenFile(IWorkspaceDocumentKind kind, string path, bool readOnly)
     {
-        if (Find(assetId.ToString()) is { } open)
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        var project = settings.Settings?.ProjectAbsoluteDir;
+        var outside = string.IsNullOrWhiteSpace(project) || !DocumentIds.IsInside(project, path);
+        return OpenContributed(kind, path, DocumentIds.ForFile(path), readOnly || outside);
+    }
+
+    AssetWrapper? OpenContributed(IWorkspaceDocumentKind kind, string path, string documentId, bool readOnly)
+    {
+        if (Find(documentId) is { } open)
         {
             Activate(open);
             return open;
         }
 
         var isReadOnly = readOnly || IsReadOnlySource(path);
-        var documentHistory = CreateHistory(assetId);
+        var documentHistory = CreateHistory(DocumentIds.HistoryKey(documentId));
         IWorkspaceDocument opened;
         try
         {
-            opened = kind.Open(new DocumentOpenContext(path, assetId, isReadOnly, documentHistory))
+            opened = kind.Open(new DocumentOpenContext(path, documentId, isReadOnly, documentHistory))
                      ?? throw new InvalidOperationException($"{kind.Id} returned no document.");
         }
         catch (Exception ex)
@@ -43,7 +56,7 @@ public sealed partial class AssetWorkspace
             return null;
         }
 
-        var origin = new ContributedOrigin(kind, path, assetId, readOnly);
+        var origin = new ContributedOrigin(kind, path, documentId, readOnly);
         var document = Add(new AssetWrapper(opened, documentHistory, isReadOnly, origin));
         Activate(document);
         return document;

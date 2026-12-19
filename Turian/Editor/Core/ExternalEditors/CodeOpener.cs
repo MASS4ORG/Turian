@@ -10,7 +10,8 @@ public sealed class CodeOpener(
     SettingsService project,
     ExternalEditorLauncher launcher,
     EditorNotifications notifications,
-    ILogger log)
+    ILogger log,
+    WorkspaceContextPublisher? workspaceContext = null)
 {
     /// <summary>Rewrites the generated solution; replaceable so a failure can be provoked without breaking the disk.</summary>
     internal Func<IAppSettings, ILogger, GeneratedProjectFiles> Regenerate { get; set; } = ProjectRegeneration.Regenerate;
@@ -78,6 +79,7 @@ public sealed class CodeOpener(
             return false;
         }
 
+        workspaceContext?.Publish();
         var context = new EditorContext(settings.ProjectAbsoluteDir, files.Solution);
         return await launcher.OpenAsync(context, cancellationToken).ConfigureAwait(false);
     }

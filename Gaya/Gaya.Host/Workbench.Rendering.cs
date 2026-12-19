@@ -10,6 +10,7 @@ namespace Gaya.Host;
 public sealed partial class Workbench
 {
     bool frameNativeTitlebar;
+    string? refocusAfterCommand;
     readonly HashSet<(string PanelId, string Message)> panelFailures = [];
 
     /// <summary>
@@ -226,6 +227,7 @@ public sealed partial class Workbench
         if (commitFirst)
         {
             // Releasing focus commits the field; the command runs next frame, on what it committed.
+            refocusAfterCommand = gui.Focus.CurrentFocusedId;
             gui.Focus.ClearFocus();
             gui.RequestFrame();
         }
@@ -233,6 +235,20 @@ public sealed partial class Workbench
         if (commandId is not null)
         {
             ExecuteCommand(commandId);
+            RestoreCommittedFocus(gui);
+        }
+    }
+
+    // Typing goes on in the field that released focus for the command, unless the command focused something else.
+    void RestoreCommittedFocus(Gui gui)
+    {
+        if (refocusAfterCommand is { } id)
+        {
+            refocusAfterCommand = null;
+            if (!gui.Focus.HasAnyFocus)
+            {
+                gui.Focus.RequestFocus(id);
+            }
         }
     }
 

@@ -397,6 +397,7 @@ static class StudioCommands
             {
                 progress.Report(0, L("Generating the projects"));
                 var files = ProjectRegeneration.Regenerate(settings, log);
+                services.GetService<WorkspaceContextPublisher>()?.Publish();
                 log.LogInformation("{State}: {Solution}",
                     files.Changed ? "Project files regenerated" : "Project files up to date", files.Solution);
                 progress.Report(1, files.Solution);

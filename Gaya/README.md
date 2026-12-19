@@ -101,8 +101,18 @@ public sealed class NotesPanel : IPanel
 
 `PanelHeaderContext` supplies the panel instance id, translated title, available screen-space rectangle, focus state and host services. The build pass's rectangle comes from the preceding layout; use normal layout nodes for measuring widgets and handle input only during `Pass2Render`. Header clicks focus the panel for scoped shortcuts. Inactive tabs do not render their headers, and panel disposal also releases header-owned state. An annotated Turian user panel implementing `IPanel` uses these rendering methods; reference Gaya.Sdk and Guinevere from an editor-only assembly for custom rendering. Plain annotated objects continue to use reflected forms.
 
+## Editor services
+
+Bricks that edit text or talk to language tools meet only through `Gaya.Sdk`, never through each other's assemblies.
+
+- Documents: a brick contributes `IWorkspaceDocumentKind` through dependency injection and opens an `IWorkspaceDocument` per source, recording its edits in the `IDocumentHistory` of its `DocumentOpenContext`. A document that shows text also implements `INavigableDocument` so a caller can reveal a 1-based line and column.
+- `ISourceOpener` opens a file at a position, in a document kind that claims it or elsewhere otherwise; panels that link to code use it instead of deciding where code opens.
+- `IWorkspaceContext` holds the open folder and well-known properties such as `WorkspaceProperties.DotnetSolution`, and raises `Changed` when either differs. The host registers a default and the code that knows what is open sets it through `IWorkspaceContextWriter`.
+- `ILanguageServerCatalog` and `IDebugAdapterCatalog` collect the `LanguageServerDefinition` and `DebugAdapterDefinition` objects bricks register, by id, so the brick that runs a server or adapter finds what another brick offers. Registering an id again replaces it, and disposing a registration removes only what it added.
+
 ## API migration
 
+- Replace `IWorkspaceDocument`, `IWorkspaceDocumentKind`, `DocumentOpenContext`, `IDocumentHistory` and `DocumentSaveResult` from `Turian.Editor.Core` with the types of the same names in `Gaya.Sdk`. `DocumentOpenContext.AssetId` (a `Guid`) is now the string `DocumentId`; a Turian asset passes its GUID in the default `D` format.
 - Register color themes as `.pss` sheets with `IThemeService.Register(ThemeSource)`, and read their compiled colors and metrics from `IThemeService.Current`. The C# theme record and its registration overload have been removed.
 - Replace `MASS4.Attributes.EditorSettingAttribute` with `Gaya.EditorSettingAttribute` from `MASS4.Gaya.Attributes`. Use `[Gaya.EditorSetting(...)]` when importing both namespaces; regenerated Turian user projects provide an alias for `[EditorSetting]`.
 - Move settings page ids, paths, descriptions, order, scope and visibility into the class attribute. Replace `settings.Register(new SettingsPageDescriptor(...))` with `settings.Register(instance)`; descriptors expose read-only metadata derived from that instance. Preserve each existing id to retain preferences.
