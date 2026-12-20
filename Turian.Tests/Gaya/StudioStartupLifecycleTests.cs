@@ -38,6 +38,10 @@ public sealed class StudioStartupLifecycleTests
             services.AddSingleton(Substitute.For<IFocusTracker>());
             services.AddSingleton(Substitute.For<IEditorSettings>());
             services.AddSingleton<IDocumentService>(new DocumentService());
+            services.AddSingleton<IWorkspaceContext, WorkspaceContext>();
+            services.AddSingleton<IWorkspaceKind, FolderWorkspaceKind>();
+            services.AddSingleton<IWorkspaceOpener>(sp => new WorkspaceOpener(sp.GetServices<IWorkspaceKind>(),
+                sp.GetRequiredService<IWorkspaceContext>(), logger));
             var context = Substitute.For<IPluginContext>();
             context.Services.Returns(services);
             context.Logger.Returns(logger);
@@ -46,6 +50,9 @@ public sealed class StudioStartupLifecycleTests
             plugin.Configure(context);
             using var provider = services.BuildServiceProvider();
             plugin.Start(provider);
+
+            // The host opens the launch target once every plugin started.
+            provider.GetRequiredService<IWorkspaceOpener>().Open(LaunchArguments.Target(context.CommandLineArgs)!);
             var session = provider.GetRequiredService<ProjectSession>();
             Assert.True(session.IsOpening);
             Assert.Null(session.Settings);

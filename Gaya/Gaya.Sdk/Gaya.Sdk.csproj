@@ -15,7 +15,7 @@
 
     <!-- Internal libraries -->
     <ItemGroup>
-        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Attributes/Gaya.Attributes.csproj"/>
+        <ProjectReference Include="../Gaya.Attributes/Gaya.Attributes.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

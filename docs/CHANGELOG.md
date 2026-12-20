@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: standalone Gaya solution and test project #465
+- Added: Gaya open any folder/file/solution #465
 - Added: Gaya text editor services #465
 
 ## [5.14.0] - 2026-12-19

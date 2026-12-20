@@ -3,13 +3,11 @@ namespace Gaya.Plugin.Turian;
 /// <summary>
 /// Built-in plugin that turns the bare Gaya workbench into the Turian game studio: the scene
 /// tree, inspector and output panels, plus their menu entries. It registers the framework-agnostic
-/// controllers from <c>Turian.Editor.Core</c> and opens the project named by <c>--project</c>.
+/// controllers from <c>Turian.Editor.Core</c> and the Turian project workspace kind the host opens a launch target with.
 /// </summary>
 [Plugin("gaya.turian", "Turian Game Studio")]
 public sealed class GayaPlugin : IPlugin
 {
-    IReadOnlyList<string> args = [];
-
     // Set on the thread that swaps the user assembly; the open scenes are rebuilt on the UI thread in Tick.
     volatile bool openScenesStale;
 
@@ -18,7 +16,6 @@ public sealed class GayaPlugin : IPlugin
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        args = context.CommandLineArgs;
         RegisterServices(context);
         RegisterDocumentFollowers(context);
         RegisterLivePlugins(context);
@@ -48,6 +45,7 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton<SceneTreeAdornmentCatalog>();
         context.Services.AddSingleton<IShellLocalization>(sp => sp.GetRequiredService<StudioLocalization>());
         context.Services.AddSingleton(sp => new ProjectSession(sp, context.Logger));
+        context.Services.AddSingleton<IWorkspaceKind>(sp => new TurianWorkspaceKind(sp, ArgumentValue(context.CommandLineArgs, "--scene")));
         context.Services.AddSingleton<IBrickApplier>(sp => sp.GetRequiredService<ProjectSession>());
         context.Services.AddSingleton<IProjectEditorBricks>(sp => sp.GetRequiredService<ProjectSession>());
 
@@ -215,7 +213,7 @@ public sealed class GayaPlugin : IPlugin
             static sp => new ProjectSwitcherChrome(
                 sp.GetRequiredService<RecentProjectsSettings>(),
                 sp.GetRequiredService<SettingsService>(),
-                sp.GetRequiredService<ProjectSession>(),
+                sp.GetRequiredService<IWorkspaceOpener>(),
                 sp.GetRequiredService<ICommandDispatcher>(),
                 sp.GetRequiredService<IEditorSettings>(),
                 sp.GetRequiredService<UnsavedChangesGuard>(),
@@ -269,6 +267,10 @@ public sealed class GayaPlugin : IPlugin
     {
         context.Services.AddSingleton<FileDialogChrome>();
         context.Services.AddSingleton<IEditorSaveDialog>(static sp => sp.GetRequiredService<FileDialogChrome>());
+
+        // The studio's dialog is the application's only one, so the host's default is not drawn beside it.
+        context.Services.AddSingleton<IFileDialogService>(static sp => sp.GetRequiredService<FileDialogChrome>());
+        context.Chrome.Remove(ShellChrome.FileDialog);
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.fileDialog", ChromeSlot.Overlay,
             static sp => sp.GetRequiredService<FileDialogChrome>()));
@@ -476,7 +478,7 @@ public sealed class GayaPlugin : IPlugin
         services.GetRequiredService<IEditorSettings>().Save();
     }
 
-    string? ArgumentValue(string name)
+    static string? ArgumentValue(IReadOnlyList<string> args, string name)
     {
         var index = args.ToList().IndexOf(name);
         return index >= 0 && index < args.Count - 1 ? args[index + 1] : null;
@@ -551,21 +553,5 @@ public sealed class GayaPlugin : IPlugin
                 // A standby Play worker is prepared while the project is idle, so Play starts without its setup.
                 services.GetService<StudioPlayProcessSession>()?.KeepWarm(services.GetRequiredService<SettingsService>());
             };
-
-        var projectPath = ProjectBootstrapper.ParseProjectArgument([.. args]);
-        if (projectPath is null)
-        {
-            return;
-        }
-
-        var session = services.GetRequiredService<ProjectSession>();
-        if (args.FirstOrDefault() is "--dump" or "--script")
-        {
-            session.Open(projectPath, ArgumentValue("--scene"));
-        }
-        else
-        {
-            session.QueueOpen(projectPath, ArgumentValue("--scene"));
-        }
     }
 }

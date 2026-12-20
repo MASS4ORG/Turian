@@ -1,4 +1,4 @@
-namespace Turian.Tests;
+namespace Gaya.Tests;
 
 /// <summary>Checks live editor frame pacing without sleeping or opening a desktop window.</summary>
 [Collection(SerialTests.Name)]

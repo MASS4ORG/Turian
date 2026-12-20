@@ -32,7 +32,7 @@ sealed class RecentProjectsSettings
 sealed class ProjectSwitcherChrome(
     RecentProjectsSettings recent,
     SettingsService settings,
-    ProjectSession session,
+    IWorkspaceOpener opener,
     ICommandDispatcher commands,
     IEditorSettings editorSettings,
     UnsavedChangesGuard unsaved,
@@ -195,7 +195,7 @@ sealed class ProjectSwitcherChrome(
             }
             if (MenuAction(gui, Icons.External, $"{row.Id}/new-window"))
             {
-                OpenInNewInstance(project.Path);
+                opener.OpenInNewWindow(project.Path);
                 close = true;
             }
             if (MenuAction(gui, Icons.Close, $"{row.Id}/remove"))
@@ -219,8 +219,7 @@ sealed class ProjectSwitcherChrome(
             return;
         }
 
-        unsaved.Leave(L("Some documents have unsaved changes. Save them before leaving the project?"),
-            () => session.QueueOpen(path));
+        opener.Open(path);
     }
 
     static bool ActivateMenuItem(Gui gui)
@@ -272,37 +271,4 @@ sealed class ProjectSwitcherChrome(
         icons[projectDirectory] = image;
         return image;
     }
-
-    /// <summary>Starts this executable again, retaining its host arguments but replacing the project.</summary>
-    static void OpenInNewInstance(string projectDirectory)
-    {
-        var executable = Environment.ProcessPath;
-        if (string.IsNullOrEmpty(executable))
-        {
-            return;
-        }
-
-        var startInfo = new ProcessStartInfo(executable) { UseShellExecute = false };
-        AddRetainedArguments(startInfo.ArgumentList, Environment.GetCommandLineArgs());
-
-        startInfo.ArgumentList.Add("--project");
-        startInfo.ArgumentList.Add(projectDirectory);
-        Process.Start(startInfo)?.Dispose();
-    }
-
-    static void AddRetainedArguments(IList<string> target, string[] arguments)
-    {
-        for (var index = 1; index < arguments.Length; index++)
-        {
-            if (ArgumentsWithValues.Contains(arguments[index]))
-            {
-                index++;
-                continue;
-            }
-
-            target.Add(arguments[index]);
-        }
-    }
-
-    static readonly HashSet<string> ArgumentsWithValues = ["--project", "--scene", "--dump", "--script"];
 }

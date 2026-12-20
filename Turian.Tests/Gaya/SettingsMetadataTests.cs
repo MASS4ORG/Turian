@@ -23,24 +23,6 @@ public sealed class SettingsMetadataTests
     [Gaya.EditorSetting(" ")]
     public sealed class EmptyPathPage;
 
-    /// <summary>All metadata is read from the class, including the storage scope and hidden state.</summary>
-    [Fact]
-    public void PageConfigurationComesFromItsAttribute()
-    {
-        var target = new CustomPage();
-        var page = new SettingsPageDescriptor(target);
-        Assert.Same(target, page.Target);
-        Assert.Equal("custom.tools", page.Id);
-        Assert.Equal("Custom/Tools", page.Path);
-        Assert.Equal("Tools", page.Title);
-        Assert.Equal("Tool preferences", page.Description);
-        Assert.Equal(-3, page.Order);
-        Assert.Equal(SettingsScope.Workspace, page.Scope);
-        Assert.True(page.Hidden);
-        target.Count = 19;
-        Assert.Equal(7, page.Defaults[nameof(CustomPage.Count)]);
-    }
-
     /// <summary>Discovery and registration preserve matching explicit and derived storage ids.</summary>
     [Fact]
     public void UserAndBuiltInRegistrationReadTheSameMetadata()
@@ -76,15 +58,5 @@ public sealed class SettingsMetadataTests
         unavailable.GetName().Returns(new AssemblyName("Unavailable"));
         unavailable.GetTypes().Returns(static _ => throw new NotSupportedException("Unavailable assembly metadata"));
         Assert.Empty(UserSettingsCatalog.Scan(unavailable, NullLogger.Instance));
-    }
-
-    /// <summary>Registration rejects objects that do not declare a usable settings page.</summary>
-    [Fact]
-    public void InvalidSettingsCannotEnterTheRegistry()
-    {
-        Assert.Throws<ArgumentNullException>(static () => new SettingsPageDescriptor(null!));
-        Assert.Throws<ArgumentException>(static () => new SettingsPageDescriptor(new UnannotatedPage()));
-        Assert.Throws<ArgumentException>(static () => new SettingsPageDescriptor(new EmptyPathPage()));
-        Assert.Throws<ArgumentNullException>(static () => new Gaya.EditorSettingAttribute().IdFor(null!));
     }
 }

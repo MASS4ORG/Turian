@@ -20,10 +20,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Sdk/Gaya.Sdk.csproj"/>
-        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Storage/Gaya.Storage.csproj"/>
-        <ProjectReference Include="$(SolutionDir)/Gaya/MASS4.Bricks/MASS4.Bricks.csproj"/>
-        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Packages.Editor/Gaya.Packages.Editor.csproj"/>
+        <ProjectReference Include="../Gaya.Sdk/Gaya.Sdk.csproj"/>
+        <ProjectReference Include="../Gaya.Storage/Gaya.Storage.csproj"/>
+        <ProjectReference Include="../MASS4.Bricks/MASS4.Bricks.csproj"/>
+        <ProjectReference Include="../Gaya.Packages.Editor/Gaya.Packages.Editor.csproj"/>
         <ProjectReference Include="$(GuinevereLocalPath)/Guinevere.Excalibur/Guinevere.Excalibur.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
         <ProjectReference Include="$(GuinevereLocalPath)/Autoformers.Excalibur/Autoformers.Excalibur.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
         <ProjectReference Include="$(GuinevereLocalPath)/Guinevere.Styling/Guinevere.Styling.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>

@@ -106,19 +106,6 @@ public sealed partial class ProjectBootstrapper
         }
     }
 
-    /// <summary>
-    /// Validates and parses the <c>--project</c> CLI argument from
-    /// <paramref name="args"/>, returning the path or <see langword="null"/>.
-    /// </summary>
-    public static string? ParseProjectArgument(string[] args)
-    {
-        ArgumentNullException.ThrowIfNull(args);
-        var index = Array.IndexOf(args, "--project");
-        return index >= 0 && index < args.Length - 1
-            ? Path.GetFullPath(args[index + 1])
-            : null;
-    }
-
     static Node CreateDefaultScene()
     {
         var root = new Node { Name = "Main Scene" };

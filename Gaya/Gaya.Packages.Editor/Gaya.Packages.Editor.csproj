@@ -14,8 +14,8 @@
 
     <!-- Internal libraries -->
     <ItemGroup>
-        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Sdk/Gaya.Sdk.csproj"/>
-        <ProjectReference Include="$(SolutionDir)/Gaya/MASS4.Bricks/MASS4.Bricks.csproj"/>
+        <ProjectReference Include="../Gaya.Sdk/Gaya.Sdk.csproj"/>
+        <ProjectReference Include="../MASS4.Bricks/MASS4.Bricks.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

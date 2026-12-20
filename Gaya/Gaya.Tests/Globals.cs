@@ -4,6 +4,8 @@ global using System.IO.Compression;
 global using System.Numerics;
 global using System.Reflection;
 global using System.Text.Json.Nodes;
+global using System.Text.RegularExpressions;
+global using System.Xml.Linq;
 global using Gaya.Host;
 global using Gaya.Packages.Editor;
 global using Gaya.Sdk;

@@ -245,7 +245,7 @@ static class StudioCommands
             L("Some documents have unsaved changes. Save them before exiting?"),
             services.GetRequiredService<IShellHost>().RequestExit);
 
-    static readonly string LeaveProjectQuestion = L("Some documents have unsaved changes. Save them before leaving the project?");
+    internal static readonly string LeaveProjectQuestion = L("Some documents have unsaved changes. Save them before leaving the project?");
 
     static bool HasProject(IServiceProvider services) =>
         services.GetRequiredService<SettingsService>().Settings is not null;
@@ -283,7 +283,7 @@ static class StudioCommands
     /// <summary>Asks for a project folder and opens it, refusing one that is not a project.</summary>
     static void OpenProject(IServiceProvider services)
     {
-        var session = services.GetRequiredService<ProjectSession>();
+        var opener = services.GetRequiredService<IWorkspaceOpener>();
         var localization = services.GetRequiredService<StudioLocalization>();
 
         services.GetRequiredService<FileDialogChrome>().Show(new FileDialogRequest
@@ -302,8 +302,7 @@ static class StudioCommands
             {
                 if (path is not null)
                 {
-                    services.GetRequiredService<UnsavedChangesGuard>().Leave(LeaveProjectQuestion,
-                        () => session.QueueOpen(path));
+                    opener.Open(path);
                 }
             },
         });

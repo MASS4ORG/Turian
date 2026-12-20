@@ -460,6 +460,19 @@ public static class ShellCommands
 
     /// <summary>Maximizes the focused panel to fill the dock space, or restores the layout when it already is.</summary>
     public const string ToggleMaximizePanel = "gaya.shell.toggleMaximizePanel";
+
+    /// <summary>Asks for a folder of any kind and opens it as the workspace.</summary>
+    public const string OpenFolder = "gaya.shell.openFolder";
+
+    /// <summary>Asks for a file and opens it, a solution or project file making its folder the workspace.</summary>
+    public const string OpenFile = "gaya.shell.openFile";
+}
+
+/// <summary>Ids of the chrome the workbench itself contributes, before any plugin is configured.</summary>
+public static class ShellChrome
+{
+    /// <summary>The overlay that draws <see cref="IFileDialogService"/>'s dialog; an application with its own removes it.</summary>
+    public const string FileDialog = "gaya.shell.fileDialog";
 }
 
 /// <summary>Ids of the panels the workbench itself contributes, before any plugin is configured.</summary>

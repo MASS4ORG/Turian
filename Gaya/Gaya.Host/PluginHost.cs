@@ -97,7 +97,10 @@ public static class PluginHost
     /// <param name="assemblies">Assemblies to scan for <c>[Plugin]</c> <see cref="IPlugin"/> types.</param>
     /// <param name="logger">Host logger; shared by every plugin.</param>
     /// <param name="configureServices">Optional hook to seed host services before plugins run.</param>
-    /// <param name="commandLineArgs">Process arguments handed to each plugin through its context.</param>
+    /// <param name="commandLineArgs">
+    /// Process arguments handed to each plugin through its context; the leading path, or the <c>--project</c> value, is
+    /// opened once every plugin has started.
+    /// </param>
     /// <param name="previousAppearancePageId">An application's former page id for migrating appearance preferences.</param>
     public static GayaApplication Load(
         IEnumerable<Assembly> assemblies,
@@ -148,6 +151,7 @@ public static class PluginHost
         RegisterSettingsPanel(panels, commands, menus, shortcuts);
         RegisterBricksPanel(services, panels, commands, logger);
         RegisterWorkspaceExplorer(services, panels, commands);
+        WorkspaceCommands.Register(services, logger, chrome, commands, menus, shortcuts);
 
         var args = commandLineArgs ?? [];
         var loaded = new List<string>();
@@ -184,7 +188,26 @@ public static class PluginHost
             focus, loaded, [.. instances.Select(static entry => entry.Plugin)], settings, themes, logger,
             documents, documentKinds);
         app.LivePlugins = new LivePluginHost(app, provider.GetRequiredService<StudioBricks>(), logger);
+        OpenLaunchTarget(provider, args, logger);
         return app;
+    }
+
+    // After every plugin started, so the kinds and services a target needs exist.
+    static void OpenLaunchTarget(ServiceProvider provider, IReadOnlyList<string> args, ILogger logger)
+    {
+        if (LaunchArguments.Target(args) is not { } target)
+        {
+            return;
+        }
+
+        try
+        {
+            provider.GetRequiredService<IWorkspaceOpener>().Open(target);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not open {Target}", target);
+        }
     }
 
     /// <summary>

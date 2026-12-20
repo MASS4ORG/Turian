@@ -1,10 +1,10 @@
-namespace Turian.Tests;
+namespace Gaya.Tests;
 
 /// <summary>
 /// Gaya is a standalone platform that happens to live in this repository. It must never depend on
 /// Turian: the dependency runs one way, Turian plugins onto Gaya. These tests fail the build the
 /// moment a <c>Turian</c> reference appears in <c>Gaya/</c>, so the eventual extraction into its own
-/// repository stays mechanical.
+/// repository stays mechanical. The source scans start at the folder holding <c>Gaya.slnx</c>.
 /// </summary>
 public class GayaBoundaryTests
 {
@@ -16,7 +16,7 @@ public class GayaBoundaryTests
 
     /// <summary>Compiled Gaya assemblies reference no Turian assembly, directly or transitively.</summary>
     [Fact]
-    public void GayaAssemblies_ReferenceNoTurianAssembly()
+    public void GayaAssembliesReferenceNoTurianAssembly()
     {
         var offenders = GayaAssemblies
             .SelectMany(static name => AssemblyClosure.Offenders(Assembly.Load(name), IsTurian))
@@ -29,7 +29,7 @@ public class GayaBoundaryTests
 
     /// <summary>The package format stays usable on its own: it needs only the shared attributes, never the workbench.</summary>
     [Fact]
-    public void Bricks_DependsOnlyOnAttributes()
+    public void BricksDependsOnlyOnAttributes()
     {
         var offenders = AssemblyClosure.Offenders(Assembly.Load("MASS4.Bricks"), static reference =>
             reference is "Gaya.Sdk" or "Gaya.Host" or "SkiaSharp"
@@ -45,7 +45,7 @@ public class GayaBoundaryTests
     /// Gaya assembly, the workbench or the UI.
     /// </summary>
     [Fact]
-    public void Storage_DependsOnNothingButTheFramework()
+    public void StorageDependsOnNothingButTheFramework()
     {
         var offenders = AssemblyClosure.Offenders(Assembly.Load("Gaya.Storage"), static reference =>
             !reference.StartsWith("System", StringComparison.Ordinal)
@@ -58,7 +58,7 @@ public class GayaBoundaryTests
 
     /// <summary>The generic libraries Gaya and Turian build on reference neither of them.</summary>
     [Fact]
-    public void SharedLibraries_ReferenceNoGayaOrTurian()
+    public void SharedLibrariesReferenceNoGayaOrTurian()
     {
         var offenders = SharedLibraries
             .SelectMany(static name => AssemblyClosure.Offenders(Assembly.Load(name), static reference =>
@@ -73,7 +73,7 @@ public class GayaBoundaryTests
 
     /// <summary>The contract assembly sits below the host, so a brick that references only it cannot reach the workbench.</summary>
     [Fact]
-    public void Sdk_DoesNotReferenceTheHost()
+    public void SdkDoesNotReferenceTheHost()
     {
         var offenders = AssemblyClosure.Offenders(Assembly.Load("Gaya.Sdk"), static reference =>
             reference is "Gaya.Host" or "Gaya.Packages.Editor");
@@ -87,7 +87,7 @@ public class GayaBoundaryTests
     /// and workspace contracts sit in the attributes assembly, so the editor core can use them without Guinevere.
     /// </summary>
     [Fact]
-    public void EditorServiceContracts_LiveInTheSdkAndUseOnlyNeutralTypes()
+    public void EditorServiceContractsLiveInTheSdkAndUseOnlyNeutralTypes()
     {
         Type[] contracts =
         [
@@ -97,6 +97,7 @@ public class GayaBoundaryTests
             typeof(ILanguageServerCatalog), typeof(ILanguageServerConnection), typeof(DebugAdapterDefinition),
             typeof(IDebugAdapterCatalog), typeof(ProcessLaunch), typeof(IWorkspaceTreeProvider),
             typeof(WorkspaceTreeContext), typeof(WorkspaceTreeNode), typeof(LanguageServerDocument),
+            typeof(IWorkspaceKind), typeof(IWorkspaceOpener), typeof(WorkspaceOpenRequest),
         ];
 
         var offenders = contracts
@@ -116,7 +117,7 @@ public class GayaBoundaryTests
 
     /// <summary>The editor core keeps no reference to the SDK, which brings in the GUI toolkit.</summary>
     [Fact]
-    public void DocumentAndWorkspaceContracts_NeedNoGuiToolkit()
+    public void DocumentAndWorkspaceContractsNeedNoGuiToolkit()
     {
         foreach (var contract in new[] { typeof(IWorkspaceDocument), typeof(ISourceOpener), typeof(IWorkspaceContext) })
         {
@@ -138,7 +139,7 @@ public class GayaBoundaryTests
 
     /// <summary>No project under <c>Gaya/</c> references a Turian project or package.</summary>
     [Fact]
-    public void GayaProjects_ReferenceNoTurianProjectOrPackage()
+    public void GayaProjectsReferenceNoTurianProjectOrPackage()
     {
         var offenders = new List<string>();
 
@@ -159,13 +160,13 @@ public class GayaBoundaryTests
 
     /// <summary>No source file under <c>Gaya/</c> names a Turian namespace, type or config path.</summary>
     [Fact]
-    public void GayaSources_NameNoTurianNamespaceOrPath()
+    public void GayaSourcesNameNoTurianNamespaceOrPath()
     {
         // Word-boundary so that unrelated words containing the token cannot trip the check.
         var turianToken = new Regex(@"\bTurian\b|\bturian\b", RegexOptions.Compiled);
         var offenders = new List<string>();
 
-        foreach (var source in EnumerateGayaFiles("*.cs"))
+        foreach (var source in EnumerateGayaFiles("*.cs").Where(static path => !IsThisGuard(path)))
         {
             var lines = File.ReadAllLines(source);
             for (var i = 0; i < lines.Length; i++)
@@ -181,26 +182,29 @@ public class GayaBoundaryTests
             $"Gaya sources name Turian:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
     }
 
+    /// <summary>The guard itself is the one source that has to spell the token it searches for.</summary>
+    static bool IsThisGuard(string path) =>
+        string.Equals(Path.GetFileName(path), $"{nameof(GayaBoundaryTests)}.cs", StringComparison.Ordinal);
+
     static IEnumerable<string> EnumerateGayaFiles(string pattern)
     {
-        var gaya = Path.Combine(RepositoryRoot(), "Gaya");
-        return Directory.EnumerateFiles(gaya, pattern, SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(GayaRoot(), pattern, SearchOption.AllDirectories)
             .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}",
                                       StringComparison.Ordinal)
                                   && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}",
                                       StringComparison.Ordinal));
     }
 
-    /// <summary>Walks up from the test binaries to the directory holding the solution file.</summary>
-    static string RepositoryRoot()
+    /// <summary>Walks up from the test binaries to the directory holding the Gaya solution file.</summary>
+    static string GayaRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Turian.slnx")))
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Gaya.slnx")))
         {
             directory = directory.Parent;
         }
 
-        Assert.SkipWhen(directory is null, "Test binaries are outside the repository; source scan not applicable.");
+        Assert.SkipWhen(directory is null, "Test binaries are outside the Gaya source tree; source scan not applicable.");
         return directory.FullName;
     }
 }
