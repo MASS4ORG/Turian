@@ -95,7 +95,8 @@ public class GayaBoundaryTests
             typeof(DocumentOpenContext), typeof(IDocumentHistory), typeof(DocumentSaveResult), typeof(ISourceOpener),
             typeof(IWorkspaceContext), typeof(IWorkspaceContextWriter), typeof(LanguageServerDefinition),
             typeof(ILanguageServerCatalog), typeof(ILanguageServerConnection), typeof(DebugAdapterDefinition),
-            typeof(IDebugAdapterCatalog), typeof(ProcessLaunch),
+            typeof(IDebugAdapterCatalog), typeof(ProcessLaunch), typeof(IWorkspaceTreeProvider),
+            typeof(WorkspaceTreeContext), typeof(WorkspaceTreeNode), typeof(LanguageServerDocument),
         ];
 
         var offenders = contracts

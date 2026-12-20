@@ -10,10 +10,22 @@ public sealed class PlayInputLatency
     public const int Capacity = 1000;
 
     readonly object gate = new();
+    readonly TimeProvider timeProvider;
     readonly Queue<(long Sequence, long Timestamp)> pending = new();
     readonly double[] samples = new double[Capacity];
     int sampleCount;
     int nextSample;
+
+    /// <summary>Creates a latency tracker using system timestamps.</summary>
+    public PlayInputLatency() : this(TimeProvider.System) { }
+
+    /// <summary>Creates a latency tracker that measures elapsed time with the supplied clock.</summary>
+    /// <param name="timeProvider">The clock used for send and draw timestamps.</param>
+    public PlayInputLatency(TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        this.timeProvider = timeProvider;
+    }
 
     /// <summary>Gets the number of latency samples currently kept.</summary>
     public int Count
@@ -29,7 +41,7 @@ public sealed class PlayInputLatency
 
     /// <summary>Remembers when an input message with <paramref name="sequence"/> was sent.</summary>
     /// <param name="sequence">The control sequence of the input message.</param>
-    /// <param name="timestamp">The <see cref="Stopwatch"/> timestamp of the send.</param>
+    /// <param name="timestamp">A timestamp from this instance's <see cref="TimeProvider"/>.</param>
     public void Sent(long sequence, long timestamp)
     {
         lock (gate)
@@ -51,7 +63,7 @@ public sealed class PlayInputLatency
             while (pending.Count > 0 && pending.Peek().Sequence <= appliedSequence)
             {
                 var (_, timestamp) = pending.Dequeue();
-                samples[nextSample] = Stopwatch.GetElapsedTime(timestamp).TotalMilliseconds;
+                samples[nextSample] = timeProvider.GetElapsedTime(timestamp).TotalMilliseconds;
                 nextSample = (nextSample + 1) % Capacity;
                 sampleCount = Math.Min(sampleCount + 1, Capacity);
             }

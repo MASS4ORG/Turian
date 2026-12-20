@@ -19,6 +19,13 @@ public sealed record ProcessLaunch(
 /// <param name="Logger">Where the definition reports why a server is unavailable.</param>
 public sealed record LanguageServerContext(IWorkspaceContext Workspace, ILogger Logger);
 
+/// <summary>The exact version of a document just opened on a language server.</summary>
+/// <param name="Uri">The document's absolute URI.</param>
+/// <param name="LanguageId">The protocol language identifier.</param>
+/// <param name="Version">The document version sent with the open notification.</param>
+/// <param name="Text">The editor's current text, including unsaved edits.</param>
+public sealed record LanguageServerDocument(string Uri, string LanguageId, int Version, string Text);
+
 /// <summary>A running language server as a definition sees it, for requests and notifications it sends itself.</summary>
 public interface ILanguageServerConnection
 {
@@ -83,6 +90,14 @@ public abstract class LanguageServerDefinition
     public virtual Task OnInitializedAsync(
         ILanguageServerConnection connection, LanguageServerContext context, CancellationToken cancellation) =>
         Task.CompletedTask;
+
+    /// <summary>Runs after the standard open notification, for a server's additional document synchronization.</summary>
+    /// <param name="connection">The initialized server connection.</param>
+    /// <param name="context">The open folder and logger.</param>
+    /// <param name="document">The exact document version sent to the server.</param>
+    /// <param name="cancellation">Cancels the work when the server stops.</param>
+    public virtual Task OnDocumentOpenedAsync(ILanguageServerConnection connection, LanguageServerContext context,
+        LanguageServerDocument document, CancellationToken cancellation) => Task.CompletedTask;
 
     /// <summary>Called after the workspace's root or properties changed, such as a regenerated solution.</summary>
     /// <param name="connection">The running server.</param>

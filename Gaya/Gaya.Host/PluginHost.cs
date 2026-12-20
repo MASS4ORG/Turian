@@ -147,6 +147,7 @@ public static class PluginHost
         RegisterShellCommands(commands, shortcuts);
         RegisterSettingsPanel(panels, commands, menus, shortcuts);
         RegisterBricksPanel(services, panels, commands, logger);
+        RegisterWorkspaceExplorer(services, panels, commands);
 
         var args = commandLineArgs ?? [];
         var loaded = new List<string>();
@@ -254,6 +255,17 @@ public static class PluginHost
 
         commands.Register(new CommandDescriptor(ShellCommands.Bricks, L("View: Bricks"),
             sp => sp.GetRequiredService<IShellHost>().ShowPanel(BricksPanel.PanelId)));
+    }
+
+    static void RegisterWorkspaceExplorer(IServiceCollection services, PanelRegistry panels, CommandRegistry commands)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkspaceTreeProvider, FolderTreeProvider>());
+        services.TryAddSingleton<WorkspaceExplorerModel>();
+        panels.Register(new PanelDescriptor(WorkspaceExplorerPanel.PanelId, L("Files"), PanelPlacement.Left,
+            static provider => new WorkspaceExplorerPanel(provider.GetRequiredService<WorkspaceExplorerModel>(),
+                provider.GetService<ISourceOpener>(), provider.GetRequiredService<ILogger>())));
+        commands.Register(new CommandDescriptor(WorkspaceExplorerPanel.PanelId, L("View: Files"),
+            static provider => provider.GetRequiredService<IShellHost>().ShowPanel(WorkspaceExplorerPanel.PanelId)));
     }
 
     static IEnumerable<(PluginAttribute Attr, Type Type)> Discover(IEnumerable<Assembly> assemblies)

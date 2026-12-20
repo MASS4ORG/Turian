@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 namespace Gaya.Tests;
 
@@ -26,6 +28,17 @@ static class TestKeys
         var path = Path.Combine(folder, $"{name}_key");
         File.Copy(seed, path);
         File.Copy($"{seed}.pub", $"{path}.pub");
+        if (OperatingSystem.IsWindows())
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var user = identity.User
+                ?? throw new InvalidOperationException("The current Windows user has no security identifier.");
+            var access = new FileSecurity();
+            access.SetOwner(user);
+            access.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            access.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, AccessControlType.Allow));
+            new FileInfo(path).SetAccessControl(access);
+        }
         return new SshKeygenSigner(path);
     }
 
