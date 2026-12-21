@@ -1,8 +1,12 @@
 namespace Gaya.Host;
 
 /// <summary>The core folder and file navigator, shared by every Gaya workspace.</summary>
+/// <param name="model">The cached tree of the selected view.</param>
+/// <param name="opener">Opens a file on a double click; <c>null</c> leaves rows inert.</param>
+/// <param name="logger">Receives failed opens.</param>
+/// <param name="icons">Chooses each row's icon; <c>null</c> draws rows without icons.</param>
 public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISourceOpener? opener,
-    ILogger logger) : IPanel
+    ILogger logger, IFileIcons? icons = null) : IPanel
 {
     /// <summary>The stable id used to reopen the explorer from the View menu.</summary>
     public const string PanelId = "gaya.workspace.explorer";
@@ -88,11 +92,28 @@ public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISource
 
     void AppendNode(WorkspaceTreeNode node, int depth)
     {
-        rows.Add(new(node.Id, node.Label, depth, node.HasChildren, Tag: node));
-        if (node.HasChildren && !state.IsCollapsed(node.Id, depth))
+        var expanded = node.HasChildren && !state.IsCollapsed(node.Id, depth);
+        rows.Add(new(node.Id, node.Label, depth, node.HasChildren, IconOf(node, depth, expanded), node));
+        if (expanded)
         {
             Append(node, depth + 1);
         }
+    }
+
+    /// <summary>A node with a source file is a file; every other node stands for a folder.</summary>
+    Action<Gui>? IconOf(WorkspaceTreeNode node, int depth, bool expanded)
+    {
+        if (icons is null)
+        {
+            return null;
+        }
+
+        var isFile = node.SourcePath is not null;
+        var id = isFile
+            ? icons.ForFile(Path.GetFileName(node.SourcePath!))
+            : icons.ForFolder(node.Label, expanded, depth == 0);
+        var fallback = isFile ? FileIconIds.File : FileIconIds.Folder;
+        return gui => gui.Icon(gui.ResolveIcon(id) ?? gui.ResolveIcon(fallback));
     }
 
     void OnClick(TreeViewEvent click)

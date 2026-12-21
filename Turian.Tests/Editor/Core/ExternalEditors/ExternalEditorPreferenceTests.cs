@@ -48,6 +48,20 @@ public sealed class ExternalEditorPreferenceTests : IDisposable
         Assert.False(File.Exists(preference.PathFor(SettingsScope.Workspace)));
     }
 
+    /// <summary>The built-in choice is stored like any other and gives the command line no program to start.</summary>
+    [Fact]
+    public async Task TheBuiltInChoiceIsStoredLikeAnyOther()
+    {
+        var preference = Open(await CreateProject());
+
+        Assert.True(preference.Write(SettingsScope.User, new ExternalEditorChoice(ExternalEditorChoice.BuiltInEditorId)));
+
+        var (choice, scope) = preference.Resolve();
+        Assert.Equal(SettingsScope.User, scope);
+        Assert.True(choice.UsesBuiltIn);
+        Assert.Null(choice.ToSelection());
+    }
+
     /// <summary>
     /// Cascade tripwire. The scope order is one constant, but "the highest scope that holds the value wins" is written
     /// once for Studio's settings and once for the headless preference. For every non-empty combination of scopes both

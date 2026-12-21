@@ -96,4 +96,36 @@ public sealed class WorkspaceContextTests
 
         Assert.Same(replacement, replaced.Services.GetRequiredService<IWorkspaceContext>());
     }
+
+    /// <summary>The workspace settings scope follows the open folder, so a plain folder has one like a project does.</summary>
+    [Fact]
+    public void TheWorkspaceSettingsFollowTheOpenFolder()
+    {
+        using var app = PluginHost.Load([], NullLogger.Instance);
+        var settings = app.Services.GetRequiredService<IEditorSettings>();
+        var folder = Path.Combine(Path.GetTempPath(), $"gaya-workspace-{Guid.NewGuid():N}");
+        Assert.False(settings.HasWorkspace);
+
+        ((IWorkspaceContextWriter)app.Services.GetRequiredService<IWorkspaceContext>()).Set(folder, Properties());
+
+        Assert.True(settings.HasWorkspace);
+        Assert.StartsWith(folder, settings.PathFor(SettingsScope.Workspace), StringComparison.Ordinal);
+    }
+
+    /// <summary>Clearing the workspace releases its settings, and reopening the same folder binds them again.</summary>
+    [Fact]
+    public void ClearingTheWorkspaceUnbindsItsSettings()
+    {
+        using var app = PluginHost.Load([], NullLogger.Instance);
+        var settings = app.Services.GetRequiredService<IEditorSettings>();
+        var writer = (IWorkspaceContextWriter)app.Services.GetRequiredService<IWorkspaceContext>();
+        var folder = Path.Combine(Path.GetTempPath(), $"gaya-workspace-{Guid.NewGuid():N}");
+        writer.Set(folder, Properties());
+
+        writer.Set(null, Properties());
+
+        Assert.False(settings.HasWorkspace);
+        writer.Set(folder, Properties());
+        Assert.True(settings.HasWorkspace);
+    }
 }

@@ -124,8 +124,7 @@ static class StudioCommands
         Add(context, MenuIds.Project, "3", 2, new CommandDescriptor(
             "gaya.turian.play", L("Run: Play"),
             TogglePlay,
-            static sp => PlayActive(sp)
-                  || sp.GetRequiredService<SceneTreeController>().CurrentSceneRoot is not null)
+            static sp => PlayActive(sp) || HasProject(sp))
         { DynamicLabel = static sp => Translate(sp, PlayActive(sp) ? L("Stop") : L("Play")) });
         Add(context, MenuIds.Project, "3", 3, new CommandDescriptor(
             "gaya.turian.playStartupScene", L("Run: Play Startup Scene"),
@@ -430,9 +429,16 @@ static class StudioCommands
     /// <summary>
     /// Starts or stops the in-process session. Edits are written first so the copy the session runs
     /// loads the same assets that are on disk, and nothing starts while a document cannot be written.
+    /// With no scene open it plays the startup scene instead.
     /// </summary>
     static void TogglePlay(IServiceProvider services)
     {
+        if (!PlayActive(services) && services.GetRequiredService<SceneTreeController>().CurrentSceneRoot is null)
+        {
+            PlayStartupScene(services);
+            return;
+        }
+
         FocusGamePanel(services, starting: !PlayActive(services));
         if (services.GetService<StudioPlayProcessSession>() is { } processPlay)
         {

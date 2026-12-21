@@ -28,6 +28,12 @@ public sealed class ShortcutService : IShortcutService
 
     KeyStroke pending = KeyStroke.None;
 
+    /// <summary>
+    /// Tells whether a command can run now, so a binding marked as a fallback gives way to a command that can. Null treats
+    /// every command as able to run.
+    /// </summary>
+    public Func<string, bool>? CanExecute { get; set; }
+
     /// <summary>Creates the service and registers its hidden settings page, which restores the overrides.</summary>
     /// <param name="log">Where an unreadable stored sequence is reported.</param>
     /// <param name="settings">The settings the overrides are persisted in; null keeps them in memory.</param>
@@ -215,7 +221,10 @@ public sealed class ShortcutService : IShortcutService
             .Select(static group => new ShortcutConflict(group.Key.Display, group.Key.Context,
                 [.. group.Select(static entry => entry.CommandId)]))
             .Concat(GlobalShadowConflicts())
-            .Where(static conflict => conflict.CommandIds.Count > 1)];
+            .Where(conflict => conflict.CommandIds.Count(IsFirm) > 1)];
+
+    bool IsFirm(string commandId) =>
+        !defaults.Exists(binding => binding.CommandId == commandId && binding.IsFallback);
 
     /// <inheritdoc />
     public IReadOnlyList<string> ConflictsFor(string commandId, KeyStroke stroke, KeyStroke? second = null)
@@ -334,7 +343,34 @@ public sealed class ShortcutService : IShortcutService
             .Where(entry => ShortcutContexts.IsGlobal(entry.Context) || entry.Context == activePanelId)
             .ToList();
 
-        return candidates.Find(entry => !ShortcutContexts.IsGlobal(entry.Context)) ?? candidates.FirstOrDefault();
+        var scoped = candidates.Where(static entry => !ShortcutContexts.IsGlobal(entry.Context)).ToList();
+        return Choose(scoped.Count > 0 ? scoped : candidates);
+    }
+
+    /// <summary>A binding that does not give way, if its command can run; else a fallback that can; else the first.</summary>
+    ShortcutEntry? Choose(List<ShortcutEntry> candidates)
+    {
+        var firm = candidates.Where(static entry => !entry.Default.IsFallback).ToList();
+        if (firm.Count == candidates.Count)
+        {
+            return firm.FirstOrDefault();
+        }
+
+        return firm.Find(CanRun) ?? candidates.Find(entry => entry.Default.IsFallback && CanRun(entry))
+               ?? firm.FirstOrDefault() ?? candidates.FirstOrDefault();
+    }
+
+    bool CanRun(ShortcutEntry entry)
+    {
+        try
+        {
+            return CanExecute?.Invoke(entry.CommandId) ?? true;
+        }
+        catch (Exception ex)
+        {
+            log.LogDebug(ex, "Shortcuts: the guard of {CommandId} threw", entry.CommandId);
+            return false;
+        }
     }
 
     /// <summary>The binding in force for a declared one, or null when the user cleared it.</summary>

@@ -69,6 +69,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
 
         RegisterLayoutCommands();
         RegisterMaximizeCommand();
+        app.Shortcuts.CanExecute = CanExecuteCommand;
         (app.Services.GetService(typeof(IShellHost)) as ShellHost)?.Bind(this);
         SubscribeDocuments();
     }

@@ -13,6 +13,34 @@ public sealed class CodeOpener(
     ILogger log,
     WorkspaceContextPublisher? workspaceContext = null)
 {
+    /// <summary>
+    /// Applies the editor preference to a code or text file (a script or text asset type), the one rule the asset
+    /// browser and the source opener share. Other files and an unset preference are left to the caller.
+    /// </summary>
+    /// <param name="types">The catalog that says whether the file is a script or text.</param>
+    /// <param name="path">The file.</param>
+    /// <param name="studioClaims">Whether a studio document kind claims the file.</param>
+    /// <returns>Where the file goes.</returns>
+    public CodeFileRoute RouteFor(AssetTypeCatalog types, string path, bool studioClaims)
+    {
+        ArgumentNullException.ThrowIfNull(types);
+
+        if (types.Resolve(path)?.Id is not (AssetTypeIds.Script or AssetTypeIds.Text))
+        {
+            return CodeFileRoute.Usual;
+        }
+
+        if (launcher.PrefersBuiltInEditor)
+        {
+            return studioClaims ? CodeFileRoute.Studio : CodeFileRoute.SystemBuiltInMissing;
+        }
+
+        return launcher.Selection is not null && ContextFor() is not null ? CodeFileRoute.Ide : CodeFileRoute.Usual;
+    }
+
+    /// <summary>Tells the user that the built-in editor is chosen but its brick is not installed.</summary>
+    public void ReportBuiltInEditorMissing() => launcher.ReportBuiltInEditorMissing();
+
     /// <summary>Rewrites the generated solution; replaceable so a failure can be provoked without breaking the disk.</summary>
     internal Func<IAppSettings, ILogger, GeneratedProjectFiles> Regenerate { get; set; } = ProjectRegeneration.Regenerate;
 

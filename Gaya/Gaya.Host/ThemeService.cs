@@ -36,7 +36,7 @@ public sealed partial class ThemeService : IThemeService
 
     /// <summary>A compiled theme: its snapshot, the sheets Guinevere widgets resolve against and the look's base.</summary>
     sealed record Compiled(ThemeTokens Tokens, IReadOnlyList<StyleSheet> Sheets, StyleSheet? Look,
-        ThemeDiagnostic? Skipped);
+        ThemeDiagnostic? Skipped, FileIconAssociations FileIcons);
 
     /// <summary>One independent choice: the committed id and the id shown while a menu row is hovered.</summary>
     sealed class Selection(string defaultId)
@@ -329,6 +329,7 @@ public sealed partial class ThemeService : IThemeService
         {
             Sheets = result.Sheets;
             Look = result.Look;
+            FileIcons = result.FileIcons;
             SheetsVersion++;
         }
 
@@ -394,7 +395,7 @@ public sealed partial class ThemeService : IThemeService
                 log.LogDebug("Theme {Theme}: {Problem}", info.Id, problem);
             }
 
-            var result = new Compiled(tokens, [.. sheets], lookSheet, skipped);
+            var result = new Compiled(tokens, [.. sheets], lookSheet, skipped, FileIconsOf(iconInfo));
             compiled[key] = result;
             Report(skipped);
             return result;

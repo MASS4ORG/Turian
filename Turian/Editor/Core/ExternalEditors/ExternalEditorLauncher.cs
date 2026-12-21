@@ -18,9 +18,24 @@ public sealed class ExternalEditorLauncher(
     internal Func<string, Task> OpenWithSystem { get; set; } = OpenWithSystemDefaultAsync;
 
     int hinted;
+    int reportedBuiltInMissing;
 
     /// <summary>The editor to open things with, or <c>null</c> to use the operating system's default program.</summary>
     public ExternalEditorSelection? Selection { get; set; }
+
+    /// <summary>Whether the user chose Gaya's own editor for code and text files; it needs no <see cref="Selection"/>.</summary>
+    public bool PrefersBuiltInEditor { get; set; }
+
+    /// <summary>Tells the user, once, that the built-in editor is chosen but its brick is not installed.</summary>
+    public void ReportBuiltInEditorMissing()
+    {
+        if (Interlocked.Exchange(ref reportedBuiltInMissing, 1) == 0)
+        {
+            notifications.Post(new EditorNotification(
+                "The built-in editor brick is not installed, so the system program opened the file. "
+                + "Install the text editor brick or choose another editor.", SettingsPath: SettingsPath));
+        }
+    }
 
     /// <summary>Opens <paramref name="context"/> and reports what happened.</summary>
     /// <param name="context">What to open.</param>

@@ -230,6 +230,12 @@ public sealed record KeyBinding(
     /// </summary>
     public bool WorksInTextInput { get; init; }
 
+    /// <summary>
+    /// Whether the binding gives way: while another command bound to the same sequence can run, that one fires instead,
+    /// and this one fires only when none can. It lets a contributor share a key without displacing the key's owner.
+    /// </summary>
+    public bool IsFallback { get; init; }
+
     /// <summary>Builds a single-stroke binding from a key and its modifiers.</summary>
     /// <param name="commandId">The command the stroke invokes.</param>
     /// <param name="key">The key that fires it.</param>

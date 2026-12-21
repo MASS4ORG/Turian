@@ -15,7 +15,7 @@
     <!-- Internal libraries -->
     <ItemGroup>
         <EmbeddedResource Include="Resources/logo.png"/>
-        <EmbeddedResource Include="Themes/*.pss" LogicalName="Gaya.Host.Themes.%(Filename)%(Extension)"/>
+        <EmbeddedResource Include="Themes/*.pss;Themes/*.json" LogicalName="Gaya.Host.Themes.%(Filename)%(Extension)"/>
         <EmbeddedResource Include="Icons/**/*.svg;Icons/**/LICENSE" LogicalName="Gaya.Host.Icons/%(RecursiveDir)%(Filename)%(Extension)"/>
     </ItemGroup>
 

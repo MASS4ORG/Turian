@@ -164,11 +164,11 @@ public sealed class SourceOpenerTests : IDisposable
         Assert.Empty(editor.Opened);
     }
 
-    /// <summary>Any other file goes to the program the system associates with it, even with an editor chosen.</summary>
+    /// <summary>A file that is neither code nor text goes to the program the system associates with it, even with an editor chosen.</summary>
     [Fact]
     public async Task AnotherFileOpensWithTheSystem()
     {
-        var path = Script("readme.txt");
+        var path = Script("wall.png");
 
         Assert.True(await opener.OpenAsync(path, 4, 9, TestContext.Current.CancellationToken));
 
@@ -183,9 +183,9 @@ public sealed class SourceOpenerTests : IDisposable
     {
         launcher.OpenWithSystem = static _ => throw new IOException("no handler");
 
-        Assert.False(await opener.OpenAsync(Script("readme.txt"), cancellation: TestContext.Current.CancellationToken));
+        Assert.False(await opener.OpenAsync(Script("wall.png"), cancellation: TestContext.Current.CancellationToken));
 
-        Assert.Contains("readme.txt", Assert.Single(project.Reported()), StringComparison.Ordinal);
+        Assert.Contains("wall.png", Assert.Single(project.Reported()), StringComparison.Ordinal);
     }
 
     /// <summary>A cancelled request opens nothing.</summary>

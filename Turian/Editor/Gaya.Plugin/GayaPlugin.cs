@@ -64,7 +64,8 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(sp => new ExternalEditorFieldEditor(
             sp.GetRequiredService<IExternalEditorRegistry>(), sp.GetRequiredService<ExternalEditorLauncher>(),
             new FileDialogProgramPicker(sp.GetRequiredService<FileDialogChrome>()),
-            sp.GetRequiredService<SettingsService>(), sp.GetService<IShellLocalization>()));
+            sp.GetRequiredService<SettingsService>(), sp.GetService<IShellLocalization>(),
+            sp.GetService<AssetWorkspace>()));
         context.Services.AddSingleton(sp => new ExternalEditorBridge(
             sp.GetRequiredService<ExternalEditorSettings>(), sp.GetRequiredService<ExternalEditorLauncher>(),
             sp.GetRequiredService<IEditorSettings>(), sp.GetService<ISettingsFieldEditors>(),
@@ -150,7 +151,8 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<AssetImporter>(),
                 new AssetLabelService(sp.GetRequiredService<AssetImporter>(), sp.GetRequiredService<UndoService>()),
                 sp.GetRequiredService<AssetDatabase>(),
-                sp.GetRequiredService<FileDialogChrome>())));
+                sp.GetRequiredService<FileDialogChrome>(),
+                fileIcons: sp.GetService<IFileIcons>())));
 
         context.Panels.Register(new PanelDescriptor(
             OutputPanelId, L("Output"), PanelPlacement.Bottom,

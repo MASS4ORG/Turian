@@ -3,6 +3,7 @@
 @const icon-theme-id = "gaya.icons.mono";
 @const icon-theme-name = "Mono";
 @const icon-theme-kind = any;
+@const icon-associations = "gaya.icons.mono.json";
 
 icon { tint = true; color = $ink; }
 
@@ -57,3 +58,53 @@ icon#log\.error { src = url("Icons/mono/alert-circle.svg"); color = $error; }
 icon#log\.warning { src = url("Icons/mono/alert-triangle.svg"); color = $warning; }
 icon#log\.info { src = url("Icons/mono/info-circle.svg"); }
 icon#log\.debug { src = url("Icons/mono/bug.svg"); color = $ink-dim; }
+
+// File and folder icons, chosen through the associations in gaya.icons.mono.json.
+icon#asset\.folder-open { src = url("Icons/mono/folder-open.svg"); color = $folder; }
+icon#folder\.root { src = url("Icons/mono/folder-root.svg"); color = $folder; }
+icon#folder\.git { src = url("Icons/mono/git-branch.svg"); }
+icon#folder\.github { src = url("Icons/mono/brand-github.svg"); }
+icon#folder\.vscode { src = url("Icons/mono/brand-vscode.svg"); }
+icon#folder\.config { src = url("Icons/mono/folder-cog.svg"); }
+icon#folder\.src { src = url("Icons/mono/folder-code.svg"); }
+icon#folder\.tests { src = url("Icons/mono/test-pipe-2.svg"); }
+icon#folder\.docs { src = url("Icons/mono/books.svg"); }
+icon#folder\.build { src = url("Icons/mono/archive.svg"); }
+icon#folder\.packages { src = url("Icons/mono/packages.svg"); }
+icon#folder\.assets { src = url("Icons/mono/box-multiple.svg"); }
+
+icon#file\.csharp { src = url("Icons/mono/brand-c-sharp.svg"); }
+icon#file\.solution { src = url("Icons/mono/brand-visual-studio.svg"); }
+icon#file\.project { src = url("Icons/mono/file-code-2.svg"); }
+icon#file\.msbuild { src = url("Icons/mono/hammer.svg"); }
+icon#file\.nuget { src = url("Icons/mono/package.svg"); }
+icon#file\.settings { src = url("Icons/mono/settings.svg"); }
+icon#file\.json { src = url("Icons/mono/braces.svg"); }
+icon#file\.xml { src = url("Icons/mono/file-type-xml.svg"); }
+icon#file\.markdown { src = url("Icons/mono/markdown.svg"); }
+icon#file\.ini { src = url("Icons/mono/file-settings.svg"); }
+icon#file\.yaml { src = url("Icons/mono/list-details.svg"); }
+icon#file\.css { src = url("Icons/mono/file-type-css.svg"); }
+icon#file\.html { src = url("Icons/mono/file-type-html.svg"); }
+icon#file\.javascript { src = url("Icons/mono/file-type-js.svg"); }
+icon#file\.typescript { src = url("Icons/mono/file-type-ts.svg"); }
+icon#file\.python { src = url("Icons/mono/brand-python.svg"); }
+icon#file\.shell { src = url("Icons/mono/terminal-2.svg"); }
+icon#file\.powershell { src = url("Icons/mono/brand-powershell.svg"); }
+icon#file\.batch { src = url("Icons/mono/terminal.svg"); }
+icon#file\.cpp { src = url("Icons/mono/brand-cpp.svg"); }
+icon#file\.rust { src = url("Icons/mono/brand-rust.svg"); }
+icon#file\.go { src = url("Icons/mono/brand-golang.svg"); }
+icon#file\.sql { src = url("Icons/mono/file-type-sql.svg"); }
+icon#file\.csv { src = url("Icons/mono/file-type-csv.svg"); }
+icon#file\.audio { src = url("Icons/mono/file-music.svg"); }
+icon#file\.video { src = url("Icons/mono/video.svg"); }
+icon#file\.archive { src = url("Icons/mono/file-zip.svg"); }
+icon#file\.font { src = url("Icons/mono/file-typography.svg"); }
+icon#file\.pdf { src = url("Icons/mono/file-type-pdf.svg"); }
+icon#file\.git { src = url("Icons/mono/brand-git.svg"); }
+icon#file\.editorconfig { src = url("Icons/mono/adjustments.svg"); }
+icon#file\.license { src = url("Icons/mono/license.svg"); }
+icon#file\.readme { src = url("Icons/mono/book.svg"); }
+icon#file\.docker { src = url("Icons/mono/brand-docker.svg"); }
+icon#file\.npm { src = url("Icons/mono/brand-npm.svg"); }

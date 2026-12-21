@@ -137,8 +137,8 @@ public sealed class ExternalEditorPanelTests : IDisposable
     [Fact]
     public void ChoosingAnInstallationAppliesAtOnce()
     {
-        // 0 System default, 1 the editor's heading, 2 its installation, then other editors, Browse and Custom.
-        ChooseEntry(2);
+        // 0 System default, 1 Built-in editor, 2 the editor's heading, 3 its installation, then Browse and Custom.
+        ChooseEntry(3);
 
         Assert.Equal(new ExternalEditorChoice("fake", Executable), page.Editor);
         Assert.Equal("fake", launcher.Selection!.EditorId);
@@ -152,11 +152,45 @@ public sealed class ExternalEditorPanelTests : IDisposable
     [Fact]
     public void ChoosingTheSystemDefaultClearsTheSelection()
     {
-        ChooseEntry(2);
+        ChooseEntry(3);
         ChooseEntry(0);
 
         Assert.True(page.Editor.UsesSystemDefault);
         Assert.Null(launcher.Selection);
+    }
+
+    /// <summary>The built-in entry is listed, applies at once without a program, and choosing another editor leaves it.</summary>
+    [Fact]
+    public void ChoosingTheBuiltInEditorNeedsNoProgram()
+    {
+        ChooseEntry(1);
+
+        Assert.True(page.Editor.UsesBuiltIn);
+        Assert.Null(launcher.Selection);
+        Assert.True(launcher.PrefersBuiltInEditor);
+
+        ChooseEntry(3);
+        Assert.Equal("fake", launcher.Selection!.EditorId);
+        Assert.False(launcher.PrefersBuiltInEditor);
+
+        ChooseEntry(1);
+        ChooseEntry(0);
+        Assert.True(page.Editor.UsesSystemDefault);
+        Assert.False(launcher.PrefersBuiltInEditor);
+    }
+
+    /// <summary>Without a document kind for code files the built-in choice warns and offers the system default.</summary>
+    [Fact]
+    public void TheBuiltInEditorWithoutItsBrickIsWarnedAbout()
+    {
+        Choose(new ExternalEditorChoice(ExternalEditorChoice.BuiltInEditorId));
+        frame.Draw();
+        frame.Draw();
+        Assert.True(Has($"{Field}/warning"));
+        Assert.False(Has($"{Field}/test"));
+
+        Click(Node($"{Field}/fix").Rect.Center);
+        Assert.True(page.Editor.UsesSystemDefault);
     }
 
     /// <summary>The Custom entry starts a custom command with the default template and shows its fields.</summary>

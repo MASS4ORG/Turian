@@ -50,6 +50,22 @@ public sealed class AssetOpenService(
 
         var activation = types.ActivationFor(absolutePath);
 
+        switch (code.RouteFor(types, absolutePath, workspace.KindFor(absolutePath) is not null))
+        {
+            case CodeFileRoute.Studio:
+                return OpenDocument(absolutePath, isReadOnly);
+
+            // A read-only file is never handed to a program that could write it.
+            case CodeFileRoute.Ide when !isReadOnly:
+                _ = Task.Run(() => code.OpenAsync(absolutePath));
+                return AssetActivation.ExternalProgram;
+
+            case CodeFileRoute.SystemBuiltInMissing:
+                code.ReportBuiltInEditorMissing();
+                OpenExternally(absolutePath);
+                return AssetActivation.ExternalProgram;
+        }
+
         switch (activation)
         {
             // A kind that claims the file keeps it, so a document that fails to open does not fall through.

@@ -216,6 +216,52 @@ public class ShortcutServiceTests
         Assert.Empty(shortcuts.ConflictsFor("scoped", new KeyStroke(KeyboardKey.G, KeyModifiers.Ctrl)));
     }
 
+    /// <summary>A fallback binding fires only while the command that owns the keys cannot run.</summary>
+    [Fact]
+    public void AFallbackBindingYieldsToACommandThatCanRun()
+    {
+        var shortcuts = Service(
+            new KeyBinding("owner", KeyboardKey.F5),
+            new KeyBinding("fallback", KeyboardKey.F5) { IsFallback = true });
+        var runnable = new HashSet<string> { "owner", "fallback" };
+        shortcuts.CanExecute = runnable.Contains;
+
+        Assert.Equal("owner", shortcuts.Dispatch(Keys(KeyboardKey.F5), ShortcutContexts.Global));
+
+        runnable.Remove("owner");
+        Assert.Equal("fallback", shortcuts.Dispatch(Keys(KeyboardKey.F5), ShortcutContexts.Global));
+
+        runnable.Remove("fallback");
+        Assert.Equal("owner", shortcuts.Dispatch(Keys(KeyboardKey.F5), ShortcutContexts.Global));
+    }
+
+    /// <summary>Without a guard every command can run, so the owner keeps its keys; a failing guard counts as unable.</summary>
+    [Fact]
+    public void AFallbackBindingNeedsAGuardToTakeTheKeys()
+    {
+        var shortcuts = Service(
+            new KeyBinding("fallback", KeyboardKey.F5) { IsFallback = true },
+            new KeyBinding("owner", KeyboardKey.F5));
+
+        Assert.Equal("owner", shortcuts.Dispatch(Keys(KeyboardKey.F5), ShortcutContexts.Global));
+
+        shortcuts.CanExecute = static id => id == "fallback" ? true : throw new InvalidOperationException("not ready");
+        Assert.Equal("fallback", shortcuts.Dispatch(Keys(KeyboardKey.F5), ShortcutContexts.Global));
+    }
+
+    /// <summary>A fallback sharing keys with one command is no conflict; two firm commands still are.</summary>
+    [Fact]
+    public void AFallbackBindingIsNoConflict()
+    {
+        var shortcuts = Service(
+            new KeyBinding("owner", KeyboardKey.F5),
+            new KeyBinding("fallback", KeyboardKey.F5) { IsFallback = true });
+        Assert.Empty(shortcuts.Conflicts);
+
+        shortcuts.Add(new KeyBinding("rival", KeyboardKey.F5));
+        Assert.Single(shortcuts.Conflicts);
+    }
+
     /// <summary>A stored sequence that no longer reads as one leaves the contributed binding in force.</summary>
     [Fact]
     public void AnUnreadableOverrideFallsBackToTheDefault()

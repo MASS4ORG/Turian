@@ -127,6 +127,7 @@ public static class PluginHost
         services.AddSingleton<IEditorSettings>(settings);
         services.AddSingleton<ISettingsFieldEditors>(new SettingsFieldEditors());
         services.AddSingleton<IThemeService>(themes);
+        services.AddSingleton<IFileIcons>(new FileIconService(themes, settings));
 
         var panels = new PanelRegistry();
         var commands = new CommandRegistry();
@@ -152,6 +153,7 @@ public static class PluginHost
         RegisterBricksPanel(services, panels, commands, logger);
         RegisterWorkspaceExplorer(services, panels, commands);
         WorkspaceCommands.Register(services, logger, chrome, commands, menus, shortcuts);
+        TaskRegistration.Register(services, logger, panels, chrome, commands, menus, shortcuts);
 
         var args = commandLineArgs ?? [];
         var loaded = new List<string>();
@@ -170,6 +172,7 @@ public static class PluginHost
 
         var provider = services.BuildServiceProvider(validateScopes: true);
         StudioThemeBricks.Bind(provider.GetRequiredService<StudioBricks>(), themes, logger);
+        BindWorkspaceSettings(provider.GetRequiredService<IWorkspaceContext>(), settings);
 
         foreach (var (attr, plugin) in instances)
         {
@@ -190,6 +193,27 @@ public static class PluginHost
         app.LivePlugins = new LivePluginHost(app, provider.GetRequiredService<StudioBricks>(), logger);
         OpenLaunchTarget(provider, args, logger);
         return app;
+    }
+
+    /// <summary>
+    /// Keeps the workspace settings scope on the open folder, so a plain folder keeps workspace-scoped settings such as
+    /// launch configurations beside its files the way a project does.
+    /// </summary>
+    static void BindWorkspaceSettings(IWorkspaceContext workspace, EditorSettings settings)
+    {
+        string? bound = null;
+        void Follow()
+        {
+            var root = workspace.RootPath;
+            if (!string.Equals(root, bound, StringComparison.Ordinal))
+            {
+                bound = root;
+                settings.BindWorkspace(root);
+            }
+        }
+
+        workspace.Changed += Follow;
+        Follow();
     }
 
     // After every plugin started, so the kinds and services a target needs exist.
@@ -286,7 +310,8 @@ public static class PluginHost
         services.TryAddSingleton<WorkspaceExplorerModel>();
         panels.Register(new PanelDescriptor(WorkspaceExplorerPanel.PanelId, L("Files"), PanelPlacement.Left,
             static provider => new WorkspaceExplorerPanel(provider.GetRequiredService<WorkspaceExplorerModel>(),
-                provider.GetService<ISourceOpener>(), provider.GetRequiredService<ILogger>())));
+                provider.GetService<ISourceOpener>(), provider.GetRequiredService<ILogger>(),
+                provider.GetService<IFileIcons>())));
         commands.Register(new CommandDescriptor(WorkspaceExplorerPanel.PanelId, L("View: Files"),
             static provider => provider.GetRequiredService<IShellHost>().ShowPanel(WorkspaceExplorerPanel.PanelId)));
     }

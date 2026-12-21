@@ -10,8 +10,10 @@ namespace Gaya.Plugin.Turian;
 /// <param name="picker">Asks the user for a program, for Browse.</param>
 /// <param name="project">The open project, which Test opens.</param>
 /// <param name="localization">Translates the strings; null leaves them in English.</param>
+/// <param name="workspace">Tells whether a studio document kind claims code files, for the built-in editor choice.</param>
 sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry, ExternalEditorLauncher launcher,
-    IProgramPicker picker, SettingsService project, IShellLocalization? localization) : ISettingsFieldEditor
+    IProgramPicker picker, SettingsService project, IShellLocalization? localization,
+    AssetWorkspace? workspace = null) : ISettingsFieldEditor
 {
     const float controlWidth = 280f;
     const float inputPadding = 5f;
@@ -43,7 +45,7 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
         {
             CustomFields(gui, field, choice);
         }
-        else if (!choice.UsesSystemDefault)
+        else if (!choice.UsesSystemDefault && !choice.UsesBuiltIn)
         {
             Line(gui, choice.Executable, Theme.InkDim);
         }
@@ -115,7 +117,12 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
 
     List<Entry> Entries(ExternalEditorChoice choice)
     {
-        List<Entry> entries = [new(EntryKind.SystemDefault, T("System default program")), .. InstallationEntries()];
+        List<Entry> entries =
+        [
+            new(EntryKind.SystemDefault, T("System default program")),
+            new(EntryKind.BuiltIn, T("Built-in editor (Gaya)")),
+            .. InstallationEntries(),
+        ];
         if (CurrentEntry(choice) is { } current)
         {
             entries.Add(current);
@@ -134,7 +141,7 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
 
     /// <summary>The chosen program when it is not among the discovered installations, so it can still be shown.</summary>
     Entry? CurrentEntry(ExternalEditorChoice choice) =>
-        choice.UsesSystemDefault || choice.EditorId == CustomEditor.EditorId
+        choice.UsesSystemDefault || choice.UsesBuiltIn || choice.EditorId == CustomEditor.EditorId
         || Installations.Any(installation => SameProgram(installation, choice))
             ? null
             : new Entry(EntryKind.Current, $"{registry.Find(choice.EditorId)?.DisplayName ?? choice.EditorId}: {choice.Executable}");
@@ -152,9 +159,10 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
     static bool Selected(Entry entry, ExternalEditorChoice choice) => entry.Kind switch
     {
         EntryKind.SystemDefault => choice.UsesSystemDefault,
+        EntryKind.BuiltIn => choice.UsesBuiltIn,
         EntryKind.Custom => choice.EditorId == CustomEditor.EditorId,
         EntryKind.Installation => SameProgram(entry.Installation!, choice) && choice.EditorId != CustomEditor.EditorId,
-        EntryKind.Current => !choice.UsesSystemDefault && choice.EditorId != CustomEditor.EditorId,
+        EntryKind.Current => !choice.UsesSystemDefault && !choice.UsesBuiltIn && choice.EditorId != CustomEditor.EditorId,
         _ => false,
     };
 
@@ -164,6 +172,9 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
         {
             case EntryKind.SystemDefault:
                 field.SetValue(new ExternalEditorChoice());
+                break;
+            case EntryKind.BuiltIn:
+                field.SetValue(new ExternalEditorChoice(ExternalEditorChoice.BuiltInEditorId));
                 break;
             case EntryKind.Installation:
                 field.SetValue(Installed(entry.Installation!, choice));
@@ -231,7 +242,10 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
         }
     }
 
-    enum EntryKind { SystemDefault, Header, Installation, Current, Browse, Custom }
+    /// <summary>Whether a studio document kind claims code files, which is what the built-in editor needs.</summary>
+    bool BuiltInAvailable() => workspace?.KindFor("code.cs") is not null;
+
+    enum EntryKind { SystemDefault, BuiltIn, Header, Installation, Current, Browse, Custom }
 
     sealed record Entry(EntryKind Kind, string Label, EditorInstallation? Installation = null);
 }

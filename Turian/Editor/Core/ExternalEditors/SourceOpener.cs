@@ -3,11 +3,17 @@ namespace Turian.Editor.Core;
 /// <summary>
 /// Opens a source file at a position: as a workspace document when a contributed kind claims it, in the external
 /// editor for a script of the open project, and with the program the operating system associates with it otherwise.
+/// For code and text files the user's editor preference decides first: the built-in editor or the chosen IDE.
 /// </summary>
 [InternalService(InternalServiceLifetime.Singleton, typeof(ISourceOpener))]
-public sealed class SourceOpener(AssetWorkspace workspace, CodeOpener code, ExternalEditorLauncher launcher)
-    : ISourceOpener
+public sealed class SourceOpener(
+    AssetWorkspace workspace,
+    CodeOpener code,
+    ExternalEditorLauncher launcher,
+    AssetTypeCatalog? types = null) : ISourceOpener
 {
+    readonly AssetTypeCatalog catalog = types ?? new AssetTypeCatalog();
+
     /// <inheritdoc />
     public bool CanOpenInStudio(string path)
     {
@@ -23,7 +29,21 @@ public sealed class SourceOpener(AssetWorkspace workspace, CodeOpener code, Exte
         cancellation.ThrowIfCancellationRequested();
 
         var full = Path.GetFullPath(path);
-        if (workspace.KindFor(full) is not null)
+        var claimed = workspace.KindFor(full) is not null;
+        switch (code.RouteFor(catalog, full, claimed))
+        {
+            case CodeFileRoute.Studio:
+                return Task.FromResult(OpenInStudio(full, line, column));
+
+            case CodeFileRoute.Ide:
+                return code.OpenAsync(full, line > 0 ? line : null, column > 0 ? column : null);
+
+            case CodeFileRoute.SystemBuiltInMissing:
+                code.ReportBuiltInEditorMissing();
+                return launcher.OpenWithSystemAsync(full);
+        }
+
+        if (claimed)
         {
             return Task.FromResult(OpenInStudio(full, line, column));
         }

@@ -147,7 +147,7 @@ sealed partial class AssetBrowserPanel
 
             using (gui.Node(-1, previewSize, "assets/preview/" + entry.AbsolutePath).ExpandWidth().AlignContent(0.5f, 0.5f).Enter())
             {
-                DrawPreview(gui, entry, previewSize);
+                DrawPreview(gui, entry, false, previewSize);
             }
 
             TileLabel(gui, entry);

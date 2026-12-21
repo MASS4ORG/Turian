@@ -23,7 +23,11 @@ sealed class ExternalEditorBridge(ExternalEditorSettings preference, ExternalEdi
         Apply();
     }
 
-    void Apply() => launcher.Selection = preference.Editor.ToSelection();
+    void Apply()
+    {
+        launcher.Selection = preference.Editor.ToSelection();
+        launcher.PrefersBuiltInEditor = preference.Editor.UsesBuiltIn;
+    }
 
     /// <inheritdoc />
     public void Dispose()
