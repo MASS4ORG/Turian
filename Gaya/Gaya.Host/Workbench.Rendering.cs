@@ -275,14 +275,20 @@ public sealed partial class Workbench
                 gui.MenuBar(BuildMenus).Height(height);
             }
 
+            MenuBarChrome(gui, height, ChromeSlot.MenuBarStart);
             gui.Node().ExpandWidth();
-            foreach (var item in ChromeFor(ChromeSlot.MenuBar))
+            MenuBarChrome(gui, height, ChromeSlot.MenuBar);
+        }
+    }
+
+    void MenuBarChrome(Gui gui, float height, ChromeSlot slot)
+    {
+        foreach (var item in ChromeFor(slot))
+        {
+            using (gui.Node(-1, height, $"chrome/{slot}/{item.Id}")
+                       .Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
             {
-                using (gui.Node(-1, height, $"chrome/MenuBar/{item.Id}")
-                           .Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
-                {
-                    RenderChrome(gui, item);
-                }
+                RenderChrome(gui, item);
             }
         }
     }

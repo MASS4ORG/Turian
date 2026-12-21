@@ -296,7 +296,10 @@ public enum ChromeSlot
     StatusBar,
 
     /// <summary>Modal dialogs and other absolute overlays, rendered outside the application bar.</summary>
-    Overlay
+    Overlay,
+
+    /// <summary>Controls immediately after the main menus, before the application bar's flexible spacer.</summary>
+    MenuBarStart
 }
 
 /// <summary>Chrome drawn outside the dock space, such as a document tab strip or a play toolbar.</summary>

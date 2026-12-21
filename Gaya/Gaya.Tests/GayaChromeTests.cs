@@ -4,6 +4,25 @@ namespace Gaya.Tests;
 [Collection(SerialTests.Name)]
 public sealed class GayaChromeTests
 {
+    /// <summary>Leading app-bar contributions remain beside the menus while other controls stay at the right.</summary>
+    [Fact]
+    public void LeadingChromeIsBetweenMenusAndTrailingControls()
+    {
+        using var frame = new WorkbenchFrame();
+        frame.Chrome.Register(new ChromeDescriptor("leading", ChromeSlot.MenuBarStart,
+            static _ => new Item(static gui => gui.Node(30, 20))));
+        frame.Chrome.Register(new ChromeDescriptor("trailing", ChromeSlot.MenuBar,
+            static _ => new Item(static gui => gui.Node(30, 20))));
+        frame.Draw();
+        var nodes = WorkbenchFrame.Descendants(frame.Gui.RootNode!).ToArray();
+        var menus = nodes.Single(static node => node.Id == "menubar");
+        var leading = nodes.Single(static node => node.Id == "chrome/MenuBarStart/leading");
+        var trailing = nodes.Single(static node => node.Id == "chrome/MenuBar/trailing");
+
+        Assert.True(leading.Rect.X >= menus.Rect.X + menus.Rect.W - 0.01f);
+        Assert.True(trailing.Rect.X > leading.Rect.X + leading.Rect.W);
+    }
+
     sealed class Item(Action<Gui>? render = null, Action? dispose = null) : IChromeItem, IDisposable
     {
         /// <summary>Counts invocations across the build and render passes.</summary>

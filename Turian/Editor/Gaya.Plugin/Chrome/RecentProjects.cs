@@ -36,7 +36,7 @@ sealed class ProjectSwitcherChrome(
     ICommandDispatcher commands,
     IEditorSettings editorSettings,
     UnsavedChangesGuard unsaved,
-    StudioLocalization? localization = null) : IChromeItem, IDisposable
+    StudioLocalization? localization = null, IWorkspaceContext? workspace = null) : IChromeItem, IDisposable
 {
     readonly StudioLocalization text = localization ?? new StudioLocalization();
     readonly Dictionary<string, SKImage?> icons = new(StringComparer.OrdinalIgnoreCase);
@@ -111,7 +111,7 @@ sealed class ProjectSwitcherChrome(
     {
         if (project is null)
         {
-            return text.T("No project");
+            return workspace?.RootPath is { } folder ? TitleFor(folder) : text.T("No project");
         }
 
         var label = ProjectPresentation.Name(project);
@@ -214,7 +214,8 @@ sealed class ProjectSwitcherChrome(
 
     void SwitchProject(string path)
     {
-        if (string.Equals(path, settings.Settings?.ProjectAbsoluteDir, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(path, workspace?.RootPath ?? settings.Settings?.ProjectAbsoluteDir,
+                StringComparison.OrdinalIgnoreCase))
         {
             return;
         }

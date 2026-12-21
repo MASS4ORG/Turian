@@ -211,7 +211,7 @@ public sealed class GayaPlugin : IPlugin
     static void RegisterShellChrome(IPluginContext context)
     {
         context.Chrome.Register(new ChromeDescriptor(
-            "gaya.turian.projectSwitcher", ChromeSlot.MenuBar,
+            "gaya.turian.projectSwitcher", ChromeSlot.MenuBarStart,
             static sp => new ProjectSwitcherChrome(
                 sp.GetRequiredService<RecentProjectsSettings>(),
                 sp.GetRequiredService<SettingsService>(),
@@ -219,7 +219,7 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<ICommandDispatcher>(),
                 sp.GetRequiredService<IEditorSettings>(),
                 sp.GetRequiredService<UnsavedChangesGuard>(),
-                sp.GetRequiredService<StudioLocalization>())));
+                sp.GetRequiredService<StudioLocalization>(), sp.GetRequiredService<IWorkspaceContext>())));
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.openCSharpProjectToolbar", ChromeSlot.MenuBar,
             static sp => new OpenCSharpProjectChrome(
@@ -357,6 +357,7 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(camera.Gizmos);
         context.Services.AddSingleton(camera.Tools);
         context.Services.AddSingleton(recent);
+        context.Services.AddSingleton<RecentWorkspaceTracker>();
         context.Services.AddSingleton(language);
         context.Services.AddSingleton(inspector);
         var assetBrowser = new AssetBrowserSettings();
@@ -506,6 +507,7 @@ public sealed class GayaPlugin : IPlugin
 
         services.GetRequiredService<OutputLogBridge>();
         services.GetRequiredService<SceneDocumentBinder>().Attach();
+        services.GetRequiredService<RecentWorkspaceTracker>();
         services.GetRequiredService<WorkspaceContextPublisher>().Start();
 
         // The followers subscribe before the bridge starts publishing tabs, so none misses an event.
@@ -548,10 +550,6 @@ public sealed class GayaPlugin : IPlugin
                 // Personal values are keyed by the project's own identity, so they follow it when the
                 // folder is renamed or moved. A project without a project asset has no identity yet.
                 editorSettings.BindPersonal(ProjectAsset.Load(project.AssetsAbsoluteDir)?.Id.ToString("D"));
-                var recent = services.GetRequiredService<RecentProjectsSettings>();
-                recent.Add(project.ProjectAbsoluteDir);
-                editorSettings.NotifyChanged("gaya.turian.recentProjects");
-
                 // A standby Play worker is prepared while the project is idle, so Play starts without its setup.
                 services.GetService<StudioPlayProcessSession>()?.KeepWarm(services.GetRequiredService<SettingsService>());
             };

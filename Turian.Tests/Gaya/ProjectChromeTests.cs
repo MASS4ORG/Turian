@@ -4,6 +4,37 @@ namespace Turian.Tests;
 [Collection(SerialTests.Name)]
 public sealed class ProjectChromeTests
 {
+    /// <summary>Plain folders join the same persisted list and expose the existing new-window and remove actions.</summary>
+    [Fact]
+    public void PlainFoldersAreRememberedAndUseTheSameActions()
+    {
+        var root = Directory.CreateTempSubdirectory("turian-recent-folder-").FullName;
+        try
+        {
+            using var harness = new Harness();
+            using var tracker = harness.Services.GetRequiredService<RecentWorkspaceTracker>();
+            var recent = harness.Services.GetRequiredService<RecentProjectsSettings>();
+            var workspace = harness.Services.GetRequiredService<IWorkspaceContext>();
+            harness.Services.GetRequiredService<IWorkspaceOpener>().Open(root);
+            Assert.Equal([root], recent.Paths);
+            harness.EditorSettings.Received().NotifyChanged("gaya.turian.recentProjects");
+            using var chrome = new ProjectSwitcherChrome(recent, harness.Services.GetRequiredService<SettingsService>(),
+                harness.Services.GetRequiredService<IWorkspaceOpener>(), harness.Commands, harness.EditorSettings,
+                harness.Services.GetRequiredService<UnsavedChangesGuard>(), workspace: workspace);
+            harness.Draw(chrome);
+            harness.Click(chrome, "project-switcher");
+            harness.Click(chrome, $"project-switcher/{root}/new-window");
+            Assert.Equal([root], harness.Launched);
+            harness.Click(chrome, "project-switcher");
+            harness.Click(chrome, $"project-switcher/{root}/remove");
+            Assert.Empty(recent.Paths);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     internal sealed class Harness : IDisposable
     {
         readonly SKSurface surface = SKSurface.Create(new SKImageInfo(900, 600));
