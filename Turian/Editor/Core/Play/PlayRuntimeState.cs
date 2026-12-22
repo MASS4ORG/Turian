@@ -5,7 +5,11 @@ public sealed record PlayRuntimeSnapshot(long SceneRevision, PlayRuntimeNode Roo
 
 /// <summary>A node and its child-process components.</summary>
 public sealed record PlayRuntimeNode(Guid Id, string Name, bool IsActive,
-    IReadOnlyList<PlayRuntimeComponent> Components, IReadOnlyList<PlayRuntimeNode> Children);
+    IReadOnlyList<PlayRuntimeComponent> Components, IReadOnlyList<PlayRuntimeNode> Children)
+{
+    /// <summary>The copied node values available to the Inspector.</summary>
+    public IReadOnlyList<PlayRuntimeProperty> Properties { get; init; } = [];
+}
 
 /// <summary>A component and the safe property values shown by the runtime Inspector.</summary>
 public sealed record PlayRuntimeComponent(Guid Id, string Type, bool IsActive,
@@ -25,7 +29,10 @@ public sealed record PlayRuntimeResult(bool Accepted, string? Error, PlayRuntime
 public static class PlayRuntimeState
 {
     static readonly HashSet<Type> EditableTypes = [typeof(bool), typeof(byte), typeof(short), typeof(int), typeof(long),
-        typeof(float), typeof(double), typeof(string), typeof(Guid)];
+        typeof(float), typeof(double), typeof(string), typeof(Guid), typeof(Vector2), typeof(Vector3), typeof(Vector4)];
+    static readonly PropertyInfo[] NodeProperties = [.. new[] { nameof(Node.Position), nameof(Node.Rotation),
+        nameof(Node.Scale), nameof(Node.Tags), nameof(Node.PhysicsLayer), nameof(Node.RenderLayer) }
+        .Select(static name => typeof(Node).GetProperty(name)!)];
 
     /// <summary>Copies a scene hierarchy and safe Inspector values.</summary>
     public static PlayRuntimeSnapshot Capture(Node root, long sceneRevision)
@@ -65,9 +72,7 @@ public static class PlayRuntimeState
         var target = Find(root, command.ObjectId, command.ComponentId);
         var member = target is null ? null : FindProperty(target.GetType(), command.Member);
         if (command.ExpectedSceneRevision != sceneRevision || target is null || member?.SetMethod?.IsPublic != true ||
-            member.Name == nameof(IdObject.Id) || member.IsDefined(typeof(HideAttribute)) ||
-            member.IsDefined(typeof(JsonIgnoreAttribute)) || !CanEdit(member.PropertyType) ||
-            member.GetIndexParameters().Length != 0)
+            !CanEdit(member))
         {
             nextRevision = sceneRevision;
             return new PlayRuntimeResult(false, "Stale revision or unsupported runtime property.", Capture(root, sceneRevision));
@@ -89,29 +94,65 @@ public static class PlayRuntimeState
     }
 
     static PlayRuntimeNode CaptureNode(Node node) => new(node.Id, node.Name, node.IsActive,
-        [.. node.Components.Select(CaptureComponent)], [.. node.Children.Select(CaptureNode)]);
+        [.. node.Components.Select(CaptureComponent)], [.. node.Children.Select(CaptureNode)])
+    {
+        Properties = [.. NodeProperties.Select(property => property.Name == nameof(Node.Tags)
+            ? Summary(property.Name, string.Join(", ", node.Tags)) : CaptureProperty(node, property))],
+    };
 
     static PlayRuntimeComponent CaptureComponent(Component component) => new(component.Id,
         component.GetType().FullName ?? component.GetType().Name, component.IsActive,
         [.. component.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(property => property.GetMethod?.IsPublic == true && property.GetIndexParameters().Length == 0 &&
                 property.Name != nameof(IdObject.Id) && !property.IsDefined(typeof(HideAttribute)) &&
-                !property.IsDefined(typeof(JsonIgnoreAttribute)) && CanEdit(property.PropertyType))
+                !property.IsDefined(typeof(JsonIgnoreAttribute)) && CanCapture(property.PropertyType))
             .Select(property => CaptureProperty(component, property))]);
 
-    static PlayRuntimeProperty CaptureProperty(Component component, PropertyInfo property)
+    static PlayRuntimeProperty CaptureProperty(object target, PropertyInfo property)
     {
         try
         {
+            var value = property.GetValue(target);
+            if (!CanEdit(property.PropertyType))
+            {
+                return Summary(property.Name, value switch
+                {
+                    ICollection collection => collection.Count.ToString(CultureInfo.InvariantCulture),
+                    null => "None",
+                    _ => AssetSummary(property.PropertyType, value),
+                });
+            }
             return new PlayRuntimeProperty(property.Name, property.PropertyType.Name,
-                JsonSerializer.Serialize(property.GetValue(component), property.PropertyType, Serializer.JsonOptions),
-                property.SetMethod?.IsPublic == true);
+                JsonSerializer.Serialize(value, property.PropertyType, Serializer.JsonOptions),
+                property.SetMethod?.IsPublic == true && CanEdit(property));
         }
         catch (Exception exception) when (exception is TargetInvocationException or InvalidOperationException or
             JsonException or ArgumentException or NotSupportedException)
         {
             return new PlayRuntimeProperty(property.Name, property.PropertyType.Name, "null", false);
         }
+    }
+
+    static PlayRuntimeProperty Summary(string name, string value) =>
+        new(name, nameof(String), JsonSerializer.Serialize(value), false);
+
+    static bool CanCapture(Type type) => CanEdit(type) || typeof(ICollection).IsAssignableFrom(type)
+        || AssetReferenceType(type) is not null;
+
+    static string AssetSummary(Type type, object value) =>
+        AssetReferenceType(type)?.GetProperty(nameof(AssetReference<Asset>.AssetId))?.GetValue(value) is Guid id
+        && id != Guid.Empty ? id.ToString() : "None";
+
+    static Type? AssetReferenceType(Type type)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(AssetReference<>))
+            {
+                return current;
+            }
+        }
+        return null;
     }
 
     // GetProperty throws AmbiguousMatchException when a derived type hides a base property with `new`, so walk up instead.
@@ -156,6 +197,14 @@ public static class PlayRuntimeState
             }
         }
     }
+
+    internal static IReadOnlySet<Type> ValueTypes => EditableTypes;
+
+    static bool CanEdit(PropertyInfo property) => property.GetIndexParameters().Length == 0 &&
+        property.Name != nameof(IdObject.Id) && CanEdit(property.PropertyType) &&
+        (property.DeclaringType == typeof(Node) && NodeProperties.Any(candidate => candidate.Name == property.Name)
+            || property.DeclaringType == typeof(Component) && property.Name == nameof(Component.IsActive)
+            || !property.IsDefined(typeof(HideAttribute)) && !property.IsDefined(typeof(JsonIgnoreAttribute)));
 
     static bool CanEdit(Type type) => EditableTypes.Contains(type) || type.IsEnum;
 }

@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Fixed: Studio ui hardening
 - Added: tabs navigation
 - Added: links, colors, selection and a toolbar in the Gaya tasks panel #465
 - Added: Gaya command palette #465

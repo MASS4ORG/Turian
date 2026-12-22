@@ -72,26 +72,38 @@ public sealed class NodeSelectionOperations(SceneTreeController sceneTree, NodeI
     }
 
     /// <summary>Moves selected roots beneath a target, refusing cycles and preserving their world transforms.</summary>
-    public void Reparent(IEnumerable<Node> selection, Node target)
+    public void Reparent(IEnumerable<Node> selection, Node target) => Reparent(selection, target, null);
+
+    /// <summary>Moves selected roots to a child insertion index measured before any removal. Null appends.</summary>
+    public void Reparent(IEnumerable<Node> selection, Node target, int? index)
     {
         ArgumentNullException.ThrowIfNull(target);
         var nodes = SelectionService.TopLevelNodes(selection).Where(node => node.Parent is not null).ToArray();
-        if (nodes.Any(node => IsAncestor(node, target)))
+        if (!CanReparent(nodes, target))
         {
             return;
         }
 
         Run("Reparent", nodes.Select(node => node.Parent!).Append(target).Concat(nodes), () =>
         {
+            var insertion = Math.Clamp(index ?? target.Children.Count, 0, target.Children.Count);
             foreach (var node in nodes)
             {
                 var world = node.GlobalTransform;
+                if (ReferenceEquals(node.Parent, target) && target.Children.IndexOf(node) < insertion)
+                {
+                    insertion--;
+                }
                 sceneTree.DetachNode(node);
-                sceneTree.AttachNode(node, target, target.Children.Count);
+                sceneTree.AttachNode(node, target, insertion++);
                 node.GlobalTransform = world;
             }
         });
     }
+
+    /// <summary>Checks that moving these roots beneath the target will not create a cycle.</summary>
+    public static bool CanReparent(IReadOnlyList<Node> nodes, Node target) =>
+        nodes.Count > 0 && !nodes.Any(node => IsAncestor(node, target));
 
     void Run(string label, IEnumerable<Node> owners, Action change)
     {

@@ -53,6 +53,11 @@ sealed partial class SceneTreePanel
     void VisibilityCell(Gui gui, TreeItem item)
     {
         PositionLeadingCell(gui, 0, reserveName: true);
+        if (gui.Pass == Pass.Pass2Render && gui.CurrentNode.Parent is { } row)
+        {
+            // The column provides one callback per visible row. The target and indicator cover the row itself.
+            using (row.Enter()) { DrawRowDrop(gui, item); }
+        }
         if (item.Tag is not Node node) { return; }
         var inherited = view.IsLocallyVisible(node) && !view.IsVisible(node);
         var icon = view.IsVisible(node) ? Icons.Visible : Icons.Hidden;

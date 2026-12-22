@@ -9,6 +9,9 @@ public sealed class RuntimeInspectionTests
     sealed class ProbeComponent : Component
     {
         public int Count { get; set; } = 5;
+        public bool ShowHud { get; set; } = true;
+        public AssetReference<Prefab> Document { get; set; } = new();
+        public List<int> Entries { get; set; } = [1, 2];
     }
 
     sealed class Harness : IDisposable
@@ -59,10 +62,7 @@ public sealed class RuntimeInspectionTests
                 .MakeGenericMethod(messageType).Invoke(null, [new UnboundedChannelOptions()])!;
             controlsField.SetValue(Session, channel);
             Inspection = new RuntimeInspection(Session);
-            UpdateResult(new PlayRuntimeSnapshot(8, new PlayRuntimeNode(Root.Id, Root.Name, true,
-                [new PlayRuntimeComponent(Component.Id, nameof(ProbeComponent), true,
-                    [new PlayRuntimeProperty(nameof(ProbeComponent.Count), "Int32", "5", true)])],
-                [new PlayRuntimeNode(Root.Children[0].Id, "Runtime child", true, [], [])])));
+            UpdateResult(PlayRuntimeState.Capture(Root, 8));
         }
 
         internal void UpdateResult(PlayRuntimeSnapshot snapshot, bool accepted = true)
@@ -122,7 +122,7 @@ public sealed class RuntimeInspectionTests
         }
     }
 
-    /// <summary>The tree and Inspector render copied runtime data, and Apply sends the observed revision.</summary>
+    /// <summary>The runtime Inspector draws typed fields whose edits carry the observed worker revision.</summary>
     [Fact]
     public void RuntimeWidgetsRefreshAndSendRevisionCheckedEdit()
     {
@@ -131,30 +131,32 @@ public sealed class RuntimeInspectionTests
         var rootRow = FindTreeRow(host.Gui.RootNode!, host.Root.Id, 0);
         host.ClickTree(rootRow);
         host.Frame(gui => host.Inspection.RenderInspector(gui, "runtime-doc"));
-        var countButton = Descendants(host.Gui.RootNode!).Single(node => node.Id ==
-            $"runtime/{host.Root.Id}/{host.Component.Id}/Count");
-        host.ClickInspector(countButton);
-        host.Frame(gui => host.Inspection.RenderInspector(gui, "runtime-doc"));
-        var apply = Descendants(host.Gui.RootNode!).Single(node => node.Id == "runtime/inspector/apply");
-        host.ClickInspector(apply);
+        var form = $"runtime/inspector/{host.Root.Id:N}";
+        var component = $"{form}/{host.Component.Id:N}/s0";
+        var nodes = Descendants(host.Gui.RootNode!).ToArray();
+        Assert.Contains(nodes, node => node.Id == $"{form}/body/f0/a0");
+        Assert.Contains(nodes, node => node.Id == $"{component}/f0/num");
+        Assert.Contains(nodes, node => node.Id == $"{component}/f2/editor");
+        Assert.Contains(nodes, node => node.Id == $"{component}/f3/editor");
+        var showHud = nodes.Single(node => node.Id == $"{component}/f1/editor");
+        host.ClickInspector(showHud.Children[0]);
 
         var message = host.ReadControl();
         Assert.Equal("runtime-edit", messageTypeValue(message, "Kind"));
         Assert.Equal(8L, messageTypeValue(message, "ExpectedSceneRevision"));
         Assert.Equal(host.Root.Id, messageTypeValue(message, "ObjectId"));
         Assert.Equal(host.Component.Id, messageTypeValue(message, "ComponentId"));
-        Assert.Equal(nameof(ProbeComponent.Count), messageTypeValue(message, "Member"));
-        Assert.Equal("5", messageTypeValue(message, "JsonValue"));
+        Assert.Equal(nameof(ProbeComponent.ShowHud), messageTypeValue(message, "Member"));
+        Assert.Equal("false", messageTypeValue(message, "JsonValue"));
 
-        host.Component.Count = 7;
         var stale = new PlayRuntimeCommand(host.SessionId, 0, 1,
             (long)messageTypeValue(message, "ExpectedSceneRevision")!,
             (long)messageTypeValue(message, "Sequence")!, host.Root.Id, host.Component.Id,
-            nameof(ProbeComponent.Count), (string)messageTypeValue(message, "JsonValue")!);
+            nameof(ProbeComponent.ShowHud), (string)messageTypeValue(message, "JsonValue")!);
         var staleResult = PlayRuntimeState.Apply(host.Root, 10, stale, out var currentRevision);
         Assert.False(staleResult.Accepted);
         Assert.Equal(10, currentRevision);
-        Assert.Equal(7, host.Component.Count);
+        Assert.True(host.Component.ShowHud);
         host.UpdateResult(staleResult);
         host.Frame(gui => host.Inspection.RenderInspector(gui, "runtime-doc"));
         Assert.Contains(Descendants(host.Gui.RootNode!), node => node.Id == "runtime/inspector/error");

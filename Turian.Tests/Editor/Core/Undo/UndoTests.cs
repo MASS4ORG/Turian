@@ -117,6 +117,22 @@ public class UndoTests
         Assert.Equal([first, second, third], root.Children);
     }
 
+    /// <summary>Inserting a node in the first position can be undone and redone.</summary>
+    [Fact]
+    public void ReparentAtFirstPositionCanUndoAndRedo()
+    {
+        var first = AddChild("First");
+        var second = AddChild("Second");
+        var target = AddChild("Target");
+        var operations = new NodeSelectionOperations(sceneTree, inspector, undo);
+        operations.Reparent([target], root, 0);
+        Assert.Equal(new[] { target, first, second }, root.Children);
+        undo.Undo();
+        Assert.Equal(new[] { first, second, target }, root.Children);
+        undo.Redo();
+        Assert.Equal(new[] { target, first, second }, root.Children);
+    }
+
     /// <summary>Batch reparenting preserves world placement and undo restores hierarchy and local transforms.</summary>
     [Fact]
     public void MultiReparentPreservesWorldAndRejectsCycles()

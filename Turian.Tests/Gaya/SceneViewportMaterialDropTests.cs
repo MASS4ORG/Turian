@@ -60,7 +60,7 @@ public sealed class SceneViewportMaterialDropTests(VulkanFixture fixture) : ICla
 
         internal bool CanTreeDrop(object payload) => (bool)Panel("CanDrop").Invoke(H.TreePanel, [payload])!;
 
-        internal void TreeDrop(TreeItem row, object payload) => Panel("Drop").Invoke(H.TreePanel, [row, payload]);
+        internal void TreeDrop(TreeItem row, object payload) => Panel("Drop").Invoke(H.TreePanel, [row, payload, 0.5f]);
 
         static MethodInfo Panel(string name) =>
             typeof(SceneTreePanel).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!;

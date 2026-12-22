@@ -25,4 +25,8 @@ public readonly record struct ViewportPick(
     ViewportPickSource Source,
     bool Additive,
     bool Toggle,
-    object? Presenter);
+    object? Presenter)
+{
+    /// <summary>Optional policy for selecting the scene node that owns a hit.</summary>
+    public Func<Node, bool>? CanSelectNode { get; init; }
+}

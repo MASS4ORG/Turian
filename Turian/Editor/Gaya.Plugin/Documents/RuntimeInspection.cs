@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Gaya.Plugin.Turian;
 
 /// <summary>
@@ -16,8 +14,11 @@ sealed class RuntimeInspection
     Guid frameSession;
     Guid? selected;
     long snapshotRequested;
-    Edit? edit;
-    string value = "";
+    FormModel? form;
+    PlayRuntimeNode? formNode;
+    long formRevision;
+    bool showRuntimeInspector;
+    FormRenderContext? formContext;
 
     /// <summary>Creates the view and drops its runtime selection whenever the editor's selection changes.</summary>
     /// <param name="session">The play session whose worker supplies the hierarchy.</param>
@@ -38,7 +39,6 @@ sealed class RuntimeInspection
     internal void ClearSelection()
     {
         selected = null;
-        edit = null;
     }
 
     internal bool RenderTree(Gui gui, string? documentId)
@@ -64,7 +64,6 @@ sealed class RuntimeInspection
             if (change.Item.Tag is PlayRuntimeNode node)
             {
                 selected = node.Id;
-                edit = null;
             }
         });
         return true;
@@ -77,61 +76,69 @@ sealed class RuntimeInspection
             return false;
         }
 
-        // Without a runtime node picked, the Inspector shows the editor's own selection.
-        if (selected is not { } id)
+        if (gui.Pass == Pass.Pass1Build)
+        {
+            var snapshot = frameResult?.Snapshot;
+            var node = selected is { } id && snapshot is not null ? Find(snapshot.Root, id) : null;
+            showRuntimeInspector = selected.HasValue && (snapshot is null || node is not null);
+            if (node is not null && snapshot is not null &&
+                (!ReferenceEquals(formNode, node) || formRevision != snapshot.SceneRevision))
+            {
+                var revision = snapshot.SceneRevision;
+                form = PlayRuntimeForms.Build(node, (component, member, json) =>
+                    _ = session.EditRuntimeAsync(revision, node.Id, component, member, json));
+                formNode = node;
+                formRevision = revision;
+            }
+        }
+        if (!showRuntimeInspector)
         {
             return false;
         }
 
-        var snapshot = frameResult?.Snapshot;
-        if (snapshot is null)
+        if (form is null)
         {
             DrawLine(gui, text.T("Loading runtime hierarchy"), "runtime/inspector/status");
             return true;
         }
 
-        if (Find(snapshot.Root, id) is not { } node)
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(4f).Padding(6f, 4f).Enter())
         {
-            return false;
-        }
-
-        DrawMember(gui, snapshot.SceneRevision, node.Id, null, "Name", JsonSerializer.Serialize(node.Name));
-        DrawMember(gui, snapshot.SceneRevision, node.Id, null, "IsActive", JsonSerializer.Serialize(node.IsActive));
-        foreach (var component in node.Components)
-        {
-            DrawLine(gui, component.Type, $"runtime/component/{component.Id}");
-            foreach (var property in component.Properties)
+            gui.ScrollY();
+            TurianForms.ApplyStyle(gui);
+            var context = formContext ??= new FormRenderContext { Translate = text.T };
+            var id = $"runtime/inspector/{formNode!.Id:N}";
+            var header = form.Sections[0];
+            using (gui.Node(-1, ThemeTokens.Current.Scale(24f), $"{id}/header").ExpandWidth()
+                       .Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
             {
-                if (property.Editable)
-                {
-                    DrawMember(gui, snapshot.SceneRevision, node.Id, component.Id, property.Name, property.JsonValue);
-                }
-                else
-                {
-                    DrawLine(gui, text.T("{0}: {1}", text.T(property.Name), property.JsonValue),
-                        $"runtime/{component.Id}/{property.Name}");
-                }
+                gui.ThemedIcon(Icons.SceneNode, ThemeTokens.Current.Text(12));
+                gui.FormFieldEditor(header.EnabledField!, $"{id}/active", context);
+                DrawName(gui, header.Fields[0], id);
             }
-        }
-
-        if (edit is { } draft)
-        {
-            gui.TextInput(ref value, id: "runtime/inspector/value").ExpandWidth();
-            if (gui.Button(text.T("Apply runtime edit"), id: "runtime/inspector/apply").Clicked)
+            gui.FormBody(header with { Fields = [.. header.Fields.Skip(1)] }, $"{id}/body", context);
+            for (var index = 1; index < form.Sections.Count; index++)
             {
-                _ = session.EditRuntimeAsync(draft.Revision, draft.NodeId, draft.ComponentId, draft.Member, value);
-                edit = null;
+                var component = form.Sections[index];
+                gui.Form(new FormModel(component.Target, [component]),
+                    $"{id}/{((PlayRuntimeComponent)component.Target).Id:N}", context);
             }
-            if (gui.Button(text.T("Cancel"), id: "runtime/inspector/cancel").Clicked)
+            if (session.RuntimeError is { } error)
             {
-                edit = null;
+                DrawLine(gui, error, "runtime/inspector/error");
             }
-        }
-        if (session.RuntimeError is { } error)
-        {
-            DrawLine(gui, error, "runtime/inspector/error");
         }
         return true;
+    }
+
+    static void DrawName(Gui gui, FormField field, string id)
+    {
+        var name = (string?)field.GetValue() ?? "";
+        var input = gui.TextInput(ref name, id: $"{id}/name").ExpandWidth().Padding(4);
+        if (input.Submitted && gui.Pass == Pass.Pass2Render)
+        {
+            field.SetValue(name);
+        }
     }
 
     bool Prepare(Gui gui, string? documentId)
@@ -146,7 +153,9 @@ sealed class RuntimeInspection
             {
                 frameSession = session.SessionId;
                 selected = null;
-                edit = null;
+                formNode = null;
+                form = null;
+                formContext = null;
                 tree = new TreeViewState();
                 snapshotRequested = 0;
             }
@@ -167,15 +176,6 @@ sealed class RuntimeInspection
         foreach (var child in node.Children)
         {
             AddRows(child, depth + 1);
-        }
-    }
-
-    void DrawMember(Gui gui, long revision, Guid nodeId, Guid? componentId, string member, string json)
-    {
-        if (gui.Button(text.T("{0}: {1}", text.T(member), json), id: $"runtime/{nodeId}/{componentId}/{member}").Clicked)
-        {
-            edit = new Edit(revision, nodeId, componentId, member);
-            value = json;
         }
     }
 
@@ -204,5 +204,4 @@ sealed class RuntimeInspection
         }
     }
 
-    sealed record Edit(long Revision, Guid NodeId, Guid? ComponentId, string Member);
 }

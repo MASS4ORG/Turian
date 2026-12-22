@@ -46,6 +46,37 @@ public sealed class PlayRuntimeStateTests
         Assert.NotEqual(withComponent, PlayRuntimeState.StructureSignature(root));
     }
 
+    /// <summary>Copies node transform and layer values into the worker snapshot.</summary>
+    [Fact]
+    public void CapturesNodeTransformAndLayers()
+    {
+        var root = new Node
+        {
+            Position = new Vector3(1f, 2f, 3f),
+            Rotation = new Vector3(4f, 5f, 6f),
+            Scale = new Vector3(2f, 3f, 4f),
+            PhysicsLayer = 2,
+            RenderLayer = 3,
+        };
+
+        var snapshot = PlayRuntimeState.Capture(root, 1);
+
+        var form = PlayRuntimeForms.Build(snapshot.Root, (component, member, json) =>
+        {
+            var command = new PlayRuntimeCommand(Guid.Empty, 0, 0, 1, 1, root.Id, component, member, json);
+            Assert.True(PlayRuntimeState.Apply(root, 1, command, out _).Accepted);
+        });
+        var fields = form.Sections[0].Fields;
+        Assert.Equal(root.Position, fields[1].GetValue());
+        Assert.Equal(root.Rotation, fields[2].GetValue());
+        Assert.Equal(root.Scale, fields[3].GetValue());
+        Assert.Equal(root.PhysicsLayer, fields[5].GetValue());
+        Assert.Equal(root.RenderLayer, fields[6].GetValue());
+        var moved = new Vector3(3f, 2f, 1f);
+        fields[1].SetValue(moved);
+        Assert.Equal(moved, root.Position);
+    }
+
     /// <summary>An edit to a property hidden with `new` reaches the derived property without throwing.</summary>
     [Fact]
     public void AppliesEditToPropertyHiddenWithNew()

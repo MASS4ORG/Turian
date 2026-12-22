@@ -23,6 +23,65 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
     static string KeyOf(SceneTreePanel panel, Node node) => ((Dictionary<Node, string>)typeof(SceneTreePanel)
         .GetField("keysByNode", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!)[node];
 
+    /// <summary>The insertion line at either edge of a child marks where a pointer drop will place the node.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DraggingToChildRowEdgeShowsInsertionAndReparents(bool before)
+    {
+        using var harness = new SceneTabsHarness();
+        var scene = harness.Open("scene", "parent", "first");
+        var root = harness.Root(scene);
+        var parent = harness.Node(scene, "parent");
+        var first = harness.Node(scene, "parent", "first");
+        var dragged = new Node { Name = "dragged" };
+        root.Children.Add(dragged);
+        using var panel = TreePanel(harness);
+        var gui = NewGui();
+        void Frame()
+        {
+            surface.Canvas.Clear();
+            InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        }
+        StateOf(panel).DefaultExpandedDepth = 2;
+        Frame();
+        Frame();
+
+        var row = Descendants(gui.RootNode!).Single(node => node.Id == "treeview/row2");
+        var source = Descendants(gui.RootNode!).Single(node => node.Id == "treeview/row3");
+        var edge = new Vector2(row.Rect.Center.X, row.Rect.Y + row.Rect.Height * (before ? 0.1f : 0.9f));
+        gui.Input.MousePosition.Returns(source.Children[0].Rect.Center);
+        gui.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+        gui.Input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+        Frame();
+        gui.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+        gui.Input.MousePosition.Returns(edge);
+        Frame();
+        Frame();
+        Assert.True(gui.IsDragging);
+        using var edgeImage = surface.Snapshot();
+        using var edgePixels = SKBitmap.FromImage(edgeImage);
+        var markerX = (int)(row.Rect.X + row.Rect.W - 12f);
+        var markerY = (int)(before ? row.Rect.Y + 1f : row.Rect.Y + row.Rect.Height - 2f);
+        var edgePixel = edgePixels.GetPixel(markerX, markerY);
+        var style = ExcaliburStyles.DroppableArea(gui);
+        Assert.Equal((SKColor)(style.Accepted ?? ThemeTokens.Current.Accent), edgePixel);
+        gui.Input.MousePosition.Returns(row.Rect.Center);
+        Frame();
+        using var centerImage = surface.Snapshot();
+        using var centerPixels = SKBitmap.FromImage(centerImage);
+        Assert.NotEqual(edgePixel, centerPixels.GetPixel(markerX, markerY));
+        gui.Input.MousePosition.Returns(edge);
+        Frame();
+        gui.Input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
+        Frame();
+
+        Assert.Equal(before ? [dragged, first] : [first, dragged], parent.Children);
+        harness.Undo.Undo();
+        Assert.Equal([parent, dragged], root.Children);
+        Assert.Equal([first], parent.Children);
+    }
+
     /// <summary>Leading row actions keep their own hit targets and do not change selection.</summary>
     [Fact]
     public void TreeActionsLeadNameAndDoNotSelectRow()

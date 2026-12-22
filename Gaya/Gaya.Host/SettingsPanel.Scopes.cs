@@ -4,7 +4,7 @@ namespace Gaya.Host;
 sealed partial class SettingsPanel
 {
     sealed record FormState(object Target, SettingsScope Scope, object Projection,
-        Dictionary<string, object?> Baseline, FormModel Model);
+        Dictionary<string, object?> Baseline, FormModel Model, FormRenderContext GroupedContext);
 
     static string ScopeLabel(SettingsScope value) => value switch
     {

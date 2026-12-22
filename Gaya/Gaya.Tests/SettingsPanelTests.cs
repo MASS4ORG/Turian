@@ -1,3 +1,5 @@
+using MASS4.Attributes;
+
 namespace Gaya.Tests;
 
 /// <summary>
@@ -27,6 +29,42 @@ public sealed class SettingsPanelTests
 
     [EditorSetting("Scene Viewer/Grid", Id = "grid")]
     sealed class GridPage : SamplePage;
+
+    [EditorSetting("Grouped", Id = "grouped", Order = -20)]
+    sealed class GroupedPage
+    {
+        [BoxGroup("Playback")]
+        public bool Muted { get; set; }
+    }
+
+    /// <summary>A contributed page uses AutoFormer group layout and writes through its normal settings form.</summary>
+    [Fact]
+    public void AttributeGroupDrawsAndEditsSettings()
+    {
+        using var app = PluginHost.Load([], NullLogger.Instance);
+        var page = new GroupedPage();
+        app.Settings.Register(page);
+        var panel = app.Panels.All.Single(static p => p.Id == ShellPanels.Settings).Factory(app.Services);
+        var input = Substitute.For<IInputHandler>();
+        input.MousePosition.Returns(new Vector2(-1));
+        var gui = new Gui { Input = input };
+        using var surface = SKSurface.Create(new SKImageInfo(900, 600));
+        var font = Font.FromFamilyName("sans-serif", 14);
+        void Frame() => WorkbenchFrame.Render(gui, surface, font, panel.Render);
+
+        Frame();
+        Frame();
+        var group = Find(gui.RootNode!, "settings/grouped/body/group0/group");
+        Assert.NotNull(group);
+        var editor = Find(group, "settings/grouped/body/group0/f0/editor");
+        Assert.NotNull(editor);
+        input.MousePosition.Returns(new Vector2(editor.Rect.X + 6, editor.Rect.Y + editor.Rect.H / 2));
+        input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+        Frame();
+        input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+        Frame();
+        Assert.True(page.Muted);
+    }
 
     /// <summary>With no plugin loaded, the host contributes the panel, its Edit entry and its shortcut.</summary>
     [Fact]

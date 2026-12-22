@@ -466,7 +466,8 @@ sealed partial class SceneViewport : IDisposable
         if (IsSelectionClick(local, button))
         {
             var pick = new ViewportPick(root, local, ViewportSize, ViewportPickSource.Scene,
-                additiveSelection, toggleSelection, cameraSettings.Gizmos.ShowOverlay ? uiPresenter : null);
+                additiveSelection, toggleSelection, cameraSettings.Gizmos.ShowOverlay ? uiPresenter : null)
+            { CanSelectNode = cameraSettings.View.CanSelect };
             if (pickers?.TryPick(pick) == true)
             {
                 return;

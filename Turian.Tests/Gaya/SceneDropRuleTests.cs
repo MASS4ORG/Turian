@@ -13,7 +13,7 @@ public sealed class SceneDropRuleTests(VulkanFixture fixture) : IClassFixture<Vu
 
     static void DropOnFloorRow(Harness h, Func<List<TreeItem>> rows) =>
         typeof(SceneTreePanel).GetMethod("Drop", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(h.TreePanel,
-            [rows().Single(row => ReferenceEquals(row.Tag, h.Floor)), Harness.Payload(h.TextureEntry)]);
+            [rows().Single(row => ReferenceEquals(row.Tag, h.Floor)), Harness.Payload(h.TextureEntry), 0.5f]);
 
     /// <summary>A drop in the view places one named, selected node with the component, as one undo step of its own name.</summary>
     [Fact]

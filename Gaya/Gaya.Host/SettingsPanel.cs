@@ -278,8 +278,9 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// <summary>Renders a contributed page's description and options beneath its section heading.</summary>
     void Page(Gui gui, SettingsPageDescriptor page)
     {
-        var fields = Form(page, gui.Pass).Sections.SelectMany(section => section.BodyFields).ToList();
-        var shown = fields.Where(field => MatchesFilter(page, field)).ToList();
+        var model = Form(page, gui.Pass);
+        var shown = model.Sections.SelectMany(section => section.BodyFields)
+            .Where(field => MatchesFilter(page, field)).ToList();
         if (shown.Count == 0)
         {
             return;
@@ -289,6 +290,16 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
         var labelWidth = Math.Clamp(
             shown.Max(field => gui.MeasureTextWidth(T(Title(field)), Theme.Text(12))) + Theme.Scale(12f),
             Theme.Scale(96f), Theme.Scale(260f));
+        if (shown.Any(field => field.Attribute<PropertyGroupAttribute>() is not null))
+        {
+            using (gui.Node().ExpandWidth().Enter())
+            {
+                SettingsStyle.ApplyFormStyle(gui, labelWidth);
+                var section = new FormSection(page.Path, model.Target, shown);
+                gui.FormBody(section, $"settings/{page.Id}/body", forms[page.Id].GroupedContext);
+            }
+            return;
+        }
         for (var i = 0; i < shown.Count; i++)
         {
             Option(gui, page, shown[i], $"settings/{page.Id}/field{i}", labelWidth);
@@ -307,7 +318,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// A title and the editor its type asks for, as an Inspector row. A value the selected scope overrides is
     /// marked and offers Revert on right-click; hovering shows the description and where the value comes from.
     /// </summary>
-    void Option(Gui gui, SettingsPageDescriptor page, FormField field, string id, float labelWidth)
+    void Option(Gui gui, SettingsPageDescriptor page, FormField field, string id, float? labelWidth, Action? draw = null)
     {
         var source = SourceOf(page, field);
         var modified = source == scope;
@@ -320,6 +331,8 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
             return;
         }
 
+        var appearance = field.Target as AppearanceSettings;
+        var themeChoice = appearance is not null ? ThemeChoice(field.Name) : null;
         float? rowHeight = custom switch
         {
             null => null,
@@ -339,14 +352,23 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
             gui.Tooltip(gui.CurrentNode, $"{(description.Length > 0 ? T(description) + "\n" : "")}{SourceLabel(source)}",
                 maxWidth: 320);
-            SettingsStyle.ApplyFormStyle(gui, labelWidth);
+            if (draw is not null && custom is null && themeChoice is null &&
+                field.Attribute<EditorSettingAttribute>() is not { Path.Length: > 0 })
+            {
+                draw();
+                return;
+            }
+            if (labelWidth.HasValue)
+            {
+                SettingsStyle.ApplyFormStyle(gui, labelWidth);
+            }
             FormControls.Row(gui, T(title), id, () =>
             {
                 if (custom is not null)
                 {
                     CustomEditor(gui, page, field, id, custom);
                 }
-                else if (field.Target is AppearanceSettings appearance && ThemeChoice(field.Name) is { } choice)
+                else if (appearance is not null && themeChoice is { } choice)
                 {
                     ThemeEditor(gui, field, id, appearance, choice.Available, choice.Category);
                 }
@@ -529,7 +551,24 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
             },
             FailureReporter = ReportFailure,
         });
-        forms[page.Id] = new FormState(page.Target, scope, target, baseline, model);
+        var groupedContext = new FormRenderContext
+        {
+            Translate = T,
+            Drawers = FormContext.Drawers,
+            IsModified = field => ReferenceEquals(field.Target, target) && SourceOf(page, field) == scope,
+            FieldDecorator = (gui, field, id, draw) =>
+            {
+                if (ReferenceEquals(field.Target, target))
+                {
+                    Option(gui, page, field, id, null, draw);
+                }
+                else
+                {
+                    draw();
+                }
+            },
+        };
+        forms[page.Id] = new FormState(page.Target, scope, target, baseline, model, groupedContext);
         return model;
     }
 
