@@ -11,6 +11,7 @@ which plugins are loaded.
 | `Gaya.Sdk` | `MASS4.Gaya.Sdk` | plugins — the contract, and the only Gaya assembly a plugin needs |
 | `MASS4.Bricks` | `MASS4.Bricks` | hosts, engines and stores — brick manifests, sources, resolution, the shared store and registries |
 | `Gaya.Host` | — | the application shell — plugin activation, workbench, docking, layout persistence |
+| `Gaya.App` | — | the `gaya` executable — the window, launch arguments and headless render modes around `Gaya.Host` |
 
 The workbench and Bricks panel assemblies are distributed as DLLs with the application.
 
@@ -38,6 +39,12 @@ is documented in [`docs/decisions/Gaya-Platform.md`](https://github.com/MASS4ORG
 
 Gaya lives in the Turian repository for now and ships on Turian's version (also for now). It does not reference
 Turian in any direction; that boundary is enforced by a test.
+
+## Building
+
+This folder builds on its own: `Directory.Build.props`, `Directory.Build.targets`, `.editorconfig`, `global.json` and `CodeCoverage.runsettings` here are the only build configuration it reads, and `Gaya.slnx` lists every project. `dotnet build Gaya.slnx -p:NoLocalPackages=true` builds against the published Guinevere packages (`GuinevereVersion` in `Directory.Build.props`, floating `7.*`), and `dotnet test` in `Gaya.Tests` runs the tests. To build against a local Guinevere checkout, copy `Directory.Build.local.props.sample` to `Directory.Build.local.props` (ignored by git) and adjust the path; packing or publishing against a local checkout is refused or warned about. The published-package build needs a Guinevere release that contains every API the sources use, so it fails until that release exists.
+
+Run the application with `dotnet run --project Gaya.App -- <folder>`; editing needs an editor brick installed in the studio manifest.
 
 ## Settings
 
@@ -101,6 +108,8 @@ public sealed class NotesPanel : IPanel
 
 `PanelHeaderContext` supplies the panel instance id, translated title, available screen-space rectangle, focus state and host services. The build pass's rectangle comes from the preceding layout; use normal layout nodes for measuring widgets and handle input only during `Pass2Render`. Header clicks focus the panel for scoped shortcuts. Inactive tabs do not render their headers, and panel disposal also releases header-owned state. An annotated Turian user panel implementing `IPanel` uses these rendering methods; reference Gaya.Sdk and Guinevere from an editor-only assembly for custom rendering. Plain annotated objects continue to use reflected forms.
 
+A panel keeps its own options behind the menu button of its header: draw it with `TabMenu.Button`. A settings page that only applies to some workspaces passes a condition to `ISettingsRegistry.Register`; the settings panel lists the page while the condition holds.
+
 ## Editor services
 
 Bricks that edit text or talk to language tools meet only through `Gaya.Sdk`, never through each other's assemblies.
@@ -108,6 +117,7 @@ Bricks that edit text or talk to language tools meet only through `Gaya.Sdk`, ne
 - Documents: a brick contributes `IWorkspaceDocumentKind` through dependency injection and opens an `IWorkspaceDocument` per source, recording its edits in the `IDocumentHistory` of its `DocumentOpenContext`. A document that shows text also implements `INavigableDocument` so a caller can reveal a 1-based line and column.
 - `ISourceOpener` opens a file at a position, in a document kind that claims it or elsewhere otherwise; panels that link to code use it instead of deciding where code opens.
 - `IWorkspaceContext` holds the open folder and well-known properties such as `WorkspaceProperties.DotnetSolution`, and raises `Changed` when either differs. The host registers a default and the code that knows what is open sets it through `IWorkspaceContextWriter`.
+- `IOpenFiles` names the open files. The host closes them when another folder opens and restores the files that folder had; an application whose workspace kind sets `ReplacesDocuments` remembers its own documents instead.
 - `ILanguageServerCatalog` and `IDebugAdapterCatalog` collect the `LanguageServerDefinition` and `DebugAdapterDefinition` objects bricks register, by id, so the brick that runs a server or adapter finds what another brick offers. Registering an id again replaces it, and disposing a registration removes only what it added.
 
 ## API migration

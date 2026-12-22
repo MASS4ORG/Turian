@@ -154,6 +154,7 @@ public static class PluginHost
         RegisterWorkspaceExplorer(services, panels, commands);
         WorkspaceCommands.Register(services, logger, chrome, commands, menus, shortcuts);
         TaskRegistration.Register(services, logger, panels, chrome, commands, menus, shortcuts);
+        GitRegistration.Register(services, logger, panels, chrome, commands, settings);
 
         var args = commandLineArgs ?? [];
         var loaded = new List<string>();

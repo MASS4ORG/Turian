@@ -1,0 +1,8 @@
+*.local.props
+*.user
+.artifacts/
+.local/
+[Bb]in/
+[Oo]bj/
+TestResults/
+coverage*.*

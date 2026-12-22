@@ -2,23 +2,39 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Gaya.Host;
 
-/// <summary>The host's tasks: the catalog, the runner, the Tasks panel, the picker and the commands that drive them.</summary>
+/// <summary>
+/// The host's tasks: the catalog with the workspace's task file as one provider, the runner, the Tasks panel, the picker,
+/// the selector at the right of the application bar and the commands that drive them.
+/// </summary>
 static class TaskRegistration
 {
     const string PickerChromeId = "gaya.tasks.picker";
 
-    /// <summary>Registers the services, the panel, the picker overlay, the commands, their Run menu entries and Ctrl+F5.</summary>
+    // After every other application-bar control, so the selector sits at the far right.
+    const int SelectorOrder = 1000;
+
+    /// <summary>Registers the services, the panel, the picker overlay, the selector, the commands, their Run menu entries and Ctrl+F5.</summary>
     public static void Register(IServiceCollection services, ILogger logger, PanelRegistry panels, ChromeRegistry chrome,
         CommandRegistry commands, MenuRegistry menus, ShortcutService shortcuts)
     {
         // Replaceable by an application that keeps its tasks elsewhere.
-        services.TryAddSingleton<ITaskCatalog>(sp => new TaskCatalog(sp.GetRequiredService<IWorkspaceContext>(), logger));
+        services.TryAddSingleton(sp => new WorkspaceTaskFiles(sp.GetRequiredService<IWorkspaceContext>(), logger));
+        services.TryAddSingleton<ITaskCatalog>(sp =>
+        {
+            var catalog = new TaskCatalog(sp.GetRequiredService<IWorkspaceContext>(), logger);
+            catalog.Register(new WorkspaceTaskFileProvider(sp.GetRequiredService<WorkspaceTaskFiles>()));
+            return catalog;
+        });
         services.TryAddSingleton(_ => new TaskRunner(logger));
         services.TryAddSingleton<ITaskExecutor>(sp => sp.GetRequiredService<TaskRunner>());
-        services.TryAddSingleton(sp => new TaskLauncher(
-            sp.GetRequiredService<ITaskCatalog>(), sp.GetRequiredService<TaskRunner>(), logger));
+        services.TryAddSingleton(sp => new TaskLauncher(sp.GetRequiredService<ITaskCatalog>(),
+            sp.GetRequiredService<TaskRunner>(), logger, sp.GetRequiredService<IWorkspaceContext>(),
+            sp.GetRequiredService<WorkspaceTaskFiles>()));
         services.TryAddSingleton(sp => new TaskPicker(sp.GetRequiredService<TaskLauncher>(),
             sp.GetService<IShellHost>(), sp.GetService<IShellLocalization>()));
+        services.TryAddSingleton(sp => new TaskSelector(sp.GetRequiredService<ITaskCatalog>(),
+            sp.GetRequiredService<TaskRunner>(), sp.GetRequiredService<IWorkspaceContext>(), logger,
+            sp.GetRequiredService<WorkspaceTaskFiles>(), sp.GetService<ISourceOpener>()));
 
         panels.Register(new PanelDescriptor(TaskCommands.PanelId, L("Tasks"), PanelPlacement.Bottom,
             static sp => new TasksPanel(sp.GetRequiredService<TaskRunner>(), sp.GetService<ISourceOpener>(),
@@ -26,6 +42,9 @@ static class TaskRegistration
         { OpenByDefault = false });
         chrome.Register(new ChromeDescriptor(PickerChromeId, ChromeSlot.Overlay,
             static sp => sp.GetRequiredService<TaskPicker>()));
+        chrome.Register(new ChromeDescriptor(TaskSelectorChrome.ChromeId, ChromeSlot.MenuBar,
+            static sp => new TaskSelectorChrome(sp.GetRequiredService<TaskSelector>(), sp.GetService<IShellHost>(),
+                sp.GetService<IShellLocalization>()), Order: SelectorOrder));
 
         Add(commands, menus, new CommandDescriptor(TaskCommands.RunTask, L("Tasks: Run Task…"),
             static sp => sp.GetRequiredService<TaskLauncher>().Request(null, false))
@@ -40,6 +59,10 @@ static class TaskRegistration
             static sp => sp.GetRequiredService<TaskRunner>().TerminateAll(),
             static sp => sp.GetRequiredService<TaskRunner>().HasRunning)
         { MenuLabel = L("Terminate Task") }, 4);
+        Add(commands, menus, new CommandDescriptor(TaskCommands.Edit, L("Tasks: Edit Tasks"),
+            static sp => _ = sp.GetRequiredService<TaskSelector>().EditAsync(),
+            static sp => sp.GetRequiredService<TaskSelector>().CanEdit)
+        { MenuLabel = L("Edit Tasks…") }, 5);
 
         shortcuts.Add(new KeyBinding(TaskCommands.RunApplication, KeyboardKey.F5, KeyModifiers.Ctrl));
     }

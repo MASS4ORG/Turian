@@ -3,7 +3,7 @@ namespace Gaya.Plugin.Turian;
 /// <summary>
 /// The open documents as a tab strip directly under the menu bar, spanning the window the way a browser
 /// does. Drawn with the same <c>TabStrip</c> the dock space uses, so both look alike. A tab marks unsaved edits with a
-/// dot, a read-only source with a lock and a conflicting one with a warning.
+/// dot, a comparison with a plus and minus, a read-only source with a lock and a conflict with a warning.
 /// </summary>
 sealed class DocumentTabsChrome(
     AssetWorkspace workspace,
@@ -42,11 +42,16 @@ sealed class DocumentTabsChrome(
         }
     }
 
-    /// <summary>The theme icons a tab shows ahead of its title, a conflict before a read-only source.</summary>
+    /// <summary>The theme icons a tab shows ahead of its title: a comparison, a conflict, a read-only source.</summary>
     /// <param name="document">The tab.</param>
     public static IEnumerable<string> Markers(AssetWrapper document)
     {
         ArgumentNullException.ThrowIfNull(document);
+
+        if (DiffDocuments.IsDiff(document.Id))
+        {
+            yield return Icons.Diff;
+        }
 
         if (document.Conflict is not null)
         {

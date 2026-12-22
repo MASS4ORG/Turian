@@ -1,7 +1,7 @@
 namespace Turian.Tests;
 
 /// <summary>A contributed document kind for <c>.fake</c> sources, with switches for each way a brick can fail.</summary>
-sealed class FakeDocumentKind : IWorkspaceDocumentKind
+sealed class FakeDocumentKind : IWorkspaceDocumentKind, IDiffDocumentKind
 {
     public const string KindId = "test.fake";
 
@@ -27,6 +27,9 @@ sealed class FakeDocumentKind : IWorkspaceDocumentKind
     public bool CanOpen(string sourcePath) => CheckFailure is { } failure
         ? throw failure
         : sourcePath.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    public IWorkspaceDocument OpenDiff(IFileComparison comparison, DocumentOpenContext context) => Open(context);
 
     /// <inheritdoc />
     public IWorkspaceDocument Open(DocumentOpenContext context)

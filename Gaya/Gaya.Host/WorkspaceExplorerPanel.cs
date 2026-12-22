@@ -28,13 +28,12 @@ public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISource
 
         if (model.SelectedView is null)
         {
-            gui.DrawText(L("Open a workspace to browse its files."));
             return;
         }
 
         if (openingError is { } message)
         {
-            gui.DrawText(message);
+            gui.DrawText(message, ThemeTokens.Current.Text(12f), ThemeTokens.Current.Error);
         }
         gui.TreeView(state, rows, OnClick, id: PanelId + "/tree");
     }

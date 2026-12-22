@@ -142,6 +142,11 @@ public sealed class WorkspaceDocumentStudioTests : IDisposable
         Assert.Equal([Icons.Lock], DocumentTabsChrome.Markers(locked));
         document.ConflictWith("changed on disk");
         Assert.Equal([Icons.LogWarning, Icons.Lock], DocumentTabsChrome.Markers(locked));
+        var comparison = Substitute.For<IFileComparison>();
+        comparison.Id.Returns("a");
+        comparison.Path.Returns("a.fake");
+        Assert.True(project.Workspace.OpenDiff(comparison));
+        Assert.Equal(Icons.Diff, DocumentTabsChrome.Markers(project.Workspace.Active!).First());
     }
 
     /// <summary>The strip draws every kind of tab; picking one activates it and middle-clicking one closes it.</summary>

@@ -21,7 +21,7 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
     /// <summary>Where the document's edits are recorded, which Undo and Redo act on while the tab is active.</summary>
     public IDocumentHistory History { get; }
 
-    /// <summary>How a contributed document was opened, so it can be opened again; null for an asset tab.</summary>
+    /// <summary>How a contributed document was opened, so it can be opened again; null for an asset tab or a comparison.</summary>
     internal ContributedOrigin? Origin { get; }
 
     /// <inheritdoc />
@@ -86,7 +86,7 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
     }
 
     internal AssetWrapper(IWorkspaceDocument document, IDocumentHistory history, bool readOnly,
-        ContributedOrigin origin)
+        ContributedOrigin? origin)
     {
         contributed = document;
         History = history;

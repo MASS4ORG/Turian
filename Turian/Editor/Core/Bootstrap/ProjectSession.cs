@@ -338,11 +338,6 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
     void RestoreSession(AppSettings settings)
     {
         var session = services.GetRequiredService<WorkspaceSessionStore>().Load(settings.ProjectAbsoluteDir);
-        if (session.OpenAssetIds.Count == 0)
-        {
-            return;
-        }
-
         var database = services.GetRequiredService<AssetDatabase>();
         var workspace = services.GetRequiredService<AssetWorkspace>();
 
@@ -357,7 +352,16 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
             workspace.Open(asset);
         }
 
-        if (session.ActiveAssetId is { } activeId && Resolve(database, activeId) is { } active)
+        foreach (var file in session.OpenFiles ?? [])
+        {
+            workspace.Open(Path.Combine(settings.ProjectAbsoluteDir, file));
+        }
+
+        if (session.ActiveFile is { } activeFile)
+        {
+            workspace.Open(Path.Combine(settings.ProjectAbsoluteDir, activeFile));
+        }
+        else if (session.ActiveAssetId is { } activeId && Resolve(database, activeId) is { } active)
         {
             workspace.Open(active);
         }

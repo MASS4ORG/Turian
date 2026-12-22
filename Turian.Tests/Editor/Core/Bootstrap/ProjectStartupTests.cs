@@ -70,6 +70,10 @@ public sealed class ProjectStartupTests
             var prefab = services.GetRequiredService<AssetDatabase>().GetAssetsSnapshot()
                 .Select(AssetReferenceQuery.CreateAsset).OfType<Prefab>().First();
             workspace.Open(prefab);
+            using var kind = services.GetRequiredService<WorkspaceDocumentKindRegistry>().Add(new FakeDocumentKind());
+            var notes = Path.Combine(first, "notes.fake");
+            File.WriteAllText(notes, "");
+            workspace.Open(notes);
             session.QueueOpen(second);
             Assert.Equal(first, session.Settings!.ProjectAbsoluteDir);
             session.TickStartup();
@@ -80,8 +84,13 @@ public sealed class ProjectStartupTests
             Assert.False(session.IsOpening);
             var saved = services.GetRequiredService<WorkspaceSessionStore>().Load(first);
             Assert.Contains(prefab.Id, saved.OpenAssetIds);
+            Assert.Equal(["notes.fake"], saved.OpenFiles);
+            Assert.DoesNotContain(workspace.Documents, static document => document.Title == "notes");
             Assert.Contains(tasks.Snapshot(), static task => task.Label == "Checking assets" && task.UnitsTotal > 0);
             Assert.Contains(tasks.Snapshot(), static task => task.Label == "Indexing assets" && task.UnitsTotal > 0);
+
+            Assert.True(session.Open(first));
+            Assert.Equal("notes", workspace.Active!.Title);
         }
         finally
         {

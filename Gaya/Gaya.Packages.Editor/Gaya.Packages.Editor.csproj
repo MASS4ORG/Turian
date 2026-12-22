@@ -23,7 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
     <ItemGroup>

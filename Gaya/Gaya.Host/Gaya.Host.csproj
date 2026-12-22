@@ -32,11 +32,11 @@
 
     <!-- External libraries -->
     <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
-        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
-        <PackageReference Include="MASS4.Autoformers.Excalibur" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
-        <PackageReference Include="MASS4.Guinevere.Styling" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
-        <PackageReference Include="MASS4.Guinevere.Svg" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(ExtensionsVersion)" />
+        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Autoformers.Excalibur" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Styling" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Svg" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
 </Project>

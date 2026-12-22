@@ -15,8 +15,9 @@ public class StudioContributionsTests
         var context = Substitute.For<IPluginContext>();
         context.CommandLineArgs.Returns([]);
         context.Services.Returns(services);
-        context.Settings.When(registry => registry.Register(Arg.Any<object>()))
-            .Do(call => pages.Add(new SettingsPageDescriptor(call.Arg<object>())));
+        context.Settings.When(registry => registry.Register(Arg.Any<object>(), Arg.Any<Func<bool>>()))
+            .Do(call => pages.Add(new SettingsPageDescriptor(call.Arg<object>())
+            { VisibleWhen = call.Arg<Func<bool>>() }));
         new GayaPlugin().Configure(context);
         var page = Assert.Single(pages, item => item.Id == "gaya.turian.sceneGrid");
         var settings = Assert.IsType<SceneGridSettings>(page.Target);
@@ -24,6 +25,7 @@ public class StudioContributionsTests
         var camera = provider.GetRequiredService<EditorCameraSettings>();
         Assert.Same(settings, camera.Grid);
         Assert.Equal("Scene Viewer/Grid", page.Path);
+        Assert.False(page.VisibleWhen!());
         Assert.Same(camera.Gizmos, pages.Single(item => item.Id == "gaya.turian.sceneGizmos").Target);
         Assert.Same(camera.Tools, pages.Single(item => item.Id == "gaya.turian.sceneTransform").Target);
         var environment = pages.Single(item => item.Id == "gaya.turian.sceneViewer");

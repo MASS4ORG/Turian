@@ -11,8 +11,10 @@ public sealed class OpenCSharpProjectChromeTests
         const string commandId = "gaya.turian.openCSharpProject";
         using var frame = new WorkbenchFrame();
         var commands = Substitute.For<ICommandDispatcher>();
+        var project = new SettingsService();
+        project.Set(new AppSettings { ProjectAbsoluteDir = "/project" });
         using var services = new ServiceCollection().AddSingleton(commands).AddSingleton<StudioLocalization>()
-            .BuildServiceProvider();
+            .AddSingleton(project).BuildServiceProvider();
         var toolbar = Assert.Single(StudioContributionsTests.Configure().Chrome,
             descriptor => descriptor.Id == "gaya.turian.openCSharpProjectToolbar");
         frame.Chrome.Register(toolbar with { Factory = _ => toolbar.Factory(services) });

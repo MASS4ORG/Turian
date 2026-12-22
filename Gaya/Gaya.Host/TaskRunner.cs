@@ -45,11 +45,13 @@ public sealed class TaskRunner(ILogger logger) : ITaskExecutor, IDisposable
     /// <summary>Starts a task, restarting it when its previous run is still going.</summary>
     /// <param name="task">The task to run.</param>
     /// <returns>The new run, which is already current.</returns>
-    public TaskRun Start(WorkspaceTask task)
+    public TaskRun Start(WorkspaceTask task) => Start(task, true, null, null);
+
+    TaskRun Start(WorkspaceTask task, bool makeCurrent, TaskRunContext? context, IReadOnlyList<string>? ancestry)
     {
         ArgumentNullException.ThrowIfNull(task);
 
-        var run = new TaskRun(task, logger);
+        var run = new TaskRun(task, logger, context, ancestry);
         TaskRun? previous;
         lock (gate)
         {
@@ -65,11 +67,14 @@ public sealed class TaskRunner(ILogger logger) : ITaskExecutor, IDisposable
                 runs.Add(run);
             }
 
-            current = run;
+            if (makeCurrent)
+            {
+                current = run;
+            }
         }
 
         run.Changed += OnRunChanged;
-        _ = run.ExecuteAsync(previous is { IsRunning: true } ? previous : null);
+        _ = run.ExecuteAsync(previous is { IsRunning: true } ? previous : null, StartPrerequisite);
         Changed?.Invoke();
         return run;
     }
@@ -150,6 +155,10 @@ public sealed class TaskRunner(ILogger logger) : ITaskExecutor, IDisposable
 
         TerminateAll();
     }
+
+    // A prerequisite keeps its own run and output, which the panel's run buttons show, without taking the panel from its task.
+    TaskRun StartPrerequisite(WorkspaceTask task, TaskRunContext context, IReadOnlyList<string> ancestry) =>
+        Start(task, false, context, ancestry);
 
     void OnRunChanged() => Changed?.Invoke();
 }

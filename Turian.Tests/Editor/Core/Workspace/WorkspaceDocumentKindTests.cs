@@ -72,6 +72,42 @@ public sealed class WorkspaceDocumentKindTests : IDisposable
         Assert.Empty(project.Reported());
     }
 
+    static IFileComparison Comparison(string name)
+    {
+        var comparison = Substitute.For<IFileComparison>();
+        comparison.Id.Returns(name);
+        comparison.Path.Returns(name);
+        return comparison;
+    }
+
+    /// <summary>
+    /// A comparison opens read-only beside the edited file, gives its tab to the next one unless it is kept, and
+    /// closes for good with its kind.
+    /// </summary>
+    [Fact]
+    public void ComparisonsAreTabsOfTheirKind()
+    {
+        Assert.False(Workspace.OpenDiff(Comparison("none")));
+        var registration = project.Registry.Add(project.Kind);
+        var (menu, _) = project.OpenFake("menu");
+
+        Assert.True(Workspace.OpenDiff(Comparison("a"), keep: false));
+        Assert.True(Workspace.OpenDiff(Comparison("b"), keep: false));
+        Assert.True(Workspace.OpenDiff(Comparison("b"), keep: true));
+        Assert.True(Workspace.OpenDiff(Comparison("c"), keep: false));
+
+        Assert.Equal([menu.Id, "diff:b", "diff:c"], Workspace.Documents.Select(static tab => tab.Id));
+        Assert.Equal("diff:c", Workspace.Active!.Id);
+        Assert.True(Workspace.Active.IsReadOnly);
+        Assert.Equal([Guid.Parse(menu.Id)], Workspace.Capture().OpenAssetIds);
+
+        registration.Dispose();
+        Assert.Empty(Workspace.Documents);
+        project.Registry.Add(new FakeDocumentKind { OpenFailure = new IOException("no") });
+        Assert.False(Workspace.OpenDiff(Comparison("a")));
+        Assert.Empty(Workspace.Documents);
+    }
+
     /// <summary>A tab the user picked while a kind was away stays in front when the kind returns.</summary>
     [Fact]
     public void AReturningKindDoesNotStealTheTabTheUserPicked()

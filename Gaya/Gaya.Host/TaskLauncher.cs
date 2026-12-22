@@ -4,16 +4,47 @@ namespace Gaya.Host;
 /// The state behind the task commands and the task picker: it asks the catalog for the tasks of the open workspace,
 /// then either starts a group's default task or lists the tasks to choose from. Used from the UI thread only.
 /// </summary>
-/// <param name="catalog">Where the tasks come from.</param>
-/// <param name="runner">Starts the chosen task.</param>
-/// <param name="logger">Where a failed lookup is reported.</param>
-public sealed class TaskLauncher(ITaskCatalog catalog, TaskRunner runner, ILogger logger)
+public sealed class TaskLauncher
 {
+    readonly ITaskCatalog catalog;
+    readonly TaskRunner runner;
+    readonly ILogger logger;
+    readonly WorkspaceTaskFiles? files;
     Task<IReadOnlyList<WorkspaceTask>>? loading;
     CancellationTokenSource? cancellation;
     WorkspaceTaskGroup? group;
     bool runDefault;
     IReadOnlyList<WorkspaceTask> tasks = [];
+    int workspaceVersion;
+    int requestedVersion;
+
+    /// <summary>Creates a launcher.</summary>
+    /// <param name="catalog">Where the tasks come from.</param>
+    /// <param name="runner">Starts the chosen task.</param>
+    /// <param name="logger">Where a failed lookup is reported.</param>
+    /// <param name="workspace">
+    /// The open folder; when it changes, a lookup in progress or a list on screen is dropped, because its tasks belong to
+    /// the folder that was left. Null never drops them.
+    /// </param>
+    /// <param name="files">The workspace's task file, whose problems the picker shows; null shows only failed providers.</param>
+    public TaskLauncher(ITaskCatalog catalog, TaskRunner runner, ILogger logger, IWorkspaceContext? workspace = null,
+        WorkspaceTaskFiles? files = null)
+    {
+        this.catalog = catalog;
+        this.runner = runner;
+        this.logger = logger;
+        this.files = files;
+        if (workspace is not null)
+        {
+            workspace.Changed += () => Interlocked.Increment(ref workspaceVersion);
+        }
+    }
+
+    /// <summary>What is wrong with the tasks, such as an unusable task file; empty when nothing is.</summary>
+    public IReadOnlyList<string> Problems => TaskProblems.Of(catalog, files);
+
+    /// <summary>Whether the workspace changed since the tasks were asked for, so what the picker holds is out of date.</summary>
+    public bool IsStale => requestedVersion != Volatile.Read(ref workspaceVersion);
 
     /// <summary>Whether the picker is showing.</summary>
     public bool IsOpen { get; private set; }
@@ -46,6 +77,7 @@ public sealed class TaskLauncher(ITaskCatalog catalog, TaskRunner runner, ILogge
         Query = string.Empty;
         Status = string.Empty;
         IsOpen = !runDefault;
+        requestedVersion = Volatile.Read(ref workspaceVersion);
         loading = catalog.GetTasksAsync(cancellation.Token);
     }
 
@@ -53,6 +85,13 @@ public sealed class TaskLauncher(ITaskCatalog catalog, TaskRunner runner, ILogge
     /// <returns>The run it started, when the lookup ended in a task to run.</returns>
     public TaskRun? Update()
     {
+        if (IsStale && (IsOpen || loading is not null))
+        {
+            // The tasks were asked for in a folder that is no longer open.
+            Close();
+            return null;
+        }
+
         if (loading is not { IsCompleted: true } finished)
         {
             return null;

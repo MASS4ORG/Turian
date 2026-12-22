@@ -96,6 +96,10 @@ public sealed class EditorSettings : IEditorSettings
     /// <inheritdoc />
     public void Register(object target) => RegisterPage(new SettingsPageDescriptor(target));
 
+    /// <inheritdoc />
+    public void Register(object target, Func<bool> visibleWhen) =>
+        RegisterPage(new SettingsPageDescriptor(target) { VisibleWhen = visibleWhen });
+
     internal void RegisterPage(SettingsPageDescriptor page)
     {
         Resolve(page);

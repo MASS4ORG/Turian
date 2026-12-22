@@ -5,7 +5,7 @@ namespace Gaya.Plugin.Turian;
 /// a project's bricks, which load after Studio starts, so the pages are published again whenever new brick assemblies
 /// arrive.
 /// </summary>
-sealed class PlatformSettingsBridge(ISettingsRegistry settings)
+sealed class PlatformSettingsBridge(ISettingsRegistry settings, Func<bool> hasProject)
 {
     int published = -1;
 
@@ -22,7 +22,7 @@ sealed class PlatformSettingsBridge(ISettingsRegistry settings)
         // Registering a page again replaces it, keeping the values already filled into the platform's instance.
         foreach (var page in BuildPlatforms.All().Select(static platform => platform.UserSettings).OfType<object>())
         {
-            settings.Register(page);
+            settings.Register(page, hasProject);
         }
     }
 }

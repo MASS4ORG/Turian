@@ -12,6 +12,7 @@ public sealed class TaskRun
     readonly Lock gate = new();
     readonly List<TaskOutputLine> lines = [];
     readonly TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    readonly List<TaskRun> prerequisiteRuns = [];
     readonly ILogger logger;
     Process? process;
     TaskOutputLine[]? snapshot;
@@ -20,12 +21,24 @@ public sealed class TaskRun
     bool running = true;
     bool terminated;
 
-    internal TaskRun(WorkspaceTask task, ILogger logger)
+    internal TaskRun(WorkspaceTask task, ILogger logger, TaskRunContext? context = null,
+        IReadOnlyList<string>? ancestry = null)
     {
         Definition = task;
         this.logger = logger;
+        Context = context ?? new TaskRunContext();
+        Ancestry = ancestry ?? [];
         Started = DateTimeOffset.Now;
     }
+
+    /// <summary>Starts the run of a prerequisite inside the context and ancestry of the run that needs it.</summary>
+    internal delegate TaskRun PrerequisiteStarter(WorkspaceTask task, TaskRunContext context, IReadOnlyList<string> ancestry);
+
+    // Shared by this run and every prerequisite run below the top-level one.
+    TaskRunContext Context { get; }
+
+    // The ids of the runs this one is a prerequisite of, outermost first; a prerequisite among them would be a cycle.
+    IReadOnlyList<string> Ancestry { get; }
 
     /// <summary>The task this run started.</summary>
     public WorkspaceTask Definition { get; }
@@ -97,10 +110,14 @@ public sealed class TaskRun
         }
     }
 
-    /// <summary>Stops the process and everything it started. Does nothing once the run finished.</summary>
+    /// <summary>
+    /// Stops the process and everything it started, and the prerequisites it is waiting for. Does nothing once the run
+    /// finished.
+    /// </summary>
     public void Terminate()
     {
         Process? target;
+        TaskRun[] waitingFor;
         lock (gate)
         {
             if (!running)
@@ -110,17 +127,19 @@ public sealed class TaskRun
 
             terminated = true;
             target = process;
+            waitingFor = [.. prerequisiteRuns];
         }
 
         Kill(target);
+        Array.ForEach(waitingFor, static run => run.Terminate());
     }
 
-    internal async Task ExecuteAsync(TaskRun? previous)
+    internal async Task ExecuteAsync(TaskRun? previous, PrerequisiteStarter? startPrerequisite = null)
     {
         try
         {
             await WaitForAsync(previous).ConfigureAwait(false);
-            if (!WasTerminated)
+            if (!WasTerminated && await RunPrerequisitesAsync(startPrerequisite).ConfigureAwait(false) && !WasTerminated)
             {
                 await RunProcessAsync().ConfigureAwait(false);
             }
@@ -134,6 +153,87 @@ public sealed class TaskRun
         {
             Finish(-1);
         }
+    }
+
+    // Runs the task's prerequisites to their end; false when one failed or was stopped, so the task must not start.
+    async Task<bool> RunPrerequisitesAsync(PrerequisiteStarter? start)
+    {
+        if (Definition.Prerequisites is not { Count: > 0 } prerequisites || start is null)
+        {
+            return true;
+        }
+
+        if (Definition.PrerequisitesInParallel)
+        {
+            var runs = prerequisites.Select(prerequisite => StartPrerequisite(prerequisite, start)).OfType<TaskRun>().ToList();
+            await Task.WhenAll(runs.Select(static run => run.Completion)).ConfigureAwait(false);
+            var succeeded = runs.Select(Succeeded).ToList();
+            return succeeded.All(static ok => ok) && runs.Count == prerequisites.Count;
+        }
+
+        foreach (var prerequisite in prerequisites)
+        {
+            if (StartPrerequisite(prerequisite, start) is not { } run)
+            {
+                return false;
+            }
+
+            await run.Completion.ConfigureAwait(false);
+            if (!Succeeded(run))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    TaskRun? StartPrerequisite(WorkspaceTask prerequisite, PrerequisiteStarter start)
+    {
+        if (WasTerminated)
+        {
+            return null;
+        }
+
+        if (prerequisite.Id == Definition.Id || Ancestry.Contains(prerequisite.Id))
+        {
+            Add($"Prerequisite \"{prerequisite.Label}\" depends on \"{Definition.Label}\" in turn; "
+                + $"\"{Definition.Label}\" did not start.", true);
+            return null;
+        }
+
+        Add($"Running prerequisite \"{prerequisite.Label}\"…", false);
+        var ancestry = new List<string>(Ancestry) { Definition.Id };
+        var run = Context.GetOrStart(prerequisite, () => start(prerequisite, Context, ancestry));
+        bool stop;
+        lock (gate)
+        {
+            prerequisiteRuns.Add(run);
+            stop = terminated;
+        }
+
+        if (stop)
+        {
+            run.Terminate();
+        }
+
+        return run;
+    }
+
+    bool Succeeded(TaskRun run)
+    {
+        if (run.ExitCode == 0 && !run.WasTerminated)
+        {
+            return true;
+        }
+
+        if (!WasTerminated)
+        {
+            var how = run.WasTerminated ? "was stopped" : $"failed with exit code {run.ExitCode}";
+            Add($"Prerequisite \"{run.Definition.Label}\" {how}; \"{Definition.Label}\" did not start.", true);
+        }
+
+        return false;
     }
 
     static async Task WaitForAsync(TaskRun? previous)

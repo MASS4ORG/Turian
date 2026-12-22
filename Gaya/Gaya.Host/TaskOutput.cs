@@ -20,9 +20,12 @@ public sealed record TaskOutputLine(string Text, bool IsError, IReadOnlyList<Tas
 /// <summary>Turns the raw text of a process into display lines: removes terminal escapes and finds source locations.</summary>
 public static partial class TaskOutputText
 {
-    // Rooted Windows paths may hold spaces; anything else ends at the first space. Both end in a file extension.
+    // Rooted paths may hold spaces; anything else ends at the first space. Both end in a file extension.
+    const string RootedUnixPath = @"(?<path>/[^<>:""|?*\r\n()]*?\.[A-Za-z]\w*)";
     const string FilePath = @"(?<path>[A-Za-z]:[\\/][^<>:""|?*\r\n()]*?\.[A-Za-z]\w*|[^\s<>:""|?*()\[\]]*\.[A-Za-z]\w*)";
     const string NotInsideAWord = @"(?<![\w/\\.:\-])";
+    const string InParentheses = @"\((?<line>\d+)(?:,(?<col>\d+))?(?:,\d+(?:,\d+)?)?\)";
+    const string AfterColon = @":(?:line )?(?<line>\d+)(?::(?<col>\d+))?";
 
     /// <summary>Removes colour and cursor escapes, and the text a carriage return overwrote.</summary>
     /// <param name="text">The raw line.</param>
@@ -74,8 +77,9 @@ public static partial class TaskOutputText
         return links;
     }
 
-    static IEnumerable<Match> Candidates(string text) =>
-        Parenthesized().Matches(text).Concat(Colon().Matches(text));
+    // The reading with spaces comes first; when no such file exists, the one that ends at a space still can.
+    static IEnumerable<Match> Candidates(string text) => RootedParenthesized().Matches(text)
+        .Concat(RootedColon().Matches(text)).Concat(Parenthesized().Matches(text)).Concat(Colon().Matches(text));
 
     static string? Resolve(string path, string? baseDirectory, Func<string, bool> exists)
     {
@@ -98,9 +102,15 @@ public static partial class TaskOutputText
     [GeneratedRegex(@"\x1B\[[0-?]*[ -/]*[@-~]|\x1B\][^\x07\x1B]*(?:\x07|\x1B\\)|\x1B[@-Z\\-_]")]
     private static partial Regex Escapes();
 
-    [GeneratedRegex(NotInsideAWord + FilePath + @"\((?<line>\d+)(?:,(?<col>\d+))?(?:,\d+(?:,\d+)?)?\)")]
+    [GeneratedRegex(NotInsideAWord + RootedUnixPath + InParentheses)]
+    private static partial Regex RootedParenthesized();
+
+    [GeneratedRegex(NotInsideAWord + RootedUnixPath + AfterColon)]
+    private static partial Regex RootedColon();
+
+    [GeneratedRegex(NotInsideAWord + FilePath + InParentheses)]
     private static partial Regex Parenthesized();
 
-    [GeneratedRegex(NotInsideAWord + FilePath + @":(?:line )?(?<line>\d+)(?::(?<col>\d+))?")]
+    [GeneratedRegex(NotInsideAWord + FilePath + AfterColon)]
     private static partial Regex Colon();
 }

@@ -88,6 +88,36 @@ public static class Icons
     /// <summary>A favorite item.</summary>
     public const string Favorite = "ui.favorite";
 
+    /// <summary>The current one of a list.</summary>
+    public const string Check = "ui.check";
+
+    /// <summary>Choose how something is shown.</summary>
+    public const string Options = "ui.options";
+
+    /// <summary>A file that is new since the last commit.</summary>
+    public const string GitAdded = "git.added";
+
+    /// <summary>A file that changed since the last commit.</summary>
+    public const string GitModified = "git.modified";
+
+    /// <summary>A file that was removed since the last commit.</summary>
+    public const string GitDeleted = "git.deleted";
+
+    /// <summary>A file that was renamed since the last commit.</summary>
+    public const string GitRenamed = "git.renamed";
+
+    /// <summary>A file with an unresolved merge conflict.</summary>
+    public const string GitConflict = "git.conflict";
+
+    /// <summary>A Git branch.</summary>
+    public const string GitBranch = "git.branch";
+
+    /// <summary>A Git worktree.</summary>
+    public const string GitWorktree = "git.worktree";
+
+    /// <summary>A document that compares two versions of a file.</summary>
+    public const string Diff = "document.diff";
+
     /// <summary>A folder.</summary>
     public const string AssetFolder = "asset.folder";
 
@@ -150,7 +180,9 @@ public static class Icons
     [
         SceneSelect, SceneMove, SceneRotate, SceneScale, SceneTransform, SceneFrame, SceneSnap, SceneProjection,
         SceneNode, PlayStart, PlayPause, PlayStop, PlayRestart, PlayStep, CaretRight, CaretDown, Close, Orientation, External,
-        Revert, Lock, Unlock, Visible, Hidden, Favorite, AssetFolder, AssetFile, AssetScene, AssetMaterial, AssetData, AssetImage,
+        Revert, Lock, Unlock, Visible, Hidden, Favorite, Check, Options, GitAdded, GitModified, GitDeleted, GitRenamed,
+        GitConflict, GitBranch, GitWorktree, Diff, AssetFolder, AssetFile, AssetScene, AssetMaterial, AssetData,
+        AssetImage,
         AssetModel, AssetScript, AssetText, AssetUiDocument, AssetStyleSheet, PrefabInstance, PrefabNested,
         PrefabVariant, PrefabMissing, LogError, LogWarning, LogInfo, LogDebug,
     ];

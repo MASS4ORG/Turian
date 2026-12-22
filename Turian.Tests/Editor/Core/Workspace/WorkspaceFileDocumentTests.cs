@@ -1,6 +1,8 @@
 namespace Turian.Tests.Editor;
 
-/// <summary>Files without asset metadata open as documents under a path id, read-only outside the project.</summary>
+/// <summary>
+/// Files without asset metadata open as documents under a path id, read-only outside the open folder.
+/// </summary>
 [Collection(SerialTests.Name)]
 public sealed class WorkspaceFileDocumentTests : IDisposable
 {
@@ -109,16 +111,18 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
         }
     }
 
-    /// <summary>With no project open every such file is read-only.</summary>
+    /// <summary>A folder without a project is as editable as a project, and so is a file opened on its own.</summary>
     [Fact]
-    public void WithoutAProjectEveryFileIsReadOnly()
+    public void WithoutAProjectTheFilesOfTheOpenFolderAreEditable()
     {
-        using var workspace = new AssetWorkspace(new AssetManager(), new SettingsService(), [project.Kind]);
+        var context = new WorkspaceContext();
+        using var services = new ServiceCollection().AddSingleton<IWorkspaceContext>(context).BuildServiceProvider();
+        using var workspace = new AssetWorkspace(new AssetManager(), new SettingsService(), [project.Kind], services);
 
-        var tab = workspace.Open(Outside("loose.fake"))!;
-
-        Assert.True(tab.IsReadOnly);
-        Assert.StartsWith(DocumentIds.FilePrefix, tab.Id, StringComparison.Ordinal);
+        Assert.False(workspace.Open(Outside("loose.fake"))!.IsReadOnly);
+        context.Set(outside, new Dictionary<string, string>());
+        Assert.False(workspace.Open(Outside("mine.fake"))!.IsReadOnly);
+        Assert.True(workspace.Open(Inside("other.fake"))!.IsReadOnly);
     }
 
     /// <summary>The caller can still ask for read-only inside the project.</summary>
@@ -149,9 +153,11 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
         Assert.Equal(DocumentIds.ForAsset(asset.Id), Workspace.Open(path)!.Id);
     }
 
-    /// <summary>A session keeps the asset documents and skips the ones opened by path, without losing the others.</summary>
+    /// <summary>
+    /// A session keeps the asset documents by id and the ones opened by path relative to the project.
+    /// </summary>
     [Fact]
-    public void CaptureSkipsDocumentsWithoutAnAsset()
+    public void CaptureKeepsAssetsAndFiles()
     {
         var (_, first) = project.OpenFake("first");
         var scene = Workspace.Open(project.Source("level.prefab").Path)!;
@@ -162,6 +168,8 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
 
         Assert.Equal([Guid.Parse(first.Id), Guid.Parse(scene.Id)], session.OpenAssetIds);
         Assert.Null(session.ActiveAssetId);
+        Assert.Equal([Path.GetRelativePath(project.Root, Outside("loose.fake"))], session.OpenFiles);
+        Assert.Equal(session.OpenFiles![0], session.ActiveFile);
     }
 
     /// <summary>A file document comes back with its kind, under the same id and read-only state.</summary>

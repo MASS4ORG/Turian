@@ -28,6 +28,27 @@ static class TaskTestProcesses
         ? new ProcessLaunch("cmd.exe", ["/c", "echo", $"%{name}%"], null, new Dictionary<string, string> { [name] = value })
         : new ProcessLaunch("sh", ["-c", $"echo \"${name}\""], null, new Dictionary<string, string> { [name] = value });
 
+    /// <summary>A process that appends a line to <c>order.txt</c> in <paramref name="folder"/>, without spaces around it.</summary>
+    public static ProcessLaunch Note(string folder, string text) => OperatingSystem.IsWindows()
+        ? new ProcessLaunch("cmd.exe", ["/c", $"echo {text}>>order.txt"], folder, null)
+        : new ProcessLaunch("sh", ["-c", $"echo {text} >> order.txt"], folder, null);
+
+    /// <summary>The lines the <see cref="Note"/> processes wrote, oldest first; empty when none did.</summary>
+    public static string[] Notes(string folder) => File.Exists(Path.Combine(folder, "order.txt"))
+        ? [.. File.ReadAllLines(Path.Combine(folder, "order.txt")).Select(static line => line.Trim())]
+        : [];
+
+    /// <summary>Waits for a condition, failing the test instead of hanging.</summary>
+    public static async Task Until(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The condition was not met in time.");
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>A task over a launch.</summary>
     public static WorkspaceTask Define(string id, ProcessLaunch launch, WorkspaceTaskGroup group = WorkspaceTaskGroup.Other,
         bool isDefault = false) => new(id, id, group, launch, isDefault);

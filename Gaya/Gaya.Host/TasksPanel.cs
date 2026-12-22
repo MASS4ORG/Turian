@@ -41,7 +41,6 @@ public sealed class TasksPanel(TaskRunner runner, ISourceOpener? opener, ILogger
         var run = runner.Current;
         if (run is null)
         {
-            gui.DrawText(T(L("No task has run yet. Use Tasks: Run Task… to start one.")), centerInRect: false);
             return;
         }
 

@@ -4,7 +4,8 @@ namespace Gaya.Host;
 /// The default <see cref="IFileDialogService"/>: one file dialog in the workbench overlay, shared by every caller
 /// because the dialog is modal. An application with its own dialog registers that service instead.
 /// </summary>
-public sealed class FileDialogService : IFileDialogService, IChromeItem
+/// <param name="localization">Translates the place names the dialog lists; null keeps English.</param>
+public sealed class FileDialogService(IShellLocalization? localization = null) : IFileDialogService, IChromeItem
 {
     const float DialogWidth = 840f;
     const float DialogHeight = 460f;
@@ -17,6 +18,7 @@ public sealed class FileDialogService : IFileDialogService, IChromeItem
         ArgumentNullException.ThrowIfNull(request);
         state.Open(request with
         {
+            Places = request.Places ?? FilePlaces.ForThisSystem(localization),
             StartPath = request.StartPath ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         });
     }

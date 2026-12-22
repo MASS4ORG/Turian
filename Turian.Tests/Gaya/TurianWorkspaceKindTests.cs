@@ -96,6 +96,47 @@ public sealed class TurianWorkspaceKindTests : IDisposable
         Assert.Equal(plain, harness.Services.GetRequiredService<IWorkspaceContext>().RootPath);
     }
 
+    /// <summary>
+    /// The files open on a plain folder are named and closed together; a project keeps its own session.
+    /// </summary>
+    [Fact]
+    public void OpenFilesBelongToThePlainFolder()
+    {
+        var files = harness.Services.GetRequiredService<IOpenFiles>();
+        using var kind = harness.Services.GetRequiredService<WorkspaceDocumentKindRegistry>()
+            .Add(new FakeDocumentKind());
+        var path = Path.Combine(root, "a.fake");
+        File.WriteAllText(path, "");
+        var closed = 0;
+
+        files.Open(path);
+        Assert.Equal([path], files.Files);
+        Assert.Equal(path, files.Active);
+        files.CloseAll(() => closed++);
+        Assert.Empty(files.Files!);
+        Assert.Null(files.Active);
+        Assert.Equal(1, closed);
+
+        harness.Services.GetRequiredService<SettingsService>()
+            .Set(new AppSettings { ProjectAbsoluteDir = Project("game") });
+        Assert.Null(files.Files);
+    }
+
+    /// <summary>What only a project can use is drawn only while one is open.</summary>
+    [Fact]
+    public void ProjectChromeNeedsAProject()
+    {
+        var item = Substitute.For<IChromeItem>();
+        var settings = new SettingsService();
+        var chrome = new ProjectOnlyChrome(settings, item);
+
+        chrome.Render(harness.Gui);
+        item.DidNotReceive().Render(Arg.Any<Gui>());
+        settings.Set(new AppSettings { ProjectAbsoluteDir = root });
+        chrome.Render(harness.Gui);
+        item.Received(1).Render(harness.Gui);
+    }
+
     /// <summary>With the project's folder published as the workspace, a non-project folder opens in a new window.</summary>
     [Fact]
     public void OpenProjectThenAFolderLaunchesANewWindow()

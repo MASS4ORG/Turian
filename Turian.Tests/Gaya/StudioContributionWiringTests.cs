@@ -48,8 +48,11 @@ public sealed class StudioContributionWiringTests
         using var registration = provider.GetRequiredService<WorkspaceDocumentKindRegistry>().Add(kind);
         var workspace = provider.GetRequiredService<AssetWorkspace>();
         workspace.Open(project.Source("menu.fake").Path);
+        var unsaved = provider.GetRequiredService<IUnsavedDocuments>();
+        Assert.Empty(unsaved.UnsavedPaths);
         var document = Assert.Single(kind.Opened);
         document.Edit();
+        Assert.Equal([document.SourcePath], unsaved.UnsavedPaths);
         plugin.Tick(provider, 0.016f);
 
         plugin.Stop(provider);

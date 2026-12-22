@@ -132,7 +132,7 @@ public sealed partial class AssetWorkspace : IDisposable
     /// Opens a source file as a contributed document, or as an asset tab when the studio edits its asset type. A
     /// source that is already open is only activated, and keeps whether it may be written. A file that a contributed
     /// kind claims needs no asset metadata: it opens under <see cref="DocumentIds.ForFile"/> and, outside the open
-    /// project's folder, read-only.
+    /// project and workspace folder, read-only.
     /// </summary>
     /// <param name="sourcePath">Path of the source file, which needs its asset metadata beside it unless a kind claims it.</param>
     /// <param name="readOnly">Whether the source may not be written, for a document opened by this call.</param>
@@ -320,11 +320,11 @@ public sealed partial class AssetWorkspace : IDisposable
     }
 
     /// <summary>
-    /// The open documents' asset ids, for restoring the session next time. A document without an asset, such as a file
-    /// opened by its path, is not kept.
+    /// The open assets and files, for restoring the session next time. A comparison and a temporary scene are not kept.
     /// </summary>
     public WorkspaceSession Capture() =>
-        new(documents.Select(SessionId).OfType<Guid>().ToList(), SessionId(Active));
+        new(documents.Select(SessionId).OfType<Guid>().ToList(), SessionId(Active),
+            documents.Select(SessionFile).OfType<string>().ToList(), SessionFile(Active));
 
     /// <inheritdoc />
     public void Dispose()
@@ -352,6 +352,12 @@ public sealed partial class AssetWorkspace : IDisposable
     // A temporary scene has no source to come back to.
     static Guid? SessionId(AssetWrapper? document) =>
         document?.Asset is not TemporaryScene && Guid.TryParse(document?.Id, out var id) ? id : null;
+
+    // Relative, so the session survives a moved project folder.
+    string? SessionFile(AssetWrapper? document) =>
+        SessionId(document) is null && document?.Origin is { } origin && settings.Settings is { } project
+            ? Path.GetRelativePath(project.ProjectAbsoluteDir, origin.Path)
+            : null;
 
     void OnAssetOpened(Asset? asset)
     {

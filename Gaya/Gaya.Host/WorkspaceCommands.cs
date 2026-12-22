@@ -12,8 +12,11 @@ static class WorkspaceCommands
         // Replaceable by an application that knows better which kinds exist or how its dialog looks.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkspaceKind, FolderWorkspaceKind>());
         services.TryAddSingleton<IFileDialogService, FileDialogService>();
+        services.TryAddSingleton(sp => new WorkspaceFileTabs(sp.GetRequiredService<IWorkspaceContext>(),
+            sp.GetService<IOpenFiles>(), logger));
         services.TryAddSingleton<IWorkspaceOpener>(sp => new WorkspaceOpener(sp.GetServices<IWorkspaceKind>(),
-            sp.GetRequiredService<IWorkspaceContext>(), logger, sp.GetService<ISourceOpener>()));
+            sp.GetRequiredService<IWorkspaceContext>(), logger, sp.GetService<ISourceOpener>(),
+            tabs: sp.GetRequiredService<WorkspaceFileTabs>()));
 
         chrome.Register(new ChromeDescriptor(ShellChrome.FileDialog, ChromeSlot.Overlay,
             static sp => sp.GetRequiredService<IFileDialogService>() as IChromeItem ?? NoChrome.Instance));

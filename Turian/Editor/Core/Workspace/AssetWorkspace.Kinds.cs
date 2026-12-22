@@ -24,6 +24,7 @@ public sealed partial class AssetWorkspace
 
     void OnKindRemoved(IWorkspaceDocumentKind kind)
     {
+        CloseDiffsOf(kind);
         var active = Active;
         var wasStandIn = ReferenceEquals(active, standIn);
         foreach (var tab in documents.Where(tab => ReferenceEquals(tab.Origin?.Kind, kind)).ToList())

@@ -36,6 +36,17 @@ icon#ui\.unlock { src = url("Icons/mono/lock-open.svg"); }
 icon#ui\.visible { src = url("Icons/mono/eye.svg"); }
 icon#ui\.hidden { src = url("Icons/mono/eye-off.svg"); }
 icon#ui\.favorite { src = url("Icons/mono/star.svg"); }
+icon#ui\.check { src = url("Icons/mono/check.svg"); }
+icon#ui\.options { src = url("Icons/mono/adjustments.svg"); }
+
+icon#git\.added { src = url("Icons/mono/square-plus.svg"); color = $created; }
+icon#git\.modified { src = url("Icons/mono/square-dot.svg"); color = $modified; }
+icon#git\.deleted { src = url("Icons/mono/square-minus.svg"); color = $deleted; }
+icon#git\.renamed { src = url("Icons/mono/square-arrow-right.svg"); color = $renamed; }
+icon#git\.conflict { src = url("Icons/mono/alert-triangle.svg"); color = $conflict; }
+icon#git\.branch { src = url("Icons/mono/git-branch.svg"); }
+icon#git\.worktree { src = url("Icons/mono/folder-code.svg"); }
+icon#document\.diff { src = url("Icons/mono/plus-minus.svg"); }
 
 icon#asset\.folder { src = url("Icons/mono/folder.svg"); color = $folder; }
 icon#asset\.file { src = url("Icons/mono/file.svg"); }

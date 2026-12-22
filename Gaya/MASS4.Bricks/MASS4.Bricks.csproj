@@ -18,7 +18,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="MASS4.Attributes" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Attributes" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
     <ItemGroup>

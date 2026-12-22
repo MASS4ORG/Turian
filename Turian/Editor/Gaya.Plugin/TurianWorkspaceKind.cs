@@ -45,6 +45,9 @@ sealed class TurianWorkspaceKind(IServiceProvider services, string? startupScene
     public bool CanHandOver(IWorkspaceKind next) => next.Id == Id;
 
     /// <inheritdoc />
+    public bool ReplacesDocuments => true;
+
+    /// <inheritdoc />
     public void Open(WorkspaceOpenRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);

@@ -9,10 +9,16 @@ namespace Gaya.Host;
 public sealed class TaskCatalog(IWorkspaceContext workspace, ILogger logger)
     : DefinitionCatalog<ITaskProvider>, ITaskCatalog
 {
+    IReadOnlyList<string> failures = [];
+
+    /// <summary>What each provider that failed in the latest completed lookup reported, one line per provider.</summary>
+    public IReadOnlyList<string> Failures => failures;
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<WorkspaceTask>> GetTasksAsync(CancellationToken cancellation = default)
     {
         List<WorkspaceTask> tasks = [];
+        List<string> failed = [];
         HashSet<string> ids = new(StringComparer.Ordinal);
 
         foreach (var provider in All)
@@ -26,12 +32,14 @@ public sealed class TaskCatalog(IWorkspaceContext workspace, ILogger logger)
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 logger.LogWarning(exception, "Task provider {Provider} failed", provider.Id);
+                failed.Add($"{provider.Id}: {exception.Message}");
                 continue;
             }
 
             tasks.AddRange(offered.Where(task => ids.Add(task.Id)));
         }
 
+        failures = failed;
         return tasks;
     }
 

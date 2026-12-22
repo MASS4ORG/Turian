@@ -21,6 +21,7 @@
     <Project Path="Turian/Editor/CLI/Platform/Turian.Editor.Build.Platform.Desktop.csproj" />
   </Folder>
   <Folder Name="/Gaya/">
+    <Project Path="Gaya/Gaya.App/Gaya.App.csproj" />
     <Project Path="Gaya/MASS4.Bricks/MASS4.Bricks.csproj" />
     <Project Path="Gaya/Gaya.Packages.Editor/Gaya.Packages.Editor.csproj" />
     <Project Path="Gaya/Gaya.Sdk/Gaya.Sdk.csproj" />

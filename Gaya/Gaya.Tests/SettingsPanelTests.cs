@@ -77,6 +77,26 @@ public sealed class SettingsPanelTests
         Assert.True(changes > 0);
     }
 
+    /// <summary>A page with a condition is listed only while it holds, and applies its values either way.</summary>
+    [Fact]
+    public void APageIsListedOnlyWhileItsConditionHolds()
+    {
+        using var app = PluginHost.Load([], NullLogger.Instance);
+        var visible = false;
+        // ReSharper disable once AccessToModifiedClosure
+        app.Settings.Register(new RootPage(), () => visible);
+        app.Settings.Register(new SamplePage());
+        var panel = app.Panels.All.Single(p => p.Id == ShellPanels.Settings).Factory(app.Services);
+        var pages = panel.GetType().GetMethod("Visible", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        string[] Listed() => [.. ((IReadOnlyList<SettingsPageDescriptor>)pages.Invoke(panel, [Pass.Pass1Build])!)
+            .Select(static page => page.Path)];
+
+        Assert.Contains("Audio", Listed());
+        Assert.DoesNotContain("Scene Viewer", Listed());
+        visible = true;
+        Assert.Contains("Scene Viewer", Listed());
+    }
+
     sealed class TallEditor(float rows) : ISettingsFieldEditor
     {
         public float Rows => rows;

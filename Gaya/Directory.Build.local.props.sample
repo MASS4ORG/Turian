@@ -1,0 +1,6 @@
+<Project>
+    <!-- Copy to Directory.Build.local.props (ignored by git) to build against a local Guinevere checkout. -->
+    <PropertyGroup>
+        <GuinevereLocalPath>$(MSBuildThisFileDirectory)../Guinevere</GuinevereLocalPath>
+    </PropertyGroup>
+</Project>

@@ -543,7 +543,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// </summary>
     IReadOnlyList<SettingsPageDescriptor> Visible(Pass pass)
     {
-        var inScope = settings.Pages.Where(page => !page.Hidden)
+        var inScope = settings.Pages.Where(static page => !page.Hidden && page.VisibleWhen?.Invoke() != false)
             .Where(page => page.IsLayered ? page.Allows(scope) : page.Scope == scope).ToList();
         if (filter.Length == 0)
         {

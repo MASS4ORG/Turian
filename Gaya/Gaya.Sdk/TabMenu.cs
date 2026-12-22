@@ -1,16 +1,64 @@
-namespace Gaya.Plugin.Turian;
+using System.Numerics;
+
+namespace Gaya.Sdk;
 
 /// <summary>
-/// Draws the shared panel menu icon and keeps panel menus inside the stage.
+/// The settings menu of a panel: the hamburger button in the header of its tab, and where the menu opens.
 /// </summary>
 public static class TabMenu
 {
     const float inset = 4f;
 
+    /// <summary>Draws the button that opens a panel's menu, worked with the mouse, Enter or Space.</summary>
+    /// <param name="gui">The GUI drawing the header.</param>
+    /// <param name="id">The id of the button's node.</param>
+    /// <param name="size">The size of the menu, title bar included.</param>
+    /// <param name="position">Where the menu goes, set when the button is pressed.</param>
+    /// <returns>True in the frame the button is pressed.</returns>
+    public static bool Button(Gui gui, string id, Vector2 size, ref Vector2 position)
+    {
+        ArgumentNullException.ThrowIfNull(gui);
+
+        var theme = ThemeTokens.Current;
+        using (gui.Node(theme.Scale(theme.HeaderHeight), -1, id).ExpandHeight().AlignContentX(0.5f)
+                   .AlignContentY(0.5f).Enter())
+        {
+            gui.RegisterFocusable();
+            var interactable = gui.GetInteractable();
+            var hot = interactable.OnHover();
+            if (gui.Pass != Pass.Pass2Render)
+            {
+                return false;
+            }
+
+            if (hot)
+            {
+                gui.DrawBackgroundRect(theme.Hover);
+            }
+
+            DrawMenuIcon(gui, theme);
+            var anchor = gui.CurrentNode.Rect;
+            var focused = gui.HasFocus();
+            if (focused)
+            {
+                gui.DrawRectBorder(anchor, theme.AccentFill);
+            }
+
+            if (!interactable.OnClick() && !(focused && (gui.Input.IsKeyPressed(KeyboardKey.Enter)
+                    || gui.Input.IsKeyPressed(KeyboardKey.Space))))
+            {
+                return false;
+            }
+
+            position = Clamp(new Vector2(anchor.X, anchor.Y + anchor.H), size.X, size.Y, gui.RootNode!.Rect);
+            return true;
+        }
+    }
+
     /// <summary>Draws a compact, full-contrast hamburger icon inside the current panel header button.</summary>
     /// <param name="gui">The GUI drawing the header.</param>
     /// <param name="theme">The active theme tokens.</param>
-    internal static void DrawMenuIcon(Gui gui, ThemeTokens theme)
+    public static void DrawMenuIcon(Gui gui, ThemeTokens theme)
     {
         ArgumentNullException.ThrowIfNull(gui);
         ArgumentNullException.ThrowIfNull(theme);
@@ -42,7 +90,6 @@ public static class TabMenu
     /// <returns>The adjusted corner.</returns>
     public static Vector2 Clamp(Vector2 position, float width, float height, Rect stage)
     {
-
         var minX = stage.X + inset;
         var minY = stage.Y + inset;
         var maxX = Math.Max(minX, stage.X + stage.W - width - inset);

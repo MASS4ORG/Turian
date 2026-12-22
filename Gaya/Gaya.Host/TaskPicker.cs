@@ -100,6 +100,12 @@ public sealed class TaskPicker(TaskLauncher launcher, IShellHost? shell, IShellL
             }
 
             gui.Label(Status(), id: DialogId + "/status");
+            var problems = launcher.Problems;
+            for (var index = 0; index < problems.Count; index++)
+            {
+                gui.DrawText(problems[index], theme.Text(12), theme.Error, clip: true).ExpandWidth();
+            }
+
             using (gui.Node(Size.Expand(), theme.Scale(ListHeight)).Enter())
             {
                 list.SelectedId = selected < rows.Count ? rows[selected].Id : null;
@@ -143,6 +149,12 @@ public sealed class TaskPicker(TaskLauncher launcher, IShellHost? shell, IShellL
 
     void Run(WorkspaceTask task)
     {
+        if (launcher.IsStale)
+        {
+            launcher.Close();
+            return;
+        }
+
         launcher.Choose(task);
         shell?.ShowPanel(TaskCommands.PanelId);
     }

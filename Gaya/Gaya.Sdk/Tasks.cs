@@ -27,7 +27,16 @@ public sealed record WorkspaceTask(
     string Label,
     WorkspaceTaskGroup Group,
     ProcessLaunch Launch,
-    bool IsDefault = false);
+    bool IsDefault = false)
+{
+    /// <summary>
+    /// Tasks that run to a zero exit code first; when one fails or is stopped this task does not start. Null for none.
+    /// </summary>
+    public IReadOnlyList<WorkspaceTask>? Prerequisites { get; init; }
+
+    /// <summary>Whether the prerequisites start together instead of one after the other.</summary>
+    public bool PrerequisitesInParallel { get; init; }
+}
 
 /// <summary>
 /// Offers the tasks of one kind of workspace, such as the build and run commands of a .NET solution. A brick registers
@@ -91,4 +100,7 @@ public static class TaskCommands
 
     /// <summary>Stops every running task and its child processes.</summary>
     public const string Terminate = "gaya.tasks.terminate";
+
+    /// <summary>Opens the workspace's task file for editing, creating a native template when none exists.</summary>
+    public const string Edit = "gaya.tasks.edit";
 }

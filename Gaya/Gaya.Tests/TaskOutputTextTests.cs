@@ -80,6 +80,17 @@ public sealed class TaskOutputTextTests
         Assert.Equal((3, 4), (link.Line, link.Column));
     }
 
+    /// <summary>A sentence between two rooted paths is not mistaken for one path with spaces.</summary>
+    [Fact]
+    public void ARootedPathBeforeAnotherDoesNotSwallowIt()
+    {
+        var path = In("b.cs");
+
+        var link = Assert.Single(TaskOutputText.Links($"{In("a.cs")} includes {path}(3,4)", null, file => file == path));
+
+        Assert.Equal(path, link.Path);
+    }
+
     /// <summary>Several locations in one line each get a link, in order.</summary>
     [Fact]
     public void SeveralLocationsAreLinkedInOrder()

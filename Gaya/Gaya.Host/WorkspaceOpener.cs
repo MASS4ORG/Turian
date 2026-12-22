@@ -9,12 +9,14 @@ namespace Gaya.Host;
 /// <param name="logger">Where refused paths and failures are reported.</param>
 /// <param name="sources">Opens a path that is a plain file, when the host can show one.</param>
 /// <param name="launchWindow">Starts a new window on a path; the default starts this executable again.</param>
+/// <param name="tabs">Swaps the open files with the folder; null leaves them open.</param>
 public sealed class WorkspaceOpener(
     IEnumerable<IWorkspaceKind> kinds,
     IWorkspaceContext context,
     ILogger logger,
     ISourceOpener? sources = null,
-    Action<string>? launchWindow = null) : IWorkspaceOpener
+    Action<string>? launchWindow = null,
+    WorkspaceFileTabs? tabs = null) : IWorkspaceOpener
 {
     static readonly string[] WorkspaceFileExtensions = [".sln", ".slnx", ".csproj"];
 
@@ -72,7 +74,14 @@ public sealed class WorkspaceOpener(
             return;
         }
 
-        next.Open(request);
+        if (tabs is null || next.ReplacesDocuments)
+        {
+            next.Open(request);
+        }
+        else
+        {
+            tabs.Switch(request.Folder, () => next.Open(request));
+        }
     }
 
     void OpenDocument(string file)

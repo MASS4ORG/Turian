@@ -20,7 +20,7 @@ public sealed partial class AssetWorkspace
         }
     }
 
-    // A file without metadata is no asset: its id comes from its path, and the project's folder is all it may change.
+    // A file without metadata is no asset: its id comes from its path.
     AssetWrapper? OpenFile(IWorkspaceDocumentKind kind, string path, bool readOnly)
     {
         if (!File.Exists(path))
@@ -28,9 +28,17 @@ public sealed partial class AssetWorkspace
             return null;
         }
 
-        var project = settings.Settings?.ProjectAbsoluteDir;
-        var outside = string.IsNullOrWhiteSpace(project) || !DocumentIds.IsInside(project, path);
-        return OpenContributed(kind, path, DocumentIds.ForFile(path), readOnly || outside);
+        return OpenContributed(kind, path, DocumentIds.ForFile(path), readOnly || IsOutside(path));
+    }
+
+    // A source reached from the workspace, such as a dependency's, is only for reading. With nothing open the user
+    // picked the file itself.
+    bool IsOutside(string path)
+    {
+        string?[] folders =
+            [settings.Settings?.ProjectAbsoluteDir, services?.GetService<IWorkspaceContext>()?.RootPath];
+        var open = folders.OfType<string>().Where(static folder => !string.IsNullOrWhiteSpace(folder)).ToList();
+        return open.Count > 0 && !open.Exists(folder => DocumentIds.IsInside(folder, path));
     }
 
     AssetWrapper? OpenContributed(IWorkspaceDocumentKind kind, string path, string documentId, bool readOnly)

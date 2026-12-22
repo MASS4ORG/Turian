@@ -172,8 +172,11 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
                 font-size = {{theme.Text(theme.FontSize)}};
             }
             tree-row { height = {{theme.Scale(theme.RowHeight)}}; indent = {{theme.Scale(14)}}; }
+            tree-row, tree-name { justify-content = center; }
             tree-expander { width = {{theme.Scale(10)}}; }
             tree-icon { width = {{theme.Scale(12)}}; }
+            button-group.split > button-group-item { padding = 0 {{theme.Scale(8)}}; }
+            button-group.split > button-group-item.horizontal.last { border-left-width = 1; margin-left = -1; }
             """)));
 
         ExcaliburStyles.SetBaseSheet(gui, app.Themes.Look);
@@ -329,5 +332,6 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
         // did not is dropped here and the committed theme comes back.
         app.Themes.EndFrame();
         TickPlugins(gui.Time.DeltaTime);
+        app.Services.GetService<WorkspaceFileTabs>()?.Remember();
     }
 }

@@ -25,6 +25,9 @@ public interface IWorkspaceKind
     /// <param name="next">The kind about to open.</param>
     bool CanHandOver(IWorkspaceKind next);
 
+    /// <summary>Whether <see cref="Open"/> itself settles unsaved work and replaces the open documents.</summary>
+    bool ReplacesDocuments => false;
+
     /// <summary>Makes the folder the open workspace.</summary>
     /// <param name="request">The folder and the file the user named in it.</param>
     void Open(WorkspaceOpenRequest request);

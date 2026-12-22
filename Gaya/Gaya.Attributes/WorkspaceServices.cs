@@ -19,6 +19,26 @@ public interface ISourceOpener
     Task<bool> OpenAsync(string path, int line = 0, int column = 0, CancellationToken cancellation = default);
 }
 
+/// <summary>The files an application has open as documents, which the host keeps for each workspace folder.</summary>
+public interface IOpenFiles
+{
+    /// <summary>
+    /// The absolute paths in tab order, or null while the application remembers its documents itself.
+    /// </summary>
+    IReadOnlyList<string>? Files { get; }
+
+    /// <summary>The path of the file in front, or null when it is something else.</summary>
+    string? Active { get; }
+
+    /// <summary>Opens a file as a document, or brings it to the front; a file no editor claims is left alone.</summary>
+    /// <param name="path">The absolute path.</param>
+    void Open(string path);
+
+    /// <summary>Closes every document after the user decided about unsaved work; cancelling closes nothing.</summary>
+    /// <param name="closed">Runs once all are closed.</param>
+    void CloseAll(Action closed);
+}
+
 /// <summary>The folder the host works on and the facts about it that bricks agree on without knowing each other.</summary>
 public interface IWorkspaceContext
 {

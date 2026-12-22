@@ -14,28 +14,8 @@ sealed partial class AssetBrowserPanel
         var contentHeight = theme.Scale(theme.RowHeight * 4f + 16f);
         var titleBar = theme.Scale(24f);
 
-        using (gui.Node(theme.Scale(theme.HeaderHeight), -1, $"{context.PanelId}/tabMenu")
-                   .ExpandHeight().AlignContentX(0.5f).AlignContentY(0.5f).Enter())
-        {
-            var interactable = gui.GetInteractable();
-            var hot = interactable.OnHover();
-
-            if (gui.Pass == Pass.Pass2Render && hot)
-            {
-                gui.DrawBackgroundRect(theme.Hover);
-            }
-
-            TabMenu.DrawMenuIcon(gui, theme);
-
-            var anchor = gui.CurrentNode.Rect;
-            if (gui.Pass == Pass.Pass2Render && interactable.OnClick())
-            {
-                headerMenuPosition = TabMenu.Clamp(
-                    new Vector2(anchor.X, anchor.Y + anchor.H),
-                    theme.Scale(headerMenuWidth), contentHeight + titleBar, gui.RootNode!.Rect);
-                headerMenuOpen = true;
-            }
-        }
+        headerMenuOpen |= TabMenu.Button(gui, $"{context.PanelId}/tabMenu",
+            new Vector2(theme.Scale(headerMenuWidth), contentHeight + titleBar), ref headerMenuPosition);
 
         // The popup needs the panel's layout scope so it can extend beyond the tab button.
         gui.Popup(ref headerMenuOpen, () => HeaderPreferences(gui, browserSettings, editorSettings), title: T("Assets"), position: headerMenuPosition)
