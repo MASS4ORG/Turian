@@ -320,7 +320,8 @@ public sealed partial class LanguageClient : ILanguageServerConnection, IAsyncDi
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(options.InitializeTimeout);
             var result = await connection
-                .RequestAsync<InitializeResult>(LspMethods.Initialize, BuildInitializeParams(), timeout.Token)
+                .RequestAsync<InitializeResult>(LspMethods.Initialize,
+                    ServerConversation.InitializeParams(definition, context), timeout.Token)
                 .ConfigureAwait(false);
             session.Features.SetCapabilities(result.Capabilities);
             if (result.Capabilities.PositionEncoding is { } encoding && encoding != "utf-16")
@@ -389,26 +390,6 @@ public sealed partial class LanguageClient : ILanguageServerConnection, IAsyncDi
                 definition.DisplayName, document.Uri);
         }
     }
-
-    InitializeParams BuildInitializeParams()
-    {
-        var root = workspace.RootPath;
-        var rootUri = root is null ? null : FileUris.FromPath(root);
-        var folders = rootUri is null ? null : new List<WorkspaceFolder> { new(rootUri, FolderName(root!)) };
-        var initialization = definition.InitializationOptions(context);
-        return new InitializeParams(
-            Environment.ProcessId,
-            new ClientInfo("Gaya", typeof(LanguageClient).Assembly.GetName().Version?.ToString(3)),
-            null,
-            root,
-            rootUri,
-            initialization is null ? null : FileUris.ToElement(initialization),
-            ClientCapabilities.Create(),
-            WorkspaceFolders: folders);
-    }
-
-    static string FolderName(string root) =>
-        Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
     void PublishReady(LspSession session)
     {
@@ -486,27 +467,8 @@ public sealed partial class LanguageClient : ILanguageServerConnection, IAsyncDi
 
     async Task StopServerAsync(LspSession session)
     {
-        try
-        {
-            using var shutdown = new CancellationTokenSource(options.ShutdownTimeout);
-            await session.Connection.RequestAsync(LspMethods.Shutdown, null, shutdown.Token).ConfigureAwait(false);
-        }
-        catch (Exception error) when (error is OperationCanceledException or JsonRpcException or IOException)
-        {
-            logger.LogWarning(
-                "The language server {Server} did not answer shutdown: {Reason}",
-                definition.DisplayName,
-                error.Message);
-        }
-        try
-        {
-            await session.Connection.NotifyAsync(LspMethods.Exit).ConfigureAwait(false);
-            await session.Transport.Exited.WaitAsync(options.ExitTimeout).ConfigureAwait(false);
-        }
-        catch (Exception error) when (error is TimeoutException or IOException or ObjectDisposedException)
-        {
-            logger.LogWarning("The language server {Server} did not exit; killing it", definition.DisplayName);
-        }
+        await ServerConversation.StopAsync(
+            session.Connection, session.Transport, definition.DisplayName, options, logger).ConfigureAwait(false);
         await session.DisposeAsync().ConfigureAwait(false);
     }
 }

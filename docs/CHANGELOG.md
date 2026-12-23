@@ -6,15 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Added: Gaya notifications as toasts for Git, editor and brick messages #465
-- Added: Gaya search and replace in files #465
-- Changed: Git integration and text editor are built-in bricks, on by default #465
+- Added: Gaya search and replace #465
 - Added: Git integration and panels #465
-- Added: Gaya workspace task files and Git integration #465
 - Added: standalone Gaya solution and test project #465
-- Added: Gaya tasks, Tasks panel and task commands #465
-- Added: debugger support in Gaya #465
-- Added: Gaya open any folder/file/solution #465
+- Added: Gaya tasks panel and task commands #465
+- Added: Gaya debugger support #465
+- Added: Gaya open any file/folder/solution #465
 - Added: Gaya text editor services #465
 
 ## [5.14.0] - 2026-12-19

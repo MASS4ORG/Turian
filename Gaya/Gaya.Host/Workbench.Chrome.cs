@@ -236,7 +236,8 @@ public sealed partial class Workbench
 
             foreach (var item in items)
             {
-                using (gui.Node(-1, height, $"chrome/StatusBar/{item.Id}").ExpandWidth(item.Weight).ExpandHeight().Enter())
+                var slot = gui.Node(-1, height, $"chrome/StatusBar/{item.Id}").ExpandHeight();
+                using ((item.Weight > 0f ? slot.ExpandWidth(item.Weight) : slot).Enter())
                 {
                     gui.ClipContent();
                     RenderChrome(gui, item);

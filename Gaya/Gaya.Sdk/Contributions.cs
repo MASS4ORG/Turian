@@ -338,7 +338,8 @@ public sealed record UiBlockerProgress(string Title, string Detail = "", float? 
 /// <param name="Factory">Builds the item; called once and cached.</param>
 /// <param name="Height">Strip height in pixels. Zero lets the workbench choose.</param>
 /// <param name="Order">Lower sorts first within the slot.</param>
-/// <param name="Weight">Share of the status bar's free width relative to the other items; the default shares it equally.</param>
+/// <param name="Weight">Share of the status bar's free width relative to the other items; the default shares it equally
+/// and zero makes the item as wide as its content.</param>
 public sealed record ChromeDescriptor(
     string Id,
     ChromeSlot Slot,

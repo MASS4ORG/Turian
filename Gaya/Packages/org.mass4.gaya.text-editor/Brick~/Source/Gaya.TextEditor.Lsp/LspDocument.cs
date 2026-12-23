@@ -45,6 +45,7 @@ public sealed partial class LspDocument : IDisposable
         {
             state.RenameRequested += OnRenameRequested;
             state.CodeActionChosen += OnCodeActionChosen;
+            state.NoCodeActions += OnNoCodeActions;
         }
         worker = Task.Run(RunAsync);
     }
@@ -193,6 +194,7 @@ public sealed partial class LspDocument : IDisposable
         state.NavigationRequested -= OnNavigationRequested;
         state.RenameRequested -= OnRenameRequested;
         state.CodeActionChosen -= OnCodeActionChosen;
+        state.NoCodeActions -= OnNoCodeActions;
     }
 
     async Task RunAsync()

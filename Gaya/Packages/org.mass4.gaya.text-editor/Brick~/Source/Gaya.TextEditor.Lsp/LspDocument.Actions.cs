@@ -8,6 +8,9 @@ public sealed partial class LspDocument
 
     void OnRenameRequested(RenameRequest request) => _ = RenameAsync(request);
 
+    void OnNoCodeActions() =>
+        Tell(Features is null ? "The language server is not ready yet." : "There are no fixes here.");
+
     void OnCodeActionChosen(CodeActionItem item) => _ = ChooseCodeActionAsync(item);
 
     /// <summary>Tells the user something about the document, on the UI thread by the next <see cref="Update"/>; it is

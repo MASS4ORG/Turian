@@ -24,7 +24,8 @@ public sealed class PluginTests
         new TextEditorPlugin().Configure(context);
         var provider = new MiniProvider(context.Services);
 
-        var preferences = Assert.IsType<TextEditorPreferences>(Assert.Single(context.SettingsPages));
+        Assert.Single(context.SettingsPages, static page => page is ProblemsSettings);
+        var preferences = Assert.Single(context.SettingsPages.OfType<TextEditorPreferences>());
         Assert.Same(preferences, provider.GetRequiredService<TextEditorPreferences>());
         var kind = Assert.IsType<TextDocumentKind>(provider.GetRequiredService<IWorkspaceDocumentKind>());
         Assert.Same(kind, provider.GetRequiredService<TextDocumentKind>());
@@ -96,8 +97,10 @@ public sealed class PluginTests
         Assert.IsType<OutlinePanel>(outline.Factory(provider));
         Assert.IsType<ProblemsPanel>(problems.Factory(provider));
 
-        var status = Assert.Single(context.ChromeDescriptors, static chrome => chrome.Slot == ChromeSlot.StatusBar);
-        Assert.IsType<ProblemsStatusItem>(status.Factory(provider));
+        var status = context.ChromeDescriptors.Where(static chrome => chrome.Slot == ChromeSlot.StatusBar)
+            .OrderBy(static chrome => chrome.Order).Select(chrome => chrome.Factory(provider)).ToList();
+        Assert.Collection(status, static item => Assert.IsType<ProblemsStatusItem>(item),
+            static item => Assert.IsType<CaretStatusItem>(item));
         var overlay = Assert.Single(context.ChromeDescriptors, static chrome => chrome.Slot == ChromeSlot.Overlay);
         Assert.IsType<WorkspaceSymbolPicker>(overlay.Factory(provider));
         Assert.Same(provider.GetRequiredService<WorkspaceEditApplier>(),

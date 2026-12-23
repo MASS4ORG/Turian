@@ -1,7 +1,7 @@
 namespace Turian.Tests.Editor;
 
 /// <summary>
-/// Files without asset metadata open as documents under a path id, read-only outside the open folder.
+/// Files without asset metadata open as documents under a path id, read-only when they belong to a dependency.
 /// </summary>
 [Collection(SerialTests.Name)]
 public sealed class WorkspaceFileDocumentTests : IDisposable
@@ -77,37 +77,33 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
         }
     }
 
-    /// <summary>A file outside the open project's folder opens read-only, and refuses to be saved.</summary>
+    /// <summary>A solution's projects can be outside the open folder, so a file there is editable.</summary>
     [Fact]
-    public void AFileOutsideTheProjectIsReadOnly()
-    {
-        var tab = Workspace.Open(Outside("elsewhere.fake"))!;
+    public void AFileOutsideTheProjectIsEditable() =>
+        Assert.False(Workspace.Open(Outside("elsewhere.fake"))!.IsReadOnly);
 
-        var document = Assert.Single(project.Kind.Opened);
-        Assert.True(tab.IsReadOnly);
-        Assert.True(document.Context.IsReadOnly);
-
-        document.Edit();
-        Assert.Equal($"{tab.Title} is read-only.", Workspace.Save(tab).Error);
-        Assert.Empty(document.Saves);
-    }
-
-    /// <summary>A folder that merely starts like the project's is outside it.</summary>
+    /// <summary>The source of a tool or of a restored package opens read-only, and refuses to be saved.</summary>
     [Fact]
-    public void ASiblingFolderWithTheSamePrefixIsOutside()
+    public void ADependencysFileIsReadOnly()
     {
-        var sibling = project.Root + "-sibling";
-        Directory.CreateDirectory(sibling);
+        var folder = Directory.CreateDirectory(Path.Combine(GayaConfig.Directory, "tools", Guid.NewGuid().ToString("N")));
         try
         {
-            var path = Path.Combine(sibling, "near.fake");
+            var path = Path.Combine(folder.FullName, "decompiled.fake");
             File.WriteAllText(path, string.Empty);
+            var tab = Workspace.Open(path)!;
 
-            Assert.True(Workspace.Open(path)!.IsReadOnly);
+            var document = Assert.Single(project.Kind.Opened);
+            Assert.True(tab.IsReadOnly);
+            Assert.True(document.Context.IsReadOnly);
+
+            document.Edit();
+            Assert.Equal($"{tab.Title} is read-only.", Workspace.Save(tab).Error);
+            Assert.Empty(document.Saves);
         }
         finally
         {
-            Directory.Delete(sibling, recursive: true);
+            folder.Delete(recursive: true);
         }
     }
 
@@ -122,7 +118,7 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
         Assert.False(workspace.Open(Outside("loose.fake"))!.IsReadOnly);
         context.Set(outside, new Dictionary<string, string>());
         Assert.False(workspace.Open(Outside("mine.fake"))!.IsReadOnly);
-        Assert.True(workspace.Open(Inside("other.fake"))!.IsReadOnly);
+        Assert.False(workspace.Open(Inside("other.fake"))!.IsReadOnly);
     }
 
     /// <summary>The caller can still ask for read-only inside the project.</summary>
@@ -177,7 +173,7 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
     public void AFileDocumentReturnsWithItsKind()
     {
         var path = Outside("loose.fake");
-        var tab = Workspace.Open(path)!;
+        var tab = Workspace.Open(path, readOnly: true)!;
         var id = tab.Id;
 
         registration.Dispose();

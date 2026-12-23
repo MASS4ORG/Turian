@@ -67,6 +67,10 @@ public sealed class TextEditorPlugin : IPlugin
     {
         ArgumentNullException.ThrowIfNull(services);
         services.GetService<WorkspaceEditApplier>()?.Update();
+        if (services.GetService<ProblemsSettings>() is { AnalyzeOnOpen: true })
+        {
+            services.GetService<ProblemAnalysis>()?.StartOnce();
+        }
     }
 
     // The panels and the box that show what a refactoring, a search or the open documents' diagnostics found.
@@ -77,8 +81,15 @@ public sealed class TextEditorPlugin : IPlugin
         services.AddSingleton(static provider => new ReferencesModel(provider.GetRequiredService<ReferenceResults>(),
             provider.GetRequiredService<OpenTextDocuments>(), provider.GetService<IWorkspaceContext>()));
         services.AddSingleton(static provider => new OutlineModel(() => TextEditorCommands.ActiveDocument(provider)));
+        var problemSettings = new ProblemsSettings();
+        context.Settings.Register(problemSettings);
+        services.AddSingleton(problemSettings);
+        services.AddSingleton(static provider => new ProblemAnalysis(provider.GetService<IWorkspaceProblemSource>(),
+            provider.GetService<IBackgroundTasks>(), provider.GetService<IWorkspaceContext>(),
+            provider.GetService<INotifications>(), Logger<ProblemAnalysis>(provider)));
         services.AddSingleton(static provider => new ProblemsModel(provider.GetRequiredService<OpenTextDocuments>(),
-            provider.GetService<IWorkspaceContext>()));
+            provider.GetService<IWorkspaceContext>(), provider.GetRequiredService<ProblemAnalysis>(),
+            () => TextEditorCommands.ActiveDocument(provider)));
         services.AddSingleton(static provider => new WorkspaceSymbolSearch(
             provider.GetService<IWorkspaceSymbolSource>(), provider.GetService<ISourceOpener>(),
             Logger<WorkspaceSymbolSearch>(provider)));
@@ -98,13 +109,19 @@ public sealed class TextEditorPlugin : IPlugin
         });
         context.Panels.Register(new PanelDescriptor(ProblemsPanel.PanelId, "Problems", PanelPlacement.Bottom,
             static provider => new ProblemsPanel(provider.GetRequiredService<ProblemsModel>(),
-                provider.GetService<ISourceOpener>(), Logger<ProblemsPanel>(provider)))
+                provider.GetService<ISourceOpener>(), Logger<ProblemsPanel>(provider),
+                provider.GetRequiredService<ProblemsSettings>(), provider.GetService<IEditorSettings>(),
+                provider.GetService<INotifications>(), provider.GetRequiredService<OpenTextDocuments>(),
+                provider.GetRequiredService<TextEditorPreferences>()))
         {
             OpenByDefault = false,
         });
         context.Chrome.Register(new ChromeDescriptor("gaya.text.problems", ChromeSlot.StatusBar,
             static provider => new ProblemsStatusItem(provider.GetRequiredService<ProblemsModel>(),
                 provider.GetRequiredService<IShellHost>()), Order: 10));
+        context.Chrome.Register(new ChromeDescriptor("gaya.text.caret", ChromeSlot.StatusBar,
+            static provider => new CaretStatusItem(() => TextEditorCommands.ActiveDocument(provider)), Order: 20,
+            Weight: 0f));
         context.Chrome.Register(new ChromeDescriptor("gaya.text.symbols", ChromeSlot.Overlay,
             static provider => provider.GetRequiredService<WorkspaceSymbolPicker>()));
     }

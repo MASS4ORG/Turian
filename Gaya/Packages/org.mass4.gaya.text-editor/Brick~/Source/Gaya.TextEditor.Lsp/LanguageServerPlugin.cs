@@ -30,6 +30,9 @@ public sealed class LanguageServerPlugin : IPlugin
                 () => provider.GetService<IShellHost>()?.ShowPanel(ReferencesPanel.PanelId)),
             EditApplier = provider.GetService<IWorkspaceEditApplier>(),
         });
+        services.AddSingleton<IWorkspaceProblemSource>(provider => new WorkspaceAnalyzer(
+            provider.GetRequiredService<ILanguageServerCatalog>(), provider.GetRequiredService<IWorkspaceContext>(),
+            logger, provider.GetRequiredService<IServerTransportFactory>()));
         services.AddSingleton<IWorkspaceSymbolSource>(provider =>
             new LspWorkspaceSymbolSource(provider.GetRequiredService<LanguageServerHost>(), logger));
         services.AddSingleton<LanguageServerExtension>();

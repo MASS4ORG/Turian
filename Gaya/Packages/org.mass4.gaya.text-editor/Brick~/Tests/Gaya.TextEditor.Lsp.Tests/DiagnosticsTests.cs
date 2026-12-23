@@ -24,7 +24,7 @@ public sealed class DiagnosticsTests
 
         Assert.Equal(
             [
-                new TextDiagnostic(15, 1, EditorSeverity.Warning, "unused (IDE1)"),
+                new TextDiagnostic(15, 1, EditorSeverity.Warning, "unused (IDE1)") { Code = "IDE1" },
                 new TextDiagnostic(0, 3, EditorSeverity.Error, "bare"),
             ],
             state.Diagnostics);

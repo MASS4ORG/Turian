@@ -28,17 +28,17 @@ public sealed partial class AssetWorkspace
             return null;
         }
 
-        return OpenContributed(kind, path, DocumentIds.ForFile(path), readOnly || IsOutside(path));
+        return OpenContributed(kind, path, DocumentIds.ForFile(path), readOnly || IsDependency(path));
     }
 
-    // A source reached from the workspace, such as a dependency's, is only for reading. With nothing open the user
-    // picked the file itself.
-    bool IsOutside(string path)
+    // A solution can hold projects outside its folder, so out there only what tools put on the machine is for reading:
+    // restored packages, and what is in Gaya's own folder, such as the sources a language server decompiles.
+    bool IsDependency(string path)
     {
-        string?[] folders =
-            [settings.Settings?.ProjectAbsoluteDir, services?.GetService<IWorkspaceContext>()?.RootPath];
-        var open = folders.OfType<string>().Where(static folder => !string.IsNullOrWhiteSpace(folder)).ToList();
-        return open.Count > 0 && !open.Exists(folder => DocumentIds.IsInside(folder, path));
+        string?[] open = [settings.Settings?.ProjectAbsoluteDir, services?.GetService<IWorkspaceContext>()?.RootPath];
+        return !open.Any(folder => !string.IsNullOrWhiteSpace(folder) && DocumentIds.IsInside(folder, path))
+            && (DocumentIds.IsInside(BrickNuGetRestore.DefaultPackagesFolder(), path)
+                || DocumentIds.IsInside(MASS4.Bricks.GayaConfig.Directory, path));
     }
 
     AssetWrapper? OpenContributed(IWorkspaceDocumentKind kind, string path, string documentId, bool readOnly)

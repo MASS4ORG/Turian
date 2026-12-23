@@ -13,6 +13,7 @@ public sealed partial class TextWorkspaceDocument : IWorkspaceDocument, INavigab
     static readonly ConditionalWeakTable<TextEditorState, TextWorkspaceDocument> Owners = new();
 
     readonly bool openedReadOnly;
+    readonly TextEditorPreferences preferences;
     readonly IDocumentHistory history;
     readonly OpenTextDocuments? registry;
     readonly ILogger logger;
@@ -43,7 +44,7 @@ public sealed partial class TextWorkspaceDocument : IWorkspaceDocument, INavigab
             Keymap = CreateKeymap(),
         };
         Owners.Add(State, this);
-        ApplyPreferences(preferences);
+        this.preferences = preferences;
         var (bytes, stamp) = ReadSource();
         ApplyContent(bytes, stamp);
         State.Document.Changed += OnTextChanged;
@@ -70,9 +71,9 @@ public sealed partial class TextWorkspaceDocument : IWorkspaceDocument, INavigab
     public TextEditorState State { get; }
 
     /// <summary>
-    /// Whether the file lacks the text of the editor: it was edited, or it is gone and only saving puts it back.
+    /// Whether the file lacks what the editor holds: its text, line break or encoding was changed, or it is gone and only saving puts it back.
     /// </summary>
-    public bool IsDirty => TextDiffers() || (Conflict is not null && !IsReadOnly);
+    public bool IsDirty => Differs() || (Conflict is not null && !IsReadOnly);
 
     /// <inheritdoc />
     public bool IsReadOnly => openedReadOnly || encodingReadOnlyReason is not null;
@@ -89,6 +90,37 @@ public sealed partial class TextWorkspaceDocument : IWorkspaceDocument, INavigab
 
     /// <summary>Whether the user asked to go to a line since the box was last shown.</summary>
     internal bool GoToLineRequested { get; set; }
+
+    /// <summary>Where the caret stands while the list of fixes waits for a problem to be reported there, or null.</summary>
+    int? fixesAt;
+
+    /// <summary>Lists the fixes of the problem at the caret, once the language service reports one there.</summary>
+    internal void ShowFixes() => fixesAt = State.Document.Primary.Caret;
+
+    /// <summary>Opens the list of fixes that waits; a caret that moved away drops it.</summary>
+    /// <returns>Whether the list was asked for, which needs the editor's focus.</returns>
+    internal bool OpenWaitingFixes()
+    {
+        if (fixesAt is not { } caret)
+        {
+            return false;
+        }
+
+        if (State.Document.Primary.Caret != caret)
+        {
+            fixesAt = null;
+            return false;
+        }
+
+        if (!State.Diagnostics.Any(item => caret >= item.Start && caret <= item.Start + item.Length))
+        {
+            return false;
+        }
+
+        fixesAt = null;
+        State.OpenCodeActionMenu();
+        return true;
+    }
 
     /// <summary>The shortest time between two looks at the file for changes made elsewhere.</summary>
     public TimeSpan ExternalCheckInterval { get; set; } = TimeSpan.FromSeconds(1);
@@ -123,18 +155,6 @@ public sealed partial class TextWorkspaceDocument : IWorkspaceDocument, INavigab
 
     /// <summary>Hides the notice.</summary>
     public void DismissNotice() => notice = null;
-
-    /// <summary>Applies the indentation settings to the editor.</summary>
-    /// <param name="preferences">The current settings.</param>
-    public void ApplyPreferences(TextEditorPreferences preferences)
-    {
-        ArgumentNullException.ThrowIfNull(preferences);
-        var tabSize = Math.Clamp(preferences.TabSize, 1, 16);
-        if (State.Settings.TabSize != tabSize || State.Settings.InsertSpaces != preferences.InsertSpaces)
-        {
-            State.Settings = State.Settings with { TabSize = tabSize, InsertSpaces = preferences.InsertSpaces };
-        }
-    }
 
     /// <summary>Marks the lines that differ from the last commit.</summary>
     /// <param name="files">Reads the committed text.</param>

@@ -148,6 +148,7 @@ public static class PluginHost
         services.TryAddSingleton<IWorkspaceContext, WorkspaceContext>();
         services.TryAddSingleton<ILanguageServerCatalog, LanguageServerCatalog>();
         services.TryAddSingleton<IDebugAdapterCatalog, DebugAdapterCatalog>();
+        services.TryAddSingleton<IBackgroundTasks, ThreadPoolBackgroundTasks>();
 
         RegisterShellCommands(commands, shortcuts);
         RegisterSettingsPanel(panels, commands, menus, shortcuts);

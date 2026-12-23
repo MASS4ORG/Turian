@@ -44,6 +44,7 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(_ => new StudioPlayProcessSession(Environment.ProcessPath,
             LogBuffer.Provider.CreateLogger("Project.Play"), LogBuffer.Provider.CreateLogger("Studio.Play")));
         context.Services.AddSingleton<IUiBlocker, BackgroundTaskUiBlocker>();
+        context.Services.AddSingleton<IBackgroundTasks, StudioBackgroundTasks>();
         context.Services.AddSingleton<GameKeyboardInput>();
         context.Services.AddSingleton<IWindowIdentity, ProjectWindowIdentity>();
         context.Services.AddSingleton<StudioLocalization>();
@@ -259,7 +260,7 @@ public sealed class GayaPlugin : IPlugin
             static sp => new TaskBarChrome(
                 sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<IShellHost>(),
                 sp.GetRequiredService<StudioLocalization>()),
-            TaskBarChrome.Height));
+            TaskBarChrome.Height, Weight: 2f));
     }
 
     static void RegisterBrickServices(IPluginContext context)

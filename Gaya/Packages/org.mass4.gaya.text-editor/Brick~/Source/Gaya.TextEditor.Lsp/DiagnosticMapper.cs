@@ -22,13 +22,18 @@ static class DiagnosticMapper
             var (start, end) = LspPositions.ToOffsets(buffer, diagnostic.Range);
             var code = diagnostic.CodeText;
             var message = code.Length == 0 ? diagnostic.Message : $"{diagnostic.Message} ({code})";
-            mapped.Add(new MappedDiagnostic(
-                new TextDiagnostic(start, end - start, Severity(diagnostic.Severity), message), diagnostic));
+            var shown = new TextDiagnostic(start, end - start, Severity(diagnostic.Severity), message)
+            {
+                Code = code.Length == 0 ? null : code,
+                HelpLink = diagnostic.CodeDescription?.Href,
+            };
+            mapped.Add(new MappedDiagnostic(shown, diagnostic));
         }
         return mapped;
     }
 
-    static EditorSeverity Severity(LspSeverity? severity) => severity switch
+    /// <summary>The editor's severity of the server's; one the server left out counts as an error.</summary>
+    public static EditorSeverity Severity(LspSeverity? severity) => severity switch
     {
         LspSeverity.Warning => EditorSeverity.Warning,
         LspSeverity.Information => EditorSeverity.Information,

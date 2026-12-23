@@ -4,8 +4,6 @@ namespace Gaya.TextEditor.Lsp;
 
 public sealed partial class LanguageClient
 {
-    const string WorkspaceFoldersMethod = "workspace/workspaceFolders";
-
     readonly Dictionary<string, List<Action<JsonElement?>>> notificationHandlers = new(StringComparer.Ordinal);
     readonly ConcurrentDictionary<string, string> progressTitles = new(StringComparer.Ordinal);
 
@@ -165,18 +163,11 @@ public sealed partial class LanguageClient
         {
             connection.OnNotification(method, element => Dispatch(method, element));
         }
-        connection.OnRequest<ConfigurationParams>(LspMethods.Configuration, AnswerConfiguration);
+        ServerConversation.AnswerRequests(connection, definition, context,
+            registrations => Register(session, registrations),
+            unregistrations => unregistrations.Unregisterations.ForEach(entry => session.Features.Unregister(entry.Id)));
         connection.OnRequest<ShowMessageRequestParams>(LspMethods.ShowMessageRequest, AnswerShowMessageRequest);
-        connection.OnRequest<WorkDoneProgressCreateParams>(LspMethods.WorkDoneProgressCreate, AcceptProgress);
-        connection.OnRequest<RegistrationParams>(LspMethods.RegisterCapability,
-            (registrations, _) => Task.FromResult(Register(session, registrations)));
-        connection.OnRequest<UnregistrationParams>(LspMethods.UnregisterCapability, (unregistrations, _) =>
-        {
-            unregistrations.Unregisterations.ForEach(entry => session.Features.Unregister(entry.Id));
-            return Task.FromResult<object?>(null);
-        });
         connection.OnRequest<ApplyWorkspaceEditParams>(LspMethods.ApplyEdit, AnswerApplyEdit);
-        connection.OnRequest(WorkspaceFoldersMethod, (_, _) => Task.FromResult<object?>(WorkspaceFolderList()));
         connection.OnRequest(LspMethods.DiagnosticRefresh, (_, _) =>
         {
             RefreshDiagnostics();
@@ -189,16 +180,6 @@ public sealed partial class LanguageClient
         });
     }
 
-    Task<object?> AnswerConfiguration(ConfigurationParams request, CancellationToken cancellation)
-    {
-        var answers = new JsonArray();
-        foreach (var item in request.Items)
-        {
-            answers.Add(definition.Configuration(item.Section, context)?.DeepClone());
-        }
-        return Task.FromResult<object?>(answers);
-    }
-
     async Task<object?> AnswerShowMessageRequest(ShowMessageRequestParams request, CancellationToken cancellation)
     {
         Log(request.Type, request.Message);
@@ -209,9 +190,6 @@ public sealed partial class LanguageClient
         return await handler(request, cancellation).ConfigureAwait(false);
     }
 
-    static Task<object?> AcceptProgress(WorkDoneProgressCreateParams request, CancellationToken cancellation) =>
-        Task.FromResult<object?>(null);
-
     async Task<object?> AnswerApplyEdit(ApplyWorkspaceEditParams request, CancellationToken cancellation)
     {
         if (ApplyEditHandler is not { } handler)
@@ -221,7 +199,7 @@ public sealed partial class LanguageClient
         return await handler(request, cancellation).ConfigureAwait(false);
     }
 
-    object? Register(LspSession session, RegistrationParams request)
+    void Register(LspSession session, RegistrationParams request)
     {
         foreach (var registration in request.Registrations)
         {
@@ -231,16 +209,6 @@ public sealed partial class LanguageClient
                 _ = SendConfigurationAsync(session);
             }
         }
-        return null;
-    }
-
-    JsonArray? WorkspaceFolderList()
-    {
-        if (workspace.RootPath is not { } root)
-        {
-            return null;
-        }
-        return [new JsonObject { ["uri"] = FileUris.FromPath(root), ["name"] = FolderName(root) }];
     }
 
     void OnShowMessage(ShowMessageParams message)

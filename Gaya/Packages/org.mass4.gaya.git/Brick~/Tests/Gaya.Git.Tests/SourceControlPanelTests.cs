@@ -236,12 +236,17 @@ public sealed class SourceControlPanelTests : IDisposable
         repo.Write("dir/two.txt", "2\n");
         repo.Write("top.txt", "t\n");
         await OpenRepository();
-        Assert.Null(Find($"{Panel}/check/changes/dir/"));
+        Assert.NotNull(Find($"{Panel}/check/changes/dir/"));
 
         Click($"{Panel}/options");
         Click($"{Panel}/options/tree");
-        Assert.True(settings.TreeView);
+        Assert.False(settings.TreeView);
         Dismiss();
+        Assert.Null(Find($"{Panel}/check/changes/dir/"));
+
+        settings.TreeView = true;
+        frame.Draw();
+        frame.Draw();
         Click($"{Panel}/check/changes/dir/");
         await Idle(static status => status.In(GitArea.Staged).Count == 2);
 

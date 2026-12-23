@@ -12,6 +12,8 @@ public sealed partial class Workbench
     /// <summary>The width of the tab-strip maximize button before scaling.</summary>
     const float MaximizeButtonWidth = 24f;
 
+    static readonly string[] TransparentTabs = ["tabs-transparent"];
+
     Maximized? maximized;
     Maximized? frameMaximized;
 
@@ -101,15 +103,16 @@ public sealed partial class Workbench
     /// </summary>
     void DrawDock(Gui gui)
     {
+        var classes = Appearance.PanelTabs == PanelTabStyle.Transparent ? TransparentTabs : null;
         if (frameMaximized is not { } current)
         {
             var guarded = SnapshotGuarded(gui);
-            gui.DockSpace(frameSlot.Layout, PanelInfo, RenderPanel, RenderTabStripActions);
+            gui.DockSpace(frameSlot.Layout, PanelInfo, RenderPanel, RenderTabStripActions, classes);
             ReviewClosed(gui, guarded);
             return;
         }
 
-        gui.DockSpace(current.Layout, PanelInfo, RenderPanel, RenderTabStripActions);
+        gui.DockSpace(current.Layout, PanelInfo, RenderPanel, RenderTabStripActions, classes);
         if (gui.Pass == Pass.Pass2Render && !current.Layout.Contains(current.PanelId))
         {
             maximized = null;

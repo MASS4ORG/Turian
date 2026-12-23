@@ -7,6 +7,12 @@ namespace Gaya.TextEditor;
 /// <param name="ReadOnlyReason">Why the file may not be written, or null when it may.</param>
 sealed record TextFileContent(string Text, Encoding Encoding, bool HasBom, string? ReadOnlyReason);
 
+/// <summary>An encoding a file can be written with.</summary>
+/// <param name="Name">What it is called.</param>
+/// <param name="Encoding">The encoding.</param>
+/// <param name="HasBom">Whether the file starts with its byte order mark.</param>
+sealed record TextFileFormat(string Name, Encoding Encoding, bool HasBom);
+
 /// <summary>Reads and writes text files, keeping their encoding and byte order mark.</summary>
 static class TextFile
 {
@@ -23,6 +29,20 @@ static class TextFile
     ];
 
     static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>The encodings the user can choose.</summary>
+    public static IReadOnlyList<TextFileFormat> Formats { get; } =
+    [
+        new("UTF-8", Utf8, HasBom: false),
+        new("UTF-8 BOM", Marked[2], HasBom: true),
+        new("UTF-16 LE", Marked[4], HasBom: true),
+        new("UTF-16 BE", Marked[3], HasBom: true),
+    ];
+
+    /// <summary>What the encoding of a decoded file is called.</summary>
+    public static string NameOf(Encoding encoding, bool hasBom) =>
+        Formats.FirstOrDefault(format => format.HasBom == hasBom && format.Encoding.Equals(encoding))?.Name
+        ?? (encoding.Equals(Encoding.Latin1) ? "Latin-1" : encoding.WebName.ToUpperInvariant());
 
     /// <summary>Decodes a file by its byte order mark, or as UTF-8, or as Latin-1 when that is not valid.</summary>
     /// <param name="bytes">The file's content.</param>

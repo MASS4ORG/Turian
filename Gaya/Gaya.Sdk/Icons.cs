@@ -115,6 +115,15 @@ public static class Icons
     /// <summary>Replaces found text.</summary>
     public const string Replace = "ui.replace";
 
+    /// <summary>Unfolds every row of a tree.</summary>
+    public const string ExpandAll = "ui.expand-all";
+
+    /// <summary>Folds every row of a tree.</summary>
+    public const string CollapseAll = "ui.collapse-all";
+
+    /// <summary>Shows or hides the pane with the details of the selection.</summary>
+    public const string Details = "ui.details";
+
     /// <summary>A file with an unresolved merge conflict.</summary>
     public const string GitConflict = "git.conflict";
 
@@ -184,6 +193,9 @@ public static class Icons
     /// <summary>A logged debug or trace message.</summary>
     public const string LogDebug = "log.debug";
 
+    /// <summary>A suggested improvement.</summary>
+    public const string LogSuggestion = "log.suggestion";
+
     /// <summary>Every id above, which each built-in icon theme defines.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -194,6 +206,7 @@ public static class Icons
         GitConflict, GitBranch, GitWorktree, Diff, AssetFolder, AssetFile, AssetScene, AssetMaterial, AssetData,
         AssetImage,
         AssetModel, AssetScript, AssetText, AssetUiDocument, AssetStyleSheet, PrefabInstance, PrefabNested,
-        PrefabVariant, PrefabMissing, LogError, LogWarning, LogInfo, LogDebug,
+        PrefabVariant, PrefabMissing, LogError, LogWarning, LogInfo, LogDebug, LogSuggestion, ExpandAll, CollapseAll,
+        Details,
     ];
 }

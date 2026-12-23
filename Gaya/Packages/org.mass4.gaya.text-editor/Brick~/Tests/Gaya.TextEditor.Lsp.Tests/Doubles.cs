@@ -39,6 +39,20 @@ public sealed class TestDefinition(string id = "test", params string[] extension
 
     public int Resolutions { get; private set; }
 
+    /// <summary>The workspace analysis; without one the definition cannot analyze.</summary>
+    public Func<ILanguageServerConnection, CancellationToken, Task>? Analysis { get; set; }
+
+    public Func<string, string, string, bool>? Reports { get; set; }
+
+    public override bool CanAnalyzeWorkspace(LanguageServerContext context) => Analysis is not null;
+
+    public override Task AnalyzeWorkspaceAsync(
+        ILanguageServerConnection connection, LanguageServerContext context, CancellationToken cancellation) =>
+        Analysis!(connection, cancellation);
+
+    public override bool ReportsDiagnostic(string path, string code, string message) =>
+        Reports?.Invoke(path, code, message) ?? true;
+
     public Task WorkspaceChanged => workspaceChanged.Task;
 
     public Task Initialized => initialized.Task;

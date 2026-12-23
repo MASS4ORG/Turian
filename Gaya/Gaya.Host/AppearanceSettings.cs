@@ -1,5 +1,15 @@
 namespace Gaya.Host;
 
+/// <summary>How the tab strip above docked panels is painted.</summary>
+public enum PanelTabStyle
+{
+    /// <summary>A filled strip the color of the panel.</summary>
+    Filled,
+
+    /// <summary>The window shows through the strip and the selected tab joins its panel.</summary>
+    Transparent,
+}
+
 /// <summary>The workbench's look, color theme, icon theme, interface scale and desktop window decorations.</summary>
 [EditorSetting("Appearance", Id = PageId, Description = "Look, theme, icons, interface size and window decorations.")]
 public sealed class AppearanceSettings
@@ -39,6 +49,10 @@ public sealed class AppearanceSettings
     [EditorSetting("Native Title Bar",
         Description = "Use operating system decorations. Disable for application window controls and dragging.")]
     public bool NativeTitlebar { get; set; }
+
+    /// <summary>How the tab strip above docked panels is painted.</summary>
+    [EditorSetting("Panel tabs", Description = "Filled tab strips, or transparent ones with the tab joined to its panel.")]
+    public PanelTabStyle PanelTabs { get; set; }
 
     /// <summary>Registers the shared page, restoring preferences from an optional application-owned page.</summary>
     /// <param name="settings">The registry and storage used by the workbench.</param>

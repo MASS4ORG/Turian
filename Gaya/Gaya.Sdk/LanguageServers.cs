@@ -106,6 +106,27 @@ public abstract class LanguageServerDefinition
     public virtual Task OnWorkspaceChangedAsync(
         ILanguageServerConnection connection, LanguageServerContext context, CancellationToken cancellation) =>
         Task.CompletedTask;
+
+    /// <summary>Whether <see cref="AnalyzeWorkspaceAsync"/> can report the diagnostics of the whole open folder.</summary>
+    /// <param name="context">The open folder and a logger.</param>
+    public virtual bool CanAnalyzeWorkspace(LanguageServerContext context) => false;
+
+    /// <summary>
+    /// Makes a server publish the diagnostics of every file and completes once it has. The server is started for this
+    /// call alone and stopped after it; it was initialized, but <see cref="OnInitializedAsync"/> did not run on it.
+    /// </summary>
+    /// <param name="connection">The server started for the analysis.</param>
+    /// <param name="context">The open folder and a logger.</param>
+    /// <param name="cancellation">Cancels the analysis.</param>
+    public virtual Task AnalyzeWorkspaceAsync(
+        ILanguageServerConnection connection, LanguageServerContext context, CancellationToken cancellation) =>
+        Task.CompletedTask;
+
+    /// <summary>Whether a diagnostic of the workspace analysis is shown, such as not one of a generated file.</summary>
+    /// <param name="path">The absolute path of the file.</param>
+    /// <param name="code">The code of the rule, or empty.</param>
+    /// <param name="message">The message.</param>
+    public virtual bool ReportsDiagnostic(string path, string code, string message) => true;
 }
 
 /// <summary>The language server definitions bricks contributed, which the bricks that run them read.</summary>

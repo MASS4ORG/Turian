@@ -42,6 +42,22 @@ static class TextLanguages
         return set;
     }
 
+    /// <summary>What a language is called, or null for plain text and languages without a name here.</summary>
+    /// <param name="languageId">A language id.</param>
+    public static string? NameOf(string languageId) => languageId switch
+    {
+        "csharp" => "C#",
+        "json" => "JSON",
+        "markdown" => "Markdown",
+        "xml" => "XML",
+        "ini" => "INI",
+        "pss" => "PSS",
+        "javascript" => "JavaScript",
+        "typescript" => "TypeScript",
+        "python" => "Python",
+        _ => null,
+    };
+
     /// <summary>The language id of a file, by its extension.</summary>
     /// <param name="path">The file's path or name.</param>
     /// <returns>The id, or <see cref="PlainText"/> when the extension has no language.</returns>

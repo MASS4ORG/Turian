@@ -40,7 +40,7 @@ public sealed partial class TextWorkspaceDocument
             return DocumentSaveResult.Failed(conflict);
         }
 
-        if (conflict is null && !TextDiffers())
+        if (conflict is null && !Differs())
         {
             return DocumentSaveResult.Saved;
         }
@@ -61,6 +61,7 @@ public sealed partial class TextWorkspaceDocument
         hash = SHA256.HashData(bytes);
         savedText = State.Document.Buffer.Text;
         savedVersion = State.Document.Version;
+        savedFormat = Format;
         checkedVersion = -1;
         missing = false;
         conflict = null;
@@ -144,7 +145,7 @@ public sealed partial class TextWorkspaceDocument
         }
 
         hash = current;
-        if (TextDiffers())
+        if (Differs())
         {
             missing = false;
             conflict = ChangedOnDisk;
@@ -193,8 +194,9 @@ public sealed partial class TextWorkspaceDocument
     void ApplyContent(byte[] bytes, FileStamp fileStamp)
     {
         var content = TextFile.Decode(bytes);
-        encoding = content.Encoding;
-        hasBom = content.HasBom;
+        (encoding, hasBom) = bytes.Length > 0
+            ? (content.Encoding, content.HasBom)
+            : (NewFormat.Encoding, NewFormat.HasBom);
         encodingReadOnlyReason = content.ReadOnlyReason;
         stamp = fileStamp;
         hash = SHA256.HashData(bytes);
@@ -204,6 +206,7 @@ public sealed partial class TextWorkspaceDocument
         history.Clear();
         rememberedStepId = null;
         State.Text = content.Text;
+        AdoptFormat();
         savedVersion = State.Document.Version;
         checkedVersion = -1;
         lastUndoCount = 0;

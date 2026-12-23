@@ -30,7 +30,7 @@ public sealed partial class AssetWorkspace : IDiffOpener, IDocumentTabs
         if (!AddTab(id, tabHistory =>
             {
                 var path = Path.GetFullPath(comparison.Path);
-                var isReadOnly = comparison.Newer != ComparedVersion.WorkingFile || IsOutside(path)
+                var isReadOnly = comparison.Newer != ComparedVersion.WorkingFile || IsDependency(path)
                     || IsReadOnlySource(path);
                 return (kind.OpenDiff(comparison, new DocumentOpenContext(path, id, isReadOnly, tabHistory)), isReadOnly);
             }))

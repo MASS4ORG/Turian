@@ -19,7 +19,7 @@ public sealed class SourceControlSettings
 
     /// <summary>Gets or sets whether files are listed under their folders.</summary>
     [EditorSetting("Tree view", Description = "List changed files under their folders.")]
-    public bool TreeView { get; set; }
+    public bool TreeView { get; set; } = true;
 
     /// <summary>Gets or sets how changed files are divided into groups.</summary>
     [EditorSetting("Group by")]

@@ -13,6 +13,7 @@ icon#play\.restart, icon#play\.step { color = $info; }
 icon#ui\.revert { color = $info; }
 icon#ui\.close { color = $error; }
 icon#ui\.favorite { color = $warning; }
+icon#log\.suggestion { color = $success; }
 icon#ui\.lock, icon#ui\.unlock { color = $ink-dim; }
 
 icon#asset\.folder { color = $folder; }

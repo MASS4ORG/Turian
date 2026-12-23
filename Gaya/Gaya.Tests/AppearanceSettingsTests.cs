@@ -182,6 +182,45 @@ public sealed class AppearanceSettingsTests
         Assert.Equal(new Vector2(140, 220), position);
     }
 
+    /// <summary>The panel tab setting reaches the dock space on the next frame and keeps the saved value.</summary>
+    [Fact]
+    public void PanelTabStyleReachesTheDockSpace()
+    {
+        using var frame = new WorkbenchFrame(configure: static app => app.Panels.Register(
+            new PanelDescriptor("tabs-probe", "Probe", PanelPlacement.Center, static _ => new BlankPanel())));
+        frame.Draw();
+        Assert.Equal(PanelTabStyle.Filled, frame.Workbench.Appearance.PanelTabs);
+        Assert.Equal(frame.Themes.Current.Panel.ToArgb(), StripPixel());
+
+        frame.Workbench.Appearance.PanelTabs = PanelTabStyle.Transparent;
+        frame.Settings.NotifyChanged(AppearanceSettings.PageId);
+        frame.Draw();
+        Assert.Equal(frame.Themes.Current.Background.ToArgb(), StripPixel());
+
+        frame.Settings.Save();
+        var restored = new EditorSettings(NullLogger.Instance, frame.Settings.PathFor(SettingsScope.User));
+        Assert.Equal(PanelTabStyle.Transparent, AppearanceSettings.Register(restored).PanelTabs);
+
+        // A tab strip's unused width, left of anything drawn into it.
+        int StripPixel()
+        {
+            var free = Nodes(frame).First(static node => node.Id.EndsWith("/tabs/actions", StringComparison.Ordinal)).Rect;
+            var path = Path.Combine(Path.GetTempPath(), $"gaya-tabs-{Guid.NewGuid():N}.png");
+            frame.Capture(path);
+            using var bitmap = SKBitmap.Decode(path);
+            File.Delete(path);
+            var pixel = bitmap.GetPixel((int)free.X + 4, (int)(free.Y + (free.H / 2)));
+            return GuiColor.FromArgb(pixel.Alpha, pixel.Red, pixel.Green, pixel.Blue).ToArgb();
+        }
+    }
+
+    sealed class BlankPanel : IPanel
+    {
+        public void Render(Gui gui)
+        {
+        }
+    }
+
     static GayaApplication Application(EditorSettings settings) => new(new ServiceCollection().BuildServiceProvider(),
         new PanelRegistry(), new CommandRegistry(), new MenuRegistry(), new ChromeRegistry(),
         new ShortcutService(NullLogger.Instance), new FocusTracker(), [], settings: settings);

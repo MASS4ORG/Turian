@@ -67,6 +67,7 @@ public sealed class TextEditorPanel(OpenTextDocuments documents, TextEditorPrefe
         document.ApplyPreferences(preferences);
         document.BeginFrame();
         document.CheckSource();
+        editorFocus |= document.OpenWaitingFixes();
         document.Marks?.Update();
         if (document.Marks is { IsWaiting: true } || actions.IsBusy)
         {
