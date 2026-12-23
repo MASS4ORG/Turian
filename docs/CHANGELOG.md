@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: Gaya Agent panel #465
+- Added: Gaya terminal #465
+- Added: links, colors, selection and a toolbar in the Gaya tasks panel #465
 - Added: Gaya search and replace #465
 - Added: Git integration and panels #465
 - Added: standalone Gaya solution and test project #465

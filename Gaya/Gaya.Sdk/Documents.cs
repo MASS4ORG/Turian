@@ -14,6 +14,9 @@ public interface IDocument
 
     /// <summary>The name shown for the document, such as in a tab.</summary>
     string Title { get; }
+
+    /// <summary>The absolute path of the file the document shows, or null when it shows none.</summary>
+    string? SourcePath => null;
 }
 
 /// <summary>A plain <see cref="IDocument"/> for hosts that have no document type of their own.</summary>

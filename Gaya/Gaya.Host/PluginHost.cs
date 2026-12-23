@@ -249,7 +249,8 @@ public static class PluginHost
         { MenuLabel = L("Command Palette") });
 
         shortcuts.Add(new KeyBinding(ShellCommands.CommandPalette, KeyboardKey.P,
-            KeyModifiers.Ctrl | KeyModifiers.Shift));
+            KeyModifiers.Ctrl | KeyModifiers.Shift)
+        { WorksInRawInput = true });
     }
 
     /// <summary>
@@ -315,7 +316,7 @@ public static class PluginHost
         panels.Register(new PanelDescriptor(WorkspaceExplorerPanel.PanelId, L("Files"), PanelPlacement.Left,
             static provider => new WorkspaceExplorerPanel(provider.GetRequiredService<WorkspaceExplorerModel>(),
                 provider.GetService<ISourceOpener>(), provider.GetRequiredService<ILogger>(),
-                provider.GetService<IFileIcons>())));
+                provider.GetService<IFileIcons>(), provider.GetService<ITerminals>())));
         commands.Register(new CommandDescriptor(WorkspaceExplorerPanel.PanelId, L("View: Files"),
             static provider => provider.GetRequiredService<IShellHost>().ShowPanel(WorkspaceExplorerPanel.PanelId)));
     }

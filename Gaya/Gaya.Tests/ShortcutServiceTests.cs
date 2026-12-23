@@ -358,4 +358,28 @@ public class ShortcutServiceTests
 
         return input;
     }
+
+    /// <summary>
+    /// A control that takes every key lets only the bindings marked for it fire, at once and without committing.
+    /// </summary>
+    [Fact]
+    public void RawInputFiresOnlyItsOwnBindingsAndCommitsNothing()
+    {
+        var shortcuts = new ShortcutService(NullLogger.Instance);
+        shortcuts.Add(new KeyBinding("save", KeyboardKey.S, KeyModifiers.Ctrl) { WorksInTextInput = true });
+        shortcuts.Add(new KeyBinding("toggle", KeyboardKey.K, KeyModifiers.Ctrl) { WorksInRawInput = true });
+        var input = Substitute.For<IInputHandler>();
+        input.IsKeyDown(KeyboardKey.LeftControl).Returns(true);
+
+        string? Press(KeyboardKey key, out bool commit)
+        {
+            input.IsKeyPressed(Arg.Any<KeyboardKey>()).Returns(call => call.Arg<KeyboardKey>() == key);
+            return shortcuts.DispatchFrame(input, panel, true, out commit, rawInput: true);
+        }
+
+        Assert.Null(Press(KeyboardKey.S, out var commit));
+        Assert.False(commit);
+        Assert.Equal("toggle", Press(KeyboardKey.K, out commit));
+        Assert.False(commit);
+    }
 }

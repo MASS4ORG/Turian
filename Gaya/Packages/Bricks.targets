@@ -16,6 +16,9 @@
         <ItemGroup>
             <GayaBrickFile Include="$(GayaBricksDirectory)*/**/*"
                            Exclude="$(GayaBricksDirectory)*/Brick~/Source/**;$(GayaBricksDirectory)*/Brick~/Tests/**;$(GayaBricksDirectory)**/TestResults/**"/>
+            <!-- A publish for one platform needs only that platform's libraries. -->
+            <GayaBrickFile Remove="$(GayaBricksDirectory)*/Brick~/Native/*/**" Condition="'$(RuntimeIdentifier)' != ''"/>
+            <GayaBrickFile Include="$(GayaBricksDirectory)*/Brick~/Native/$(RuntimeIdentifier)/**" Condition="'$(RuntimeIdentifier)' != ''"/>
             <ResolvedFileToPublish Include="@(GayaBrickFile)"
                                    RelativePath="gaya-packages/$([MSBuild]::MakeRelative('$(GayaBricksDirectory)', '%(FullPath)'))"
                                    CopyToPublishDirectory="PreserveNewest"/>

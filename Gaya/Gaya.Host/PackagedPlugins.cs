@@ -80,7 +80,7 @@ public static class PackagedPlugins
             if (!package.Manifest.LivePlugin)
             {
                 assemblies.AddRange(LoadAssemblies(package, logger));
-                logger.LogInformation("Studio package {Package} {Version} loaded from {Folder}", package.Id, package.Version,
+                logger.LogDebug("Studio package {Package} {Version} loaded from {Folder}", package.Id, package.Version,
                     package.RootPath);
             }
         }

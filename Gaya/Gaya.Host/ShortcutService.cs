@@ -55,6 +55,9 @@ public sealed class ShortcutService : IShortcutService
     /// <inheritdoc />
     public bool IsCapturing { get; set; }
 
+    /// <inheritdoc />
+    public string? RawKeyboardFocus { get; set; }
+
     KeyboardCaptureInput? keyboardCapture;
     bool KeyboardUnavailable => IsCapturing || keyboardCapture?.BlocksKeyboard == true;
 
@@ -294,9 +297,10 @@ public sealed class ShortcutService : IShortcutService
     /// <param name="activePanelId">The focused panel, which panel-scoped bindings are matched against.</param>
     /// <param name="textInputFocused">Whether a text field has focus.</param>
     /// <param name="commitFirst">True when the focused field must release focus before the command runs.</param>
+    /// <param name="rawInput">Whether the focused control takes every key.</param>
     /// <returns>The command to run now, or null when nothing fired.</returns>
     public string? DispatchFrame(IInputHandler input, string activePanelId, bool textInputFocused,
-        out bool commitFirst)
+        out bool commitFirst, bool rawInput = false)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -312,15 +316,24 @@ public sealed class ShortcutService : IShortcutService
             return Dispatch(input, activePanelId);
         }
 
-        if (KeyStroke.Read(input) is { } stroke)
+        if (KeyStroke.Read(input) is not { } stroke)
         {
-            var matched = Best(entry => entry.Effective is { Second: null } && entry.Effective.Stroke == stroke
-                                        && entry.Default is { WorksInTextInput: true, IsContinuous: false },
-                activePanelId);
-            deferred = matched?.CommandId;
-            commitFirst = deferred is not null;
+            return null;
         }
 
+        var matched = Best(entry => entry.Effective is { Second: null } && entry.Effective.Stroke == stroke
+                                    && !entry.Default.IsContinuous
+                                    && (rawInput ? entry.Default.WorksInRawInput : entry.Default.WorksInTextInput),
+            activePanelId)?.CommandId;
+
+        // A raw input control has no edit to commit, so its command runs at once and it keeps the keyboard.
+        if (rawInput)
+        {
+            return matched;
+        }
+
+        deferred = matched;
+        commitFirst = deferred is not null;
         return null;
     }
 

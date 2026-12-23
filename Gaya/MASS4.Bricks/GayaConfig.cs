@@ -39,7 +39,10 @@ public static class GayaConfig
     public static string BuiltinDirectory { get; } = FindBuiltinDirectory();
 
     /// <summary>The built-in bricks every studio uses until the user disables them.</summary>
-    public static IReadOnlyList<string> DefaultBricks { get; } = ["org.mass4.gaya.git", "org.mass4.gaya.text-editor"];
+    public static IReadOnlyList<string> DefaultBricks { get; } =
+    [
+        "org.mass4.gaya.git", "org.mass4.gaya.text-editor", "org.mass4.gaya.terminal", "org.mass4.gaya.ai",
+    ];
 
     static string FindBuiltinDirectory()
     {

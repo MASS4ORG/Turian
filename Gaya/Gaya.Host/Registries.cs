@@ -248,6 +248,9 @@ public sealed class ShellHost : IShellHost
     public void ShowPanel(string panelId) => PanelRequested?.Invoke(panelId);
 
     /// <inheritdoc />
+    public void ClosePanel(string panelId) => workbench?.ClosePanel(panelId);
+
+    /// <inheritdoc />
     public void ToggleCommandPalette() => CommandPaletteRequested?.Invoke();
 
     Workbench? workbench;

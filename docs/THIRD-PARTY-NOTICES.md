@@ -8,6 +8,7 @@ Turian uses third-party software distributed under its respective licenses. The 
 - [StbImageSharp](https://github.com/StbSharp/StbImageSharp) — MIT
 - [ZstdSharp](https://github.com/oleg-st/ZstdSharp) — MIT (a port of Zstandard, BSD-3-Clause)
 - [Tabler Icons](https://github.com/tabler/tabler-icons) — MIT; the built-in Gaya icon themes, including the file and folder icons, with the license in `Gaya/Gaya.Host/Icons/mono/LICENSE`
+- [Lobe Icons](https://github.com/lobehub/lobe-icons) — MIT; the logos of AI providers in the built-in Gaya icon themes, with the license in `Gaya/Gaya.Host/Icons/providers/LICENSE`
 - [NSubstitute](https://github.com/nsubstitute/NSubstitute) — BSD-3-Clause
 - xUnit.net and test tooling — see package license metadata
 - [Noto Sans CJK](https://github.com/notofonts/noto-cjk) — SIL Open Font License 1.1; the Japanese and Simplified Chinese subsets are in `org.mass4.turian.cjk-fonts`, with the license and source hashes beside them.

@@ -260,6 +260,10 @@ public interface IShellHost
     /// <param name="panelId">The panel to show.</param>
     void ShowPanel(string panelId);
 
+    /// <summary>Closes an open panel, as closing its tab does.</summary>
+    /// <param name="panelId">The panel to close.</param>
+    void ClosePanel(string panelId);
+
     /// <summary>Opens the command palette, or closes it when it is already open.</summary>
     void ToggleCommandPalette();
 

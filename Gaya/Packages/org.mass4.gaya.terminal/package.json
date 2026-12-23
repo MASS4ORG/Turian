@@ -1,0 +1,30 @@
+{
+  "id": "org.mass4.gaya.terminal",
+  "version": "0.1.0",
+  "displayName": "Terminal",
+  "description": "Terminals inside the Gaya Studio, drawn from the terminal state of libghostty-vt.",
+  "author": "MASS4",
+  "license": "MPL-2.0",
+  "scopes": [
+    "studio"
+  ],
+  "editorOnly": true,
+  "livePlugin": false,
+  "engines": {
+    "gaya": ">=0.0"
+  },
+  "categories": [
+    "gaya:editor"
+  ],
+  "keywords": [
+    "terminal",
+    "shell",
+    "console",
+    "ghostty"
+  ],
+  "roles": {
+    "source": "Brick~/Source",
+    "precast": "Brick~/Precast",
+    "tests": "Brick~/Tests"
+  }
+}

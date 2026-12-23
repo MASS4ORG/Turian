@@ -116,6 +116,31 @@ public sealed class TaskRunner(ILogger logger) : ITaskExecutor, IDisposable
         return true;
     }
 
+    /// <summary>Forgets a finished run and its output; the last remaining one becomes current if it was.</summary>
+    /// <param name="taskId">The task's id.</param>
+    /// <returns>Whether a finished run was removed.</returns>
+    public bool Remove(string taskId)
+    {
+        lock (gate)
+        {
+            var run = runs.Find(existing => existing.Definition.Id == taskId);
+            if (run is null || run.IsRunning)
+            {
+                return false;
+            }
+
+            run.Changed -= OnRunChanged;
+            runs.Remove(run);
+            if (ReferenceEquals(current, run))
+            {
+                current = runs.LastOrDefault();
+            }
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
     /// <summary>Stops a task's running process and everything it started.</summary>
     /// <param name="taskId">The task's id.</param>
     /// <returns>Whether a running process was told to stop.</returns>

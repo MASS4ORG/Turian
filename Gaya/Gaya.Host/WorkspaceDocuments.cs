@@ -26,6 +26,9 @@ public sealed class WorkspaceDocumentTab : IDocument
 
     /// <inheritdoc />
     public string Title => Document.Title;
+
+    /// <inheritdoc />
+    public string? SourcePath => Document.SourcePath;
 }
 
 /// <summary>

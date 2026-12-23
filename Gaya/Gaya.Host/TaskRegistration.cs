@@ -17,6 +17,14 @@ static class TaskRegistration
     public static void Register(IServiceCollection services, ILogger logger, PanelRegistry panels, ChromeRegistry chrome,
         CommandRegistry commands, MenuRegistry menus, ShortcutService shortcuts)
     {
+        RegisterServices(services, logger);
+        RegisterViews(panels, chrome);
+        RegisterCommands(commands, menus);
+        shortcuts.Add(new KeyBinding(TaskCommands.RunApplication, KeyboardKey.F5, KeyModifiers.Ctrl));
+    }
+
+    static void RegisterServices(IServiceCollection services, ILogger logger)
+    {
         // Replaceable by an application that keeps its tasks elsewhere.
         services.TryAddSingleton(sp => new WorkspaceTaskFiles(sp.GetRequiredService<IWorkspaceContext>(), logger));
         services.TryAddSingleton<ITaskCatalog>(sp =>
@@ -35,17 +43,24 @@ static class TaskRegistration
         services.TryAddSingleton(sp => new TaskSelector(sp.GetRequiredService<ITaskCatalog>(),
             sp.GetRequiredService<TaskRunner>(), sp.GetRequiredService<IWorkspaceContext>(), logger,
             sp.GetRequiredService<WorkspaceTaskFiles>(), sp.GetService<ISourceOpener>()));
+    }
 
+    static void RegisterViews(PanelRegistry panels, ChromeRegistry chrome)
+    {
         panels.Register(new PanelDescriptor(TaskCommands.PanelId, L("Tasks"), PanelPlacement.Bottom,
             static sp => new TasksPanel(sp.GetRequiredService<TaskRunner>(), sp.GetService<ISourceOpener>(),
-                sp.GetRequiredService<ILogger>(), sp.GetService<IShellLocalization>()))
+                sp.GetRequiredService<ILogger>(), sp.GetService<IShellLocalization>(),
+                sp.GetService<ICommandDispatcher>(), sp.GetService<INotifications>()))
         { OpenByDefault = false });
         chrome.Register(new ChromeDescriptor(PickerChromeId, ChromeSlot.Overlay,
             static sp => sp.GetRequiredService<TaskPicker>()));
         chrome.Register(new ChromeDescriptor(TaskSelectorChrome.ChromeId, ChromeSlot.MenuBar,
             static sp => new TaskSelectorChrome(sp.GetRequiredService<TaskSelector>(), sp.GetService<IShellHost>(),
                 sp.GetService<IShellLocalization>()), Order: SelectorOrder));
+    }
 
+    static void RegisterCommands(CommandRegistry commands, MenuRegistry menus)
+    {
         Add(commands, menus, new CommandDescriptor(TaskCommands.RunTask, L("Tasks: Run Task…"),
             static sp => sp.GetRequiredService<TaskLauncher>().Request(null, false))
         { MenuLabel = L("Run Task…") }, 0);
@@ -63,8 +78,6 @@ static class TaskRegistration
             static sp => _ = sp.GetRequiredService<TaskSelector>().EditAsync(),
             static sp => sp.GetRequiredService<TaskSelector>().CanEdit)
         { MenuLabel = L("Edit Tasks…") }, 5);
-
-        shortcuts.Add(new KeyBinding(TaskCommands.RunApplication, KeyboardKey.F5, KeyModifiers.Ctrl));
     }
 
     static CommandDescriptor ForGroup(string id, string title, string menuLabel, WorkspaceTaskGroup group) =>

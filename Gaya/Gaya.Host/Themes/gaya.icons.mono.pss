@@ -44,6 +44,30 @@ icon#ui\.replace { src = url("Icons/mono/replace.svg"); }
 icon#ui\.expand-all { src = url("Icons/mono/chevrons-up-down.svg"); }
 icon#ui\.collapse-all { src = url("Icons/mono/chevrons-down-up.svg"); }
 icon#ui\.details { src = url("Icons/mono/layout-sidebar-right.svg"); }
+icon#ui\.add { src = url("Icons/mono/plus.svg"); }
+icon#ui\.delete { src = url("Icons/mono/trash.svg"); }
+icon#ui\.copy { src = url("Icons/mono/copy.svg"); }
+icon#ui\.favorited { src = url("Icons/mono/star-filled.svg"); }
+icon#ui\.refresh { src = url("Icons/mono/refresh.svg"); }
+icon#ui\.attach { src = url("Icons/mono/paperclip.svg"); }
+icon#ui\.clear { src = url("Icons/mono/eraser.svg"); }
+icon#ui\.terminal { src = url("Icons/mono/terminal-2.svg"); }
+icon#ui\.move-up { src = url("Icons/mono/arrow-up.svg"); }
+icon#ui\.move-down { src = url("Icons/mono/arrow-down.svg"); }
+icon#ai\.chat { src = url("Icons/mono/message-chatbot.svg"); }
+icon#ai\.send { src = url("Icons/mono/send.svg"); }
+icon#ai\.usage { src = url("Icons/mono/chart-bar.svg"); }
+icon#ai\.settle { src = url("Icons/mono/archive.svg"); }
+icon#ai\.claude { src = url("Icons/providers/claude.svg"); }
+icon#ai\.codex { src = url("Icons/providers/codex.svg"); }
+icon#ai\.opencode { src = url("Icons/providers/opencode.svg"); }
+icon#ai\.gemini { src = url("Icons/providers/geminicli.svg"); }
+icon#ai\.copilot { src = url("Icons/providers/githubcopilot.svg"); }
+icon#ai\.anthropic { src = url("Icons/providers/anthropic.svg"); }
+icon#ai\.openai { src = url("Icons/providers/openai.svg"); }
+icon#ai\.openrouter { src = url("Icons/providers/openrouter.svg"); }
+icon#ai\.ollama { src = url("Icons/providers/ollama.svg"); }
+icon#ai\.lmstudio { src = url("Icons/providers/lmstudio.svg"); }
 
 icon#git\.added { src = url("Icons/mono/square-plus.svg"); color = $created; }
 icon#git\.modified { src = url("Icons/mono/square-dot.svg"); color = $modified; }

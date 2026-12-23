@@ -196,6 +196,78 @@ public static class Icons
     /// <summary>A suggested improvement.</summary>
     public const string LogSuggestion = "log.suggestion";
 
+    /// <summary>Add or create.</summary>
+    public const string Add = "ui.add";
+
+    /// <summary>Delete for good.</summary>
+    public const string Delete = "ui.delete";
+
+    /// <summary>Copy to the clipboard.</summary>
+    public const string Copy = "ui.copy";
+
+    /// <summary>An item that is a favorite.</summary>
+    public const string Favorited = "ui.favorited";
+
+    /// <summary>Read again.</summary>
+    public const string Refresh = "ui.refresh";
+
+    /// <summary>Move an item up.</summary>
+    public const string MoveUp = "ui.move-up";
+
+    /// <summary>Move an item down.</summary>
+    public const string MoveDown = "ui.move-down";
+
+    /// <summary>Attach a file.</summary>
+    public const string Attach = "ui.attach";
+
+    /// <summary>Clear the output.</summary>
+    public const string Clear = "ui.clear";
+
+    /// <summary>A terminal.</summary>
+    public const string Terminal = "ui.terminal";
+
+    /// <summary>A chat with an AI agent.</summary>
+    public const string Chat = "ai.chat";
+
+    /// <summary>Send a message.</summary>
+    public const string Send = "ai.send";
+
+    /// <summary>Usage and limits.</summary>
+    public const string Usage = "ai.usage";
+
+    /// <summary>Put finished work away.</summary>
+    public const string Settle = "ai.settle";
+
+    /// <summary>The logo of Claude Code.</summary>
+    public const string AiClaude = "ai.claude";
+
+    /// <summary>The logo of Codex.</summary>
+    public const string AiCodex = "ai.codex";
+
+    /// <summary>The logo of OpenCode.</summary>
+    public const string AiOpenCode = "ai.opencode";
+
+    /// <summary>The logo of Gemini CLI.</summary>
+    public const string AiGemini = "ai.gemini";
+
+    /// <summary>The logo of GitHub Copilot.</summary>
+    public const string AiCopilot = "ai.copilot";
+
+    /// <summary>The logo of Anthropic, the company behind Claude.</summary>
+    public const string AiAnthropic = "ai.anthropic";
+
+    /// <summary>The logo of OpenAI.</summary>
+    public const string AiOpenAi = "ai.openai";
+
+    /// <summary>The logo of OpenRouter.</summary>
+    public const string AiOpenRouter = "ai.openrouter";
+
+    /// <summary>The logo of Ollama.</summary>
+    public const string AiOllama = "ai.ollama";
+
+    /// <summary>The logo of LM Studio.</summary>
+    public const string AiLmStudio = "ai.lmstudio";
+
     /// <summary>Every id above, which each built-in icon theme defines.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -207,6 +279,9 @@ public static class Icons
         AssetImage,
         AssetModel, AssetScript, AssetText, AssetUiDocument, AssetStyleSheet, PrefabInstance, PrefabNested,
         PrefabVariant, PrefabMissing, LogError, LogWarning, LogInfo, LogDebug, LogSuggestion, ExpandAll, CollapseAll,
-        Details,
+        Details, Add, Delete, Copy, Favorited, Refresh, MoveUp, MoveDown, Attach, Clear, Terminal,
+        Chat, Send, Usage, Settle,
+        AiClaude, AiCodex, AiOpenCode, AiGemini, AiCopilot, AiAnthropic, AiOpenAi,
+        AiOpenRouter, AiOllama, AiLmStudio,
     ];
 }

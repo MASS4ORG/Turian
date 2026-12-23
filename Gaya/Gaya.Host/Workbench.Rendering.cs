@@ -223,7 +223,8 @@ public sealed partial class Workbench
         }
 
         var commandId = app.Shortcuts.DispatchFrame(input, app.Focus.ActivePanelId, gui.Focus.IsTextInputFocused,
-            out var commitFirst);
+            out var commitFirst,
+            gui.Focus.CurrentFocusedId is { } focused && focused == app.Shortcuts.RawKeyboardFocus);
         if (commitFirst)
         {
             // Releasing focus commits the field; the command runs next frame, on what it committed.

@@ -162,7 +162,8 @@ public sealed class GayaPlugin : IPlugin
                 new AssetLabelService(sp.GetRequiredService<AssetImporter>(), sp.GetRequiredService<UndoService>()),
                 sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<FileDialogChrome>(),
-                fileIcons: sp.GetService<IFileIcons>())));
+                fileIcons: sp.GetService<IFileIcons>(),
+                terminals: sp.GetService<ITerminals>())));
 
         context.Panels.Register(new PanelDescriptor(
             OutputPanelId, L("Output"), PanelPlacement.Bottom,

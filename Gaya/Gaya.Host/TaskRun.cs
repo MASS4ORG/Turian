@@ -14,8 +14,12 @@ public sealed class TaskRun
     readonly TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly List<TaskRun> prerequisiteRuns = [];
     readonly ILogger logger;
+    // One per stream: each keeps the colors its program left switched on, and each is read by one thread.
+    readonly AnsiParser outputParser = new();
+    readonly AnsiParser errorParser = new();
     Process? process;
     TaskOutputLine[]? snapshot;
+    long dropped;
     int version;
     int exitCode;
     bool running = true;
@@ -102,12 +106,32 @@ public sealed class TaskRun
 
     /// <summary>The output so far; a new array only when it changed since the last call.</summary>
     /// <returns>The lines, oldest first.</returns>
-    public IReadOnlyList<TaskOutputLine> Lines()
+    public IReadOnlyList<TaskOutputLine> Lines() => Lines(out _);
+
+    /// <summary>The output so far, with its place in the run's whole output.</summary>
+    /// <param name="firstLineNumber">How many lines were dropped or cleared before the first one returned.</param>
+    /// <returns>The lines, oldest first.</returns>
+    public IReadOnlyList<TaskOutputLine> Lines(out long firstLineNumber)
     {
         lock (gate)
         {
+            firstLineNumber = dropped;
             return snapshot ??= [.. lines];
         }
+    }
+
+    /// <summary>Forgets the output collected so far; a running process keeps adding to it.</summary>
+    public void Clear()
+    {
+        lock (gate)
+        {
+            dropped += lines.Count;
+            lines.Clear();
+            snapshot = null;
+            version++;
+        }
+
+        Changed?.Invoke();
     }
 
     /// <summary>
@@ -278,6 +302,8 @@ public sealed class TaskRun
             start.Environment[name] = value;
         }
 
+        ForceColors(start, launch.Environment);
+
         using var child = new Process { StartInfo = start };
         child.OutputDataReceived += (_, data) => AddRaw(data.Data, false);
         child.ErrorDataReceived += (_, data) => AddRaw(data.Data, true);
@@ -305,22 +331,45 @@ public sealed class TaskRun
         Finish(child.ExitCode);
     }
 
+    // A redirected program writes no colors unless asked; what the user or the task already set wins.
+    static void ForceColors(ProcessStartInfo start, IReadOnlyDictionary<string, string>? own)
+    {
+        if (start.Environment.ContainsKey("NO_COLOR"))
+        {
+            return;
+        }
+
+        start.Environment.TryAdd("DOTNET_SYSTEM_CONSOLE_ALLOW_ANSI_COLOR_REDIRECTION", "1");
+        start.Environment.TryAdd("FORCE_COLOR", "1");
+        start.Environment.TryAdd("CLICOLOR_FORCE", "1");
+        if (own?.ContainsKey("TERM") != true
+            && (!start.Environment.TryGetValue("TERM", out var terminal) || terminal is null or "" or "dumb"))
+        {
+            start.Environment["TERM"] = "xterm-256color";
+        }
+    }
+
     void AddRaw(string? raw, bool isError)
     {
         if (raw is not null)
         {
-            Add(TaskOutputText.Clean(raw), isError);
+            var (text, spans) = (isError ? errorParser : outputParser).Parse(raw);
+            Add(text, spans, isError);
         }
     }
 
-    void Add(string text, bool isError)
+    void Add(string text, bool isError) => Add(text, [], isError);
+
+    void Add(string text, IReadOnlyList<ConsoleSpan> spans, bool isError)
     {
-        var links = TaskOutputText.Links(text, Definition.Launch.WorkingDirectory);
+        var links = ConsoleLinks.Find(text, Definition.Launch.WorkingDirectory);
+        var line = TaskOutputLine.From(new ConsoleLine(text, spans, links), isError);
         lock (gate)
         {
-            lines.Add(new TaskOutputLine(text, isError, links));
+            lines.Add(line);
             if (lines.Count > MaxLines)
             {
+                dropped += lines.Count - MaxLines;
                 lines.RemoveRange(0, lines.Count - MaxLines);
             }
 

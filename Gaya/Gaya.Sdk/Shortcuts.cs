@@ -231,6 +231,12 @@ public sealed record KeyBinding(
     public bool WorksInTextInput { get; init; }
 
     /// <summary>
+    /// Whether the binding still fires while the <see cref="IShortcutService.RawKeyboardFocus"/> control has the
+    /// keyboard, where every other sequence belongs to it.
+    /// </summary>
+    public bool WorksInRawInput { get; init; }
+
+    /// <summary>
     /// Whether the binding gives way: while another command bound to the same sequence can run, that one fires instead,
     /// and this one fires only when none can. It lets a contributor share a key without displacing the key's owner.
     /// </summary>
@@ -334,6 +340,12 @@ public sealed record ShortcutConflict(string Display, string Context, IReadOnlyL
 /// </summary>
 public interface IShortcutService : IShortcutRegistry
 {
+    /// <summary>
+    /// The focus id of a control that takes every key, such as a terminal; while it has the keyboard only bindings
+    /// marked <see cref="KeyBinding.WorksInRawInput"/> fire.
+    /// </summary>
+    string? RawKeyboardFocus { get; set; }
+
     /// <summary>Routes keyboard input to an embedded surface and suspends Studio shortcuts until released.</summary>
     IKeyboardCapture CaptureKeyboard(Gui gui);
 

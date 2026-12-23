@@ -5,8 +5,9 @@ namespace Gaya.Host;
 /// <param name="opener">Opens a file on a double click; <c>null</c> leaves rows inert.</param>
 /// <param name="logger">Receives failed opens.</param>
 /// <param name="icons">Chooses each row's icon; <c>null</c> draws rows without icons.</param>
+/// <param name="terminals">Opens a terminal in a row's folder; <c>null</c> leaves rows without a menu.</param>
 public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISourceOpener? opener,
-    ILogger logger, IFileIcons? icons = null) : IPanel
+    ILogger logger, IFileIcons? icons = null, ITerminals? terminals = null) : IPanel
 {
     /// <summary>The stable id used to reopen the explorer from the View menu.</summary>
     public const string PanelId = "gaya.workspace.explorer";
@@ -17,6 +18,8 @@ public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISource
     string? currentView;
     string? openingError;
     Task<bool>? opening;
+    string? menuFolder;
+    bool menuOpen;
 
     /// <inheritdoc />
     public void Render(Gui gui)
@@ -36,6 +39,8 @@ public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISource
             gui.DrawText(message, ThemeTokens.Current.Text(12f), ThemeTokens.Current.Error);
         }
         gui.TreeView(state, rows, OnClick, id: PanelId + "/tree");
+        gui.ContextMenu(ref menuOpen, menu => menu.Item(L("Open Terminal Here"),
+            () => terminals!.Open(folder: menuFolder)), id: PanelId + "/menu");
     }
 
     void PrepareRows()
@@ -117,6 +122,13 @@ public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISource
 
     void OnClick(TreeViewEvent click)
     {
+        if (click.Button == MouseButton.Right && terminals is not null)
+        {
+            menuFolder = click.Item.Tag is WorkspaceTreeNode node ? FolderOf(node) : null;
+            menuOpen = menuFolder is not null;
+            return;
+        }
+
         if (!IsOpenClick(click) || opener is null || opening is { IsCompleted: false })
         {
             return;
@@ -124,6 +136,13 @@ public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISource
 
         openingError = null;
         opening = opener.OpenAsync(((WorkspaceTreeNode)click.Item.Tag!).SourcePath!);
+    }
+
+    // The folder itself or the one a file is in; null for an item of a view that is neither.
+    static string? FolderOf(WorkspaceTreeNode node)
+    {
+        var folder = node.SourcePath is { } file ? Path.GetDirectoryName(file) : node.Id;
+        return Path.IsPathRooted(folder) && Directory.Exists(folder) ? folder : null;
     }
 
     static bool IsOpenClick(TreeViewEvent click) => click.Button == MouseButton.Left && click.ClickCount >= 2

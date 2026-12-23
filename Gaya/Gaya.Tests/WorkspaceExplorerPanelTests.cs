@@ -107,10 +107,42 @@ public sealed class WorkspaceExplorerPanelTests
         Assert.Equal(2, attempts);
     }
 
-    static WorkbenchFrame CreateFrame(WorkspaceExplorerModel model, ISourceOpener? opener)
+    /// <summary>The menu of a row opens a terminal in the folder, or in the one a file is in.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task TheMenuOpensATerminalInTheFolder(int row)
+    {
+        var folder = Directory.CreateTempSubdirectory("gaya-explorer-");
+        try
+        {
+            var file = Path.Combine(folder.FullName, "source.txt");
+            await File.WriteAllTextAsync(file, "", TestContext.Current.CancellationToken);
+            var terminals = Substitute.For<ITerminals>();
+            await using var model = new WorkspaceExplorerModel(new WorkspaceContext(),
+                [new View("files", folder.FullName, file)], NullLogger.Instance);
+            using var frame = CreateFrame(model, null, terminals);
+            frame.Draw();
+            Click(frame, "treeview/row1/expander");
+            frame.Draw();
+
+            ClickRow(frame, row, GMouseButton.Right);
+            frame.Draw();
+            Click(frame, $"/menubar/{WorkspaceExplorerPanel.PanelId}/menu/v0/i0");
+
+            terminals.Received(1).Open(null, null, folder.FullName);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    static WorkbenchFrame CreateFrame(WorkspaceExplorerModel model, ISourceOpener? opener,
+        ITerminals? terminals = null)
     {
         var frame = new WorkbenchFrame();
-        var panel = new WorkspaceExplorerPanel(model, opener, NullLogger.Instance);
+        var panel = new WorkspaceExplorerPanel(model, opener, NullLogger.Instance, terminals: terminals);
         frame.Panels.Register(new PanelDescriptor(WorkspaceExplorerPanel.PanelId, "Files", PanelPlacement.Center,
             _ => panel));
         frame.Input.IsMouseButtonUp(Arg.Any<GMouseButton>()).Returns(true);
@@ -120,29 +152,29 @@ public sealed class WorkspaceExplorerPanelTests
     static LayoutNode? Find(WorkbenchFrame frame, string id) =>
         WorkbenchFrame.Descendants(frame.Gui.RootNode!).FirstOrDefault(node => node.Id == id);
 
-    static void ClickRow(WorkbenchFrame frame, int row)
+    static void ClickRow(WorkbenchFrame frame, int row, GMouseButton button = GMouseButton.Left)
     {
         var rect = Find(frame, $"treeview/row{row}")!.Rect;
-        ClickAt(frame, new Vector2(rect.X + rect.W - 20, rect.Center.Y));
+        ClickAt(frame, new Vector2(rect.X + rect.W - 20, rect.Center.Y), button);
     }
 
     static void Click(WorkbenchFrame frame, string id) => ClickAt(frame, Find(frame, id)!.Rect.Center);
 
-    static void ClickAt(WorkbenchFrame frame, Vector2 position)
+    static void ClickAt(WorkbenchFrame frame, Vector2 position, GMouseButton button = GMouseButton.Left)
     {
         frame.Input.MousePosition.Returns(position);
         frame.Draw();
-        frame.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
-        frame.Input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
-        frame.Input.IsMouseButtonUp(GMouseButton.Left).Returns(false);
+        frame.Input.IsMouseButtonPressed(button).Returns(true);
+        frame.Input.IsMouseButtonDown(button).Returns(true);
+        frame.Input.IsMouseButtonUp(button).Returns(false);
         frame.Draw();
-        frame.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
-        frame.Input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
-        frame.Input.IsMouseButtonUp(GMouseButton.Left).Returns(true);
+        frame.Input.IsMouseButtonPressed(button).Returns(false);
+        frame.Input.IsMouseButtonDown(button).Returns(false);
+        frame.Input.IsMouseButtonUp(button).Returns(true);
         frame.Draw();
     }
 
-    sealed class View(string id) : IWorkspaceTreeProvider
+    sealed class View(string id, string folder = "folder", string file = "source.txt") : IWorkspaceTreeProvider
     {
         public string Id => id;
         public string DisplayName => id;
@@ -156,8 +188,8 @@ public sealed class WorkspaceExplorerPanelTests
             IReadOnlyList<WorkspaceTreeNode> nodes = parent?.Id switch
             {
                 null => [new("root", "Root", true)],
-                "root" => [new("folder", "Folder", true)],
-                "folder" => [new("file", "File", false, "source.txt")],
+                "root" => [new(folder, "Folder", true)],
+                { } parentId when parentId == folder => [new("file", "File", false, file)],
                 _ => []
             };
             return Task.FromResult(nodes);

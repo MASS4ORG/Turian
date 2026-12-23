@@ -189,17 +189,17 @@ public sealed class AppearanceSettingsTests
         using var frame = new WorkbenchFrame(configure: static app => app.Panels.Register(
             new PanelDescriptor("tabs-probe", "Probe", PanelPlacement.Center, static _ => new BlankPanel())));
         frame.Draw();
-        Assert.Equal(PanelTabStyle.Filled, frame.Workbench.Appearance.PanelTabs);
-        Assert.Equal(frame.Themes.Current.Panel.ToArgb(), StripPixel());
+        Assert.Equal(PanelTabStyle.Transparent, frame.Workbench.Appearance.PanelTabs);
+        Assert.Equal(frame.Themes.Current.Background.ToArgb(), StripPixel());
 
-        frame.Workbench.Appearance.PanelTabs = PanelTabStyle.Transparent;
+        frame.Workbench.Appearance.PanelTabs = PanelTabStyle.Filled;
         frame.Settings.NotifyChanged(AppearanceSettings.PageId);
         frame.Draw();
-        Assert.Equal(frame.Themes.Current.Background.ToArgb(), StripPixel());
+        Assert.Equal(frame.Themes.Current.Panel.ToArgb(), StripPixel());
 
         frame.Settings.Save();
         var restored = new EditorSettings(NullLogger.Instance, frame.Settings.PathFor(SettingsScope.User));
-        Assert.Equal(PanelTabStyle.Transparent, AppearanceSettings.Register(restored).PanelTabs);
+        Assert.Equal(PanelTabStyle.Filled, AppearanceSettings.Register(restored).PanelTabs);
 
         // A tab strip's unused width, left of anything drawn into it.
         int StripPixel()

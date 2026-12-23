@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <RootNamespace>Gaya.Terminal</RootNamespace>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <!-- Internal libraries -->
+    <ItemGroup>
+        <ProjectReference Include="$(GayaDir)Gaya.Sdk/Gaya.Sdk.csproj" Private="false"/>
+        <InternalsVisibleTo Include="Gaya.Terminal.Tests"/>
+    </ItemGroup>
+
+    <!-- An installed brick loads its library from Brick~/Native; the copy beside the assembly is for tests. -->
+    <ItemGroup>
+        <None Include="../../Native/**" LinkBase="Native" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+</Project>

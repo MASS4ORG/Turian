@@ -52,7 +52,7 @@ public sealed class AppearanceSettings
 
     /// <summary>How the tab strip above docked panels is painted.</summary>
     [EditorSetting("Panel tabs", Description = "Filled tab strips, or transparent ones with the tab joined to its panel.")]
-    public PanelTabStyle PanelTabs { get; set; }
+    public PanelTabStyle PanelTabs { get; set; } = PanelTabStyle.Transparent;
 
     /// <summary>Registers the shared page, restoring preferences from an optional application-owned page.</summary>
     /// <param name="settings">The registry and storage used by the workbench.</param>

@@ -77,7 +77,7 @@ sealed class SearchPanel(OpenTextDocuments documents, TextEditorPreferences pref
         return total > 0 || search.Files.Count > 0
             ? $"{search.CurrentIndex()}/{total}{(search.IsCut ? "+" : string.Empty)}"
             : search.IsWaiting || search.Shown is null or { Text.Length: 0 } || search.Message is not null
-                ? string.Empty : "No results";
+                ? string.Empty : "0/0";
     }
 
     void Bar(Gui gui, SearchDocument search)
