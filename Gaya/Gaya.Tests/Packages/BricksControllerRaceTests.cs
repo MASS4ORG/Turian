@@ -429,7 +429,7 @@ public sealed class BricksControllerRaceTests : IDisposable
 
         public IReadOnlyCollection<string> ReservedCategoryPrefixes => inner.ReservedCategoryPrefixes;
 
-        public string? BuiltinDirectory => inner.BuiltinDirectory;
+        public IReadOnlyList<string> BuiltinDirectories => inner.BuiltinDirectories;
 
         public ScopedRegistry? PublicRegistry => inner.PublicRegistry;
 

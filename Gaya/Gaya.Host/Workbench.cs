@@ -26,6 +26,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
     readonly ILogger log;
     readonly WorkbenchLayoutStore layoutStore;
     readonly AppearanceBridge appearanceBridge;
+    readonly Notifications notifications;
     readonly Dictionary<string, IChromeItem> chromeInstances = [];
     Dictionary<string, PanelDescriptor> descriptors;
 
@@ -44,6 +45,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
         ArgumentNullException.ThrowIfNull(app);
         this.app = app;
         log = app.Services.GetService(typeof(ILogger)) as ILogger ?? NullLogger.Instance;
+        notifications = app.Services.GetService<INotifications>() as Notifications ?? new Notifications();
         Appearance = AppearanceSettings.Register(app.Settings);
         FrameRate = new FrameRateLimiter(FrameRateSettings.Register(app.Settings));
 
@@ -315,8 +317,8 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
 
         RenderOverlays(gui);
 
-        // Panels queue notifications while drawing; they show above the panels and below a blocking task.
-        gui.Toasts();
+        // Above the panels and below a blocking task.
+        notifications.Draw(gui);
 
         RenderBlocker(gui);
 

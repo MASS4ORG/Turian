@@ -38,4 +38,6 @@
         <PackageReference Include="SkiaSharp" Version="4.158.0"/>
     </ItemGroup>
 
+    <Import Project="../Packages/Bricks.targets"/>
+
 </Project>

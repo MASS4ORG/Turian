@@ -42,7 +42,7 @@ public sealed class WorkspaceTabsChrome(WorkspaceDocuments documents, IDocumentS
         }
     }
 
-    /// <summary>The theme icons a tab shows ahead of its title: a comparison, a conflict, a read-only source.</summary>
+    /// <summary>The theme icons a tab shows ahead of its title: a comparison, its own icon, a conflict, a read-only source.</summary>
     /// <param name="document">The tab's document.</param>
     /// <returns>The icon ids.</returns>
     public static IEnumerable<string> Markers(IWorkspaceDocument document)
@@ -52,6 +52,11 @@ public sealed class WorkspaceTabsChrome(WorkspaceDocuments documents, IDocumentS
         if (DiffDocuments.IsDiff(document.Id))
         {
             yield return Icons.Diff;
+        }
+
+        if (document.Icon is { } icon)
+        {
+            yield return icon;
         }
 
         if (document.Conflict is not null)

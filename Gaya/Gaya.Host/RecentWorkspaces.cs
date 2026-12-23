@@ -10,13 +10,6 @@ public sealed class RecentWorkspacesSettings
     /// <summary>How many folders are kept.</summary>
     public const int Capacity = 12;
 
-    /// <summary>
-    /// How two folder paths are compared: ignoring case where the file system does by default (Windows and macOS),
-    /// exactly elsewhere, so two Linux folders that differ only in case stay two entries.
-    /// </summary>
-    public static StringComparer PathComparer { get; } =
-        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-
     List<string> paths = [];
 
     /// <summary>
@@ -26,7 +19,7 @@ public sealed class RecentWorkspacesSettings
     public List<string> Paths
     {
         get => paths;
-        set => paths = [.. (value ?? []).Select(Normalize).OfType<string>().Distinct(PathComparer).Take(Capacity)];
+        set => paths = [.. (value ?? []).Select(Normalize).OfType<string>().Distinct(WorkspacePaths.Comparer).Take(Capacity)];
     }
 
     /// <summary>The absolute form a folder is stored in.</summary>
@@ -91,7 +84,7 @@ public sealed class RecentWorkspaces : IRecentWorkspaces
 
         var full = RecentWorkspacesSettings.Normalize(path);
         var remaining = settings.Paths.Where(existing =>
-            !RecentWorkspacesSettings.PathComparer.Equals(existing, full)).ToList();
+            !WorkspacePaths.Comparer.Equals(existing, full)).ToList();
         if (full is null || remaining.Count == settings.Paths.Count)
         {
             return false;
@@ -132,7 +125,7 @@ public sealed class RecentWorkspacesTracker : IDisposable
     void Record()
     {
         if (RecentWorkspacesSettings.Normalize(workspace.RootPath) is not { } root || !Directory.Exists(root)
-            || RecentWorkspacesSettings.PathComparer.Equals(recent.Paths.FirstOrDefault(), root))
+            || WorkspacePaths.Comparer.Equals(recent.Paths.FirstOrDefault(), root))
         {
             return;
         }

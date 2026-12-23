@@ -1,0 +1,11 @@
+<Project>
+    <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.targets"/>
+
+    <!-- The studio loads a brick's plugins from Brick~/Precast/studio. A brick's assembly goes there on every build, with
+         the files its project lists as StudioPrecast; the host provides everything else it references. -->
+    <Target Name="PrecastStudioAssembly" AfterTargets="Build"
+            Condition="'$(IsTestProject)' != 'true' And '$(TargetFramework)' != ''">
+        <Copy SourceFiles="$(TargetPath);@(StudioPrecast)" SkipUnchangedFiles="true"
+              DestinationFolder="$(MSBuildProjectDirectory)/../../Precast/studio"/>
+    </Target>
+</Project>

@@ -54,6 +54,7 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton<IUnsavedDocuments, WorkspaceUnsavedDocuments>();
         context.Services.AddSingleton<IOpenFiles>(static sp => new WorkspaceOpenFiles(sp));
         context.Services.AddSingleton<IDiffOpener>(static sp => sp.GetRequiredService<AssetWorkspace>());
+        context.Services.AddSingleton<IDocumentTabs>(static sp => sp.GetRequiredService<AssetWorkspace>());
         context.Services.AddSingleton<IBrickApplier>(sp => sp.GetRequiredService<ProjectSession>());
         context.Services.AddSingleton<IProjectEditorBricks>(sp => sp.GetRequiredService<ProjectSession>());
 
@@ -304,7 +305,8 @@ public sealed class GayaPlugin : IPlugin
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.notifications", ChromeSlot.Overlay,
             static sp => new NotificationsChrome(
-                sp.GetRequiredService<EditorNotifications>(), sp.GetRequiredService<StudioLocalization>())));
+                sp.GetRequiredService<EditorNotifications>(), sp.GetRequiredService<INotifications>(),
+                sp.GetRequiredService<StudioLocalization>())));
     }
 
     /// <summary>The keybindings editor's id, which the File menu's entry brings to the front.</summary>

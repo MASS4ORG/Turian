@@ -23,5 +23,6 @@
 
     <ItemGroup>
         <Using Include="MASS4.Attributes"/>
+        <AssemblyMetadata Include="GayaBuiltinPackages" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../Packages'))"/>
     </ItemGroup>
 </Project>

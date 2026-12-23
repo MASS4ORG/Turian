@@ -56,7 +56,7 @@ sealed class MemoryBrickWorkspace : IBrickWorkspace, IProjectBricks
     public IReadOnlyCollection<string> ReservedCategoryPrefixes { get; } = ["gaya", ProjectPackages.HostName];
 
     /// <inheritdoc />
-    public string? BuiltinDirectory => null;
+    public IReadOnlyList<string> BuiltinDirectories => [];
 
     /// <inheritdoc />
     public ScopedRegistry? PublicRegistry => null;

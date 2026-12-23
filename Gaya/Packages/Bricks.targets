@@ -1,0 +1,25 @@
+<Project>
+
+    <!-- The bricks that ship with Gaya. An application that hosts Gaya imports this file: its build also builds the
+         bricks, and its publish puts them in a gaya-packages folder beside the assemblies (GayaConfig.BuiltinDirectory).
+         Nothing links them; the studio loads them as plugins. -->
+    <PropertyGroup>
+        <GayaBricksDirectory>$(MSBuildThisFileDirectory)</GayaBricksDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(GayaBricksDirectory)*/Brick~/Source/*/*.csproj" ReferenceOutputAssembly="false"
+                          SkipGetTargetFrameworkProperties="true" Private="false"/>
+    </ItemGroup>
+
+    <!-- The precasts are what the build makes, so the files are listed only once it is done. -->
+    <Target Name="IncludeGayaBricks" AfterTargets="ComputeResolvedFilesToPublishList">
+        <ItemGroup>
+            <GayaBrickFile Include="$(GayaBricksDirectory)*/**/*"
+                           Exclude="$(GayaBricksDirectory)*/Brick~/Source/**;$(GayaBricksDirectory)*/Brick~/Tests/**;$(GayaBricksDirectory)**/TestResults/**"/>
+            <ResolvedFileToPublish Include="@(GayaBrickFile)"
+                                   RelativePath="gaya-packages/$([MSBuild]::MakeRelative('$(GayaBricksDirectory)', '%(FullPath)'))"
+                                   CopyToPublishDirectory="PreserveNewest"/>
+        </ItemGroup>
+    </Target>
+
+</Project>

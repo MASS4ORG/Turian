@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: Gaya notifications as toasts for Git, editor and brick messages #465
+- Added: Gaya search and replace in files #465
+- Changed: Git integration and text editor are built-in bricks, on by default #465
 - Added: Git integration and panels #465
 - Added: Gaya workspace task files and Git integration #465
 - Added: standalone Gaya solution and test project #465

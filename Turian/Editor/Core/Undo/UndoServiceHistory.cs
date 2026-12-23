@@ -91,10 +91,19 @@ public sealed class UndoServiceHistory(Func<UndoService?> service, Guid? documen
     }
 
     /// <inheritdoc />
-    public void Undo() => service()?.Undo();
+    public void Undo() => Step(static undo => undo.Undo());
 
     /// <inheritdoc />
-    public void Redo() => service()?.Redo();
+    public void Redo() => Step(static undo => undo.Redo());
+
+    // A step that reaches for another document's history while it is replayed must not start on the next one.
+    void Step(Action<UndoService> step)
+    {
+        if (service() is { IsRestoring: false } undo)
+        {
+            step(undo);
+        }
+    }
 
     /// <summary>Forgets the document's steps; the project-wide history is left alone.</summary>
     public void Clear()

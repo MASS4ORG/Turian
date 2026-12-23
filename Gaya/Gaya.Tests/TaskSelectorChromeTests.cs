@@ -58,7 +58,7 @@ public sealed class TaskSelectorChromeTests : IDisposable
 
     async Task Ready()
     {
-        await GitModelTests.Until(() =>
+        await Eventually.Until(() =>
         {
             frame.Draw();
             return !selector.IsLoading;

@@ -56,12 +56,17 @@ public abstract record PackageSource
     /// version the registries serve.
     /// </summary>
     /// <param name="id">The brick id.</param>
-    /// <param name="builtinDirectory">The host's built-in packages folder, if it has one.</param>
+    /// <param name="builtinDirectories">The host's built-in packages folders.</param>
     /// <returns>The dependency value.</returns>
-    public static string DefaultSpec(string id, string? builtinDirectory) =>
-        builtinDirectory is not null && File.Exists(Path.Combine(builtinDirectory, id, PackageManifest.FileName))
-            ? $"builtin:{id}"
-            : "*";
+    public static string DefaultSpec(string id, IReadOnlyList<string> builtinDirectories) =>
+        BuiltinFolder(id, builtinDirectories) is not null ? $"builtin:{id}" : "*";
+
+    /// <summary>The folder of a built-in brick, or <c>null</c> when the host does not ship it.</summary>
+    /// <param name="id">The brick id.</param>
+    /// <param name="builtinDirectories">The host's built-in packages folders.</param>
+    public static string? BuiltinFolder(string id, IReadOnlyList<string> builtinDirectories) =>
+        builtinDirectories.Select(directory => Path.Combine(directory, id))
+            .FirstOrDefault(static folder => File.Exists(Path.Combine(folder, PackageManifest.FileName)));
 
     /// <summary>Whether a dependency needs a local path and therefore cannot ship inside a packed brick.</summary>
     /// <param name="spec">The declared dependency source.</param>

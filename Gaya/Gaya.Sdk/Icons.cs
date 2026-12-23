@@ -106,6 +106,15 @@ public static class Icons
     /// <summary>A file that was renamed since the last commit.</summary>
     public const string GitRenamed = "git.renamed";
 
+    /// <summary>Search, and the tab that shows its results.</summary>
+    public const string Search = "ui.search";
+
+    /// <summary>Shows or hides the filters of a list.</summary>
+    public const string Filter = "ui.filter";
+
+    /// <summary>Replaces found text.</summary>
+    public const string Replace = "ui.replace";
+
     /// <summary>A file with an unresolved merge conflict.</summary>
     public const string GitConflict = "git.conflict";
 
@@ -180,7 +189,8 @@ public static class Icons
     [
         SceneSelect, SceneMove, SceneRotate, SceneScale, SceneTransform, SceneFrame, SceneSnap, SceneProjection,
         SceneNode, PlayStart, PlayPause, PlayStop, PlayRestart, PlayStep, CaretRight, CaretDown, Close, Orientation, External,
-        Revert, Lock, Unlock, Visible, Hidden, Favorite, Check, Options, GitAdded, GitModified, GitDeleted, GitRenamed,
+        Revert, Lock, Unlock, Visible, Hidden, Favorite, Check, Options, Search, Filter, Replace,
+        GitAdded, GitModified, GitDeleted, GitRenamed,
         GitConflict, GitBranch, GitWorktree, Diff, AssetFolder, AssetFile, AssetScene, AssetMaterial, AssetData,
         AssetImage,
         AssetModel, AssetScript, AssetText, AssetUiDocument, AssetStyleSheet, PrefabInstance, PrefabNested,

@@ -1,0 +1,43 @@
+namespace Gaya.TextEditor.Protocol;
+
+/// <summary>The source-generated serializer of every Debug Adapter Protocol record: camelCase names, absent rather than null for
+/// what a message leaves out.</summary>
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(JsonObject))]
+[JsonSerializable(typeof(DapCapabilities))]
+[JsonSerializable(typeof(DapInitializeArguments))]
+[JsonSerializable(typeof(DapSetBreakpointsArguments))]
+[JsonSerializable(typeof(DapSetBreakpointsResponse))]
+[JsonSerializable(typeof(DapSetExceptionBreakpointsArguments))]
+[JsonSerializable(typeof(DapThreadsResponse))]
+[JsonSerializable(typeof(DapStackTraceArguments))]
+[JsonSerializable(typeof(DapStackTraceResponse))]
+[JsonSerializable(typeof(DapScopesArguments))]
+[JsonSerializable(typeof(DapScopesResponse))]
+[JsonSerializable(typeof(DapVariablesArguments))]
+[JsonSerializable(typeof(DapVariablesResponse))]
+[JsonSerializable(typeof(DapEvaluateArguments))]
+[JsonSerializable(typeof(DapEvaluateResponse))]
+[JsonSerializable(typeof(DapContinueArguments))]
+[JsonSerializable(typeof(DapContinueResponse))]
+[JsonSerializable(typeof(DapStepArguments))]
+[JsonSerializable(typeof(DapStepInArguments))]
+[JsonSerializable(typeof(DapPauseArguments))]
+[JsonSerializable(typeof(DapDisconnectArguments))]
+[JsonSerializable(typeof(DapTerminateArguments))]
+[JsonSerializable(typeof(DapRunInTerminalArguments))]
+[JsonSerializable(typeof(DapRunInTerminalResponse))]
+[JsonSerializable(typeof(DapStartDebuggingArguments))]
+[JsonSerializable(typeof(DapStoppedEvent))]
+[JsonSerializable(typeof(DapContinuedEvent))]
+[JsonSerializable(typeof(DapExitedEvent))]
+[JsonSerializable(typeof(DapTerminatedEvent))]
+[JsonSerializable(typeof(DapOutputEvent))]
+[JsonSerializable(typeof(DapBreakpointEvent))]
+[JsonSerializable(typeof(DapThreadEvent))]
+[JsonSerializable(typeof(DapModuleEvent))]
+[JsonSerializable(typeof(DapProcessEvent))]
+public sealed partial class DapJsonContext : JsonSerializerContext;

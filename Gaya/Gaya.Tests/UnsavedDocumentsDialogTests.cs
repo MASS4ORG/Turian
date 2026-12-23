@@ -49,6 +49,10 @@ public sealed class UnsavedDocumentsDialogTests
 
         Assert.Empty(WorkspaceTabsChrome.Markers(plain));
         Assert.Equal([Icons.LogWarning, Icons.Lock], WorkspaceTabsChrome.Markers(both));
+        var search = Substitute.For<IWorkspaceDocument>();
+        search.Icon.Returns(Icons.Search);
+        search.Conflict.Returns((string?)null);
+        Assert.Equal([Icons.Search], WorkspaceTabsChrome.Markers(search));
         Assert.Equal([Icons.Diff],
             WorkspaceTabsChrome.Markers(new FakeDocument(DiffDocuments.IdPrefix + "a", "a.txt")));
     }

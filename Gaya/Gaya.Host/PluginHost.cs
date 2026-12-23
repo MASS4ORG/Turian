@@ -142,6 +142,7 @@ public static class PluginHost
         services.AddSingleton<ICommandCatalog>(commands);
         services.AddSingleton<IShortcutService>(shortcuts);
         services.AddSingleton<IFocusTracker>(focus);
+        services.AddSingleton<INotifications, Notifications>();
 
         // Replaceable by a host that knows better what is open and which servers exist.
         services.TryAddSingleton<IWorkspaceContext, WorkspaceContext>();
@@ -154,7 +155,8 @@ public static class PluginHost
         RegisterWorkspaceExplorer(services, panels, commands);
         WorkspaceCommands.Register(services, logger, chrome, commands, menus, shortcuts);
         TaskRegistration.Register(services, logger, panels, chrome, commands, menus, shortcuts);
-        GitRegistration.Register(services, logger, panels, chrome, commands, settings);
+        services.TryAddSingleton(static sp => sp.GetService<ISourceOpener>() as IUnsavedDocuments
+            ?? new OpenDocumentsUnsaved(sp.GetService<IDocumentService>()));
 
         var args = commandLineArgs ?? [];
         var loaded = new List<string>();
@@ -295,7 +297,7 @@ public static class PluginHost
         services.AddSingleton(sp => new BricksController(sp.GetRequiredService<StudioBricks>(),
             sp.GetService<IProjectBricks>(), sp.GetService<IBrickTaskRunner>(), logger, sp.GetService<IShellLocalization>()));
         services.AddSingleton(sp => new BricksPanel(sp.GetRequiredService<BricksController>(),
-            sp.GetService<IBrickFileDialogs>(), sp.GetService<IBrickInspector>()));
+            sp.GetService<IBrickFileDialogs>(), sp.GetService<IBrickInspector>(), sp.GetService<INotifications>()));
 
         panels.Register(new PanelDescriptor(BricksPanel.PanelId, L("Bricks"), PanelPlacement.Center,
             sp => sp.GetRequiredService<BricksPanel>())

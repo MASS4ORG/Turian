@@ -192,6 +192,24 @@ public sealed class DocumentHistoryTests
         Assert.False(history.CanUndo);
     }
 
+    /// <summary>A step that reaches for another document's history does not undo the step before it as well.</summary>
+    [Fact]
+    public void AStepOfTheUndoServiceHistoryDoesNotStartAnother()
+    {
+        using var harness = new SceneTabsHarness();
+        var scene = harness.Open("one");
+        var history = new UndoServiceHistory(() => harness.Undo, scene.AssetId);
+        Record(history, "first");
+        history.Seal();
+        history.Record("second", history.Undo, history.Redo);
+
+        history.Undo();
+
+        Assert.Empty(ran);
+        Assert.Equal("first", history.UndoLabel);
+        Assert.Equal("second", history.RedoLabel);
+    }
+
     /// <summary>Clearing the project-wide view keeps every step, and one without a service is inert.</summary>
     [Fact]
     public void TheUndoServiceHistoryToleratesNoDocumentAndNoService()

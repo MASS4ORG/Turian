@@ -41,7 +41,7 @@ public static partial class BrickService
     public static PackageResolution Add(string projectRoot, string id, string? spec = null)
     {
         var (before, _) = ProjectManifest.Load(projectRoot, includeUserOverride: false);
-        ProjectBricks.Add(projectRoot, id, spec ?? PackageSource.DefaultSpec(id, ProjectPackages.BuiltinDirectory));
+        ProjectBricks.Add(projectRoot, id, spec ?? PackageSource.DefaultSpec(id, [ProjectPackages.BuiltinDirectory]));
         ProjectPackages.Invalidate(projectRoot);
         try
         {

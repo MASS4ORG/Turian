@@ -1,15 +1,15 @@
 namespace Gaya.Plugin.Turian;
 
 /// <summary>
-/// Shows editor notifications as toasts. Core words them in English, so the fixed sentences and the preferences path
+/// Hands editor notifications to the studio's toasts. Core words them in English, so the fixed sentences and the preferences path
 /// are translated here; a message that carries a runtime detail, such as an exception text, stays as authored.
 /// </summary>
 /// <param name="notifications">The queue the editor posts to.</param>
+/// <param name="toasts">Shows them.</param>
 /// <param name="localization">Translates the toasts; null means English.</param>
-sealed class NotificationsChrome(EditorNotifications notifications, StudioLocalization? localization = null) : IChromeItem
+sealed class NotificationsChrome(EditorNotifications notifications, INotifications toasts,
+    StudioLocalization? localization = null) : IChromeItem
 {
-    static readonly ToastOptions Options = new() { Duration = 7f, MaxWidth = 480f };
-
     readonly StudioLocalization text = localization ?? new StudioLocalization();
 
     /// <inheritdoc />
@@ -18,7 +18,7 @@ sealed class NotificationsChrome(EditorNotifications notifications, StudioLocali
         ArgumentNullException.ThrowIfNull(gui);
         while (notifications.TryTake(out var notification))
         {
-            gui.Toast(Text(notification, text), Options);
+            toasts.Show(Text(notification, text), notification.IsError ? StatusKind.Error : StatusKind.Info);
         }
     }
 

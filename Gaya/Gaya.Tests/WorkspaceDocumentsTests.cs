@@ -9,13 +9,15 @@ public sealed class WorkspaceDocumentsTests : IDisposable
     readonly string root = Path.Combine(Path.GetTempPath(), $"gaya-documents-{Guid.NewGuid():N}");
     readonly DocumentService service = new();
     readonly FakeKind kind = new();
+    readonly INotifications notifications = Substitute.For<INotifications>();
     readonly WorkspaceDocuments documents;
 
     /// <inheritdoc/>
     public WorkspaceDocumentsTests()
     {
         Directory.CreateDirectory(root);
-        var provider = new ServiceCollection().AddSingleton<IWorkspaceDocumentKind>(kind).BuildServiceProvider();
+        var provider = new ServiceCollection().AddSingleton<IWorkspaceDocumentKind>(kind)
+            .AddSingleton(notifications).BuildServiceProvider();
         documents = new WorkspaceDocuments(provider, service, NullLogger.Instance);
     }
 
@@ -114,6 +116,28 @@ public sealed class WorkspaceDocumentsTests : IDisposable
         Assert.Empty(unsaved.UnsavedPaths);
     }
 
+    /// <summary>
+    /// A plugin's own tab opens once per id, names every file it edits, and opens nothing when it cannot be created.
+    /// </summary>
+    [Fact]
+    public void ATabOfAPluginOpensOnce()
+    {
+        IDocumentTabs tabs = documents;
+        var search = Substitute.For<IWorkspaceDocument>();
+        search.Id.Returns("search:a");
+        search.Kind.Returns(FakeKind.KindId);
+        search.IsDirty.Returns(true);
+        search.UnsavedPaths.Returns(["b.txt", "c.txt"]);
+
+        Assert.False(tabs.OpenTab("broken", static _ => throw new IOException("no")));
+        Assert.True(tabs.OpenTab("search:a", _ => search));
+        Assert.True(tabs.OpenTab("search:a", static _ => throw new InvalidOperationException()));
+
+        Assert.Same(search, Assert.Single(documents.Tabs).Document);
+        Assert.Same(search, documents.Active!.Document);
+        Assert.Equal(["b.txt", "c.txt"], documents.UnsavedPaths);
+    }
+
     /// <summary>Saving writes a dirty document, and does nothing for a clean one.</summary>
     [Fact]
     public async Task SaveWritesDirtyDocumentsOnly()
@@ -153,6 +177,7 @@ public sealed class WorkspaceDocumentsTests : IDisposable
 
         document.OnSave = static () => DocumentSaveResult.Failed("disk full");
         Assert.Equal("disk full", documents.Save(tab).Error);
+        notifications.Received(1).Show("disk full", StatusKind.Error);
     }
 
     /// <summary>A read-only document refuses to save, and a conflicting one only when it is told to overwrite.</summary>

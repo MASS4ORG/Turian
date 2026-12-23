@@ -21,17 +21,6 @@ public sealed class RecentWorkspacesChrome(
     bool open;
     Vector2 popupPosition;
 
-    /// <summary>The name a folder is listed under: its last segment, or the whole path for a root.</summary>
-    /// <param name="path">The folder.</param>
-    /// <returns>The name to draw.</returns>
-    public static string TitleOf(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
-        return name.Length > 0 ? name : path;
-    }
-
     /// <inheritdoc />
     public void Render(Gui gui)
     {
@@ -56,7 +45,7 @@ public sealed class RecentWorkspacesChrome(
 
     void RenderCurrent(Gui gui)
     {
-        var label = workspace.RootPath is { } root ? TitleOf(root) : T(L("No folder"));
+        var label = workspace.RootPath is { } root ? WorkspacePaths.TitleOf(root) : T(L("No folder"));
         using (gui.Node(-1, RowHeight, "workspace-switcher").Width(Size.FitContent())
                    .Direction(Axis.Horizontal).Padding(8, 0).Gap(6).AlignContentY(0.5f).Enter())
         {
@@ -125,7 +114,7 @@ public sealed class RecentWorkspacesChrome(
             using (gui.Node(-1, RowHeight, $"workspace-switcher/{folder}/open").ExpandWidth()
                        .Direction(Axis.Horizontal).Gap(6).Padding(8, 0).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(TitleOf(folder), Theme.Text(12), Theme.Ink, centerInRect: false);
+                gui.DrawText(WorkspacePaths.TitleOf(folder), Theme.Text(12), Theme.Ink, centerInRect: false);
                 if (Activated(gui))
                 {
                     Switch(folder);
@@ -154,7 +143,7 @@ public sealed class RecentWorkspacesChrome(
     void Switch(string folder)
     {
         var current = RecentWorkspacesSettings.Normalize(workspace.RootPath);
-        if (!RecentWorkspacesSettings.PathComparer.Equals(folder, current))
+        if (!WorkspacePaths.Comparer.Equals(folder, current))
         {
             opener.Open(folder);
         }

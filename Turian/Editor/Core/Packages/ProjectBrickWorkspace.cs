@@ -26,7 +26,7 @@ public sealed class ProjectBrickWorkspace(string root, SettingsService? settings
     public IReadOnlyCollection<string> ReservedCategoryPrefixes { get; } = ["gaya", ProjectPackages.HostName];
 
     /// <inheritdoc />
-    public string BuiltinDirectory => ProjectPackages.BuiltinDirectory;
+    public IReadOnlyList<string> BuiltinDirectories { get; } = [ProjectPackages.BuiltinDirectory];
 
     /// <inheritdoc />
     public ScopedRegistry PublicRegistry => ProjectPackages.PublicRegistry;
@@ -166,5 +166,6 @@ public static class TurianStudioBricks
     /// <returns>The workspace.</returns>
     public static StudioBricks Workspace(string? studioRoot = null) =>
         new(studioRoot ?? GayaConfig.StudioRoot, Hosts, publicRegistry: ProjectPackages.PublicRegistry,
-            builtinDirectory: ProjectPackages.BuiltinDirectory);
+            builtinDirectories: [ProjectPackages.BuiltinDirectory, GayaConfig.BuiltinDirectory],
+            defaultBricks: GayaConfig.DefaultBricks);
 }

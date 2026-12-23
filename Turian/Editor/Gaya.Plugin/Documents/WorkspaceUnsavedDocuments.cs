@@ -5,8 +5,6 @@ namespace Gaya.Plugin.Turian;
 sealed class WorkspaceUnsavedDocuments(AssetWorkspace workspace) : IUnsavedDocuments
 {
     /// <inheritdoc />
-    public IReadOnlyCollection<string> UnsavedPaths => workspace.Documents
-        .Where(static document => document.IsDirty && document.SourcePath is not null)
-        .Select(static document => document.SourcePath!)
-        .ToArray();
+    public IReadOnlyCollection<string> UnsavedPaths =>
+        [.. workspace.Documents.SelectMany(static document => document.UnsavedPaths)];
 }

@@ -33,7 +33,8 @@ public static class PackagedPlugins
     /// <returns>The workspace.</returns>
     public static StudioBricks Workspace(IReadOnlyDictionary<string, SemanticVersion> hosts, string? studioRoot = null,
         ScopedRegistry? publicRegistry = null) =>
-        new(studioRoot ?? StudioRoot, hosts, publicRegistry: publicRegistry);
+        new(studioRoot ?? StudioRoot, hosts, publicRegistry: publicRegistry,
+            builtinDirectories: [GayaConfig.BuiltinDirectory], defaultBricks: GayaConfig.DefaultBricks);
 
     /// <summary>
     /// Resolves the studio bricks and loads their plugin assemblies. A brick that fails to resolve or load is logged and
@@ -62,28 +63,29 @@ public static class PackagedPlugins
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(logger);
 
-        PackageResolution resolution;
+        IReadOnlyList<ResolvedPackage> packages;
         try
         {
-            resolution = workspace.ResolveAll();
+            packages = workspace.Resolve();
         }
         catch (PackageException ex)
         {
-            logger.LogWarning(ex, "Skipping studio packages");
-            return StudioPackages.Empty;
+            logger.LogWarning(ex, "Skipping installed studio packages");
+            packages = workspace.ResolveDefaults();
         }
 
         var assemblies = new List<Assembly>();
-        foreach (var package in resolution.Packages)
+        foreach (var package in packages)
         {
             if (!package.Manifest.LivePlugin)
             {
                 assemblies.AddRange(LoadAssemblies(package, logger));
-                logger.LogInformation("Studio package {Package} {Version} loaded", package.Id, package.Version);
+                logger.LogInformation("Studio package {Package} {Version} loaded from {Folder}", package.Id, package.Version,
+                    package.RootPath);
             }
         }
 
-        return new StudioPackages(resolution.Packages, assemblies);
+        return new StudioPackages(packages, assemblies);
     }
 
     /// <summary>The <c>Themes</c> folders of the studio bricks that provide themes, icon themes or font packs.</summary>

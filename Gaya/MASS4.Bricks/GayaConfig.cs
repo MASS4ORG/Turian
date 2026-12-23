@@ -31,4 +31,23 @@ public static class GayaConfig
 
     /// <summary>The folder holding the studio's brick manifest, lock file and embedded studio bricks.</summary>
     public static string StudioRoot => Path.Combine(Directory, "studio");
+
+    /// <summary>
+    /// The folder of the bricks that ship with Gaya: <c>gaya-packages</c> beside the running assemblies, else the
+    /// source tree they were built from.
+    /// </summary>
+    public static string BuiltinDirectory { get; } = FindBuiltinDirectory();
+
+    /// <summary>The built-in bricks every studio uses until the user disables them.</summary>
+    public static IReadOnlyList<string> DefaultBricks { get; } = ["org.mass4.gaya.git", "org.mass4.gaya.text-editor"];
+
+    static string FindBuiltinDirectory()
+    {
+        // Beside the assembly, not AppContext.BaseDirectory: a launcher can load the assemblies from another folder.
+        var published = Path.Combine(Path.GetDirectoryName(typeof(GayaConfig).Assembly.Location) ?? AppContext.BaseDirectory,
+            "gaya-packages");
+        return System.IO.Directory.Exists(published) ? published
+            : typeof(GayaConfig).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(static attribute => attribute.Key == "GayaBuiltinPackages")?.Value ?? published;
+    }
 }

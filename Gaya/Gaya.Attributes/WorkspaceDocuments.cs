@@ -21,6 +21,15 @@ public interface IWorkspaceDocument : IDisposable
     /// <summary>Whether there are edits that are not written to the source yet.</summary>
     bool IsDirty { get; }
 
+    /// <summary>
+    /// The absolute paths of the files with unwritten edits; more than one for a document that edits several, such as
+    /// search results.
+    /// </summary>
+    IReadOnlyCollection<string> UnsavedPaths => IsDirty && SourcePath is { } path ? [path] : [];
+
+    /// <summary>The theme icon shown ahead of the title, or null for none.</summary>
+    string? Icon => null;
+
     /// <summary>Whether the source may not be written, such as one inside an installed brick.</summary>
     bool IsReadOnly { get; }
 
@@ -155,4 +164,14 @@ public interface IDocumentHistory
 
     /// <summary>Forgets the document's steps, when the content they changed has been replaced.</summary>
     void Clear();
+}
+
+/// <summary>Opens documents that are not one source file, such as search results, as tabs of the host.</summary>
+public interface IDocumentTabs
+{
+    /// <summary>Activates the tab with an id, or opens one.</summary>
+    /// <param name="id">The id of the document.</param>
+    /// <param name="create">Creates the document, which must report the id, with the undo history the host keeps for it.</param>
+    /// <returns>False when the document could not be created.</returns>
+    bool OpenTab(string id, Func<IDocumentHistory, IWorkspaceDocument> create);
 }

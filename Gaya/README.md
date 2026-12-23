@@ -15,6 +15,8 @@ which plugins are loaded.
 
 The workbench and Bricks panel assemblies are distributed as DLLs with the application.
 
+`Packages/` holds the built-in bricks, Git and the text editor. A publish puts them in `gaya-packages/` beside the application; a local build loads them from this folder. They are on by default, and the Bricks panel turns them off.
+
 A plugin is a class carrying `[Plugin(id, displayName)]` and implementing `IPlugin`:
 
 ```csharp

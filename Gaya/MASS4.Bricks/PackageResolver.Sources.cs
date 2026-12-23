@@ -56,14 +56,15 @@ public sealed partial class PackageResolver
 
     Located FromBuiltin(string id)
     {
-        var root = options.BuiltinDirectory is { } builtins ? Path.Combine(builtins, id) : "";
-        if (IsBuiltin(root))
+        if (PackageSource.BuiltinFolder(id, options.BuiltinDirectories) is { } root)
         {
             return new Located(root, PackageOrigin.Builtin);
         }
 
-        throw new PackageException(Directory.Exists(root)
-            ? $"{id} is not a built-in package of this host: {root} has no {PackageManifest.FileName}."
+        // Build output left behind by another branch has no manifest.
+        var leftover = options.BuiltinDirectories.Select(builtins => Path.Combine(builtins, id)).FirstOrDefault(Directory.Exists);
+        throw new PackageException(leftover is not null
+            ? $"{id} is not a built-in package of this host: {leftover} has no {PackageManifest.FileName}."
             : $"{id} is not a built-in package of this host.");
     }
 
@@ -99,9 +100,4 @@ public sealed partial class PackageResolver
 
     /// <summary>Whether a locked package stays at what the lock records: always when installing locked, else unless updated.</summary>
     bool KeepsLocked(string id) => options.Locked || options.Update is { } update && !update.Contains(id);
-
-    /// <summary>
-    /// Whether a built-in folder holds a brick; build output left behind by another branch has no manifest.
-    /// </summary>
-    static bool IsBuiltin(string root) => File.Exists(Path.Combine(root, PackageManifest.FileName));
 }

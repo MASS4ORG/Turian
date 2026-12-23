@@ -12,6 +12,21 @@ public sealed class NotificationsChromeTests
         Assert.Equal("Done.", NotificationsChrome.Text(new EditorNotification("Done.")));
     }
 
+    /// <summary>Drawing hands what waits to the studio's toasts, an error as one.</summary>
+    [Fact]
+    public void HandsNotificationsToTheToasts()
+    {
+        var notifications = new EditorNotifications();
+        notifications.Post(new EditorNotification("broken", IsError: true));
+        notifications.Post(new EditorNotification("done"));
+        var toasts = Substitute.For<INotifications>();
+
+        new NotificationsChrome(notifications, toasts).Render(new Gui());
+
+        toasts.Received(1).Show("broken", StatusKind.Error);
+        toasts.Received(1).Show("done", StatusKind.Info);
+    }
+
     /// <summary>Notifications leave the queue in the order they were posted, once each.</summary>
     [Fact]
     public void QueueDeliversInOrderOnce()

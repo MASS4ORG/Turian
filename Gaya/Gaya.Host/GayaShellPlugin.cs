@@ -44,6 +44,7 @@ public sealed class GayaShellPlugin : IPlugin
             provider.GetRequiredService<IDocumentService>(), provider.GetRequiredService<ILogger>()));
         services.TryAddSingleton<ISourceOpener>(static provider => provider.GetRequiredService<WorkspaceDocuments>());
         services.TryAddSingleton<IDiffOpener>(static provider => provider.GetRequiredService<WorkspaceDocuments>());
+        services.TryAddSingleton<IDocumentTabs>(static provider => provider.GetRequiredService<WorkspaceDocuments>());
         services.TryAddSingleton<IUnsavedDocuments>(static provider =>
             provider.GetRequiredService<WorkspaceDocuments>());
         services.TryAddSingleton<IOpenFiles>(static provider => new OpenDocumentFiles(provider));

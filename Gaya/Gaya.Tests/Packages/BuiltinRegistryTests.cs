@@ -170,7 +170,7 @@ public sealed class BuiltinRegistryTests : IDisposable
         var manifest = Project();
         manifest.Dependencies[Dependency] = $"builtin:{Dependency}";
         manifest.Save(project);
-        var workspace = new StudioBricks(project, new Dictionary<string, SemanticVersion>(), store, builtinDirectory: builtins);
+        var workspace = new StudioBricks(project, new Dictionary<string, SemanticVersion>(), store, builtinDirectories: [builtins]);
         var applied = 0;
         workspace.Applied += changed => applied += changed ? 1 : 0;
         var controller = new BricksController(workspace, null) { Scope = BrickScope.Studio, Store = store };
@@ -205,7 +205,7 @@ public sealed class BuiltinRegistryTests : IDisposable
     {
         Publish(Shipped);
         Project(Registry());
-        var workspace = new StudioBricks(project, new Dictionary<string, SemanticVersion>(), store, builtinDirectory: builtins);
+        var workspace = new StudioBricks(project, new Dictionary<string, SemanticVersion>(), store, builtinDirectories: [builtins]);
         var controller = new BricksController(workspace, null) { Scope = BrickScope.Studio, Store = store };
         controller.Refresh();
         Assert.NotNull(controller.Error);
@@ -237,7 +237,7 @@ public sealed class BuiltinRegistryTests : IDisposable
 
     PackageResolver Resolver(bool locked = false) => new(store, new PackageResolverOptions
     {
-        BuiltinDirectory = builtins,
+        BuiltinDirectories = [builtins],
         Locked = locked,
     });
 

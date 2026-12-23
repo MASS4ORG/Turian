@@ -9,9 +9,11 @@ namespace MASS4.Bricks;
 /// <param name="hosts">Host → version, checked against each brick's <c>engines</c>.</param>
 /// <param name="store">The shared store; the default one when null.</param>
 /// <param name="publicRegistry">The registry every studio takes bricks from, or null.</param>
-/// <param name="builtinDirectory">The folder of the bricks that ship with the host, or null for none.</param>
+/// <param name="builtinDirectories">The folders of the bricks that ship with the host, or null for none.</param>
+/// <param name="defaultBricks">The built-in bricks in use unless the manifest declares or disables them.</param>
 public sealed class StudioBricks(string root, IReadOnlyDictionary<string, SemanticVersion> hosts,
-    PackageStore? store = null, ScopedRegistry? publicRegistry = null, string? builtinDirectory = null)
+    PackageStore? store = null, ScopedRegistry? publicRegistry = null, IReadOnlyList<string>? builtinDirectories = null,
+    IReadOnlyList<string>? defaultBricks = null)
     : IBrickWorkspace
 {
     /// <summary>The folder, inside a brick, holding its compiled plugin assemblies.</summary>
@@ -39,7 +41,7 @@ public sealed class StudioBricks(string root, IReadOnlyDictionary<string, Semant
     public IReadOnlyCollection<string> ReservedCategoryPrefixes { get; } = ["gaya", .. hosts.Keys.Where(static host => host != "gaya")];
 
     /// <inheritdoc />
-    public string? BuiltinDirectory { get; } = builtinDirectory;
+    public IReadOnlyList<string> BuiltinDirectories { get; } = builtinDirectories ?? [];
 
     /// <inheritdoc />
     public ScopedRegistry? PublicRegistry { get; } = publicRegistry;
@@ -77,7 +79,8 @@ public sealed class StudioBricks(string root, IReadOnlyDictionary<string, Semant
         ProjectManifest.MigrateLegacyLayout(Root);
         if (!HasManifest)
         {
-            return new PackageResolution([], new LockFile());
+            // Nothing to lock: the host pins the bricks it ships.
+            return new PackageResolution(ResolveDefaults(), new LockFile());
         }
 
         var resolution = Resolver(locked, new HashSet<string>()).ResolveAsync(Root).GetAwaiter().GetResult();
@@ -89,11 +92,44 @@ public sealed class StudioBricks(string root, IReadOnlyDictionary<string, Semant
         return resolution;
     }
 
+    /// <summary>
+    /// The default bricks alone, for a manifest that is missing or does not resolve. One it disables is left out; one
+    /// it takes from another source is the built-in copy.
+    /// </summary>
+    public IReadOnlyList<ResolvedPackage> ResolveDefaults()
+    {
+        HashSet<string> disabled = [];
+        try
+        {
+            disabled = [.. ProjectManifest.Load(Root).Manifest.Dependencies.Where(static pair => pair.Value is null)
+                .Select(static pair => pair.Key)];
+        }
+        catch (Exception ex) when (ex is PackageException or IOException or UnauthorizedAccessException)
+        {
+            // An unreadable manifest disables nothing.
+        }
+
+        return
+        [
+            .. Defaults().Where(pair => !disabled.Contains(pair.Key)).Select(pair =>
+            {
+                var folder = PackageSource.BuiltinFolder(pair.Key, BuiltinDirectories)!;
+                return new ResolvedPackage(pair.Key, PackageManifest.Load(folder, ReservedCategoryPrefixes), folder,
+                    PackageOrigin.Builtin, pair.Value, null, null, 1, false);
+            }),
+        ];
+    }
+
+    // A host installed without its bricks, such as a command line, has no defaults.
+    Dictionary<string, string> Defaults() => (defaultBricks ?? [])
+        .Where(id => PackageSource.BuiltinFolder(id, BuiltinDirectories) is not null)
+        .ToDictionary(static id => id, static id => $"builtin:{id}", StringComparer.Ordinal);
+
     /// <inheritdoc />
     public void Add(string id, string? source)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        Rollback(() => ProjectBricks.Add(Root, id, source ?? PackageSource.DefaultSpec(id, BuiltinDirectory)), Resolve);
+        Rollback(() => ProjectBricks.Add(Root, id, source ?? PackageSource.DefaultSpec(id, BuiltinDirectories)), Resolve);
     }
 
     /// <inheritdoc />
@@ -117,14 +153,24 @@ public sealed class StudioBricks(string root, IReadOnlyDictionary<string, Semant
     public void Disable(string id)
     {
         var (manifest, _) = ProjectManifest.Load(Root, includeUserOverride: false);
-        if (!manifest.Dependencies.ContainsKey(id))
+        var isDefault = Defaults().ContainsKey(id);
+        if (!isDefault && !manifest.Dependencies.ContainsKey(id))
         {
             throw new PackageException($"The studio does not declare {id}.");
         }
 
         Rollback(() =>
         {
-            _ = manifest.Dependencies.Remove(id);
+            // A default brick is off only while the manifest says so.
+            if (isDefault)
+            {
+                manifest.Dependencies[id] = null;
+            }
+            else
+            {
+                _ = manifest.Dependencies.Remove(id);
+            }
+
             manifest.Save(Root);
         }, Resolve);
     }
@@ -220,7 +266,8 @@ public sealed class StudioBricks(string root, IReadOnlyDictionary<string, Semant
     {
         Hosts = Hosts,
         Scope = PackageScope.Studio,
-        BuiltinDirectory = BuiltinDirectory,
+        BuiltinDirectories = BuiltinDirectories,
+        DefaultDependencies = Defaults(),
         Registries = PublicRegistry is { } shared ? [shared] : [],
         ReservedCategoryPrefixes = ReservedCategoryPrefixes,
         Locked = locked,

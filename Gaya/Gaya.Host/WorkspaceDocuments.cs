@@ -33,7 +33,7 @@ public sealed class WorkspaceDocumentTab : IDocument
 /// services which one edits a file, shows the result as a tab and saves it. It names the files with unsaved edits
 /// through <see cref="IUnsavedDocuments"/>.
 /// </summary>
-public sealed class WorkspaceDocuments : ISourceOpener, IDiffOpener, IUnsavedDocuments,
+public sealed class WorkspaceDocuments : ISourceOpener, IDiffOpener, IDocumentTabs, IUnsavedDocuments,
     IDisposable
 {
     /// <summary>The prefix of the id of a document opened from a file.</summary>
@@ -75,7 +75,7 @@ public sealed class WorkspaceDocuments : ISourceOpener, IDiffOpener, IUnsavedDoc
 
     /// <inheritdoc />
     public IReadOnlyCollection<string> UnsavedPaths =>
-        [.. Dirty.Select(static tab => tab.Document.SourcePath).OfType<string>()];
+        [.. Dirty.SelectMany(static tab => tab.Document.UnsavedPaths)];
 
     /// <summary>The id a file's document has: equal for every spelling of the path, lowercased where case is ignored.</summary>
     /// <param name="path">Path of the file.</param>
@@ -123,17 +123,13 @@ public sealed class WorkspaceDocuments : ISourceOpener, IDiffOpener, IUnsavedDoc
             return false;
         }
 
-        try
+        if (!OpenTab(id, history =>
+            {
+                var file = new FileInfo(comparison.Path);
+                return kind.OpenDiff(comparison,
+                    new DocumentOpenContext(file.FullName, id, file is { Exists: true, IsReadOnly: true }, history));
+            }))
         {
-            var history = new WorkspaceDocumentHistory();
-            var file = new FileInfo(comparison.Path);
-            Show(new WorkspaceDocumentTab(kind.OpenDiff(comparison,
-                new DocumentOpenContext(file.FullName, id, file is { Exists: true, IsReadOnly: true }, history)),
-                history));
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "The comparison of {Path} could not open", comparison.Path);
             return false;
         }
 
@@ -145,6 +141,31 @@ public sealed class WorkspaceDocuments : ISourceOpener, IDiffOpener, IUnsavedDoc
 
         passingDiff = keep ? previous : id;
         return true;
+    }
+
+    /// <inheritdoc />
+    public bool OpenTab(string id, Func<IDocumentHistory, IWorkspaceDocument> create)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentNullException.ThrowIfNull(create);
+
+        if (tabs.ContainsKey(id))
+        {
+            documents.Activate(id);
+            return true;
+        }
+
+        try
+        {
+            var history = new WorkspaceDocumentHistory();
+            Show(new WorkspaceDocumentTab(create(history), history));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "The document {Id} could not open", id);
+            return false;
+        }
     }
 
     /// <summary>
@@ -163,6 +184,7 @@ public sealed class WorkspaceDocuments : ISourceOpener, IDiffOpener, IUnsavedDoc
         if (!result.Succeeded)
         {
             logger.LogError("{Title} was not saved: {Error}", document.Title, result.Error);
+            services.GetService<INotifications>()?.Show(result.Error!, StatusKind.Error);
             return result;
         }
 

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Gaya.TextEditor.Dap.Tests</RootNamespace>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <OutputType>Exe</OutputType>
+        <IsTestProject>true</IsTestProject>
+        <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+        <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Source/Gaya.TextEditor.Dap/Gaya.TextEditor.Dap.csproj" />
+        <Compile Include="../Gaya.TextEditor.Tests/TestFolder.cs" Link="TestFolder.cs" />
+        <Compile Include="../Gaya.TextEditor.Tests/FakeHistory.cs" Link="FakeHistory.cs" />
+        <Compile Include="../Gaya.TextEditor.Tests/HeadlessGui.cs" Link="HeadlessGui.cs" />
+        <PackageReference Include="xunit.v3" Version="4.0.4" />
+        <PackageReference Include="NSubstitute" Version="6.2.0" />
+        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    </ItemGroup>
+</Project>

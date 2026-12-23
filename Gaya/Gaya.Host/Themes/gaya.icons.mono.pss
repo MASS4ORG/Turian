@@ -38,6 +38,9 @@ icon#ui\.hidden { src = url("Icons/mono/eye-off.svg"); }
 icon#ui\.favorite { src = url("Icons/mono/star.svg"); }
 icon#ui\.check { src = url("Icons/mono/check.svg"); }
 icon#ui\.options { src = url("Icons/mono/adjustments.svg"); }
+icon#ui\.search { src = url("Icons/mono/search.svg"); }
+icon#ui\.filter { src = url("Icons/mono/filter.svg"); }
+icon#ui\.replace { src = url("Icons/mono/replace.svg"); }
 
 icon#git\.added { src = url("Icons/mono/square-plus.svg"); color = $created; }
 icon#git\.modified { src = url("Icons/mono/square-dot.svg"); color = $modified; }

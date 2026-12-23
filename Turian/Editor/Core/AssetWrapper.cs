@@ -46,6 +46,13 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
     public bool IsDirty => contributed?.IsDirty ?? Asset?.IsModified == true;
 
     /// <inheritdoc />
+    public IReadOnlyCollection<string> UnsavedPaths =>
+        contributed?.UnsavedPaths ?? (IsDirty && SourcePath is { } path ? [path] : []);
+
+    /// <inheritdoc />
+    public string? Icon => contributed?.Icon;
+
+    /// <inheritdoc />
     public bool IsReadOnly => openedReadOnly || contributed?.IsReadOnly == true;
 
     /// <inheritdoc />

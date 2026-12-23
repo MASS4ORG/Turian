@@ -130,8 +130,8 @@ public sealed class RecentWorkspacesTests : IDisposable
     [Fact]
     public void SwitcherTitlesAFolderByItsName()
     {
-        Assert.Equal("proj", RecentWorkspacesChrome.TitleOf(Path.Combine(root, "proj") + Path.DirectorySeparatorChar));
+        Assert.Equal("proj", WorkspacePaths.TitleOf(Path.Combine(root, "proj") + Path.DirectorySeparatorChar));
         var drive = Path.GetPathRoot(root)!;
-        Assert.Equal(drive, RecentWorkspacesChrome.TitleOf(drive));
+        Assert.Equal(drive, WorkspacePaths.TitleOf(drive));
     }
 }

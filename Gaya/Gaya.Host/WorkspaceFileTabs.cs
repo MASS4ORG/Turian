@@ -63,7 +63,7 @@ public sealed class WorkspaceFileTabs
 
         var next = RecentWorkspacesSettings.Normalize(folder);
         var current = RecentWorkspacesSettings.Normalize(workspace.RootPath);
-        if (files is null || next is null || RecentWorkspacesSettings.PathComparer.Equals(next, current))
+        if (files is null || next is null || WorkspacePaths.Comparer.Equals(next, current))
         {
             open();
         }

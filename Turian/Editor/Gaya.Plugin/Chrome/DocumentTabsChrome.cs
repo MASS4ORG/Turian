@@ -42,7 +42,7 @@ sealed class DocumentTabsChrome(
         }
     }
 
-    /// <summary>The theme icons a tab shows ahead of its title: a comparison, a conflict, a read-only source.</summary>
+    /// <summary>The theme icons a tab shows ahead of its title: a comparison, its own icon, a conflict, a read-only source.</summary>
     /// <param name="document">The tab.</param>
     public static IEnumerable<string> Markers(AssetWrapper document)
     {
@@ -51,6 +51,11 @@ sealed class DocumentTabsChrome(
         if (DiffDocuments.IsDiff(document.Id))
         {
             yield return Icons.Diff;
+        }
+
+        if (document.Icon is { } icon)
+        {
+            yield return icon;
         }
 
         if (document.Conflict is not null)

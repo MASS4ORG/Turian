@@ -1,6 +1,6 @@
 namespace Gaya.Sdk;
 
-/// <summary>Ids of the panels and commands the host contributes for Git.</summary>
+/// <summary>Ids of the panels and commands the Git brick contributes.</summary>
 public static class GitCommands
 {
     /// <summary>Brings the Source Control panel forward.</summary>

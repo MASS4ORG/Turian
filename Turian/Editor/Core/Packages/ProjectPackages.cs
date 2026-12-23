@@ -264,7 +264,7 @@ public static class ProjectPackages
             Hosts = new Dictionary<string, SemanticVersion> { [HostName] = EngineVersion },
             BuildHost = HostName,
             IncludeStudio = true,
-            BuiltinDirectory = BuiltinDirectory,
+            BuiltinDirectories = [BuiltinDirectory],
             ReservedCategoryPrefixes = ["gaya", HostName],
             Locked = locked,
             Offline = Offline,

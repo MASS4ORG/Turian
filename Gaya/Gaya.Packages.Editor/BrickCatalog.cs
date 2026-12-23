@@ -128,12 +128,12 @@ public static class BrickCatalog
     /// Bricks of other scopes are listed too, so they can be found and installed where they belong.
     /// </summary>
     /// <param name="installed">What the workspace resolves: every brick it uses.</param>
-    /// <param name="builtinDirectory">The folder of the bricks that ship with the host.</param>
+    /// <param name="builtinDirectories">The folders of the bricks that ship with the host.</param>
     /// <param name="store">The shared store, or null.</param>
     /// <param name="reserved">Category prefixes only hosts may use, passed when reading manifests.</param>
     /// <returns>One entry per brick id, by name.</returns>
-    public static IReadOnlyList<CatalogBrick> Local(IReadOnlyList<ResolvedPackage> installed, string? builtinDirectory,
-        PackageStore? store, IReadOnlyCollection<string> reserved)
+    public static IReadOnlyList<CatalogBrick> Local(IReadOnlyList<ResolvedPackage> installed,
+        IReadOnlyList<string> builtinDirectories, PackageStore? store, IReadOnlyCollection<string> reserved)
     {
         ArgumentNullException.ThrowIfNull(installed);
         ArgumentNullException.ThrowIfNull(reserved);
@@ -152,7 +152,7 @@ public static class BrickCatalog
             };
         }
 
-        foreach (var manifest in BuiltinBricks(builtinDirectory, reserved))
+        foreach (var manifest in builtinDirectories.SelectMany(directory => BuiltinBricks(directory, reserved)))
         {
             Offer(bricks, manifest, $"builtin:{manifest.Name}", null, copy: null);
         }
@@ -345,9 +345,9 @@ public static class BrickCatalog
     static bool Newer(CatalogBrick known, SemanticVersion version) =>
         known.LatestVersion is not { } latest || !SemanticVersion.TryParse(latest, out var have) || version > have;
 
-    static IEnumerable<PackageManifest> BuiltinBricks(string? directory, IReadOnlyCollection<string> reserved)
+    static IEnumerable<PackageManifest> BuiltinBricks(string directory, IReadOnlyCollection<string> reserved)
     {
-        if (directory is null || !Directory.Exists(directory))
+        if (!Directory.Exists(directory))
         {
             yield break;
         }

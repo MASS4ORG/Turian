@@ -94,8 +94,8 @@ public sealed record PackageResolverOptions
     /// <summary>Allows Studio bricks to be installed alongside a project's runtime bricks.</summary>
     public bool IncludeStudio { get; init; }
 
-    /// <summary>The folder holding the host's built-in packages, one per id; null when the host ships none.</summary>
-    public string? BuiltinDirectory { get; init; }
+    /// <summary>The folders holding the host's built-in packages, one per id; the first that has an id provides it.</summary>
+    public IReadOnlyList<string> BuiltinDirectories { get; init; } = [];
 
     /// <summary>
     /// Registries the host takes bricks from besides the ones the project declares, such as the public one. A range no
@@ -275,8 +275,8 @@ public sealed partial class PackageResolver(PackageStore store, PackageResolverO
             case ArchiveSource archive when File.Exists(archive.Path):
                 var (folder, hash) = store.ExtractArchive(archive.Path, options.ReservedCategoryPrefixes);
                 return new FetchedPackage(folder, null, hash);
-            case BuiltinSource when options.BuiltinDirectory is { } builtins && IsBuiltin(Path.Combine(builtins, id)):
-                return new FetchedPackage(Path.Combine(builtins, id), null, null);
+            case BuiltinSource when PackageSource.BuiltinFolder(id, options.BuiltinDirectories) is { } builtin:
+                return new FetchedPackage(builtin, null, null);
             default:
                 throw new PackageException($"{id}: {source} cannot be found.");
         }
@@ -466,7 +466,7 @@ public sealed partial class PackageResolver(PackageStore store, PackageResolverO
         bool TryRegistryBuiltin(string id, PackageSource source, string requiredBy, int depth)
         {
             if (source is not BuiltinSource builtin || builtin.Id != id
-                || PackageSource.DefaultSpec(id, resolver.options.BuiltinDirectory) != "*"
+                || PackageSource.DefaultSpec(id, resolver.options.BuiltinDirectories) != "*"
                 || !registries.Any(registry => registry.Serves(id)))
             {
                 return false;

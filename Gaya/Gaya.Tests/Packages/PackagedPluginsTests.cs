@@ -28,7 +28,7 @@ public sealed class PackagedPluginsTests : IDisposable
         Package("theme", "com.acme.theme", [PackageScope.Studio], assemblyName);
         Manifest(("com.acme.theme", "file:../../theme"));
 
-        var loaded = Assert.Single(PackagedPlugins.Load(Hosts, NullLogger.Instance, studio).Assemblies);
+        var loaded = Assert.Single(PackagedPlugins.Load(new StudioBricks(studio, Hosts), NullLogger.Instance).Assemblies);
 
         Assert.Equal(assemblyName, loaded.GetName().Name);
         Assert.Contains(loaded.GetTypes(), static type => type.GetCustomAttribute<PluginAttribute>() is not null);
@@ -53,7 +53,7 @@ public sealed class PackagedPluginsTests : IDisposable
         manifest.Save(folder);
         Manifest(("com.acme.theme", "file:../../theme"));
 
-        var result = PackagedPlugins.Load(Hosts, NullLogger.Instance, studio);
+        var result = PackagedPlugins.Load(new StudioBricks(studio, Hosts), NullLogger.Instance);
         Assert.Equal([firstName, secondName], result.Assemblies.Select(static assembly => assembly.GetName().Name));
         Assert.All(result.Assemblies, static assembly =>
             Assert.Contains(assembly.GetTypes(), static type => type.GetCustomAttribute<PluginAttribute>() is not null));
@@ -66,7 +66,7 @@ public sealed class PackagedPluginsTests : IDisposable
         Package("tool", "com.acme.tool", [], $"Acme.Tool{Guid.NewGuid():N}");
         Manifest(("com.acme.tool", "file:../../tool"));
 
-        Assert.Empty(PackagedPlugins.Load(Hosts, NullLogger.Instance, studio).Assemblies);
+        Assert.Empty(PackagedPlugins.Load(new StudioBricks(studio, Hosts), NullLogger.Instance).Assemblies);
     }
 
     /// <summary>A built-in studio brick loads from the host's built-in folder the workspace is given.</summary>
@@ -78,7 +78,7 @@ public sealed class PackagedPluginsTests : IDisposable
         Package(Path.Combine("builtins", "com.acme.look"), "com.acme.look", [PackageScope.Studio], assemblyName);
         Manifest(("com.acme.look", "builtin:com.acme.look"));
         var workspace = new StudioBricks(studio, Hosts, new PackageStore(Path.Combine(root, "store")),
-            builtinDirectory: builtins);
+            builtinDirectories: [builtins]);
 
         var loaded = PackagedPlugins.Load(workspace, NullLogger.Instance);
 
@@ -88,7 +88,35 @@ public sealed class PackagedPluginsTests : IDisposable
 
     /// <summary>Without a studio manifest nothing is loaded.</summary>
     [Fact]
-    public void NoManifestLoadsNothing() => Assert.Empty(PackagedPlugins.Load(Hosts, NullLogger.Instance, studio).Assemblies);
+    public void NoManifestLoadsNothing() => Assert.Empty(PackagedPlugins.Load(new StudioBricks(studio, Hosts), NullLogger.Instance).Assemblies);
+
+    /// <summary>Default bricks load without a manifest, beside a brick that does not resolve, and not once disabled.</summary>
+    [Fact]
+    public void DefaultBricksLoadUnlessDisabled()
+    {
+        var assemblyName = $"Acme.Tools{Guid.NewGuid():N}";
+        Package(Path.Combine("builtins", "com.acme.tools"), "com.acme.tools", [PackageScope.Studio], assemblyName);
+        var workspace = new StudioBricks(studio, Hosts, new PackageStore(Path.Combine(root, "store")),
+            builtinDirectories: [Path.Combine(root, "builtins")], defaultBricks: ["com.acme.tools", "com.acme.unshipped"]);
+
+        Assert.Single(PackagedPlugins.Load(workspace, NullLogger.Instance).Assemblies);
+        Assert.False(workspace.HasManifest);
+
+        Manifest(("com.acme.missing", "file:../../missing"));
+        Assert.Single(PackagedPlugins.Load(workspace, NullLogger.Instance).Assemblies);
+
+        Manifest(("com.acme.tools", "file:../../missing"));
+        Assert.Single(PackagedPlugins.Load(workspace, NullLogger.Instance).Assemblies);
+
+        Manifest();
+        Assert.Equal("com.acme.tools", Assert.Single(workspace.Resolve()).Id);
+        Assert.Equal("com.acme.tools", Assert.Single(workspace.ResolveAll(locked: true).Packages).Id);
+        workspace.Disable("com.acme.tools");
+        Assert.Empty(PackagedPlugins.Load(workspace, NullLogger.Instance).Assemblies);
+
+        workspace.Add("com.acme.tools", null);
+        Assert.Equal(PackageOrigin.Builtin, Assert.Single(workspace.Resolve()).Origin);
+    }
 
     void Package(string folder, string id, List<PackageScope> scopes, string assemblyName)
     {

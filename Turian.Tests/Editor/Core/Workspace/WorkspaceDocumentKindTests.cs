@@ -108,6 +108,27 @@ public sealed class WorkspaceDocumentKindTests : IDisposable
         Assert.Empty(Workspace.Documents);
     }
 
+    /// <summary>A plugin's own tab opens once per id, and names the files it edits when it has no source.</summary>
+    [Fact]
+    public void ATabOfAPluginOpensOnce()
+    {
+        var search = Substitute.For<IWorkspaceDocument>();
+        search.Id.Returns("search:a");
+        search.IsDirty.Returns(true);
+        search.UnsavedPaths.Returns(["b.txt", "c.txt"]);
+        search.Icon.Returns("ui.search");
+
+        Assert.False(Workspace.OpenTab("broken", static _ => throw new IOException("no")));
+        Assert.True(Workspace.OpenTab("search:a", _ => search));
+        Assert.True(Workspace.OpenTab("search:a", static _ => throw new InvalidOperationException()));
+
+        var tab = Assert.Single(Workspace.Documents);
+        Assert.Same(search, tab.Document);
+        Assert.Equal(["b.txt", "c.txt"], tab.UnsavedPaths);
+        Assert.Equal("ui.search", tab.Icon);
+        Assert.Empty(Workspace.Capture().OpenAssetIds);
+    }
+
     /// <summary>A tab the user picked while a kind was away stays in front when the kind returns.</summary>
     [Fact]
     public void AReturningKindDoesNotStealTheTabTheUserPicked()
