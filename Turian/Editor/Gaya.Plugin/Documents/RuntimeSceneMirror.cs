@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using Turian.Editor.Core.Play;
 
 namespace Gaya.Plugin.Turian;
@@ -12,6 +13,9 @@ sealed class RuntimeSceneMirror : IDisposable
 {
     static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
 
+    readonly record struct Reply(JsonObject? Values, byte[]? Scene = null, Node? Incoming = null, string? Snapshot = null,
+        IReadOnlyDictionary<Guid, IReadOnlySet<string>?>? Changed = null);
+
     readonly StudioPlayProcessSession session;
     readonly SceneTreeController sceneTree;
     readonly NodeInspectorController inspector;
@@ -22,7 +26,11 @@ sealed class RuntimeSceneMirror : IDisposable
     Node? mirror;
     string baseline = "";
     byte[]? received;
-    Task<(byte[]? Json, Node? Root)>? request;
+    long sentEdits;
+    long trackedEdits;
+    Guid[] sentSelection = [];
+    TimeSpan sendCost;
+    Task<Reply>? request;
     long requested;
     TimeSpan wait = Interval;
     bool failed;
@@ -58,7 +66,8 @@ sealed class RuntimeSceneMirror : IDisposable
         {
             Hide(keepSelection: true);
             sessionId = session.SessionId;
-            (mirror, received, request, wait, failed) = (null, null, null, Interval, false);
+            Drop();
+            (baseline, mirror, received, request, wait, failed) = ("", null, null, null, Interval, false);
         }
 
         if (!Plays(documents.Active))
@@ -67,13 +76,21 @@ sealed class RuntimeSceneMirror : IDisposable
         }
 
         Show();
+        // An object added in the mirror is already there when the game's answer comes, so it is marked here.
+        if (mirror is { } edited && sceneTree.RuntimeEdits != trackedEdits)
+        {
+            Track(edited);
+        }
+
         if (request is { IsCompleted: true } answered)
         {
             request = null;
             Receive(answered);
         }
 
-        if (request is null && session.IsReady && Stopwatch.GetElapsedTime(requested) >= wait)
+        // A newly selected node gets its live values at once.
+        if (request is null && session.IsReady
+            && (Stopwatch.GetElapsedTime(requested) >= wait || !Selected.SequenceEqual(sentSelection)))
         {
             Send();
         }
@@ -132,55 +149,97 @@ sealed class RuntimeSceneMirror : IDisposable
         inspector.SelectMany(found, found.Find(node => node.Id == active));
     }
 
+    // shortcut: live values cover the first 64 selected nodes of the shared selection, not a locked Inspector's own.
+    IEnumerable<Guid> Selected => inspector.SelectedNodes.Select(static node => node.Id).Take(64);
+
     void Send()
     {
-        var patch = default(System.Text.Json.Nodes.JsonObject);
-        if (mirror is not null && Serializer.Serialize(mirror) is var now && now != baseline)
+        var started = Stopwatch.GetTimestamp();
+        var before = baseline;
+        // Serializing is most of what is left on the UI thread, so only an edited mirror is written.
+        if (mirror is not null && sceneTree.RuntimeEdits != sentEdits)
         {
-            patch = SceneMirror.Diff(baseline, now);
-            baseline = now;
+            baseline = Text(mirror);
+            sentEdits = sceneTree.RuntimeEdits;
             received = null;
         }
 
+        sentSelection = [.. Selected];
         requested = Stopwatch.GetTimestamp();
-        request = RequestAsync(session.SyncRuntimeAsync(patch), received, sceneTree.AssetLoader);
+        request = RequestAsync(session, before, baseline, received, sentSelection, sceneTree.AssetLoader);
+        sendCost = Stopwatch.GetElapsedTime(started);
     }
 
-    // Loading is most of a sync's cost and touches nothing on screen, so it happens off the UI thread.
-    static async Task<(byte[]? Json, Node? Root)> RequestAsync(Task<byte[]?> answer, byte[]? last, IAssetLoader loader)
+    static string Text(Node root) => Encoding.UTF8.GetString(SceneMirror.Snapshot(root));
+
+    // Diffing and loading touch nothing on screen, so they happen off the UI thread.
+    static async Task<Reply> RequestAsync(StudioPlayProcessSession session, string before, string sent, byte[]? last,
+        Guid[] selected, IAssetLoader loader)
     {
-        var json = await answer.ConfigureAwait(false);
-        if (json is null || json.AsSpan().SequenceEqual("null"u8) || json.AsSpan().SequenceEqual(last))
+        var playing = session.SessionId;
+        var patch = ReferenceEquals(before, sent)
+            ? null
+            : await Task.Run(() => SceneMirror.Diff(before, sent)).ConfigureAwait(false);
+        if (session.SessionId != playing
+            || await session.SyncRuntimeAsync(patch, selected).ConfigureAwait(false) is not { } answer)
         {
             return default;
         }
 
-        return (json, Serializer.LoadData<Node>(Encoding.UTF8.GetString(json), loader)
-            ?? throw new InvalidDataException("The running scene is empty."));
+        var split = Array.IndexOf(answer, (byte)'\n');
+        var values = Serializer.ParseNode(Encoding.UTF8.GetString(answer, 0, split)) as JsonObject;
+        var scene = answer[(split + 1)..];
+        if (scene.AsSpan().SequenceEqual("null"u8) || scene.AsSpan().SequenceEqual(last))
+        {
+            return new Reply(values);
+        }
+
+        var incoming = Serializer.LoadData<Node>(Encoding.UTF8.GetString(scene), loader)
+            ?? throw new InvalidDataException("The running scene is empty.");
+        // Written before Sync takes the incoming objects apart, as this side would write the mirror afterwards.
+        var snapshot = Text(incoming);
+        var changed = sent.Length == 0 ? null : SceneMirror.Diff(sent, snapshot)?.ToDictionary(
+            static entry => Guid.Parse(entry.Key), static _ => (IReadOnlySet<string>?)null);
+        return new Reply(values, scene, incoming, snapshot, changed);
     }
 
-    void Receive(Task<(byte[]? Json, Node? Root)> answered)
+    void Receive(Task<Reply> answered)
     {
         var started = Stopwatch.GetTimestamp();
         try
         {
-            var (json, incoming) = answered.GetAwaiter().GetResult();
-            if (incoming is null || mirror is not null && Serializer.Serialize(mirror) != baseline)
+            var reply = answered.GetAwaiter().GetResult();
+            // An edit made since the request is newer than the answer; the next request carries it.
+            if (reply.Incoming is { } incoming && (mirror is null || sceneTree.RuntimeEdits == sentEdits))
             {
-                return;
+                if (mirror is null || mirror.Id != incoming.Id)
+                {
+                    Open(incoming);
+                    baseline = Text(incoming);
+                }
+                else
+                {
+                    if (reply.Changed is { } changed)
+                    {
+                        Update(mirror, incoming, changed);
+                    }
+
+                    baseline = reply.Snapshot!;
+                }
+
+                received = reply.Scene;
             }
 
-            if (mirror is null || mirror.Id != incoming.Id)
+            if (reply.Values is { } values)
             {
-                Open(incoming);
+                foreach (var node in inspector.SelectedNodes)
+                {
+                    foreach (var target in node.Components.Cast<IdObject>().Prepend(node))
+                    {
+                        LiveValues.Update(target, values);
+                    }
+                }
             }
-            else
-            {
-                Update(mirror, incoming);
-            }
-
-            baseline = Serializer.Serialize(mirror);
-            received = json;
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
@@ -191,8 +250,9 @@ sealed class RuntimeSceneMirror : IDisposable
             }
         }
 
-        // shortcut: a sync runs on the UI thread, so big scenes refresh less often to stay under a tenth of it.
-        wait = TimeSpan.FromTicks(Math.Max(Interval.Ticks, Stopwatch.GetElapsedTime(started).Ticks * 10));
+        // shortcut: a sync uses the UI thread, so big scenes refresh less often to stay under a tenth of it.
+        var cost = sendCost + Stopwatch.GetElapsedTime(started);
+        wait = TimeSpan.FromTicks(Math.Max(Interval.Ticks, cost.Ticks * 10));
     }
 
     // Loaded as the edited scene was, so nothing runs here that opening a scene would not.
@@ -207,13 +267,44 @@ sealed class RuntimeSceneMirror : IDisposable
             incoming.Awake(null);
         }
 
+        Drop();
+        Track(incoming);
         mirror = incoming;
+        sentEdits = sceneTree.RuntimeEdits;
         KeepingSelection(() => sceneTree.ShowRuntimeScene(incoming));
     }
 
-    void Update(Node root, Node incoming)
+    void Track(Node root)
     {
-        if (!SceneMirror.Sync(root, incoming).TreeChanged)
+        trackedEdits = sceneTree.RuntimeEdits;
+        foreach (var target in SceneMirror.Objects(root))
+        {
+            LiveValues.Track(target);
+        }
+    }
+
+    void Drop()
+    {
+        if (mirror is null)
+        {
+            return;
+        }
+
+        foreach (var target in SceneMirror.Objects(mirror))
+        {
+            LiveValues.Forget(target);
+        }
+    }
+
+    void Update(Node root, Node incoming, IReadOnlyDictionary<Guid, IReadOnlySet<string>?> changed)
+    {
+        var result = SceneMirror.Sync(root, incoming, changed);
+        foreach (var target in result.Added)
+        {
+            LiveValues.Track(target);
+        }
+
+        if (!result.TreeChanged)
         {
             return;
         }

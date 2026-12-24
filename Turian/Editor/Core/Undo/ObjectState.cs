@@ -26,6 +26,12 @@ public sealed class ObjectState
         this.components = components;
     }
 
+    /// <summary>Whether a member is part of the state: one the serializer writes and reads back.</summary>
+    /// <param name="type">A node or component type.</param>
+    /// <param name="member">The member's name.</param>
+    public static bool Captures(Type type, string member) =>
+        Array.Exists(MembersOf(type), candidate => candidate.Name == member);
+
     /// <summary>Takes the current state of <paramref name="target"/>.</summary>
     /// <param name="target">A node or a component.</param>
     /// <returns>The snapshot.</returns>

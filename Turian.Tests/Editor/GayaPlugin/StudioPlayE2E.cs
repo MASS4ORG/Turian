@@ -93,7 +93,9 @@ static class StudioPlayE2E
         CancellationToken cancellationToken)
     {
         var reply = await session.SyncRuntimeAsync(null).WaitAsync(cancellationToken);
-        return reply is null ? [] : Serializer.ParseNode(Encoding.UTF8.GetString(reply)) as JsonObject ?? [];
+        return reply is null
+            ? []
+            : Serializer.ParseNode(Encoding.UTF8.GetString(reply).Split('\n', 2)[1]) as JsonObject ?? [];
     }
 
     /// <summary>A value of the running root's component that has <paramref name="member"/>, or the fallback.</summary>

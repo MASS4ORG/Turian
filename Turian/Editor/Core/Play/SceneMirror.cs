@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Turian.Editor.Core.Play;
 
 /// <summary>
@@ -16,6 +18,20 @@ public static class SceneMirror
     /// <param name="Added">The nodes and components that are new to the live scene.</param>
     /// <param name="TreeChanged">Whether names, activity or the hierarchy changed.</param>
     public readonly record struct Result(IReadOnlyList<IdObject> Added, bool TreeChanged);
+
+    /// <summary>The compact JSON of a hierarchy, as both ends of the sync write it.</summary>
+    /// <param name="root">The hierarchy.</param>
+    /// <returns>The UTF-8 bytes.</returns>
+    public static byte[] Snapshot(Node root)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            JsonSerializer.Serialize(writer, root, Serializer.JsonOptions);
+        }
+
+        return buffer.WrittenSpan.ToArray();
+    }
 
     /// <summary>The edits between two serialized copies of a scene: by object id, the members that changed.</summary>
     /// <param name="before">The scene before the edits.</param>
@@ -81,7 +97,7 @@ public static class SceneMirror
     /// <param name="patch">A patch from <see cref="Diff"/>.</param>
     /// <param name="touched">The patched members by object id, for <see cref="Sync"/>.</param>
     /// <returns>The patched scene, serialized.</returns>
-    public static string Apply(string scene, JsonObject patch, out Dictionary<Guid, IReadOnlySet<string>> touched)
+    public static string Apply(string scene, JsonObject patch, out Dictionary<Guid, IReadOnlySet<string>?> touched)
     {
         ArgumentNullException.ThrowIfNull(patch);
         var flat = Flatten(scene, out var root);
@@ -144,9 +160,12 @@ public static class SceneMirror
     /// </summary>
     /// <param name="live">The hierarchy to update.</param>
     /// <param name="incoming">A freshly loaded copy with the wanted state.</param>
-    /// <param name="only">Limits the writes to these members of these objects; null writes every difference.</param>
+    /// <param name="only">
+    /// Limits the writes to these objects (and new ones), each to the named members or, with null, to all of them; a
+    /// null dictionary writes every difference.
+    /// </param>
     public static Result Sync(Node live, Node incoming,
-        IReadOnlyDictionary<Guid, IReadOnlySet<string>>? only = null)
+        IReadOnlyDictionary<Guid, IReadOnlySet<string>?>? only = null)
     {
         var old = new Dictionary<Guid, IdObject>();
         foreach (var target in Objects(live))
@@ -157,8 +176,17 @@ public static class SceneMirror
         IdObject Map(IdObject source) =>
             old.TryGetValue(source.Id, out var found) && found.GetType() == source.GetType() ? found : source;
 
+        var sources = Objects(incoming).ToList();
+        // A replaced object is listed by its parent under the same id, so only a full pass puts it there.
+        if (only is not null && sources.Any(source => old.TryGetValue(source.Id, out var found)
+                && found.GetType() != source.GetType()))
+        {
+            only = null;
+        }
+
         // Every state is taken before the first restore moves objects out of the incoming hierarchy.
-        var wanted = Objects(incoming)
+        var wanted = sources
+            .Where(source => only is null || only.ContainsKey(source.Id) || ReferenceEquals(Map(source), source))
             .Select(source => (Target: Map(source), State: ObjectState.Capture(source).Remap(source.GetType(), Map),
                 IsNew: ReferenceEquals(Map(source), source)))
             .ToList();
@@ -167,11 +195,6 @@ public static class SceneMirror
         foreach (var (target, state, isNew) in wanted)
         {
             var members = only?.GetValueOrDefault(target.Id);
-            if (!isNew && only is not null && members is null)
-            {
-                continue;
-            }
-
             var current = ObjectState.Capture(target);
             if (current.SameAs(state))
             {
@@ -211,7 +234,9 @@ public static class SceneMirror
     static IEnumerable<object> Structure(IdObject target) =>
         target is Node node ? [.. node.Children, .. node.Components] : [];
 
-    static IEnumerable<IdObject> Objects(Node node)
+    /// <summary>Every node and component under and including <paramref name="node"/>.</summary>
+    /// <param name="node">The hierarchy.</param>
+    public static IEnumerable<IdObject> Objects(Node node)
     {
         yield return node;
         foreach (var component in node.Components)

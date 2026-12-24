@@ -86,15 +86,17 @@ public sealed class RuntimeSceneMirrorTests
             var reader = typeof(Channel<>).MakeGenericType(controls.FieldType.GenericTypeArguments[0])
                 .GetProperty("Reader")!.GetValue(controls.GetValue(Session))!;
             var arguments = new object?[] { null };
-            Assert.True((bool)reader.GetType().GetMethod("TryRead")!.Invoke(reader, arguments)!);
+            // An edited mirror is diffed off the UI thread before the request leaves.
+            Assert.True(SpinWait.SpinUntil(
+                () => (bool)reader.GetType().GetMethod("TryRead")!.Invoke(reader, arguments)!, TimeSpan.FromSeconds(10)));
             return (JsonObject?)arguments[0]!.GetType().GetProperty("Patch")!.GetValue(arguments[0]);
         }
 
-        void Answer(byte[] scene)
+        internal void Answer(byte[] scene)
         {
             var reply = (TaskCompletionSource<byte[]?>)typeof(StudioPlayProcessSession)
                 .GetField("runtimeReply", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Session)!;
-            reply.SetResult(scene);
+            reply.SetResult([.. "{}\n"u8, .. scene]);
             ((Task)typeof(RuntimeSceneMirror).GetField("request", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .GetValue(Mirror)!).Wait(TestContext.Current.CancellationToken);
             typeof(RuntimeSceneMirror).GetField("requested", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -181,6 +183,7 @@ public sealed class RuntimeSceneMirrorTests
         host.Shown.Children.Add(new Node { Name = "Created" });
         host.Shown.Children[1].Parent = host.Shown.Children[0];
         host.Shown.Children[0].AddComponent(new Probe { Count = 3 });
+        host.Tree.MarkAssetModified();
 
         var patch = host.Send()!;
         var live = host.Worker;
@@ -216,6 +219,7 @@ public sealed class RuntimeSceneMirrorTests
         using var host = new Harness();
         host.Sync();
         host.Shown.Position = new Vector3(1, 2, 3);
+        host.Tree.MarkAssetModified();
         var patch = host.Send()!;
         host.Worker.Rotation = new Vector3(0, 90, 0);
         var rotated = host.Worker.Orientation;
@@ -240,11 +244,44 @@ public sealed class RuntimeSceneMirrorTests
         host.Sync();
         host.Worker.Name = "From the game";
 
-        host.Sync(beforeAnswer: () => host.Shown.Children[0].Name = "Typed");
+        host.Sync(beforeAnswer: () =>
+        {
+            host.Shown.Children[0].Name = "Typed";
+            host.Tree.MarkAssetModified();
+        });
 
         Assert.Equal("Typed", host.Shown.Children[0].Name);
         Assert.Equal("Root", host.Shown.Name);
-        Assert.NotNull(host.Send());
+
+        // The edit leaves with the next request, alone, and what the game changed beside it then arrives.
+        var patch = host.Send()!;
+        Assert.Equal([host.Shown.Children[0].Id.ToString()], patch.Select(static entry => entry.Key));
+        Apply(host.Worker, patch);
+        host.Answer(Encoding.UTF8.GetBytes(Serializer.Serialize(host.Worker)));
+
+        Assert.Equal("Typed", host.Shown.Children[0].Name);
+        Assert.Equal("From the game", host.Shown.Name);
+    }
+
+    /// <summary>A limited sync writes the listed and new objects only, and still adds and removes them.</summary>
+    [Fact]
+    public void SyncOnlyTouchesTheListedObjects()
+    {
+        var live = new Node { Name = "Root" };
+        live.Children.Add(new Node { Name = "A" });
+        live.Children.Add(new Node { Name = "B" });
+        var incoming = Harness.Copy(live);
+        var removed = live.Children[1];
+        incoming.Name = "Listed";
+        incoming.Children[0].Name = "Unlisted";
+        incoming.Children.RemoveAt(1);
+        incoming.Children.Add(new Node { Name = "Added" });
+
+        SceneMirror.Sync(live, incoming, new Dictionary<Guid, IReadOnlySet<string>?> { [live.Id] = null });
+
+        Assert.Equal("Listed", live.Name);
+        Assert.Equal(["A", "Added"], live.Children.Select(static child => child.Name));
+        Assert.True(removed.IsDestroyed);
     }
 
     /// <summary>Editing the running scene never dirties or changes the edited one, which returns on stop.</summary>

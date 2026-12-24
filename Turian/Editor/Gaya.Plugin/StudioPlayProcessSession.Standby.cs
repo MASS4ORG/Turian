@@ -24,6 +24,8 @@ public sealed partial class StudioPlayProcessSession
     // Set only while a launch runs, so Stop and Dispose can abort it instead of waiting for it.
     CancellationTokenSource? launchCancel;
     PeriodicTimer? warmTimer;
+    Func<Task>? warm;
+    Guid? warmedScene;
     CancellationTokenSource? warmLifetime;
     bool disposed;
 
@@ -91,7 +93,8 @@ public sealed partial class StudioPlayProcessSession
     /// open, and it never throws: a failed preparation is logged at Debug and not retried until the sources change.
     /// </summary>
     /// <param name="settings">The settings of the open project.</param>
-    public async Task WarmAsync(SettingsService settings)
+    /// <param name="sceneId">The open scene, which the standby loads and draws once ahead of Play, or null.</param>
+    public async Task WarmAsync(SettingsService settings, Guid? sceneId = null)
     {
         if (playing || settings.Settings is not { } project)
         {
@@ -102,7 +105,7 @@ public sealed partial class StudioPlayProcessSession
         {
             if (!playing && !disposed)
             {
-                await WarmLockedAsync(project).ConfigureAwait(false);
+                await WarmLockedAsync(project, sceneId).ConfigureAwait(false);
             }
         }
         catch (Exception error)
@@ -117,7 +120,9 @@ public sealed partial class StudioPlayProcessSession
 
     /// <summary>Starts the periodic warm-up that keeps a standby worker ready; further calls change nothing.</summary>
     /// <param name="settings">The settings of the open project.</param>
-    public void KeepWarm(SettingsService settings)
+    /// <param name="isImporting">Whether assets are being imported, during which no worker is prepared.</param>
+    /// <param name="openScene">The asset id of the open scene, or null.</param>
+    public void KeepWarm(SettingsService settings, Func<bool> isImporting, Func<Guid?> openScene)
     {
         // shortcut: polls and re-syncs the sources every 2 s, use a file watcher if idle cost shows on large projects.
         if (warmTimer is not null || disposed)
@@ -126,16 +131,17 @@ public sealed partial class StudioPlayProcessSession
         }
         warmTimer = new PeriodicTimer(WarmInterval);
         warmLifetime = new CancellationTokenSource();
-        _ = WarmLoopAsync(settings, warmTimer, warmLifetime.Token);
+        warm = () => isImporting() ? Task.CompletedTask : WarmAsync(settings, openScene());
+        _ = WarmLoopAsync(warm, warmTimer, warmLifetime.Token);
     }
 
-    async Task WarmLoopAsync(SettingsService settings, PeriodicTimer timer, CancellationToken cancellationToken)
+    static async Task WarmLoopAsync(Func<Task> warm, PeriodicTimer timer, CancellationToken cancellationToken)
     {
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
             {
-                await WarmAsync(settings).ConfigureAwait(false);
+                await warm().ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -186,7 +192,7 @@ public sealed partial class StudioPlayProcessSession
         }
     }
 
-    async Task WarmLockedAsync(IAppSettings project)
+    async Task WarmLockedAsync(IAppSettings project, Guid? sceneId)
     {
         if (projectInput is { } held && held.SourcePath != Path.GetFullPath(project.ProjectAbsoluteDir))
         {
@@ -199,7 +205,12 @@ public sealed partial class StudioPlayProcessSession
         var scene = Path.Combine(input.ProjectPath, SceneFileName);
         if (StandbyAlive)
         {
-            if (standbyFingerprint == fingerprint || previous != fingerprint)
+            if (standbyFingerprint == fingerprint)
+            {
+                WarmScene(sceneId);
+                return;
+            }
+            if (previous != fingerprint)
             {
                 return;
             }
@@ -220,12 +231,24 @@ public sealed partial class StudioPlayProcessSession
             await LaunchAsync(input.ProjectPath, scene, CancellationToken.None, forPlay: false).ConfigureAwait(false);
             standbyFingerprint = fingerprint;
             failedFingerprint = null;
+            WarmScene(sceneId);
         }
         catch (Exception error)
         {
             failedFingerprint = fingerprint;
             studio.LogDebug(error, "Play standby worker could not start");
         }
+    }
+
+    // Once per worker and scene: the worker keeps what it loaded until it exits.
+    void WarmScene(Guid? sceneId)
+    {
+        if (sceneId is null || sceneId == warmedScene)
+        {
+            return;
+        }
+        warmedScene = sceneId;
+        _ = SendAsync("warm", objectId: sceneId);
     }
 
     async Task<Task?> BeginFromEditorAsync(IAppSettings project, string sceneJson, uint width, uint height,
@@ -292,6 +315,7 @@ public sealed partial class StudioPlayProcessSession
             await DisposePipeAsync().ConfigureAwait(false);
         }
         sessionId = Guid.NewGuid();
+        warmedScene = null;
         generation++;
         sequence = 0;
         oversizedPatchLogged = false;

@@ -474,7 +474,13 @@ public sealed partial class GayaPlugin : IPlugin
                 // folder is renamed or moved. A project without a project asset has no identity yet.
                 editorSettings.BindPersonal(ProjectAsset.Load(project.AssetsAbsoluteDir)?.Id.ToString("D"));
                 // A standby Play worker is prepared while the project is idle, so Play starts without its setup.
-                services.GetService<StudioPlayProcessSession>()?.KeepWarm(services.GetRequiredService<SettingsService>());
+                var opened = services.GetRequiredService<SettingsService>();
+                var tasks = services.GetRequiredService<BackgroundTaskManager>();
+                var sceneTree = services.GetRequiredService<SceneTreeController>();
+                services.GetService<StudioPlayProcessSession>()?.KeepWarm(opened,
+                    () => (tasks.ActiveLocks & EditorLocks.Assets) != 0,
+                    () => (sceneTree.CurrentAsset as Prefab)?.Id
+                        ?? opened.Settings?.Get<PlayerSettings>().StartupScene?.AssetId);
             };
     }
 }

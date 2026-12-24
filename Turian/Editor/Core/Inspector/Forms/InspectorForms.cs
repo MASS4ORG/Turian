@@ -73,6 +73,11 @@ public static class InspectorForms
                 FormBuilder.Section(component, component.GetType().Name, options, removable: true), options))
 
         ];
+        // A node of a running scene's mirror shows the game's values for what the mirror itself cannot hold.
+        sections = [.. sections.Select(static section => section with
+        {
+            Fields = [.. section.Fields.Select(Play.LiveValues.Show)],
+        })];
 
         return new FormModel(node, sections);
     }

@@ -111,12 +111,16 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
 
     /// <summary>Sends the edits made to the running scene and asks the child for that scene.</summary>
     /// <param name="patch">The edits, or null when there are none.</param>
-    /// <returns>The serialized scene, or null when the child cannot send it.</returns>
-    public Task<byte[]?> SyncRuntimeAsync(JsonObject? patch)
+    /// <param name="selected">The nodes whose live values the Inspector shows.</param>
+    /// <returns>
+    /// A line of live values and then the serialized scene (<c>null</c> when it cannot be sent), or null when the child
+    /// does not answer.
+    /// </returns>
+    public Task<byte[]?> SyncRuntimeAsync(JsonObject? patch, IReadOnlyList<Guid>? selected = null)
     {
         // The margin covers the rest of the control message.
         if (patch is not null && JsonSerializer.SerializeToUtf8Bytes(patch).Length >
-            PlayWorkerProtocol.MaximumControlLength - 1024)
+            PlayWorkerProtocol.MaximumControlLength - 4096)
         {
             if (!oversizedPatchLogged)
             {
@@ -134,15 +138,17 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
             reply.TrySetResult(null);
         }
 
-        _ = SendAsync("sync", patch: patch);
+        _ = SendAsync("sync", patch: patch, selected: selected);
         return reply.Task;
     }
 
     /// <summary>Stops the child and releases all forwarded input; an in-flight launch is aborted rather than awaited.</summary>
-    public Task StopAsync()
+    public async Task StopAsync()
     {
         launchCancel?.Cancel();
-        return StopAsync(userRequested: true);
+        await StopAsync(userRequested: true).ConfigureAwait(false);
+        // The next standby starts now, not on the next timer tick.
+        _ = warm?.Invoke();
     }
 
     async Task StopAsync(bool userRequested)
@@ -293,10 +299,10 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
 
     Task SendAsync(string kind, string? key = null, bool? down = null, string? button = null,
         float? x = null, float? y = null, float? scroll = null, Guid? objectId = null, JsonObject? patch = null,
-        string? jsonValue = null, int? touchId = null)
+        string? jsonValue = null, int? touchId = null, IReadOnlyList<Guid>? selected = null)
     {
-        // A standby worker has no active session yet, but it must still take the start and stop controls.
-        var deliverable = kind is "start" or "stop" ? process is { IsRunning: true } : IsActive;
+        // A standby worker has no active session yet, but it must still take the start, stop and warm controls.
+        var deliverable = kind is "start" or "stop" or "warm" ? process is { IsRunning: true } : IsActive;
         if (controls is not { } channel || !deliverable)
         {
             return Task.CompletedTask;
@@ -305,7 +311,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         {
             var message = new ControlMessage(PlayWorkerProtocol.Version, kind, sessionId, generation, 1,
                 ++controlSequence, key, down, button, x, y, scroll, objectId, patch, jsonValue,
-                touchId);
+                touchId, selected);
             if (channel.Writer.TryWrite(message))
             {
                 if (kind == "input")
@@ -512,7 +518,8 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         long ProjectRevision, long Sequence, int ProcessId = 0);
     sealed record ControlMessage(int Version, string Kind, Guid SessionId, long Generation,
         long ProjectRevision, long Sequence, string? Key, bool? Down, string? Button, float? X, float? Y,
-        float? Scroll, Guid? ObjectId, JsonObject? Patch, string? JsonValue, int? TouchId = null);
+        float? Scroll, Guid? ObjectId, JsonObject? Patch, string? JsonValue, int? TouchId = null,
+        IReadOnlyList<Guid>? Selected = null);
 }
 
 /// <summary>One validated child frame and its monotonic timing metadata.</summary>
