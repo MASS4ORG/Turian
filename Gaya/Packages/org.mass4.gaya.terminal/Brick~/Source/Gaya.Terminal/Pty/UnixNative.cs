@@ -30,6 +30,10 @@ static unsafe partial class UnixNative
     [LibraryImport(Lib, SetLastError = true)]
     public static partial int posix_openpt(int flags);
 
+    // Two arguments only: the variadic mode of open is never passed.
+    [LibraryImport(Lib, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int open(string path, int flags);
+
     [LibraryImport(Lib, SetLastError = true)]
     public static partial int grantpt(int descriptor);
 

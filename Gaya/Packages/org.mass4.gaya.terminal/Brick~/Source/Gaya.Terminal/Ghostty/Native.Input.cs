@@ -37,6 +37,9 @@ static unsafe partial class Native
     public static partial int ghostty_key_encoder_set_from_terminal(IntPtr encoder, IntPtr terminal);
 
     [LibraryImport(Lib)]
+    public static partial int ghostty_key_encoder_set(IntPtr encoder, int option, void* value);
+
+    [LibraryImport(Lib)]
     public static partial int ghostty_key_encoder_encode(
         IntPtr encoder, IntPtr keyEvent, byte* buffer, nuint length, out nuint written);
 

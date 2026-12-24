@@ -143,7 +143,7 @@ public sealed class SearchDocumentTests : IDisposable
     public void ReplacesInEveryFileAsOneStepAndSavesThemTogether()
     {
         var first = Write("a.txt", "one\r\ntwo one");
-        var second = Write("b/b.txt", "one");
+        var second = Write(Path.Combine("b", "b.txt"), "one");
         search.Find(new SearchQuery("(o)ne", UseRegex: true));
         Document.Replacement = "$1ther";
 

@@ -71,6 +71,7 @@ public sealed partial class DebugController
         if (ending is not null)
         {
             await StopSessionAsync(ending).ConfigureAwait(false);
+            await sessionEnd.ConfigureAwait(false);
         }
 
         Finish(ending, generation);
@@ -279,7 +280,7 @@ public sealed partial class DebugController
             Log("important", reason);
         }
 
-        _ = EndedAsync(source);
+        sessionEnd = EndedAsync(source);
     }
 
     async Task EndedAsync(DebugSession ended)

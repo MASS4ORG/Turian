@@ -11,6 +11,10 @@ sealed unsafe partial class TerminalScreen
     const ushort ModeFocusEvents = 1004;
     const ushort ModeBracketedPaste = 2004;
 
+    // GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT; only macOS reads it, and TRUE makes Option send Alt there.
+    const int KeyEncoderMacosOptionAsAlt = 7;
+    const int OptionAsAltTrue = 1;
+
     IntPtr _keyEncoder;
     IntPtr _keyEvent;
     IntPtr _mouseEncoder;
@@ -50,6 +54,8 @@ sealed unsafe partial class TerminalScreen
     void PrepareKey(TerminalKey key, TerminalModifiers modifiers, bool typed, TerminalKeyAction action)
     {
         _ = Native.ghostty_key_encoder_set_from_terminal(_keyEncoder, _terminal);
+        var optionAsAlt = OptionAsAltTrue;
+        _ = Native.ghostty_key_encoder_set(_keyEncoder, KeyEncoderMacosOptionAsAlt, &optionAsAlt);
         _ = Native.ghostty_key_event_set_action(_keyEvent, (int)action);
         _ = Native.ghostty_key_event_set_key(_keyEvent, (int)key);
         _ = Native.ghostty_key_event_set_mods(_keyEvent, (ushort)modifiers);

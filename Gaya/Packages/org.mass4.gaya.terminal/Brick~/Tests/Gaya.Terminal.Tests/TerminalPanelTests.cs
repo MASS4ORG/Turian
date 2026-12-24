@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using static Gaya.Terminal.Tests.PanelHarness;
 using GMouseButton = Guinevere.MouseButton;
@@ -8,7 +9,7 @@ namespace Gaya.Terminal.Tests;
 [Collection(SerialTests.Name)]
 public sealed class TerminalPanelTests
 {
-    static bool Alive(int process) => Directory.Exists($"/proc/{process}");
+    static bool Alive(int process) => Process.GetProcesses().Any(found => found.Id == process);
 
     /// <summary>The brick registers its panel, commands, shortcut, settings and service.</summary>
     [Fact]
@@ -318,12 +319,14 @@ public sealed class TerminalPanelTests
             .Returns(Task.FromResult(false));
         await terminal.Open();
 
-        terminal.Input.IsKeyDown(KeyboardKey.LeftControl).Returns(true);
+        // Command on macOS, Control elsewhere: the modifier that follows a link.
+        var follow = OperatingSystem.IsMacOS() ? KeyboardKey.LeftSuper : KeyboardKey.LeftControl;
+        terminal.Input.IsKeyDown(follow).Returns(true);
         terminal.ClickCell(2, 0);
         terminal.ClickCell(5, 1);
         terminal.ClickCell(1, 2);
         terminal.ClickCell(0, 3);
-        terminal.Input.IsKeyDown(KeyboardKey.LeftControl).Returns(false);
+        terminal.Input.IsKeyDown(follow).Returns(false);
         terminal.Draw(2);
 
         _ = terminal.Opener.Received(1).OpenAsync(file, 3, 4, Arg.Any<CancellationToken>());

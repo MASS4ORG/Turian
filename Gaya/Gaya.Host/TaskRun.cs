@@ -9,6 +9,8 @@ public sealed class TaskRun : ITaskRun
     /// <summary>The most lines a run keeps; older lines are dropped first.</summary>
     public const int MaxLines = 20_000;
 
+    static readonly TimeSpan DrainGrace = TimeSpan.FromSeconds(1);
+
     readonly Lock gate = new();
     readonly List<TaskOutputLine> lines = [];
     readonly TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -338,7 +340,20 @@ public sealed class TaskRun : ITaskRun
             Kill(child);
         }
 
-        await child.WaitForExitAsync().ConfigureAwait(false);
+        // A stop can miss a process forked while it ran, which then holds the output open: a stopped run whose own
+        // process has exited waits only one more round for it.
+        var drained = child.WaitForExitAsync();
+        var exitedAfterStop = false;
+        while (await Task.WhenAny(drained, Task.Delay(DrainGrace)).ConfigureAwait(false) != drained)
+        {
+            if (exitedAfterStop)
+            {
+                break;
+            }
+
+            exitedAfterStop = WasTerminated && child.HasExited;
+        }
+
         Finish(child.ExitCode);
     }
 

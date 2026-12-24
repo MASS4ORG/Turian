@@ -209,7 +209,9 @@ public sealed class EdgeTests : IDisposable
         var status = await provider.GetStatusAsync(Cancel);
         await using var session = await provider.StartAsync("/work", null, new(), Cancel);
         var events = new EventReader(session);
-        await session.SendAsync(new("go", [image, "/work/b.cs", "/work/missing.png"]), Cancel);
+        var code = Path.GetFullPath("/work/b.cs");
+        var missing = Path.GetFullPath("/work/missing.png");
+        await session.SendAsync(new("go", [image, code, missing]), Cancel);
         await events.Next<TurnEnded>();
 
         Assert.Equal(AgentAvailability.Ready, status.Availability);

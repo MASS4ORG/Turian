@@ -67,9 +67,23 @@ sealed unsafe class UnixPseudoTerminal : IPseudoTerminal
 
             _ = UnixNative.Ioctl(master, mac ? 0x8004667eu : 0x5421u, &nonBlocking);
 
-            Resize(master, columns, rows, 0, 0);
-            var process = Spawn(launch, environment, SlaveName(master), readWrite);
-            return new UnixPseudoTerminal(master, process);
+            // macOS drops a size set while nothing holds the slave, so hold it open until the child has its own.
+            var name = SlaveName(master);
+            var slave = UnixNative.open(name, readWrite | noControllingTty | (mac ? 0x1000000 : closeOnExec));
+            if (slave < 0)
+            {
+                throw Failure(launch, Marshal.GetLastPInvokeError());
+            }
+
+            try
+            {
+                Resize(master, columns, rows, 0, 0);
+                return new UnixPseudoTerminal(master, Spawn(launch, environment, name, readWrite));
+            }
+            finally
+            {
+                _ = UnixNative.close(slave);
+            }
         }
         catch
         {

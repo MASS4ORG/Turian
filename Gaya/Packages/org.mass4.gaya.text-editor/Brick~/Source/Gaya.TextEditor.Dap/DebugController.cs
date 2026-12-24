@@ -24,6 +24,8 @@ public sealed partial class DebugController : IAsyncDisposable
     readonly List<WatchEntry> watches = [];
     DebugPhase phase;
     DebugSession? session;
+    // The latest session's "Debugging ended." line; a stop waits for it so the console is complete on return.
+    Task sessionEnd = Task.CompletedTask;
     CancellationTokenSource? starting;
     LaunchConfiguration? last;
     List<ThreadView> threads = [];

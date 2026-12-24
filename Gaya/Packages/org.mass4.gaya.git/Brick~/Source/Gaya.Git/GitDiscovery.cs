@@ -69,21 +69,33 @@ public static class GitDiscoverer
 
     static async Task<GitDiscovery> AskAsync(GitRunner git, string folder, CancellationToken cancellation)
     {
-        var result = await git.RunAsync(folder, ["rev-parse", "--show-toplevel"], cancellation).ConfigureAwait(false);
+        var result = await git.RunAsync(folder, ["rev-parse", "--show-toplevel", "--show-prefix"], cancellation)
+            .ConfigureAwait(false);
         if (!result.Started)
         {
             return new GitDiscovery(GitDiscoveryKind.GitMissing, Message: result.Error);
         }
 
-        if (result.Succeeded && result.Text.Trim() is { Length: > 0 } top)
+        var lines = result.Text.Split('\n');
+        if (result.Succeeded && lines[0].Trim().Length > 0 && lines.Length > 1)
         {
-            return new GitDiscovery(GitDiscoveryKind.Found, Path.GetFullPath(top));
+            return new GitDiscovery(GitDiscoveryKind.Found, TopAsOpened(folder, lines[0].Trim(), lines[1].Trim()));
         }
 
         return result.Error.Contains("not a git repository", StringComparison.OrdinalIgnoreCase)
             || result.Error.Contains("work tree", StringComparison.OrdinalIgnoreCase)
             ? new GitDiscovery(GitDiscoveryKind.NoRepository)
             : new GitDiscovery(GitDiscoveryKind.Failed, Message: result.Message);
+    }
+
+    // git names the top by its real path, which differs from the opened one through a symlink (macOS /var is
+    // /private/var). When the opened folder ends with git's prefix, cutting it off keeps the spelling the user chose;
+    // a link that jumps into the middle of a repository does not, so git's path stands.
+    static string TopAsOpened(string folder, string top, string prefix)
+    {
+        var opened = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)).Replace('\\', '/') + "/";
+        var spelled = opened.EndsWith("/" + prefix, StringComparison.Ordinal) ? opened[..^prefix.Length] : top;
+        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(spelled));
     }
 
     // Folders that hold a .git entry, shallowest first, in name order, without descending into build output.

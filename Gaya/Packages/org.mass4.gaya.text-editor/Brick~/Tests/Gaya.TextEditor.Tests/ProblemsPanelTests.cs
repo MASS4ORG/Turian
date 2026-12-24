@@ -187,7 +187,9 @@ public sealed class ProblemsPanelTests : IDisposable
         settings.Details = true;
         Frames(panel);
         panel.Tree.SetSelection([panel.Rows[2].Id], panel.Rows[2].Id);
-        for (var i = 0; i < 100 && gui.Find("gaya.text.problems/code/editor") is null; i++)
+        // The file is read on the thread pool, which a busy runner can delay past any number of frames.
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (gui.Find("gaya.text.problems/code/editor") is null && DateTime.UtcNow < deadline)
         {
             Thread.Sleep(5);
             Frames(panel, 1);

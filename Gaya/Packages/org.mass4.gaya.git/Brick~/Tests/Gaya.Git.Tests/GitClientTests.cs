@@ -211,6 +211,28 @@ public sealed class GitClientTests : IDisposable
             (await GitDiscoverer.DiscoverAsync(GitTestRepository.Runner, folder, Token)).Root!);
     }
 
+    /// <summary>A repository opened through a directory symlink keeps the spelling of the folder, not git's real path.</summary>
+    [Fact]
+    public async Task ASymlinkedRepositoryKeepsTheOpenedSpelling()
+    {
+        repo.Write("sub/f.txt", "f\n");
+        await repo.Commit();
+        using var other = new GitTestRepository(initialize: false);
+        var link = other.PathOf("link");
+        Directory.CreateSymbolicLink(link, repo.Root);
+
+        var found = await GitDiscoverer.DiscoverAsync(GitTestRepository.Runner, Path.Combine(link, "sub"), Token);
+
+        Assert.Equal(GitDiscoveryKind.Found, found.Kind);
+        Assert.Equal(link, found.Root);
+
+        // A link into the middle of the repository has no spelling of the top, so git names it.
+        var inner = other.PathOf("inner");
+        Directory.CreateSymbolicLink(inner, repo.PathOf("sub"));
+        var jumped = await GitDiscoverer.DiscoverAsync(GitTestRepository.Runner, inner, Token);
+        Assert.EndsWith(Path.GetFileName(repo.Root), jumped.Root, StringComparison.Ordinal);
+    }
+
     /// <summary>The commit message goes through standard input, so quotes, percent signs and new lines survive as written.</summary>
     [Fact]
     public async Task CommitKeepsTheMessageAsWritten()

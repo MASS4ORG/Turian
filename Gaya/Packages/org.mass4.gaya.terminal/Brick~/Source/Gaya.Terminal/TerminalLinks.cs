@@ -87,7 +87,7 @@ static class TerminalLinks
         var path = Uri.UnescapeDataString(parsed.AbsolutePath);
         if (OperatingSystem.IsWindows())
         {
-            path = path.TrimStart('/');
+            path = path.TrimStart('/').Replace('/', '\\');
         }
 
         return !path.StartsWith("//", StringComparison.Ordinal) && Path.IsPathRooted(path) && Path.Exists(path)

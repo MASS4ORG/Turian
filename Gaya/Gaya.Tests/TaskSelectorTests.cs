@@ -127,6 +127,28 @@ public sealed class TaskSelectorTests : IDisposable
         Assert.False(selector.StopSelected());
     }
 
+    /// <summary>A stopped task ends even when a process the tree kill cannot reach keeps its output open.</summary>
+    [Fact]
+    public async Task StopEndsTheRunWhenAnEscapedProcessHoldsTheOutput()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Uses sh to start a process outside the tree.");
+        // The subshell exits at once, so the first sleep is no longer a descendant when the task is stopped.
+        first.Write(".gaya/tasks.json", """
+            { "tasks": [ { "label": "escape", "command": "sh",
+                           "args": ["-c", "(sleep 30 &); echo started; sleep 60"] } ] }
+            """);
+        workspace.Set(first.Root, new Dictionary<string, string>());
+        await Settle();
+        selector.Select("workspace-file:escape");
+        var run = selector.RunSelected()!;
+        await TaskTestProcesses.Until(() => run.Lines().Any(line => line.Text == "started"));
+
+        Assert.True(selector.StopSelected());
+        await run.Completion.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.True(run.WasTerminated);
+    }
+
     /// <summary>A reload that still offers the selected task keeps the selection.</summary>
     [Fact]
     public async Task TheSelectionSurvivesAReloadThatKeepsTheTask()

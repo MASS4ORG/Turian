@@ -90,7 +90,9 @@ public sealed partial class GitClient
         const string Folder = "worktree ";
         const string Head = "branch refs/heads/";
         var result = await Run(["worktree", "list", "--porcelain"], cancellation).ConfigureAwait(false);
-        var here = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Root));
+        // git reports worktrees by real path, so the current one is compared with git's top, not the opened Root.
+        var top = await Run(["rev-parse", "--show-toplevel"], cancellation).ConfigureAwait(false);
+        var here = Path.TrimEndingDirectorySeparator(Path.GetFullPath(top.Text.Trim()));
         List<GitWorktree> found = [];
         foreach (var record in result.Text.ReplaceLineEndings("\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
         {

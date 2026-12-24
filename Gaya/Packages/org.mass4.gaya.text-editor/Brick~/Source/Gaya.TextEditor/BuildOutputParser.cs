@@ -87,6 +87,6 @@ static partial class BuildOutputParser
     static string Resolve(string path, string? directory)
     {
         var full = IsRooted(path) ? path : Path.Combine(directory ?? string.Empty, path);
-        return Path.IsPathFullyQualified(full) ? Path.GetFullPath(full) : full;
+        return Path.IsPathRooted(full) ? Path.GetFullPath(full) : full;
     }
 }

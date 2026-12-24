@@ -184,8 +184,9 @@ public static partial class ConsoleLinks
             path = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[2..]);
         }
 
+        // On Windows the root of a path such as /x/y has no drive, and only a fully qualified base is accepted.
         return Path.IsPathRooted(path) || baseDirectory is not null
-            ? Path.GetFullPath(path, baseDirectory ?? Path.GetPathRoot(path)!)
+            ? Path.GetFullPath(path, baseDirectory ?? Path.GetFullPath(Path.GetPathRoot(path)!))
             : null;
     }
 

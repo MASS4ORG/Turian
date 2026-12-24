@@ -39,7 +39,7 @@ public sealed class BuildProblemsTests
         var (found, problem) = Assert.NotNull(BuildOutputParser.Parse(line, "/base"));
 
         // The expected paths are written the Unix way, which Windows resolves onto its current drive.
-        Assert.Equal(Path.IsPathFullyQualified(path) ? Path.GetFullPath(path) : path, found);
+        Assert.Equal(Path.IsPathRooted(path) ? Path.GetFullPath(path) : path, found);
         Assert.Equal(new Problem(severity, message, row, column) { Code = code }, problem);
     }
 

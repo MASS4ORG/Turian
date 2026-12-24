@@ -87,7 +87,7 @@ public sealed class LocalLanguageTests
     public void RegistersTheFontOnceAndPreservesTheUiFont()
     {
         using var fonts = new FontRegistry();
-        var ui = fonts.Resolve("monospace")!;
+        var ui = BundledFont(fonts, "Test UI");
         fonts.SetRole(FontRole.Ui, ui);
         CodeFont.Apply(fonts, "");
         var version = fonts.Version;
@@ -250,8 +250,8 @@ public sealed class LocalLanguageTests
     public void ResetRestoresAFontPackActivatedAfterInitialRender()
     {
         using var fonts = new FontRegistry();
-        var ui = fonts.Resolve("sans-serif")!;
-        var pack = fonts.Resolve("serif")!;
+        var ui = BundledFont(fonts, "Test UI");
+        var pack = BundledFont(fonts, "Test Pack");
         fonts.SetRole(FontRole.Ui, ui);
         CodeFont.Apply(fonts, "");
         fonts.SetRole(FontRole.Code, pack);
@@ -261,5 +261,15 @@ public sealed class LocalLanguageTests
         CodeFont.Apply(fonts, "  ");
         Assert.Same(pack, fonts.ResolveRole(FontRole.Code));
         Assert.Same(ui, fonts.ResolveRole(FontRole.Ui));
+    }
+
+    // Generic family names such as "monospace" resolve on some platforms only; the bundled font exists everywhere.
+    static Font BundledFont(FontRegistry fonts, string name)
+    {
+        using var stream = typeof(CodeFont).Assembly
+            .GetManifestResourceStream("Gaya.TextEditor.Fonts.JetBrainsMono-Regular.ttf")
+            ?? throw new InvalidOperationException("The bundled code font is missing.");
+        fonts.RegisterStream(name, stream);
+        return fonts.Resolve(name)!;
     }
 }
