@@ -23,7 +23,9 @@ public sealed class TerminalSessionTests
     [Fact]
     public async Task TheChildHasAControllingTerminalOfTheRightSizeAndFolder()
     {
-        using var session = Shell("tty; stty size; echo $TERM $TERM_PROGRAM; pwd; echo ok > /dev/tty", "/usr");
+        // echo ends the tty line: uutils tty before 0.12 (Ubuntu 26.04) prints no newline of its own.
+        using var session = Shell(
+            "echo \"$(tty)\"; stty size; echo $TERM $TERM_PROGRAM; pwd; echo ok > /dev/tty", "/usr");
 
         Assert.Equal(0, await Exit(session));
         await Eventually.Until(() => Text(session).EndsWith("\nok", StringComparison.Ordinal));
