@@ -96,7 +96,7 @@ public sealed class AppearanceSettingsTests
             @import "gaya.base";
             """));
         OpenSettings(frame);
-        var editor = Nodes(frame).Single(node => node.Id == $"settings/{AppearanceSettings.PageId}/field0/editor");
+        var editor = Nodes(frame).Single(node => node.Id == $"settings/{AppearanceSettings.PageId}/body/f0/editor");
         Click(frame, editor.Rect.Center);
         var list = Nodes(frame).Single(node => node.Parent?.Id == editor.Id && node.Id.EndsWith("/list"));
         frame.Input.MousePosition.Returns(list.Rect.Center);
@@ -123,6 +123,21 @@ public sealed class AppearanceSettingsTests
         Assert.Equal("gaya.light", restoredApp.Themes.CommittedColorTheme);
     }
 
+    /// <summary>Picking a look in the page's form also applies the color theme the look suggests.</summary>
+    [Fact]
+    public void PickingALookAppliesItsSuggestedTheme()
+    {
+        var themes = Substitute.For<IThemeService>();
+        themes.DefaultColorThemeFor("square").Returns("night");
+        var appearance = new AppearanceSettings { Themes = themes };
+        var look = Autoformers.FormBuilder.Build(appearance).Sections.SelectMany(static s => s.BodyFields)
+            .Single(static field => field.Name == nameof(AppearanceSettings.Look));
+
+        look.SetValue("square");
+
+        Assert.Equal("night", appearance.Theme);
+    }
+
     /// <summary>The Browse button sits beside the theme dropdown and is safe where no Bricks panel is registered.</summary>
     [Fact]
     public void BrowseButtonListsThemeBricks()
@@ -135,8 +150,8 @@ public sealed class AppearanceSettingsTests
         frame.Draw();
         frame.Draw();
 
-        var browse = Nodes(frame).Single(static node => node.Id == $"settings/{AppearanceSettings.PageId}/field0/browse");
-        var editor = Nodes(frame).Single(static node => node.Id == $"settings/{AppearanceSettings.PageId}/field0/editor");
+        var browse = Nodes(frame).Single(static node => node.Id == $"settings/{AppearanceSettings.PageId}/body/f0/inline0");
+        var editor = Nodes(frame).Single(static node => node.Id == $"settings/{AppearanceSettings.PageId}/body/f0/editor");
         Assert.True(browse.Rect.X >= editor.Rect.X && browse.Rect.X + browse.Rect.W <= editor.Rect.X + editor.Rect.W + 0.5f);
         Click(frame, browse.Rect.Center);
         Assert.Equal(BrickCategoryFilter.All, shell.Services.GetRequiredService<BricksPanel>().Category);
@@ -155,13 +170,13 @@ public sealed class AppearanceSettingsTests
         window.PointerPosition.Returns(_ => position + frame.Input.MousePosition);
         frame.Gui.Platform.Register(window);
         OpenSettings(frame);
-        var first = Nodes(frame).Single(node => node.Id == $"settings/{AppearanceSettings.PageId}/field0/editor");
+        var first = Nodes(frame).Single(node => node.Id == $"settings/{AppearanceSettings.PageId}/body/f0/editor");
         frame.Input.MousePosition.Returns(first.Rect.Center);
         frame.Input.MouseWheelDelta.Returns(-400f);
         frame.Draw();
         frame.Input.MouseWheelDelta.Returns(0f);
         frame.Draw();
-        var checkbox = Nodes(frame).Single(node => node.Id == $"settings/{AppearanceSettings.PageId}/field5/editor");
+        var checkbox = Nodes(frame).Single(node => node.Id == $"settings/{AppearanceSettings.PageId}/body/f5/editor");
         Click(frame, checkbox.Rect.Position + new Vector2(6, checkbox.Rect.H / 2));
         frame.Draw();
         Assert.True(frame.Workbench.NativeTitlebar);

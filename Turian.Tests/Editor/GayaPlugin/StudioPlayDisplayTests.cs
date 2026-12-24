@@ -88,33 +88,20 @@ public sealed class StudioPlayDisplayTests(VulkanFixture vulkan) : IClassFixture
             await Task.Delay(150, token);
             await session.SendTouchAsync(TouchPhase.Ended, 1, default);
 
-            (int Began, int Moved, int Ended, int Mouse, float X, float Y) read;
+            JsonObject scene;
             do
             {
-                await session.RequestRuntimeSnapshotAsync();
                 await Task.Delay(100, token);
-                read = Read(session);
+                scene = await StudioPlayE2E.RunningSceneAsync(session, token);
             }
-            while (read.Ended < 1);
+            while (StudioPlayE2E.Member(scene, "Ended", 0) < 1);
 
             // The engine's first finger drives the mouse itself (TouchEmulatesMouse), so exactly one press is the
             // finger's own; a second would mean the Studio had sent a real mouse button as well.
-            Assert.Equal((1, 1, 1, 1), (read.Began, read.Moved, read.Ended, read.Mouse));
-            Assert.Equal((30f, 40f), (read.X, read.Y));
+            Assert.Equal((1, 1, 1, 1), (StudioPlayE2E.Member(scene, "Began", 0), StudioPlayE2E.Member(scene, "Moved", 0),
+                StudioPlayE2E.Member(scene, "Ended", 0), StudioPlayE2E.Member(scene, "MousePresses", 0)));
+            Assert.Equal((30f, 40f), (StudioPlayE2E.Member(scene, "LastX", 0f), StudioPlayE2E.Member(scene, "LastY", 0f)));
         });
-    }
-
-    static (int, int, int, int, float, float) Read(StudioPlayProcessSession session)
-    {
-        var properties = session.RuntimeResult?.Snapshot.Root.Components
-            .FirstOrDefault(static c => c.Type.EndsWith("TouchProbe", StringComparison.Ordinal))?.Properties;
-        string Value(string name) => properties?.FirstOrDefault(p => p.Name == name)?.JsonValue ?? "0";
-        return (int.Parse(Value("Began"), CultureInfo.InvariantCulture),
-            int.Parse(Value("Moved"), CultureInfo.InvariantCulture),
-            int.Parse(Value("Ended"), CultureInfo.InvariantCulture),
-            int.Parse(Value("MousePresses"), CultureInfo.InvariantCulture),
-            float.Parse(Value("LastX"), CultureInfo.InvariantCulture),
-            float.Parse(Value("LastY"), CultureInfo.InvariantCulture));
     }
 
     async Task Run(string name, Func<StudioPlayProcessSession, string, CancellationToken, Task> body)

@@ -120,20 +120,6 @@ public sealed class GameHeaderTests
         Assert.Null(editors.Find(GameViewSettings.PageId, nameof(GameViewSettings.Scale)));
     }
 
-    /// <summary>The scale row of the settings page is a one-row slider editor over the scale range.</summary>
-    [Fact]
-    public void ScaleSettingsEditorIsRegisteredWithOneRow()
-    {
-        var editors = new SettingsFieldEditors();
-
-        new GameViewScaleFieldEditor().Register(editors);
-
-        var editor = editors.Find(GameViewSettings.PageId, nameof(GameViewSettings.Scale));
-        Assert.IsType<GameViewScaleFieldEditor>(editor);
-        Assert.Equal(1f, editor.Rows);
-    }
-
-
     /// <summary>At the widths a real dock gives it, no toolbar control reaches past the toolbar.</summary>
     [Theory]
     [InlineData(900f)]

@@ -141,9 +141,13 @@ public sealed class BuildProfilesPanelTests : IDisposable
         Click(item);
     }
 
-    void ChooseDropdown(string id, int index)
+    void ChooseDropdown(string member, int index)
     {
-        var container = Nodes().Single(node => node.Id == id);
+        var model = (FormModel)typeof(BuildProfilesPanel)
+            .GetField("model", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
+        var (section, field) = model.Sections.SelectMany((section, s) => section.BodyFields.Select((f, i) => (s, i, f)))
+            .Where(entry => entry.f.Name == member).Select(static entry => (entry.s, entry.i)).Single();
+        var container = Nodes().Single(node => node.Id.EndsWith($"/section{section}/field{field}", StringComparison.Ordinal));
         var button = Walk(container).Single(static node => node.Id.EndsWith("/button", StringComparison.Ordinal));
         var prefix = button.Id[..^"/button".Length];
         Click(button);
@@ -242,7 +246,7 @@ public sealed class BuildProfilesPanelTests : IDisposable
         AddClient();
         AddTarget(1);
         var server = BuildProfiles.List(settings.Settings!).Single(static profile => profile.Profile.Profile.Target == BuildTarget.Server);
-        ChooseDropdown("buildProfiles/runtime", 3);
+        ChooseDropdown(nameof(BuildProfile.RuntimeIdentifier), 3);
         autoSave.Flush(force: true);
         Click(Nodes().Single(static node => node.Id == "buildProfiles/switch"));
 
@@ -277,7 +281,7 @@ public sealed class BuildProfilesPanelTests : IDisposable
         Frame();
         var original = Assert.Single(BuildProfiles.List(settings.Settings!));
 
-        ChooseDropdown("buildProfiles/platform", 0);
+        ChooseDropdown(nameof(BuildProfile.Platform), 0);
         autoSave.Flush(force: true);
         var changed = Assert.Single(BuildProfiles.List(settings.Settings!));
         Assert.Equal(original.Id, changed.Id);
@@ -285,7 +289,7 @@ public sealed class BuildProfilesPanelTests : IDisposable
         Assert.Equal(BuildTarget.Client, changed.Profile.Profile.Target);
         Assert.Null(changed.Profile.Profile.RuntimeIdentifier);
 
-        ChooseDropdown("buildProfiles/target", 1);
+        ChooseDropdown(nameof(BuildProfile.Target), 1);
         autoSave.Flush(force: true);
         Assert.Equal(BuildTarget.Server, Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile.Target);
     }

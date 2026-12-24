@@ -4,7 +4,7 @@ namespace Turian.Tests;
 [Collection(SerialTests.Name)]
 public sealed class ExternalEditorPanelTests : IDisposable
 {
-    const string Field = $"settings/{ExternalEditorSettings.PageId}/field0";
+    const string Field = $"settings/{ExternalEditorSettings.PageId}/body/f0";
 
     readonly string root = Directory.CreateTempSubdirectory("turian-editor-panel-").FullName;
     readonly WorkbenchFrame frame = new();

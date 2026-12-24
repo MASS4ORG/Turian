@@ -2,118 +2,57 @@ namespace Gaya.Plugin.Turian;
 
 sealed partial class BuildProfilesPanel
 {
-    readonly Dictionary<string, int> frameSelections = new(StringComparer.Ordinal);
     string? checkedPlatform;
     Task<BuildPlatformStatus>? toolchainCheck;
 
-    bool PlatformField(Gui gui, FormField field, string id)
+    // The fields whose choices depend on the selected platform pick from dropdowns.
+    void OfferChoices(FormModel form)
     {
-        if (field.Target is not BuildProfile profile)
+        foreach (var field in form.Sections.SelectMany(static section => section.BodyFields))
         {
-            return false;
-        }
-        switch (field.Name)
-        {
-            case nameof(BuildProfile.Platform):
-                FormControls.Row(gui, T("Platform"), id, () => ChoosePlatform(gui, profile));
-                return true;
-            case nameof(BuildProfile.Target):
-                FormControls.Row(gui, T("Target"), id, () => ChooseTarget(gui, profile));
-                return true;
-            case nameof(BuildProfile.RuntimeIdentifier):
-                FormControls.Row(gui, T("Runtime Identifier"), id, () => ChooseRuntime(gui, profile));
-                return true;
-            default:
-                return false;
+            _ = field.Name switch
+            {
+                nameof(BuildProfile.Platform) => field.ValueDropdown((BuildProfile p) => PlatformChoices(p)),
+                nameof(BuildProfile.Target) => field.ValueDropdown((BuildProfile p) => TargetChoices(p)),
+                nameof(BuildProfile.RuntimeIdentifier) => field.ValueDropdown((BuildProfile p) => RuntimeChoices(p)),
+                _ => field,
+            };
         }
     }
 
-    void ChoosePlatform(Gui gui, BuildProfile profile)
+    IEnumerable<ValueOption<string>> PlatformChoices(BuildProfile profile)
     {
-        var platforms = BuildPlatforms.All();
-        var labels = platforms.Select(platform => T(platform.DisplayName)).ToList();
-        var current = PlatformIndex(platforms, labels, profile.Platform);
-        var next = Dropdown(gui, [.. labels], current, "buildProfiles/platform");
-        if (gui.Pass != Pass.Pass2Render || next < 0 || next == current || next >= platforms.Count)
+        var installed = false;
+        foreach (var platform in BuildPlatforms.All())
         {
-            return;
+            var current = string.Equals(platform.Id, profile.Platform, StringComparison.OrdinalIgnoreCase);
+            installed |= current;
+            yield return new(T(platform.DisplayName), current ? profile.Platform : platform.Id);
         }
-        ApplyPlatform(profile, platforms[next]);
-        Edited();
-    }
 
-    int PlatformIndex(IReadOnlyList<IBuildPlatform> platforms, List<string> labels, string id)
-    {
-        var current = platforms.ToList().FindIndex(platform => string.Equals(platform.Id, id, StringComparison.OrdinalIgnoreCase));
-        if (current < 0)
+        if (!installed)
         {
-            current = platforms.Count;
-            labels.Add(text.T("{0} (not installed)", id));
-        }
-        return current;
-    }
-
-    static void ApplyPlatform(BuildProfile profile, IBuildPlatform platform)
-    {
-        profile.Platform = platform.Id;
-        if (!platform.Targets.Contains(profile.Target))
-        {
-            profile.Target = platform.Targets[0];
-        }
-        if (!platform.RuntimeIdentifiers.Contains(profile.RuntimeIdentifier ?? string.Empty))
-        {
-            profile.RuntimeIdentifier = platform.Id == BuildPlatforms.Desktop ? null : platform.RuntimeIdentifiers.FirstOrDefault();
+            yield return new(text.T("{0} (not installed)", profile.Platform), profile.Platform);
         }
     }
 
-    void ChooseTarget(Gui gui, BuildProfile profile)
+    IEnumerable<ValueOption<BuildTarget>> TargetChoices(BuildProfile profile)
     {
-        var platform = FindPlatform(profile.Platform);
-        var targets = platform?.Targets.ToList() ?? [profile.Target];
-        if (!targets.Contains(profile.Target)) { targets.Insert(0, profile.Target); }
-        var current = targets.IndexOf(profile.Target);
-        var next = Dropdown(gui, [.. targets.Select(target => T(StudioEnumText.Name(target)))], current, "buildProfiles/target");
-        if (gui.Pass == Pass.Pass2Render && next >= 0 && next != current)
-        {
-            profile.Target = targets[next];
-            Edited();
-        }
+        var targets = FindPlatform(profile.Platform)?.Targets ?? [];
+        return (targets.Contains(profile.Target) ? targets : [profile.Target, .. targets])
+            .Select(target => new ValueOption<BuildTarget>(T(StudioEnumText.Name(target)), target));
     }
 
-    void ChooseRuntime(Gui gui, BuildProfile profile)
+    IEnumerable<ValueOption<string>> RuntimeChoices(BuildProfile profile)
     {
-        var platform = FindPlatform(profile.Platform);
-        var runtime = profile.RuntimeIdentifier?.Trim() ?? string.Empty;
-        var ids = RuntimeChoices(platform, runtime);
-        var labels = ids.Select(rid => rid.Length == 0 ? T("Automatic") : rid).ToArray();
-        var current = ids.IndexOf(runtime);
-        var next = Dropdown(gui, labels, current, "buildProfiles/runtime");
-        if (gui.Pass == Pass.Pass2Render && next >= 0 && next != current)
+        var selected = profile.RuntimeIdentifier;
+        var automatic = string.IsNullOrWhiteSpace(selected);
+        var ids = FindPlatform(profile.Platform)?.RuntimeIdentifiers ?? [];
+        yield return new(T("Automatic"), automatic ? selected! : null!);
+        foreach (var id in automatic || ids.Contains(selected!) ? ids : [.. ids, selected!])
         {
-            profile.RuntimeIdentifier = ids[next].Length == 0 ? null : ids[next];
-            Edited();
+            yield return new(id, id);
         }
-    }
-
-    static List<string> RuntimeChoices(IBuildPlatform? platform, string selected)
-    {
-        var ids = new[] { string.Empty }.Concat(platform?.RuntimeIdentifiers ?? []).ToList();
-        if (!ids.Contains(selected)) { ids.Add(selected); }
-        return ids;
-    }
-
-    int Dropdown(Gui gui, string[] labels, int current, string id)
-    {
-        using var scope = gui.Node(-1, Theme.Scale(Theme.RowHeight), id).ExpandWidth().Enter();
-        if (gui.Pass == Pass.Pass2Render && frameSelections.TryGetValue(id, out var selection))
-        {
-            current = selection;
-        }
-        var next = current;
-        gui.Dropdown([.. labels], ref next, id: id).ExpandWidth().Height(Theme.Scale(Theme.RowHeight));
-        if (gui.Pass == Pass.Pass1Build && next != current) { frameSelections[id] = next; }
-        if (gui.Pass == Pass.Pass2Render) { frameSelections.Remove(id); }
-        return next;
     }
 
     static IBuildPlatform? FindPlatform(string id) => BuildPlatforms.All()

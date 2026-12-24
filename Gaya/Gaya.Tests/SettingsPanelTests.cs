@@ -101,8 +101,8 @@ public sealed class SettingsPanelTests
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
 
-        var muted = Find(gui.RootNode!, "settings/sample/field1/editor");
-        Assert.NotNull(Find(gui.RootNode!, "settings/sample/field0/editor"));
+        var muted = Find(gui.RootNode!, "settings/sample/body/f1/editor");
+        Assert.NotNull(Find(gui.RootNode!, "settings/sample/body/f0/editor"));
         Assert.NotNull(muted);
 
         input.MousePosition.Returns(new Vector2(muted.Rect.X + 6, muted.Rect.Y + muted.Rect.H / 2));
@@ -166,8 +166,8 @@ public sealed class SettingsPanelTests
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
 
-        var one = Find(gui.RootNode!, "settings/sample/field0")!.Rect.H;
-        var eight = Find(gui.RootNode!, "settings/sample/field1")!.Rect.H;
+        var one = Find(gui.RootNode!, "settings/sample/body/f0")!.Rect.H;
+        var eight = Find(gui.RootNode!, "settings/sample/body/f1")!.Rect.H;
         Assert.True(one > 0f);
         Assert.Equal(one * 8f, eight, 0.5f);
     }
@@ -192,7 +192,7 @@ public sealed class SettingsPanelTests
         Frame();
         foreach (var id in new[] { "root", "gizmos", "nested", "grid" })
         {
-            Assert.NotNull(Find(gui.RootNode!, $"settings/{id}/field0/editor"));
+            Assert.NotNull(Find(gui.RootNode!, $"settings/{id}/body/f0/editor"));
         }
 
         foreach (var path in new[] { "Scene Viewer", "Scene Viewer/Gizmos", "Scene Viewer/Gizmos/Colors", "Scene Viewer/Grid" })
@@ -207,11 +207,11 @@ public sealed class SettingsPanelTests
         var select = panel.GetType().GetMethod("OnCategoryClick", BindingFlags.NonPublic | BindingFlags.Instance)!;
         select.Invoke(panel, [new TreeViewEvent(rows.Single(row => row.Id == "Appearance"), GMouseButton.Left, 1)]);
         Frame();
-        Assert.Null(Find(gui.RootNode!, "settings/root/field0/editor"));
+        Assert.Null(Find(gui.RootNode!, "settings/root/body/f0/editor"));
         Assert.NotNull(Find(gui.RootNode!, "settings/heading/Appearance"));
         select.Invoke(panel, [new TreeViewEvent(rows.Single(row => row.Id == "Scene Viewer"), GMouseButton.Left, 1)]);
         Frame();
-        Assert.NotNull(Find(gui.RootNode!, "settings/root/field0/editor"));
+        Assert.NotNull(Find(gui.RootNode!, "settings/root/body/f0/editor"));
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -260,7 +260,7 @@ public sealed class SettingsPanelTests
         Assert.Contains(rows, row => row.Id == "Scene Viewer");
         Assert.Contains(rows, row => row.Id == "Audio");
         Assert.Contains(rows, row => row.Id == "Game");
-        Assert.NotNull(Find(gui.RootNode!, "settings/throwing/field0/editor"));
+        Assert.NotNull(Find(gui.RootNode!, "settings/throwing/body/f0/editor"));
     }
 
     /// <summary>A value stored at what the levels below already give is not an override; one that differs is.</summary>
@@ -329,8 +329,8 @@ public sealed class SettingsPanelTests
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
 
-        Assert.Equal(matches, Find(gui.RootNode!, "settings/sample/field0/editor") is not null);
-        Assert.Null(Find(gui.RootNode!, "settings/sample/field1/editor"));
+        Assert.Equal(matches, Find(gui.RootNode!, "settings/sample/body/f0/editor") is not null);
+        Assert.Null(Find(gui.RootNode!, "settings/sample/body/f1/editor"));
     }
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -373,7 +373,7 @@ public sealed class SettingsPanelTests
             .SetValue(panel, SettingsScope.Personal);
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
-        Assert.NotNull(Find(gui.RootNode!, "settings/layered/field0/editor"));
+        Assert.NotNull(Find(gui.RootNode!, "settings/layered/body/f0/editor"));
     }
 
     /// <summary>A scope with nothing to show says why: no project, no project identity, a filter, or nothing registered.</summary>
@@ -405,7 +405,7 @@ public sealed class SettingsPanelTests
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
         WorkbenchFrame.Render(gui, surface, font, panel.Render);
 
-        Assert.Null(Find(gui.RootNode!, "settings/layered/field0/editor"));
+        Assert.Null(Find(gui.RootNode!, "settings/layered/body/f0/editor"));
     }
 
     /// <summary>
@@ -458,7 +458,7 @@ public sealed class SettingsPanelTests
 
         Frame();
         Frame();
-        const string editor = "settings/maps/field0";
+        const string editor = "settings/maps/body/f0";
         Assert.NotNull(Find(gui.RootNode!, editor + "/entry0/key"));
 
         Click(editor + "/add");

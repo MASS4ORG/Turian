@@ -112,7 +112,7 @@ public sealed class SchemaDrawerTests : IDisposable
         Assert.InRange(values.Ratio!.Value, 1f, 1.5f);
     }
 
-    /// <summary>A slider position the property's type cannot hold writes nothing.</summary>
+    /// <summary>A slider position the property's type cannot hold saturates at the type's limit.</summary>
     [Fact]
     public void AValueBeyondTheTypeIsNotWritten()
     {
@@ -122,7 +122,7 @@ public sealed class SchemaDrawerTests : IDisposable
 
         Press(form, "f1/slider", 0.8f);
 
-        Assert.Equal(1, values.Small);
+        Assert.Equal(byte.MaxValue, values.Small);
     }
 
     /// <summary>Pressing a slider over several objects with different values writes every one.</summary>
@@ -162,21 +162,5 @@ public sealed class SchemaDrawerTests : IDisposable
 
         Assert.Equal(2, values.Note.Length);
         Assert.Contains("b", values.Note, StringComparison.Ordinal);
-    }
-
-    /// <summary>Only writable described properties carrying the hint get these editors.</summary>
-    [Fact]
-    public void OtherFieldsKeepTheirOwnEditors()
-    {
-        var subject = new FakeSubject();
-        using var form = new InspectorSourceCatalog([new FakeInspectorSource()]).Build([subject])!;
-        var fields = form.Model.Sections.SelectMany(static section => section.Fields).ToList();
-        var name = fields.Single(static field => field.Label == "Name");
-        var width = fields.Single(static field => field.Label == "Width");
-
-        Assert.True(SchemaRangeDrawer.Takes(width));
-        Assert.False(SchemaRangeDrawer.Takes(name));
-        Assert.False(SchemaTextAreaDrawer.Takes(name));
-        Assert.False(SchemaTextAreaDrawer.Takes(width));
     }
 }

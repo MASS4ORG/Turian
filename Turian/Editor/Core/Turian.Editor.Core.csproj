@@ -31,10 +31,10 @@
         <PackageReference Include="Codeuctivity.SanitizeFilename" Version="3.0.230"/>
         <PackageReference Include="MASS4.Autoformers" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="MASS4.Localization.Abstractions" Version="6.*" Condition="'$(LocalizationLocalPath)' == ''" />
-        <PackageReference Include="Microsoft.Build" Version="18.12.2" ExcludeAssets="runtime" PrivateAssets="all" NoWarn="NU1701">
+        <PackageReference Include="Microsoft.Build" Version="18.13.1" ExcludeAssets="runtime" PrivateAssets="all" NoWarn="NU1701">
             <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.Build.Framework" Version="18.12.2" ExcludeAssets="runtime" PrivateAssets="all" NoWarn="NU1701">
+        <PackageReference Include="Microsoft.Build.Framework" Version="18.13.1" ExcludeAssets="runtime" PrivateAssets="all" NoWarn="NU1701">
             <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.Build.Locator" Version="1.11.2"/>
@@ -42,7 +42,7 @@
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0"/>
         <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.12.0"/>
         <PackageReference Include="Microsoft.Extensions.DependencyModel" Version="11.0.1" />
-        <PackageReference Include="Microsoft.NET.StringTools" Version="18.12.2" ExcludeAssets="runtime" PrivateAssets="all">
+        <PackageReference Include="Microsoft.NET.StringTools" Version="18.13.1" ExcludeAssets="runtime" PrivateAssets="all">
             <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="NuGet.Commands" Version="8.0.1" />

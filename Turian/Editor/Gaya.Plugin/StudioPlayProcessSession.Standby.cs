@@ -294,8 +294,7 @@ public sealed partial class StudioPlayProcessSession
         sessionId = Guid.NewGuid();
         generation++;
         sequence = 0;
-        Volatile.Write(ref runtimeResult, null);
-        Volatile.Write(ref runtimeError, null);
+        oversizedPatchLogged = false;
         controlSequence = 0;
         lastChildTimestamp = 0;
         latency.Reset();

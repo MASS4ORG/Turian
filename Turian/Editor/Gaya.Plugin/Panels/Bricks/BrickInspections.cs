@@ -193,7 +193,7 @@ static class BrickInspections
             ? FormName(variant, text) : null;
         FormField[] fields =
         [
-            .. choice is null ? [] : (FormField[])[FormField.Display("Available", manifest, () => choice)],
+            .. choice is null ? [] : (FormField[])[Available(choice, text)],
             .. Text("Form", manifest, used),
             .. Text("Forms Published", manifest, string.Join(", ", forms.Select(form => FormName(form, text)))),
             .. Text("Downloads", manifest, Downloads(brick, text)),
@@ -220,6 +220,14 @@ static class BrickInspections
 
         return new FormSection("Versions", manifest, fields) { Buttons = buttons };
     }
+
+    // The dropdown of the versions; picking one writes the choice, not the read-only manifest.
+    static FormField Available(BrickVersionChoice choice, StudioLocalization text) =>
+        FormField.ForAccessors("Available", typeof(string), choice, () => choice.Picked, value =>
+        {
+            choice.Picked = (string?)value;
+            return true;
+        }).ValueDropdown((BrickVersionChoice own) => own.Options(mark => text.T(mark)));
 
     // The forms of the version in use, or of the newest, that the registry publishes or this machine holds.
     static IEnumerable<string> PublishedForms(CatalogBrick brick)

@@ -14,7 +14,7 @@ sealed partial class SceneTreePanel
             return false;
         }
 
-        if (item.Tag is Node node && !view.IsLocked(node) && !sceneTree.IsShowingRuntimeScene)
+        if (item.Tag is Node node && !view.IsLocked(node))
         {
             new MaterialAssignment(sceneTree, undo, new SceneSurfacePicker(model =>
                 new ModelAsset { Id = model }.ReadGeometry(materialDatabase))).Assign(node, id);

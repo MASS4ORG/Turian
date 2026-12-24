@@ -73,7 +73,7 @@ public sealed class SettingsScopeMenuTests : IDisposable
             Assert.Equal("shared", page.Editor);
 
             Click(frame, Node(frame, "settings/scope/Workspace").Rect.Center);
-            var row = Node(frame, $"settings/{PageId}/field0").Rect;
+            var row = Node(frame, $"settings/{PageId}/body/f0").Rect;
             var position = new Vector2(row.X + 20, row.Y + row.H / 2);
             Click(frame, position, GMouseButton.Right);
             Click(frame, position + new Vector2(14, 12));
@@ -94,7 +94,7 @@ public sealed class SettingsScopeMenuTests : IDisposable
             foreach (var tab in new[] { "User", "Workspace", "Personal" })
             {
                 Click(frame, Node(frame, $"settings/scope/{tab}").Rect.Center);
-                Assert.NotNull(Node(frame, $"settings/{PageId}/field0"));
+                Assert.NotNull(Node(frame, $"settings/{PageId}/body/f0"));
             }
         }
     }

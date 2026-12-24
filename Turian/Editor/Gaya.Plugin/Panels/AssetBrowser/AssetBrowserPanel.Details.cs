@@ -141,11 +141,12 @@ sealed partial class AssetBrowserPanel
                 {
                     state.CancelRename();
                 }
-                else if (gui.Input.IsKeyPressed(KeyboardKey.Enter))
+                else if (gui.Input.IsEnterPressed()
+                         || gui.Input.IsKeyPressed(KeyboardKey.Tab))
                 {
                     Rename(new TreeItem(entry.AbsolutePath, "", 0, Tag: entry), state.EditingText);
                     state.CancelRename();
-                    gui.RequestFocus(detailsId);
+                    if (!gui.Input.IsKeyPressed(KeyboardKey.Tab)) { gui.RequestFocus(detailsId); }
                 }
             }
 

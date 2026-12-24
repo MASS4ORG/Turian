@@ -275,12 +275,6 @@
             "state": "translated"
         },
         {
-            "key": "Apply runtime edit",
-            "source": "Apply runtime edit",
-            "translation": "実行中の変更を適用",
-            "state": "translated"
-        },
-        {
             "key": "Apply to Prefab",
             "source": "Apply to Prefab",
             "translation": "プレハブに適用",
@@ -2556,12 +2550,6 @@
             "state": "translated"
         },
         {
-            "key": "Find themes to install as bricks.",
-            "source": "Find themes to install as bricks.",
-            "translation": "ブリックとしてインストールするテーマを検索します。",
-            "state": "translated"
-        },
-        {
             "key": "Fit to Screen",
             "source": "Fit to Screen",
             "translation": "画面に合わせる",
@@ -3179,12 +3167,6 @@
             "key": "Loading project packages",
             "source": "Loading project packages",
             "translation": "プロジェクトパッケージを読み込み中",
-            "state": "translated"
-        },
-        {
-            "key": "Loading runtime hierarchy",
-            "source": "Loading runtime hierarchy",
-            "translation": "ランタイム階層を読み込み中",
             "state": "translated"
         },
         {

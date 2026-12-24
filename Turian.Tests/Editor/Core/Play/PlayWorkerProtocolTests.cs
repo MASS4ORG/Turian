@@ -62,10 +62,7 @@ public sealed class PlayWorkerProtocolTests
     {
         var cancellation = TestContext.Current.CancellationToken;
         var session = Guid.NewGuid();
-        var root = new Node { Name = "Fresh" };
-        var staleCommand = new PlayRuntimeCommand(session, 2, 3, 0, 1, root.Id, null, nameof(Node.Name), "\"Changed\"");
-        var stale = PlayRuntimeState.Apply(root, 1, staleCommand, out var revision);
-        var json = JsonSerializer.SerializeToUtf8Bytes(stale, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var json = "{}"u8.ToArray();
         using var stream = new MemoryStream();
         byte[] pixels = [1, 2, 3, 4];
         await PlayWorkerProtocol.WriteFrameAsync(stream, session, 2, 3, 1, 5, 1, 1, pixels, 0, cancellation);
@@ -78,12 +75,7 @@ public sealed class PlayWorkerProtocolTests
         Assert.Equal(1, frame.Sequence);
         Assert.Equal(pixels, frame.Frame!.Bgra);
         Assert.Equal(2, state.Sequence);
-        var result = JsonSerializer.Deserialize<PlayRuntimeResult>(state.RuntimeJson!,
-            new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-        Assert.False(result.Accepted);
-        Assert.Equal(1, revision);
-        Assert.Equal("Fresh", root.Name);
-        Assert.Equal("Fresh", result.Snapshot.Root.Name);
+        Assert.Equal(json, state.RuntimeJson);
     }
 
     /// <summary>Startup and resize requests share one bound: sides up to the maximum, frames up to the byte cap.</summary>

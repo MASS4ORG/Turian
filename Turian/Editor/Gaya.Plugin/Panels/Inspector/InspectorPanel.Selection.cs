@@ -217,7 +217,9 @@ sealed partial class InspectorPanel
             return;
         }
 
-        if (bindings[0].Property.Tooltip is { Length: > 0 } tooltip)
+        // A [Tooltip] among the attributes is already drawn with the field.
+        if (bindings[0].Property is { Tooltip: { Length: > 0 } tooltip } property
+            && !property.Attributes.OfType<TooltipAttribute>().Any())
         {
             gui.Tooltip(gui.CurrentNode, tooltip);
         }

@@ -7,8 +7,7 @@ sealed partial class SceneTreePanel
     readonly SceneAssetDrops drops;
     IReadOnlyList<AssetEntry>? offeredEntries;
 
-    bool CanDropAssets(ReferenceDragPayload payload) =>
-        !sceneTree.IsShowingRuntimeScene && OfferedAssets(payload).Count > 0;
+    bool CanDropAssets(ReferenceDragPayload payload) => OfferedAssets(payload).Count > 0;
 
     // The tree asks every frame of a drag, so an asset is only checked again for another drag.
     IReadOnlyList<DroppableAsset<Node>> OfferedAssets(ReferenceDragPayload payload)

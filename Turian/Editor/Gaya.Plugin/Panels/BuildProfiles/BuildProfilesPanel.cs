@@ -96,6 +96,7 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
         model = inspection?.Target is { } target
             ? InspectorForms.Build(target, _ => Edited())
             : FormModel.Empty;
+        OfferChoices(model);
     }
 
     void Edited()
@@ -245,11 +246,14 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
                 var fields = model.Sections[s].BodyFields;
                 for (var f = 0; f < fields.Count; f++)
                 {
-                    var id = $"buildProfiles/{selected}/section{s}/field{f}";
-                    if (!PlatformField(gui, fields[f], id))
+                    if (fields[f].Name is nameof(BuildProfile.Platform) or nameof(BuildProfile.Target)
+                        or nameof(BuildProfile.RuntimeIdentifier))
                     {
-                        gui.FormField(fields[f], id, FormContext);
+                        fields[f].Label = T(fields[f].Name == nameof(BuildProfile.RuntimeIdentifier)
+                            ? "Runtime Identifier" : fields[f].Name);
                     }
+
+                    gui.FormField(fields[f], $"buildProfiles/{selected}/section{s}/field{f}", FormContext);
                 }
             }
         }

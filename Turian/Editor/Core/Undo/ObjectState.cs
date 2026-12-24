@@ -165,12 +165,20 @@ public sealed class ObjectState
 
     /// <summary>Puts this snapshot's values and structure back on <paramref name="target"/>.</summary>
     /// <param name="target">The object the snapshot was taken of.</param>
-    public void Restore(IdObject target)
+    /// <param name="current">The target's state now; members it already matches are not set again.</param>
+    /// <param name="only">Which members and lists to restore, by name; all when null.</param>
+    public void Restore(IdObject target, ObjectState? current = null, Func<string, bool>? only = null)
     {
         ArgumentNullException.ThrowIfNull(target);
 
+        var unchanged = current?.values.ToDictionary(static value => value.Member.Name, static value => value.Json);
         foreach (var (member, type, json, reference) in values)
         {
+            if (only?.Invoke(member.Name) == false || unchanged?.GetValueOrDefault(member.Name) == json)
+            {
+                continue;
+            }
+
             var value = ObjectReferences.IsReferenceMember(type, allowSceneObjects: true)
                 ? CopyContainer(reference)
                 : JsonSerializer.Deserialize(json, type, Serializer.JsonOptions);
@@ -182,12 +190,12 @@ public sealed class ObjectState
             return;
         }
 
-        if (children is not null)
+        if (children is not null && only?.Invoke(nameof(Node.Children)) != false)
         {
             RestoreChildren(node, children);
         }
 
-        if (components is not null)
+        if (components is not null && only?.Invoke(nameof(Node.Components)) != false)
         {
             RestoreComponents(node, components);
         }

@@ -44,7 +44,7 @@ public static class TabMenu
                 gui.DrawRectBorder(anchor, theme.AccentFill);
             }
 
-            if (!interactable.OnClick() && !(focused && (gui.Input.IsKeyPressed(KeyboardKey.Enter)
+            if (!interactable.OnClick() && !(focused && (gui.Input.IsEnterPressed()
                     || gui.Input.IsKeyPressed(KeyboardKey.Space))))
             {
                 return false;

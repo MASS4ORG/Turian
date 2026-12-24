@@ -87,16 +87,17 @@ public sealed class NodeSelectionOperations(SceneTreeController sceneTree, NodeI
         Run("Reparent", nodes.Select(node => node.Parent!).Append(target).Concat(nodes), () =>
         {
             var insertion = Math.Clamp(index ?? target.Children.Count, 0, target.Children.Count);
+            insertion -= nodes.Count(node => ReferenceEquals(node.Parent, target)
+                && target.Children.IndexOf(node) < insertion);
+            var transforms = nodes.Select(node => node.GlobalTransform).ToArray();
             foreach (var node in nodes)
             {
-                var world = node.GlobalTransform;
-                if (ReferenceEquals(node.Parent, target) && target.Children.IndexOf(node) < insertion)
-                {
-                    insertion--;
-                }
                 sceneTree.DetachNode(node);
-                sceneTree.AttachNode(node, target, insertion++);
-                node.GlobalTransform = world;
+            }
+            for (var i = 0; i < nodes.Length; i++)
+            {
+                sceneTree.AttachNode(nodes[i], target, insertion++);
+                nodes[i].GlobalTransform = transforms[i];
             }
         });
     }

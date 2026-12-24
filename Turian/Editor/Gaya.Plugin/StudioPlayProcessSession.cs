@@ -1,5 +1,6 @@
 using System.IO.Pipes;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Turian.Editor.Core.Play;
 using TouchPhase = Turian.Engine.Core.TouchPhase;
@@ -33,8 +34,8 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     TaskCompletionSource firstFrame = new(TaskCreationOptions.RunContinuationsAsynchronously);
     StudioPlayFrame? latestFrame;
-    PlayRuntimeResult? runtimeResult;
-    string? runtimeError;
+    TaskCompletionSource<byte[]?>? runtimeReply;
+    bool oversizedPatchLogged;
     long lastChildTimestamp;
     long sequence;
     long controlSequence;
@@ -69,12 +70,6 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
 
     /// <summary>Gets the current child session identifier.</summary>
     public Guid SessionId => sessionId;
-
-    /// <summary>Gets the latest runtime hierarchy or Inspector command response.</summary>
-    public PlayRuntimeResult? RuntimeResult => Volatile.Read(ref runtimeResult);
-
-    /// <summary>Gets the rejection message for the last attempted runtime edit.</summary>
-    public string? RuntimeError => Volatile.Read(ref runtimeError);
 
     /// <summary>Gets the document that launched the current session.</summary>
     public string? PlayingDocumentId { get; private set; }
@@ -114,15 +109,33 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     /// <summary>Advances one paused child frame.</summary>
     public Task StepAsync() => SendAsync("step");
 
-    /// <summary>Requests an updated hierarchy from the child.</summary>
-    public Task RequestRuntimeSnapshotAsync() => SendAsync("runtime-snapshot");
-
-    /// <summary>Edits a child value only if it still matches the observed scene revision.</summary>
-    public Task EditRuntimeAsync(long revision, Guid nodeId, Guid? componentId, string member, string jsonValue)
+    /// <summary>Sends the edits made to the running scene and asks the child for that scene.</summary>
+    /// <param name="patch">The edits, or null when there are none.</param>
+    /// <returns>The serialized scene, or null when the child cannot send it.</returns>
+    public Task<byte[]?> SyncRuntimeAsync(JsonObject? patch)
     {
-        Volatile.Write(ref runtimeError, null);
-        return SendAsync("runtime-edit", expectedSceneRevision: revision, objectId: nodeId, componentId: componentId,
-            member: member, jsonValue: jsonValue);
+        // The margin covers the rest of the control message.
+        if (patch is not null && JsonSerializer.SerializeToUtf8Bytes(patch).Length >
+            PlayWorkerProtocol.MaximumControlLength - 1024)
+        {
+            if (!oversizedPatchLogged)
+            {
+                studio.LogWarning("An edit is too large to send to the running game; it is not applied there");
+                oversizedPatchLogged = true;
+            }
+
+            patch = null;
+        }
+
+        var reply = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Interlocked.Exchange(ref runtimeReply, reply)?.TrySetResult(null);
+        if (!IsActive)
+        {
+            reply.TrySetResult(null);
+        }
+
+        _ = SendAsync("sync", patch: patch);
+        return reply.Task;
     }
 
     /// <summary>Stops the child and releases all forwarded input; an in-flight launch is aborted rather than awaited.</summary>
@@ -184,6 +197,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
             }
         }
         process = null;
+        runtimeReply?.TrySetResult(null);
         try
         {
             await current.Completion.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
@@ -278,9 +292,8 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         SendAsync("safe-area", jsonValue: PlayWorkerProtocol.FormatSafeArea(insets));
 
     Task SendAsync(string kind, string? key = null, bool? down = null, string? button = null,
-        float? x = null, float? y = null, float? scroll = null, long? expectedSceneRevision = null,
-        Guid? objectId = null, Guid? componentId = null, string? member = null, string? jsonValue = null,
-        int? touchId = null)
+        float? x = null, float? y = null, float? scroll = null, Guid? objectId = null, JsonObject? patch = null,
+        string? jsonValue = null, int? touchId = null)
     {
         // A standby worker has no active session yet, but it must still take the start and stop controls.
         var deliverable = kind is "start" or "stop" ? process is { IsRunning: true } : IsActive;
@@ -291,8 +304,8 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         lock (gate)
         {
             var message = new ControlMessage(PlayWorkerProtocol.Version, kind, sessionId, generation, 1,
-                ++controlSequence, key, down, button, x, y, scroll, expectedSceneRevision, objectId, componentId,
-                member, jsonValue, touchId);
+                ++controlSequence, key, down, button, x, y, scroll, objectId, patch, jsonValue,
+                touchId);
             if (channel.Writer.TryWrite(message))
             {
                 if (kind == "input")
@@ -347,13 +360,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
                 sequence = message.Sequence;
                 if (message.RuntimeJson is { } runtimeJson)
                 {
-                    var result = JsonSerializer.Deserialize<PlayRuntimeResult>(runtimeJson, json)
-                        ?? throw new InvalidDataException("The Play worker sent an empty runtime snapshot.");
-                    Volatile.Write(ref runtimeResult, result);
-                    if (!result.Accepted)
-                    {
-                        Volatile.Write(ref runtimeError, result.Error ?? "The runtime edit was rejected.");
-                    }
+                    runtimeReply?.TrySetResult(runtimeJson);
                     Changed?.Invoke();
                     continue;
                 }
@@ -371,6 +378,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException)
         {
             ready.TrySetException(ex);
+            runtimeReply?.TrySetResult(null);
             IsReady = false;
             State = PlayState.Stopped;
             if (!stopRequested)
@@ -447,6 +455,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         DeleteSnapshot();
         var wasPlaying = playing;
         playing = false;
+        runtimeReply?.TrySetResult(null);
         if (!stopRequested)
         {
             string tail;
@@ -503,8 +512,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         long ProjectRevision, long Sequence, int ProcessId = 0);
     sealed record ControlMessage(int Version, string Kind, Guid SessionId, long Generation,
         long ProjectRevision, long Sequence, string? Key, bool? Down, string? Button, float? X, float? Y,
-        float? Scroll, long? ExpectedSceneRevision, Guid? ObjectId, Guid? ComponentId, string? Member,
-        string? JsonValue, int? TouchId = null);
+        float? Scroll, Guid? ObjectId, JsonObject? Patch, string? JsonValue, int? TouchId = null);
 }
 
 /// <summary>One validated child frame and its monotonic timing metadata.</summary>

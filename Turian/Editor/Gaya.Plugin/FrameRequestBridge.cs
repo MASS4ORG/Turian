@@ -52,15 +52,16 @@ public sealed class FrameRequestBridge : IDisposable
             sceneView.Changed += request;
         }
 
-        // An idle Studio draws no frames, so a due scene copy wakes it; the copy itself runs on the UI thread.
+        // An idle Studio draws no frames, so a due scene copy or a playing game's next sync wakes it; both run on
+        // the UI thread.
         var recovery = services.GetRequiredService<SceneRecovery>();
         recoveryWake = new Timer(_ =>
         {
-            if (recovery.IsDue)
+            if (recovery.IsDue || processPlay?.IsActive == true)
             {
                 request();
             }
-        }, null, SceneRecovery.Interval, SceneRecovery.Interval);
+        }, null, TimeSpan.FromMilliseconds(250), TimeSpan.FromMilliseconds(250));
     }
 
     void OnPlayState(PlayState _) => request();

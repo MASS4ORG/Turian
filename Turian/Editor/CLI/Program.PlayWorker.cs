@@ -1,7 +1,10 @@
 using System.IO.Pipes;
+using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Channels;
 using Silk.NET.Input;
+using Turian.Editor.Core.Play;
 
 namespace Turian.Editor.CLI;
 
@@ -99,10 +102,8 @@ public static partial class Program
                 outputSequence, cancellationToken);
             long frameSequence = 0;
             long appliedInputSequence = 0;
-            long sceneRevision = 0;
-            Node? trackedRoot = null;
-            var trackedStructure = 0;
             var renderOnce = false;
+            var sceneWarned = false;
             uint presentWidth = 0;
             uint presentHeight = 0;
             var stop = false;
@@ -119,16 +120,6 @@ public static partial class Program
                     if (play.State != PlayState.Playing)
                     {
                         play.Input.NewFrame();
-                    }
-                    if (play.PlayRoot is { } structureRoot)
-                    {
-                        var structure = PlayRuntimeState.StructureSignature(structureRoot);
-                        if (!ReferenceEquals(structureRoot, trackedRoot) || structure != trackedStructure)
-                        {
-                            trackedRoot = structureRoot;
-                            trackedStructure = structure;
-                            sceneRevision = checked(sceneRevision + 1);
-                        }
                     }
                     var stepped = false;
                     while (controls.Reader.TryRead(out var control))
@@ -178,35 +169,14 @@ public static partial class Program
                                 ApplyWorkerInput(play.Input, control);
                                 appliedInputSequence = control.Sequence;
                                 break;
-                            case "runtime-snapshot":
-                                try
+                            case "sync":
+                                if (control.Patch is { } patch)
                                 {
-                                    var snapshot = PlayRuntimeState.Capture(play.PlayRoot!, sceneRevision);
-                                    WriteWorkerRuntime(pipe, new PlayRuntimeResult(true, null, snapshot), session,
-                                        generation, revision, outputSequence, outputLock, cancellationToken);
+                                    ApplyRuntimePatch(play, patch);
+                                    renderOnce = true;
                                 }
-                                catch (Exception error) when (error is not OperationCanceledException)
-                                {
-                                    Log.Logger.LogWarning(error, "Runtime Inspector snapshot failed; game continues.");
-                                }
-                                break;
-                            case "runtime-edit":
-                                try
-                                {
-                                    var command = new PlayRuntimeCommand(session, generation, revision,
-                                        control.ExpectedSceneRevision ?? -1, control.Sequence,
-                                        control.ObjectId ?? Guid.Empty, control.ComponentId, control.Member ?? "",
-                                        control.JsonValue ?? "");
-                                    var editResult = PlayRuntimeState.Apply(play.PlayRoot!, sceneRevision, command,
-                                        out sceneRevision);
-                                    renderOnce |= editResult.Accepted;
-                                    WriteWorkerRuntime(pipe, editResult, session, generation, revision, outputSequence,
-                                        outputLock, cancellationToken);
-                                }
-                                catch (Exception error) when (error is not OperationCanceledException)
-                                {
-                                    Log.Logger.LogWarning(error, "Runtime Inspector edit failed; game continues.");
-                                }
+                                WriteWorkerRuntime(pipe, CaptureRuntimeScene(play, ref sceneWarned), session,
+                                    generation, revision, outputSequence, outputLock, cancellationToken);
                                 break;
                         }
                     }
@@ -307,7 +277,7 @@ public static partial class Program
                 if (message.Version != PlayWorkerProtocol.Version || message.SessionId != session ||
                     message.Generation != generation || message.ProjectRevision != revision ||
                     message.Sequence <= previousSequence || message.Kind is not ("start" or "pause" or "resume" or "step"
-                        or "stop" or "release-all" or "input" or "runtime-snapshot" or "runtime-edit" or "resize"
+                        or "stop" or "release-all" or "input" or "sync" or "resize"
                         or "safe-area" or "present"))
                 {
                     throw new InvalidDataException("Invalid Play worker control message.");
@@ -345,10 +315,54 @@ public static partial class Program
         }
     }
 
-    static void WriteWorkerRuntime(Stream pipe, object response, Guid session, long generation, long revision,
+    static void ApplyRuntimePatch(PlayModeService play, JsonObject patch)
+    {
+        try
+        {
+            var live = play.PlayRoot!;
+            var scene = SceneMirror.Apply(Serializer.Serialize(live), patch, out var touched);
+            var incoming = Serializer.LoadData<Node>(scene, play.Services!.GetService<IAssetLoader>())
+                ?? throw new InvalidDataException("The patched scene is empty.");
+            foreach (var added in SceneMirror.Sync(live, incoming, touched).Added)
+            {
+                (added as Node)?.Start();
+                (added as Component)?.EnsureStarted();
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Log.Logger.LogWarning(error, "An edit to the running scene failed; game continues.");
+        }
+    }
+
+    // "null" answers a scene that cannot be sent, so Studio's request never stays open.
+    static byte[] CaptureRuntimeScene(PlayModeService play, ref bool warned)
+    {
+        try
+        {
+            var scene = Encoding.UTF8.GetBytes(Serializer.Serialize(play.PlayRoot));
+            if (scene.Length <= PlayWorkerProtocol.MaximumFrameLength)
+            {
+                return scene;
+            }
+
+            throw new InvalidDataException($"The running scene takes {scene.Length} bytes, too large to show.");
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            if (!warned)
+            {
+                Log.Logger.LogWarning(error, "The Scene Tree cannot show the running scene; game continues.");
+                warned = true;
+            }
+
+            return "null"u8.ToArray();
+        }
+    }
+
+    static void WriteWorkerRuntime(Stream pipe, byte[] payload, Guid session, long generation, long revision,
         long[] outputSequence, SemaphoreSlim outputLock, CancellationToken cancellationToken)
     {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(response, WorkerJson);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(1));
         outputLock.Wait(timeout.Token);
@@ -427,6 +441,5 @@ public static partial class Program
     sealed record WorkerControl(int Version, string Kind, Guid SessionId, long Generation,
         long ProjectRevision, long Sequence, int ProcessId = 0, string? Key = null, bool? Down = null,
         string? Button = null, float? X = null, float? Y = null, float? Scroll = null, int? ExitCode = null,
-        long? ExpectedSceneRevision = null, Guid? ObjectId = null, Guid? ComponentId = null,
-        string? Member = null, string? JsonValue = null, int? TouchId = null);
+        Guid? ObjectId = null, JsonObject? Patch = null, string? JsonValue = null, int? TouchId = null);
 }
