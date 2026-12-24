@@ -13,7 +13,6 @@ sealed class DocumentTabsChrome(
     /// <summary>Strip height, also reported to the workbench through the descriptor.</summary>
     public const float Height = 26f;
 
-
     /// <inheritdoc />
     public void Render(Gui gui)
     {
@@ -77,7 +76,15 @@ sealed class DocumentTabsChrome(
             : Content.Row([.. markers, document.Title]).Labeled(document.Title);
     }
 
-    void Close(AssetWrapper closed)
+    void Close(AssetWrapper closed) => RequestClose(workspace, unsavedChanges, localization, closed);
+
+    /// <summary>Closes a tab, first asking whether to save it when it has unsaved edits.</summary>
+    /// <param name="workspace">The workspace that holds the tab.</param>
+    /// <param name="unsavedChanges">Asks the question.</param>
+    /// <param name="localization">Translates the question.</param>
+    /// <param name="closed">The tab to close.</param>
+    public static void RequestClose(AssetWorkspace workspace, UnsavedChangesDialogChrome unsavedChanges,
+        StudioLocalization localization, AssetWrapper closed)
     {
         if (!closed.IsDirty)
         {

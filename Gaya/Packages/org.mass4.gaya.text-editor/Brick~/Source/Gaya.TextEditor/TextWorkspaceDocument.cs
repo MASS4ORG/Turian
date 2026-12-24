@@ -34,7 +34,7 @@ public sealed partial class TextWorkspaceDocument : IWorkspaceDocument, INavigab
         ArgumentNullException.ThrowIfNull(preferences);
         Id = context.DocumentId;
         SourcePath = context.SourcePath;
-        LanguageId = TextLanguages.ForPath(SourcePath);
+        LanguageId = FileLanguages.IdOf(SourcePath) ?? FileLanguages.PlainText;
         openedReadOnly = context.IsReadOnly;
         history = context.History;
         this.registry = registry;

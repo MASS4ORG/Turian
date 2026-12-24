@@ -15,6 +15,8 @@ public sealed partial class AssetWorkspace : IDisposable
     readonly AssetTypeCatalog types;
     readonly IDocumentHistory history;
     readonly List<AssetWrapper> documents = [];
+    // The documents that have been active, the latest first.
+    readonly List<AssetWrapper> recent = [];
     UndoService? undo;
     bool disposing;
     AssetWrapper? reloading;
@@ -46,6 +48,7 @@ public sealed partial class AssetWorkspace : IDisposable
         this.kinds.Added += OnKindAdded;
         this.kinds.Removed += OnKindRemoved;
         assets.AssetOpened += OnAssetOpened;
+        assets.AssetClosing += OnAssetClosing;
         assets.AssetClosed += OnAssetClosed;
         assets.AssetSaved += _ => Changed?.Invoke();
         assets.DirtyStateChanged += _ => Changed?.Invoke();
@@ -209,7 +212,10 @@ public sealed partial class AssetWorkspace : IDisposable
         return document.IsDirty;
     }
 
-    /// <summary>Closes a document, saving first when asked to.</summary>
+    /// <summary>
+    /// Closes a document, saving first when asked to. When it is the active one, the document used before it is
+    /// activated.
+    /// </summary>
     /// <param name="document">The document to close.</param>
     /// <param name="resolution">What to do with unsaved edits.</param>
     /// <returns>False when the requested save failed, which keeps the document open and dirty.</returns>
@@ -228,6 +234,7 @@ public sealed partial class AssetWorkspace : IDisposable
         }
         else
         {
+            Leave(document);
             Remove(document);
         }
 
@@ -246,6 +253,13 @@ public sealed partial class AssetWorkspace : IDisposable
         closingAll = true;
         try
         {
+            // Nothing is active while the documents go, so closing one never activates the next.
+            SetActive(null);
+            if (assets.ActiveAsset is not null)
+            {
+                DeactivateAssets();
+            }
+
             foreach (var document in documents.ToList())
             {
                 Close(document);
@@ -257,8 +271,8 @@ public sealed partial class AssetWorkspace : IDisposable
         }
 
         documents.Clear();
+        recent.Clear();
         ForgetWithdrawn();
-        SetActive(null);
         Changed?.Invoke();
     }
 
@@ -339,6 +353,7 @@ public sealed partial class AssetWorkspace : IDisposable
         kinds.Added -= OnKindAdded;
         kinds.Removed -= OnKindRemoved;
         assets.AssetOpened -= OnAssetOpened;
+        assets.AssetClosing -= OnAssetClosing;
         assets.AssetClosed -= OnAssetClosed;
     }
 
@@ -376,6 +391,24 @@ public sealed partial class AssetWorkspace : IDisposable
         document.RefreshFromAsset();
         SetActive(document);
         Changed?.Invoke();
+    }
+
+    void OnAssetClosing(Asset asset)
+    {
+        if (Find(asset) is { } document)
+        {
+            Leave(document);
+        }
+    }
+
+    // Activates the document used before, or the first never used one, ahead of closing the active document.
+    void Leave(AssetWrapper closing)
+    {
+        if (!closingAll && !ReferenceEquals(reloading, closing) && ReferenceEquals(Active, closing)
+            && recent.Concat(documents).FirstOrDefault(tab => !ReferenceEquals(tab, closing)) is { } next)
+        {
+            Activate(next);
+        }
     }
 
     void OnAssetClosed(Asset asset)
@@ -435,6 +468,7 @@ public sealed partial class AssetWorkspace : IDisposable
             return;
         }
 
+        recent.Remove(document);
         document.History.Clear();
         Closed?.Invoke(document);
         document.Changed -= OnDocumentChanged;
@@ -445,35 +479,13 @@ public sealed partial class AssetWorkspace : IDisposable
             temporary.Dispose();
         }
 
-        ActivateAfterRemoving(document);
-        Changed?.Invoke();
-    }
-
-    // The asset manager picks the next asset itself, but knows nothing of contributed documents.
-    void ActivateAfterRemoving(AssetWrapper removed)
-    {
-        var wasActive = ReferenceEquals(Active, removed);
-        if (closingAll)
-        {
-            if (wasActive)
-            {
-                SetActive(documents.LastOrDefault());
-            }
-
-            return;
-        }
-
-        var next = wasActive
-            ? documents.LastOrDefault()
-            : Active is null ? documents.LastOrDefault(static document => document.Asset is null) : null;
-        if (next is not null)
-        {
-            Activate(next);
-        }
-        else if (wasActive)
+        // Leave already activated another document, unless none is left.
+        if (ReferenceEquals(Active, document))
         {
             SetActive(null);
         }
+
+        Changed?.Invoke();
     }
 
     void SetActive(AssetWrapper? document)
@@ -484,6 +496,13 @@ public sealed partial class AssetWorkspace : IDisposable
         }
 
         Active = document;
+        // Reopening a document to reload it is not the user using it.
+        if (document is not null && reloading is null)
+        {
+            recent.Remove(document);
+            recent.Insert(0, document);
+        }
+
         Activated?.Invoke(document);
     }
 

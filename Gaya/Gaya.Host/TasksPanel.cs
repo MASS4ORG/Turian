@@ -4,8 +4,8 @@ namespace Gaya.Host;
 
 /// <summary>
 /// Shows the output of the task runs as it streams in, under a toolbar with one tab per run and the actions on the
-/// shown
-/// one. A link in a line opens a source location through the host's source opener, a folder or address in the system.
+/// shown one. A link in a line opens a source location through the host's source opener, a folder or address in
+/// the system.
 /// </summary>
 /// <param name="runner">The runs to show and control.</param>
 /// <param name="opener">Opens a source location; null leaves file links without effect.</param>
@@ -23,7 +23,7 @@ public sealed partial class TasksPanel(TaskRunner runner, ISourceOpener? opener,
 
     const string LogId = PanelId + "/log";
 
-    readonly ConsoleView view = new();
+    readonly ConsoleView view = new() { CopyNeedsShift = true };
     IReadOnlyList<TaskRun> runs = [];
     TaskRun? shown;
     IReadOnlyList<TaskOutputLine> output = [];

@@ -279,7 +279,7 @@ static class StudioCommands
         });
     }
 
-    /// <summary>Asks for a project folder and opens it, refusing one that is not a project.</summary>
+    /// <summary>Asks for a folder and opens it: a project in this window, any other folder as its own kind.</summary>
     static void OpenProject(IServiceProvider services)
     {
         var opener = services.GetRequiredService<IWorkspaceOpener>();
@@ -292,10 +292,11 @@ static class StudioCommands
             StartPath = ProjectsRoot(services),
             ConfirmLabel = localization.T("Open"),
 
-            // The dialog says so before closing, rather than opening the folder and logging a failure
-            // the user has to go and find in the output panel.
-            Validate = static path => ProjectValidator.Validate(path)
-                .FirstOrDefault(issue => issue.Severity == ProjectIssueSeverity.Error)?.Message,
+            // The dialog says why a project cannot open before closing, rather than opening it as a plain folder.
+            Validate = static path => SettingsService.IsValid(path)
+                ? ProjectValidator.Validate(path)
+                    .FirstOrDefault(issue => issue.Severity == ProjectIssueSeverity.Error)?.Message
+                : null,
 
             OnComplete = path =>
             {
@@ -308,13 +309,12 @@ static class StudioCommands
     }
 
     /// <summary>
-    /// Where a project dialog starts: beside the open project, since projects are usually kept
+    /// Where a project dialog starts: beside the open project or folder, since projects are usually kept
     /// together, and the user's home when none is open.
     /// </summary>
     static string? ProjectsRoot(IServiceProvider services) =>
-        services.GetRequiredService<SettingsService>().Settings?.ProjectAbsoluteDir is { } project
-            ? Path.GetDirectoryName(project)
-            : null;
+        Path.GetDirectoryName(services.GetRequiredService<SettingsService>().Settings?.ProjectAbsoluteDir
+                              ?? services.GetRequiredService<IWorkspaceContext>().RootPath);
 
     /// <summary>Registers temporary scene creation in the File menu and the global keyboard shortcuts.</summary>
     /// <param name="context">The plugin's command, menu and shortcut registries.</param>

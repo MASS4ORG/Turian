@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Gaya.TextEditor;
 
 /// <summary>
-/// The workspace kind that opens the files with a configured extension as text documents and shows comparisons.
+/// The workspace kind that opens every file whose content is text as a text document and shows comparisons.
 /// </summary>
 public sealed class TextDocumentKind : IWorkspaceDocumentKind, IDiffDocumentKind
 {
@@ -19,13 +19,9 @@ public sealed class TextDocumentKind : IWorkspaceDocumentKind, IDiffDocumentKind
     readonly Lazy<ICommittedFiles?> committed;
     readonly Lazy<IStagedFiles?> staged;
     readonly ILogger logger;
-    volatile ExtensionCache cache = new(null, []);
-
-    /// <summary>The configured extensions as last parsed, so asking about a path does not parse them again.</summary>
-    sealed record ExtensionCache(string? Source, HashSet<string> Extensions);
 
     /// <summary>Creates the kind.</summary>
-    /// <param name="preferences">The settings that name the extensions to open.</param>
+    /// <param name="preferences">The settings of the opened documents.</param>
     /// <param name="documents">Where opened documents are made known to their panels.</param>
     /// <param name="extensions">The services that add language features to each opened document.</param>
     /// <param name="logger">Where an extension's failure is reported, or null for none.</param>
@@ -56,19 +52,11 @@ public sealed class TextDocumentKind : IWorkspaceDocumentKind, IDiffDocumentKind
     /// <inheritdoc />
     public string Title => KindTitle;
 
-    /// <inheritdoc />
-    public bool CanOpen(string sourcePath)
-    {
-        var source = preferences.Extensions;
-        var current = cache;
-        if (!string.Equals(current.Source, source, StringComparison.Ordinal))
-        {
-            current = new ExtensionCache(source, TextLanguages.ParseExtensions(source));
-            cache = current;
-        }
+    /// <summary>True, so an editor made for one kind of file wins over this one.</summary>
+    public bool IsFallback => true;
 
-        return current.Extensions.Contains(Path.GetExtension(sourcePath));
-    }
+    /// <inheritdoc />
+    public bool CanOpen(string sourcePath) => TextFile.IsText(sourcePath);
 
     /// <inheritdoc />
     public IWorkspaceDocument Open(DocumentOpenContext context)

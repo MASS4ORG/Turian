@@ -54,7 +54,8 @@ public sealed partial class DiffDocument : IWorkspaceDocument
         // Only the colors of the language apply: its folds and problems would hide the ones of the comparison.
         language = new LanguageServices
         {
-            Highlighter = LanguageServices.ForLanguage(TextLanguages.ForPath(comparison.Path)).Highlighter,
+            Highlighter = LanguageServices
+                .ForLanguage(FileLanguages.IdOf(comparison.Path) ?? FileLanguages.PlainText).Highlighter,
         };
         Before = CreateReadOnly();
         After = CreateReadOnly();

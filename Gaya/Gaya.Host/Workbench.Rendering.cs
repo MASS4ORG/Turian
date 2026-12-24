@@ -201,7 +201,8 @@ public sealed partial class Workbench
 
     /// <summary>
     /// Dispatches this frame's key press. A focused text field swallows it, so typing an <c>s</c> into
-    /// a rename box never also saves, except for bindings that work in text input (Save), which commit the field first; Escape cancels an armed chord and closes the palette.
+    /// a rename box never also saves, except for bindings that work in text input (Save), which commit the field
+    /// first; Escape cancels an armed chord.
     /// </summary>
     void HandleShortcuts(Gui gui)
     {
@@ -214,7 +215,6 @@ public sealed partial class Workbench
         if (input.IsKeyPressed(KeyboardKey.Escape))
         {
             app.Shortcuts.CancelPending();
-            paletteOpen = false;
         }
 
         if (app.Shortcuts.IsCapturing)

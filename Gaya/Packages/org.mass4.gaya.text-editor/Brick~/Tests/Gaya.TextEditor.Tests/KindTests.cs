@@ -23,34 +23,58 @@ public sealed class KindTests : IDisposable
     }
 
     [Theory]
-    [InlineData("/x/a.txt", true)]
-    [InlineData("/x/a.TXT", true)]
-    [InlineData("/x/a.md", true)]
-    [InlineData("/x/a.pss", true)]
-    [InlineData("/x/a.png", false)]
-    [InlineData("/x/noextension", false)]
-    public void OpensTheDefaultExtensionsWithoutRegardToCase(string path, bool expected)
+    [InlineData("a.txt", "plain\ttext\r\n\f\v\b\u001b[0m")]
+    [InlineData("noextension", "text")]
+    [InlineData("a.unknown", "text")]
+    [InlineData("empty.png", "")]
+    public void OpensEveryFileThatHoldsText(string name, string content) =>
+        Assert.True(CreateKind().CanOpen(folder.Write(name, content)));
+
+    [Theory]
+    [InlineData(new byte[] { (byte)'a', 0 })]
+    [InlineData(new byte[] { 1, 2, 3 })]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a })]
+    public void LeavesBinaryContentAlone(byte[] content) =>
+        Assert.False(CreateKind().CanOpen(folder.Write("a.txt", content)));
+
+    [Theory]
+    [InlineData("utf-8")]
+    [InlineData("utf-16")]
+    [InlineData("utf-16BE")]
+    public void ReadsTheStartOfAMarkedFileInItsEncoding(string name)
     {
-        Assert.Equal(expected, CreateKind().CanOpen(path));
+        var encoding = Encoding.GetEncoding(name);
+
+        // Long enough to cut the probe in the middle of a character.
+        byte[] content =
+            [.. encoding.Preamble, .. encoding.GetBytes(string.Concat(Enumerable.Repeat("€😀", 3_000)))];
+
+        Assert.True(CreateKind().CanOpen(folder.Write("a.bin", content)));
     }
 
     [Fact]
-    public void FollowsTheConfiguredExtensionsAsTheyChange()
+    public void JudgesOnlyTheStartOfAFile() =>
+        Assert.True(CreateKind().CanOpen(folder.Write("a.log", new string('a', 8_000) + "\0")));
+
+    [Theory]
+    [InlineData("code.cs", true)]
+    [InlineData("missing.png", false)]
+    [InlineData("gone/code.cs", true)]
+    public void JudgesAFileThatDoesNotExistByItsName(string name, bool expected) =>
+        Assert.Equal(expected, CreateKind().CanOpen(folder.PathOf(name)));
+
+    [Fact]
+    public void LeavesFoldersAndUnreadableFilesAlone()
     {
-        var kind = CreateKind();
-        Assert.False(kind.CanOpen("/x/a.log"));
+        var path = folder.Write("locked.txt", "text");
+        using var locked = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        folder.Preferences.Extensions = "log, LUA;toml  yaml";
-
-        Assert.True(kind.CanOpen("/x/a.log"));
-        Assert.True(kind.CanOpen("/x/a.lua"));
-        Assert.True(kind.CanOpen("/x/a.TOML"));
-        Assert.True(kind.CanOpen("/x/a.yaml"));
-        Assert.False(kind.CanOpen("/x/a.txt"));
-
-        folder.Preferences.Extensions = "";
-        Assert.False(kind.CanOpen("/x/a.log"));
+        Assert.False(CreateKind().CanOpen(path));
+        Assert.False(CreateKind().CanOpen(folder.Root));
     }
+
+    [Fact]
+    public void StandsBackForDedicatedEditors() => Assert.True(CreateKind().IsFallback);
 
     [Fact]
     public void OpensADocumentThePanelsCanFind()

@@ -5,11 +5,12 @@ namespace Gaya.Host;
 /// the one the panel shows. Starting a task that is still running restarts it without asking.
 /// </summary>
 /// <param name="logger">Where a run that cannot start is reported.</param>
-public sealed class TaskRunner(ILogger logger) : ITaskExecutor, IDisposable
+public sealed class TaskRunner(ILogger logger) : ITaskExecutor, ITaskRuns, IDisposable
 {
     readonly Lock gate = new();
     readonly List<TaskRun> runs = [];
     TaskRun? current;
+    TaskRunContext? newest;
     bool disposed;
 
     /// <summary>The newest run of every task, in the order the tasks were first started.</summary>
@@ -32,6 +33,18 @@ public sealed class TaskRunner(ILogger logger) : ITaskExecutor, IDisposable
             lock (gate)
             {
                 return current;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<ITaskRun> Latest
+    {
+        get
+        {
+            lock (gate)
+            {
+                return newest is null ? [] : [.. runs.Where(run => ReferenceEquals(run.Context, newest))];
             }
         }
     }
@@ -65,6 +78,11 @@ public sealed class TaskRunner(ILogger logger) : ITaskExecutor, IDisposable
             else
             {
                 runs.Add(run);
+            }
+
+            if (task.Group != WorkspaceTaskGroup.Other)
+            {
+                newest = run.Context;
             }
 
             if (makeCurrent)

@@ -17,6 +17,8 @@ public sealed class ProblemsPanelTests : IDisposable
     readonly ISourceOpener opener = Substitute.For<ISourceOpener>();
     readonly ProblemAnalysis analysis;
     readonly ProblemsModel model;
+    readonly FakeRun run = new(null);
+    readonly BuildProblems compiler;
     Uri? browsed;
 
     public ProblemsPanelTests()
@@ -24,6 +26,7 @@ public sealed class ProblemsPanelTests : IDisposable
         var workspace = new Workspace(folder.Root);
         analysis = new ProblemAnalysis(source, new Inline(), workspace);
         model = new ProblemsModel(new OpenTextDocuments(), workspace, analysis);
+        compiler = new BuildProblems(new FakeRuns(run), workspace);
         opener.OpenAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(true);
     }
@@ -35,7 +38,7 @@ public sealed class ProblemsPanelTests : IDisposable
     }
 
     ProblemsPanel Panel() => new(model, opener, NullLogger.Instance, settings, store, notifications,
-        browse: uri => browsed = uri);
+        browse: uri => browsed = uri, compiler: compiler);
 
     void Analyze()
     {
@@ -59,12 +62,14 @@ public sealed class ProblemsPanelTests : IDisposable
         }
     }
 
-    void ShowSolution(ProblemsPanel panel)
+    void ShowSolution(ProblemsPanel panel) => ShowTab(panel, ProblemScope.Solution);
+
+    void ShowTab(ProblemsPanel panel, ProblemScope scope)
     {
         Frames(panel);
         var tabs = gui.Find("gaya.text.problems/tabs")!;
-        var bar = Nodes(tabs).First(static node => node.Children.Count == 2);
-        var rect = bar.Children[1].Rect;
+        var bar = Nodes(tabs).First(static node => node.Children.Count == 3);
+        var rect = bar.Children[(int)scope].Rect;
         gui.Input.MoveTo(new Vector2(rect.X + rect.W / 2f, rect.Y + rect.H / 2f));
         Frames(panel, 1);
         gui.Input.Press(MouseButton.Left);
@@ -114,6 +119,23 @@ public sealed class ProblemsPanelTests : IDisposable
         Frames(panel);
 
         Assert.Equal(["a.txt", "bad"], Labels(panel));
+    }
+
+    [Fact]
+    public void TheBuildTabListsWhatTheBuildPrintedAndOpensIt()
+    {
+        run.Lines.Add("a.c:2:5: error: bad");
+        var panel = Panel();
+        ShowTab(panel, ProblemScope.Build);
+        Assert.Equal(["a.c", "bad"], Labels(panel));
+        Assert.Null(gui.Find("gaya.text.problems/analyze"));
+
+        PointAtRow(panel, 1);
+        Press(panel);
+        Press(panel);
+
+        _ = opener.Received(1).OpenAsync(folder.PathOf("a.c"), 2, 5, Arg.Any<CancellationToken>());
+        Assert.Equal(0, source.Runs);
     }
 
     [Fact]

@@ -8,7 +8,6 @@ namespace Gaya.TextEditor;
 sealed class ProblemDetails(OpenTextDocuments? documents, TextEditorPreferences preferences)
 {
     const int MaxBytes = 8 * 1024 * 1024;
-    const int BinaryProbe = 8_000;
 
     ProblemEntry? entry;
     TextEditorState? state;
@@ -76,7 +75,7 @@ sealed class ProblemDetails(OpenTextDocuments? documents, TextEditorPreferences 
             }
 
             var text = TextFile.Decode(File.ReadAllBytes(path)).Text;
-            return text.AsSpan(0, Math.Min(text.Length, BinaryProbe)).Contains('\0') ? null : text;
+            return TextFile.IsBinary(text) ? null : text;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -86,7 +85,7 @@ sealed class ProblemDetails(OpenTextDocuments? documents, TextEditorPreferences 
 
     static TextEditorState Editor(ProblemEntry entry, string text)
     {
-        var language = LocalLanguageServices.ForLanguage(TextLanguages.ForPath(entry.Path));
+        var language = LocalLanguageServices.ForLanguage(FileLanguages.IdOf(entry.Path) ?? FileLanguages.PlainText);
         var editor = new TextEditorState(text, new LanguageServices { Highlighter = language.Highlighter })
         {
             Settings = new TextEditorSettings { ReadOnly = true },

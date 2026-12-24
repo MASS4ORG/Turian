@@ -8,7 +8,7 @@ public sealed class ConsoleViewTests : IDisposable
     readonly IInputHandler input = Substitute.For<IInputHandler>();
     readonly SKSurface surface = SKSurface.Create(new SKImageInfo(600, 300));
     readonly Font font = Font.FromFamilyName("sans-serif", 14);
-    readonly ConsoleView view = new();
+    ConsoleView view = new();
     List<ConsoleLine> lines = [Line("alpha one"), Line("beta two"), Line("see http://x.io now")];
     long first;
     ConsoleLink? opened;
@@ -84,6 +84,19 @@ public sealed class ConsoleViewTests : IDisposable
         Draw();
         input.IsKeyPressed(KeyboardKey.Escape).Returns(false);
         Assert.Null(Copied());
+    }
+
+    /// <summary>A log that leaves Ctrl+C to its owner copies with Ctrl+Shift+C only.</summary>
+    [Fact]
+    public void CopyingCanNeedShift()
+    {
+        view = new ConsoleView { CopyNeedsShift = true };
+        Draw();
+        Drag(At(0, 6), At(0, 9));
+
+        Assert.Null(Copied());
+        input.IsKeyDown(KeyboardKey.LeftShift).Returns(true);
+        Assert.Equal("one", Copied());
     }
 
     /// <summary>Ctrl+A selects the whole log.</summary>

@@ -34,16 +34,12 @@ public enum NewFileEncoding
     Utf16BigEndian,
 }
 
-/// <summary>The editor's settings page: which files it opens and how it indents and draws them.</summary>
+/// <summary>The editor's settings page: how it indents and draws text.</summary>
 [EditorSetting("Text Editor", Id = PageId)]
 public sealed class TextEditorPreferences
 {
     /// <summary>The id of the settings page.</summary>
     public const string PageId = "gaya.text-editor";
-
-    /// <summary>The extensions opened as text, separated by spaces, commas or semicolons; case is ignored.</summary>
-    [EditorSetting("Extensions", Description = "File extensions the text editor opens, such as .txt .md .json.")]
-    public string Extensions { get; set; } = ".txt .md .json .cs .pss .xml .csv .ini .csproj .props .targets .slnx .resx .axaml";
 
     /// <summary>The columns between tab stops, in a file whose own indentation does not tell.</summary>
     [EditorSetting("Tab size", Description = "A file that is already indented keeps its own style.")]

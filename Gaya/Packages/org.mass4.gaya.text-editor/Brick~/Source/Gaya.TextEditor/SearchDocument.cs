@@ -360,7 +360,7 @@ sealed class SearchDocument : IWorkspaceDocument
     // Only the colors of the language apply: its folds and problems belong to the file's own editor.
     internal LanguageServices LanguageOf(string path)
     {
-        var id = TextLanguages.ForPath(path);
+        var id = FileLanguages.IdOf(path) ?? FileLanguages.PlainText;
         if (!languages.TryGetValue(id, out var language))
         {
             language = new LanguageServices { Highlighter = LanguageServices.ForLanguage(id).Highlighter };

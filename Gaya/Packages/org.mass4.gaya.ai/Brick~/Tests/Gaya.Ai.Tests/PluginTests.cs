@@ -96,6 +96,12 @@ public sealed class PluginTests : IDisposable
             frame.Draw();
         }
 
+        // Ctrl+Tab switches document tabs and takes no suggestion.
+        frame.Input.IsKeyDown(KeyboardKey.LeftControl).Returns(true);
+        Press(KeyboardKey.Tab);
+        frame.Input.IsKeyDown(KeyboardKey.LeftControl).Returns(false);
+        Assert.Equal("look at @gre", model.Draft.Text);
+
         Press(KeyboardKey.Down);
         Press(KeyboardKey.Up);
         Press(KeyboardKey.Up);

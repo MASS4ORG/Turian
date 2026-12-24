@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
 namespace Gaya.TextEditor.Tests;
 
 public sealed class SmallPartsTests
@@ -31,50 +34,35 @@ public sealed class SmallPartsTests
     }
 
     [Theory]
-    [InlineData(".txt .md", new[] { ".txt", ".md" })]
-    [InlineData("txt,md;json", new[] { ".txt", ".md", ".json" })]
-    [InlineData("  .A\t.b\r\n.A ", new[] { ".a", ".b" })]
-    [InlineData("", new string[0])]
-    public void SplitsTheExtensionListAtEverySeparator(string list, string[] expected)
-    {
-        var set = TextLanguages.ParseExtensions(list);
-
-        Assert.Equal(expected.Order(), set.Select(static extension => extension.ToLowerInvariant()).Order());
-        Assert.All(expected, extension => Assert.Contains(extension.ToUpperInvariant(), set));
-    }
-
-    [Fact]
-    public void ReadsAMissingExtensionListAsEmpty()
-    {
-        Assert.Empty(TextLanguages.ParseExtensions(null));
-    }
-
-    [Theory]
     [InlineData("a.cs", "csharp")]
     [InlineData("a.CS", "csharp")]
-    [InlineData("a.json", "json")]
-    [InlineData("a.md", "markdown")]
-    [InlineData("a.xml", "xml")]
-    [InlineData("a.js", "javascript")]
-    [InlineData("a.ts", "typescript")]
-    [InlineData("a.py", "python")]
-    [InlineData("a.pss", "pss")]
-    [InlineData("a.ini", "ini")]
-    [InlineData("a.csproj", "xml")]
-    [InlineData("a.slnx", "xml")]
-    [InlineData("a.txt", "plaintext")]
-    [InlineData("README", "plaintext")]
-    public void MapsAnExtensionToALanguage(string path, string language)
+    [InlineData("tsconfig.json", "jsonc")]
+    [InlineData("a.sln", "plaintext")]
+    [InlineData(".env", "ini")]
+    [InlineData("a.yml", "yaml")]
+    [InlineData("README", null)]
+    public void MapsAFileToALanguage(string path, string? language) =>
+        Assert.Equal(language, FileLanguages.IdOf(path));
+
+    [Fact]
+    public void EveryLanguageButPlainTextHasAName()
     {
-        Assert.Equal(language, TextLanguages.ForPath(path));
+        var table = (System.Collections.IEnumerable)typeof(FileLanguages)
+            .GetField("Table", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var ids = table.Cast<ITuple>().Select(static row => (string)row[0]!).ToList();
+
+        Assert.Contains("yaml", ids);
+        Assert.All(ids.Where(static id => id != FileLanguages.PlainText),
+            static id => Assert.False(string.IsNullOrWhiteSpace(FileLanguages.NameOf(id))));
+        Assert.Null(FileLanguages.NameOf(FileLanguages.PlainText));
+        Assert.Null(FileLanguages.NameOf("unknown"));
     }
 
     [Fact]
-    public void DefaultsListTheDocumentedExtensionsAndEditorOptions()
+    public void DefaultsListTheEditorOptions()
     {
         var preferences = new TextEditorPreferences();
 
-        Assert.Contains(".csproj", TextLanguages.ParseExtensions(preferences.Extensions));
         Assert.Equal(4, preferences.TabSize);
         Assert.True(preferences.InsertSpaces);
         Assert.Equal(0f, preferences.FontSize);
@@ -87,7 +75,7 @@ public sealed class SmallPartsTests
 
         Assert.Equal("gaya.text-editor", page.Id);
         Assert.Equal("Text Editor", page.Title);
-        Assert.Contains("Extensions", page.Defaults.Keys);
+        Assert.Contains("TabSize", page.Defaults.Keys);
     }
 
     [Fact]

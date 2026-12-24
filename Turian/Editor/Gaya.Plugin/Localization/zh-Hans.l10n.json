@@ -87,9 +87,9 @@
             "state": "translated"
         },
         {
-            "key": "About Turian Studio",
-            "source": "About Turian Studio",
-            "translation": "关于 Turian Studio",
+            "key": "About Gaya",
+            "source": "About Gaya",
+            "translation": "关于 Gaya",
             "state": "translated"
         },
         {
@@ -2022,6 +2022,48 @@
             "key": "Entry lines",
             "source": "Entry lines",
             "translation": "条目行",
+            "state": "translated"
+        },
+        {
+            "key": "File: Close Document",
+            "source": "File: Close Document",
+            "translation": "文件: 关闭文档",
+            "state": "translated"
+        },
+        {
+            "key": "File: Go to File…",
+            "source": "File: Go to File…",
+            "translation": "文件: 转到文件…",
+            "state": "translated"
+        },
+        {
+            "key": "Gaya starting",
+            "source": "Gaya starting",
+            "translation": "Gaya 正在启动",
+            "state": "translated"
+        },
+        {
+            "key": "Go to File",
+            "source": "Go to File",
+            "translation": "转到文件",
+            "state": "translated"
+        },
+        {
+            "key": "Go to File…",
+            "source": "Go to File…",
+            "translation": "转到文件…",
+            "state": "translated"
+        },
+        {
+            "key": "Listing the files of {Folder} failed",
+            "source": "Listing the files of {Folder} failed",
+            "translation": "列出 {Folder} 的文件失败",
+            "state": "translated"
+        },
+        {
+            "key": "Opening {Path} failed",
+            "source": "Opening {Path} failed",
+            "translation": "打开 {Path} 失败",
             "state": "translated"
         },
         {
@@ -6142,12 +6184,6 @@
             "state": "unsupported"
         },
         {
-            "key": "Turian Studio (Gaya) starting",
-            "source": "Turian Studio (Gaya) starting",
-            "translation": "Turian Studio (Gaya) 正在启动",
-            "state": "translated"
-        },
-        {
             "key": "Twins",
             "source": "Twins",
             "translation": null,
@@ -6158,6 +6194,18 @@
             "key": "Type",
             "source": "Type",
             "translation": "类型",
+            "state": "translated"
+        },
+        {
+            "key": "Type a command",
+            "source": "Type a command",
+            "translation": "输入命令",
+            "state": "translated"
+        },
+        {
+            "key": "Type a file name",
+            "source": "Type a file name",
+            "translation": "输入文件名",
             "state": "translated"
         },
         {
@@ -6527,9 +6575,33 @@
             "state": "translated"
         },
         {
+            "key": "View: Close Tab",
+            "source": "View: Close Tab",
+            "translation": "视图: 关闭标签页",
+            "state": "translated"
+        },
+        {
             "key": "View: Command Palette",
             "source": "View: Command Palette",
             "translation": "视图：命令面板",
+            "state": "translated"
+        },
+        {
+            "key": "View: Files",
+            "source": "View: Files",
+            "translation": "视图: 文件",
+            "state": "translated"
+        },
+        {
+            "key": "View: Next Tab",
+            "source": "View: Next Tab",
+            "translation": "视图: 下一个标签页",
+            "state": "translated"
+        },
+        {
+            "key": "View: Previous Tab",
+            "source": "View: Previous Tab",
+            "translation": "视图: 上一个标签页",
             "state": "translated"
         },
         {
@@ -6863,6 +6935,12 @@
             "key": "{0} already exists and is not empty.",
             "source": "{0} already exists and is not empty.",
             "translation": "{0} 已存在且不为空。",
+            "state": "translated"
+        },
+        {
+            "key": "{0} could not be opened.",
+            "source": "{0} could not be opened.",
+            "translation": "无法打开 {0}。",
             "state": "translated"
         },
         {

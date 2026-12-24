@@ -14,10 +14,11 @@ public sealed class CodeOpener(
     WorkspaceContextPublisher? workspaceContext = null)
 {
     /// <summary>
-    /// Applies the editor preference to a code or text file (a script or text asset type), the one rule the asset
-    /// browser and the source opener share. Other files and an unset preference are left to the caller.
+    /// Applies the editor preference to a code or text file (a script or text asset type, or a file only a fallback
+    /// kind claims), the one rule the asset browser and the source opener share. Other files and an unset
+    /// preference are left to the caller.
     /// </summary>
-    /// <param name="types">The catalog that says whether the file is a script or text.</param>
+    /// <param name="types">The catalog that says whether the file is code or text.</param>
     /// <param name="path">The file.</param>
     /// <param name="studioClaims">Whether a studio document kind claims the file.</param>
     /// <returns>Where the file goes.</returns>
@@ -25,7 +26,7 @@ public sealed class CodeOpener(
     {
         ArgumentNullException.ThrowIfNull(types);
 
-        if (types.Resolve(path)?.Id is not (AssetTypeIds.Script or AssetTypeIds.Text))
+        if (!types.IsCodeOrText(path))
         {
             return CodeFileRoute.Usual;
         }

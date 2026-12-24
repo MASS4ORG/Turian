@@ -14,7 +14,10 @@ sealed class FakeDocumentKind : IWorkspaceDocumentKind, IDiffDocumentKind
     /// <summary>Makes <see cref="Open"/> break its contract by returning no document.</summary>
     public bool OpensNothing { get; set; }
 
-    /// <summary>The file extension the kind claims.</summary>
+    /// <inheritdoc />
+    public bool IsFallback { get; init; }
+
+    /// <summary>The file extension the kind claims; empty claims every file.</summary>
     public string Extension { get; init; } = ".fake";
 
     /// <inheritdoc />

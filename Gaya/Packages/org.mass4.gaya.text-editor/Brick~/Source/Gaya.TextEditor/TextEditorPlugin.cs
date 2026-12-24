@@ -90,6 +90,8 @@ public sealed class TextEditorPlugin : IPlugin
         services.AddSingleton(static provider => new ProblemsModel(provider.GetRequiredService<OpenTextDocuments>(),
             provider.GetService<IWorkspaceContext>(), provider.GetRequiredService<ProblemAnalysis>(),
             () => TextEditorCommands.ActiveDocument(provider)));
+        services.AddSingleton(static provider => new BuildProblems(provider.GetService<ITaskRuns>(),
+            provider.GetService<IWorkspaceContext>()));
         services.AddSingleton(static provider => new WorkspaceSymbolSearch(
             provider.GetService<IWorkspaceSymbolSource>(), provider.GetService<ISourceOpener>(),
             Logger<WorkspaceSymbolSearch>(provider)));
@@ -112,7 +114,8 @@ public sealed class TextEditorPlugin : IPlugin
                 provider.GetService<ISourceOpener>(), Logger<ProblemsPanel>(provider),
                 provider.GetRequiredService<ProblemsSettings>(), provider.GetService<IEditorSettings>(),
                 provider.GetService<INotifications>(), provider.GetRequiredService<OpenTextDocuments>(),
-                provider.GetRequiredService<TextEditorPreferences>()))
+                provider.GetRequiredService<TextEditorPreferences>(),
+                compiler: provider.GetRequiredService<BuildProblems>()))
         {
             OpenByDefault = false,
         });

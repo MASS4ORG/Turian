@@ -18,6 +18,11 @@ public class AssetManager
     public event Action<Asset?>? AssetOpened;
 
     /// <summary>
+    /// Event triggered when an open asset is about to close, so a listener can activate another one first.
+    /// </summary>
+    public event Action<Asset>? AssetClosing;
+
+    /// <summary>
     /// Event triggered when an asset is closed.
     /// </summary>
     public event Action<Asset>? AssetClosed;
@@ -139,6 +144,11 @@ public class AssetManager
     public bool CloseAsset(Asset asset)
     {
         ArgumentNullException.ThrowIfNull(asset);
+
+        if (assets.Contains(asset))
+        {
+            AssetClosing?.Invoke(asset);
+        }
 
         if (!assets.Remove(asset))
         {

@@ -4,7 +4,7 @@ namespace Gaya.Host;
 /// One run of a task: a child process whose output lines are collected as they arrive. Safe to read from the UI thread
 /// while the process writes; <see cref="Version"/> changes whenever there is something new to draw.
 /// </summary>
-public sealed class TaskRun
+public sealed class TaskRun : ITaskRun
 {
     /// <summary>The most lines a run keeps; older lines are dropped first.</summary>
     public const int MaxLines = 20_000;
@@ -39,7 +39,7 @@ public sealed class TaskRun
     internal delegate TaskRun PrerequisiteStarter(WorkspaceTask task, TaskRunContext context, IReadOnlyList<string> ancestry);
 
     // Shared by this run and every prerequisite run below the top-level one.
-    TaskRunContext Context { get; }
+    internal TaskRunContext Context { get; }
 
     // The ids of the runs this one is a prerequisite of, outermost first; a prerequisite among them would be a cycle.
     IReadOnlyList<string> Ancestry { get; }
@@ -117,6 +117,17 @@ public sealed class TaskRun
         {
             firstLineNumber = dropped;
             return snapshot ??= [.. lines];
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> ReadLines(long from, out long next)
+    {
+        lock (gate)
+        {
+            next = dropped + lines.Count;
+            var skip = (int)Math.Clamp(from - dropped, 0, lines.Count);
+            return skip == lines.Count ? [] : [.. lines.Skip(skip).Select(static line => line.Text)];
         }
     }
 

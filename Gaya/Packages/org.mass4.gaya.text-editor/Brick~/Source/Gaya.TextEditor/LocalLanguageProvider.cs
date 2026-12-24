@@ -60,7 +60,7 @@ sealed partial class LocalLanguageProvider(string language) : IDiagnosticsProvid
     {
         using var reader = XmlReader.Create(new StringReader(text), new XmlReaderSettings
         {
-            DtdProcessing = DtdProcessing.Prohibit,
+            DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null,
         });
         while (reader.Read())
@@ -244,7 +244,7 @@ sealed partial class LocalLanguageProvider(string language) : IDiagnosticsProvid
         var stack = new Stack<int>();
         using var reader = XmlReader.Create(new StringReader(snapshot.Buffer.Text), new XmlReaderSettings
         {
-            DtdProcessing = DtdProcessing.Prohibit,
+            DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null,
         });
         var position = (IXmlLineInfo)reader;

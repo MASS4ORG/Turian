@@ -250,7 +250,7 @@ public static class PluginHost
 
         shortcuts.Add(new KeyBinding(ShellCommands.CommandPalette, KeyboardKey.P,
             KeyModifiers.Ctrl | KeyModifiers.Shift)
-        { WorksInRawInput = true });
+        { WorksInTextInput = true, WorksInRawInput = true });
     }
 
     /// <summary>

@@ -149,7 +149,7 @@ public sealed class SceneDocumentLifecycleTests
         harness.Workspace.Close(two.Wrapper);
 
         Assert.True(harness.Play.IsActive);
-        Assert.Equal("three", harness.Documents.Active!.Title);
+        Assert.Equal("one", harness.Documents.Active!.Title);
         Assert.True(harness.Playing.IsPlayingIn(harness.Documents.Active.Id));
     }
 

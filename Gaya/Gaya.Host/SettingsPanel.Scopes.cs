@@ -14,7 +14,18 @@ sealed partial class SettingsPanel
         _ => value.ToString(),
     };
 
-    /// <summary>A member a plugin draws itself: a column as tall as its editor needs, in the same form style.</summary>
+    DictionaryFieldEditor? dictionaryEditor;
+
+    /// <summary>A plugin's editor of the member, else the host's own for a text-to-text map.</summary>
+    ISettingsFieldEditor? EditorOf(SettingsPageDescriptor page, FormField field) =>
+        fieldEditors?.Find(page.Id, field.Name)
+        ?? (field.ValueType == typeof(Dictionary<string, string>)
+            ? dictionaryEditor ??= new DictionaryFieldEditor(T)
+            : null);
+
+    /// <summary>
+    /// A member drawn by its own editor: a column as tall as its editor needs, in the same form style.
+    /// </summary>
     void CustomEditor(Gui gui, SettingsPageDescriptor page, FormField field, string id, ISettingsFieldEditor editor)
     {
         var context = new SettingsFieldContext(page, field.Name, id, field.GetValue, value => field.SetValue(value));

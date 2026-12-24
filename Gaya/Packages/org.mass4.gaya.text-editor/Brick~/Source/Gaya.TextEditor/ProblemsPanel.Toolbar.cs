@@ -52,8 +52,9 @@ public sealed partial class ProblemsPanel
         [
             string.Create(CultureInfo.CurrentCulture, $"File {model.ActiveFile?.Problems.Count ?? 0}"),
             string.Create(CultureInfo.CurrentCulture, $"Solution {model.Counts.Total}"),
+            string.Create(CultureInfo.CurrentCulture, $"Build {compiler.Counts.Total}"),
         ];
-        if (gui.TabBar(ref picked, [titles[0], titles[1]], showBorder: false, id: PanelId + "/tabs").Changed)
+        if (gui.TabBar(ref picked, [titles[0], titles[1], titles[2]], showBorder: false, id: PanelId + "/tabs").Changed)
         {
             // Shown from the next frame on, so both passes of this one draw the same tab.
             scope = (ProblemScope)picked;
@@ -64,7 +65,12 @@ public sealed partial class ProblemsPanel
     // The counts are of every problem of the tab, listed or not.
     void Severities(Gui gui)
     {
-        var counts = shownScope == ProblemScope.Solution ? model.Counts : model.ActiveFile?.Counts ?? default;
+        var counts = shownScope switch
+        {
+            ProblemScope.Solution => model.Counts,
+            ProblemScope.Build => compiler.Counts,
+            _ => model.ActiveFile?.Counts ?? default,
+        };
         HashSet<int> on = [];
         bool[] shown = [settings.ShowErrors, settings.ShowWarnings, settings.ShowSuggestions];
         for (var i = 0; i < shown.Length; i++)

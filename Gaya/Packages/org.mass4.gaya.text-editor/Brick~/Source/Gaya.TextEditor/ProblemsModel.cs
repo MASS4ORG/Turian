@@ -8,6 +8,18 @@ public sealed record ProblemGroup(string Path, string Label, IReadOnlyList<Probl
 {
     /// <summary>How many errors, warnings and suggestions the file has.</summary>
     public ProblemCounts Counts => ProblemCounts.Of(Problems);
+
+    // The groups of the files that have problems, by label, each with its most urgent and earliest problem first.
+    internal static IReadOnlyList<ProblemGroup> From(
+        IEnumerable<KeyValuePair<string, IReadOnlyList<Problem>>> files, string? root) =>
+    [
+        .. files.Where(static file => file.Value.Count > 0)
+            .Select(file => new ProblemGroup(file.Key, SourcePaths.Label(file.Key, root),
+                [.. file.Value.OrderByDescending(static problem => problem.Severity)
+                    .ThenBy(static problem => problem.Line)
+                    .ThenBy(static problem => problem.Column)]))
+            .OrderBy(static group => group.Label, StringComparer.OrdinalIgnoreCase),
+    ];
 }
 
 /// <summary>How many problems of each severity there are.</summary>
@@ -197,12 +209,7 @@ public sealed class ProblemsModel(OpenTextDocuments documents, IWorkspaceContext
             }
         }
 
-        Groups = [.. files.Where(static file => file.Value.Count > 0)
-            .Select(file => new ProblemGroup(file.Key, SourcePaths.Label(file.Key, workspace?.RootPath),
-                [.. file.Value.OrderByDescending(static problem => problem.Severity)
-                    .ThenBy(static problem => problem.Line)
-                    .ThenBy(static problem => problem.Column)]))
-            .OrderBy(static group => group.Label, StringComparer.OrdinalIgnoreCase)];
+        Groups = ProblemGroup.From(files, workspace?.RootPath);
         ActiveFile = activePath is null ? null
             : Groups.FirstOrDefault(group => SourcePaths.Same(group.Path, activePath));
         Counts = ProblemCounts.Of(Groups.SelectMany(static group => group.Problems));

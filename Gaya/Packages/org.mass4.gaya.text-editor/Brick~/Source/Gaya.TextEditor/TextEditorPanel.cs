@@ -27,6 +27,7 @@ public sealed class TextEditorPanel(OpenTextDocuments documents, TextEditorPrefe
     bool goToOpen;
     bool goToFocus;
     bool editorFocus;
+    long lastFrame = -2;
     string goToText = string.Empty;
 
     /// <inheritdoc />
@@ -64,6 +65,10 @@ public sealed class TextEditorPanel(OpenTextDocuments documents, TextEditorPrefe
             return;
         }
 
+        // The keyboard follows the tab the user switches to, unless another control has it.
+        editorFocus |= gui.FrameNumber > lastFrame + 1 && !goToOpen && !document.GoToLineRequested
+            && gui.Focus.CurrentFocusedId?.StartsWith("gaya.text/", StringComparison.Ordinal) != false;
+        lastFrame = gui.FrameNumber;
         document.ApplyPreferences(preferences);
         document.BeginFrame();
         document.CheckSource();

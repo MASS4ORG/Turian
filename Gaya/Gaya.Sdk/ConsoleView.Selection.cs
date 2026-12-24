@@ -266,7 +266,7 @@ public sealed partial class ConsoleView
             SelectAll(lines, firstLineNumber);
             gui.RequestFrame();
         }
-        else if (gui.Input.IsKeyPressed(KeyboardKey.C))
+        else if (gui.Input.IsKeyPressed(KeyboardKey.C) && (!CopyNeedsShift || Shift(gui.Input)))
         {
             Copy(gui, lines, firstLineNumber);
         }

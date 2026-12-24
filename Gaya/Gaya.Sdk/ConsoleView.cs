@@ -18,6 +18,9 @@ public sealed partial class ConsoleView
     /// <summary>Translates the context menu's labels; null leaves them in English.</summary>
     public Func<string, string>? Translate { get; set; }
 
+    /// <summary>Whether copying takes Ctrl+Shift+C, which leaves Ctrl+C to the owner.</summary>
+    public bool CopyNeedsShift { get; init; }
+
     /// <summary>Adds the owner's items to the end of the context menu.</summary>
     public Action<ContextMenuBuilder>? Menu { get; set; }
 

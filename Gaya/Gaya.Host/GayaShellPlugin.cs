@@ -20,7 +20,7 @@ public sealed class GayaShellPlugin : IPlugin
     public const string SaveAllCommand = "gaya.file.saveAll";
 
     /// <summary>Closes the active document, asking first when it has unsaved edits.</summary>
-    public const string CloseDocumentCommand = "gaya.file.closeDocument";
+    public const string CloseDocumentCommand = ShellCommands.CloseDocument;
 
     /// <summary>Exits the application, asking first when documents have unsaved edits.</summary>
     public const string ExitCommand = "gaya.file.exit";

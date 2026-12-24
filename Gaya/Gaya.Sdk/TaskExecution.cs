@@ -21,3 +21,26 @@ public interface ITaskExecutor
     /// <returns>How the run ended.</returns>
     Task<TaskResult> RunAsync(WorkspaceTask task, CancellationToken cancellation = default);
 }
+
+/// <summary>One run of a task and the text it printed. Safe to read from any thread.</summary>
+public interface ITaskRun
+{
+    /// <summary>The task that runs.</summary>
+    WorkspaceTask Definition { get; }
+
+    /// <summary>The lines printed since a place in the output, without terminal escapes.</summary>
+    /// <param name="from">How many lines were read before; zero reads from the start.</param>
+    /// <param name="next">The value to pass next time; equal to <paramref name="from"/> when nothing is new.</param>
+    /// <returns>The lines, oldest first; those the host already dropped are missing.</returns>
+    IReadOnlyList<string> ReadLines(long from, out long next);
+}
+
+/// <summary>The task runs of the host, so a brick can read what a build reported.</summary>
+public interface ITaskRuns
+{
+    /// <summary>
+    /// The newest run of a build, run or test task with the runs of the tasks it needed, or empty when none ran. The
+    /// same run is the same instance on every read.
+    /// </summary>
+    IReadOnlyList<ITaskRun> Latest { get; }
+}

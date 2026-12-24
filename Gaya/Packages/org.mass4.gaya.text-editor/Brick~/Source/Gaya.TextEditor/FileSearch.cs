@@ -17,13 +17,6 @@ sealed record SearchResult(IReadOnlyList<FileMatches> Files, bool IsCut = false,
 sealed class FileSearch(IWorkspaceFiles? files)
 {
     const int MaxBytes = 8 * 1024 * 1024;
-    const int BinaryProbe = 8_000;
-
-    // Folders of tools and build results, for a folder no source control knows.
-    static readonly HashSet<string> Skipped = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".git", ".hg", ".svn", ".vs", ".idea", "node_modules", "bin", "obj",
-    };
 
     /// <summary>Searches a folder.</summary>
     /// <param name="query">What to look for.</param>
@@ -50,7 +43,7 @@ sealed class FileSearch(IWorkspaceFiles? files)
             return new SearchResult([], Error: invalid);
         }
 
-        var candidates = (await ListAsync(root, cancellation).ConfigureAwait(false))
+        var candidates = (await WorkspaceFileList.ListAsync(files, root, cancellation).ConfigureAwait(false))
             .Where(path => filter.Accepts(Path.GetRelativePath(root, path)));
         var found = new System.Collections.Concurrent.ConcurrentBag<FileMatches>();
         var (total, isCut) = (0, false);
@@ -99,33 +92,6 @@ sealed class FileSearch(IWorkspaceFiles? files)
         return (matches, find.Error);
     }
 
-    async Task<IEnumerable<string>> ListAsync(string root, CancellationToken cancellation)
-    {
-        var listed = files is null ? null : await files.ListAsync(root, cancellation).ConfigureAwait(false);
-
-        // A nested repository is listed as its folder.
-        return listed?.SelectMany(static path => Directory.Exists(path) ? Walk(path) : [path]) ?? Walk(root);
-    }
-
-    static IEnumerable<string> Walk(string folder)
-    {
-        var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-        var pending = new Stack<string>([folder]);
-        while (pending.TryPop(out var current))
-        {
-            foreach (var file in Directory.EnumerateFiles(current, "*", options))
-            {
-                yield return file;
-            }
-
-            foreach (var child in Directory.EnumerateDirectories(current, "*", options)
-                         .Where(static child => !Skipped.Contains(Path.GetFileName(child))))
-            {
-                pending.Push(child);
-            }
-        }
-    }
-
     // Null for a file that is gone, unreadable, huge or not text.
     static StringTextBuffer? Read(string path)
     {
@@ -137,7 +103,7 @@ sealed class FileSearch(IWorkspaceFiles? files)
             }
 
             var text = TextFile.Decode(File.ReadAllBytes(path)).Text;
-            return text.AsSpan(0, Math.Min(text.Length, BinaryProbe)).Contains('\0') ? null : new StringTextBuffer(text);
+            return TextFile.IsBinary(text) ? null : new StringTextBuffer(text);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

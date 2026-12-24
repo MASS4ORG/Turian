@@ -101,6 +101,12 @@ public static class TaskCommands
     /// <summary>Stops every running task and its child processes.</summary>
     public const string Terminate = "gaya.tasks.terminate";
 
+    /// <summary>Stops the task whose output the panel shows, with its child processes.</summary>
+    public const string TerminateShown = "gaya.tasks.terminateShown";
+
+    /// <summary>Closes the tab the panel shows, once its task has finished.</summary>
+    public const string CloseShown = "gaya.tasks.closeShown";
+
     /// <summary>Opens the workspace's task file for editing, creating a native template when none exists.</summary>
     public const string Edit = "gaya.tasks.edit";
 }

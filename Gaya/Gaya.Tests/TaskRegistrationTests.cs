@@ -58,6 +58,41 @@ public sealed class TaskRegistrationTests
         Assert.Empty(application.Shortcuts.Conflicts);
     }
 
+    /// <summary>In the panel, Ctrl+C stops the shown task only and Ctrl+X closes its finished tab.</summary>
+    [Fact]
+    public async Task ThePanelsKeysStopAndCloseTheShownTask()
+    {
+        using var application = PluginHost.Load([typeof(GayaShellPlugin).Assembly], NullLogger.Instance);
+        var runner = application.Services.GetRequiredService<TaskRunner>();
+        var other = runner.Start(TaskTestProcesses.Define("other", TaskTestProcesses.Sleep()));
+        var shown = runner.Start(TaskTestProcesses.Define("shown", TaskTestProcesses.Sleep()));
+
+        Assert.Null(Pressed(application, KeyboardKey.C, ShortcutContexts.Global));
+        Assert.Equal(ShellCommands.CloseTab, Pressed(application, KeyboardKey.X, ShortcutContexts.Global));
+        var close = application.Commands.Find(Pressed(application, KeyboardKey.X, TaskCommands.PanelId)!)!;
+        Assert.Equal(TaskCommands.CloseShown, close.Id);
+        Assert.False(close.CanExecute!(application.Services));
+
+        application.Commands.Find(Pressed(application, KeyboardKey.C, TaskCommands.PanelId)!)!
+            .Execute(application.Services);
+        await TaskTestProcesses.Finished(shown);
+        Assert.True(shown.WasTerminated);
+        Assert.True(other.IsRunning);
+
+        Assert.True(close.CanExecute(application.Services));
+        close.Execute(application.Services);
+        Assert.Same(other, Assert.Single(runner.Runs));
+        Assert.Empty(application.Shortcuts.Conflicts);
+    }
+
+    static string? Pressed(GayaApplication application, KeyboardKey key, string panelId)
+    {
+        var input = Substitute.For<IInputHandler>();
+        input.IsKeyDown(KeyboardKey.LeftControl).Returns(true);
+        input.IsKeyPressed(key).Returns(true);
+        return application.Shortcuts.Dispatch(input, panelId);
+    }
+
     /// <summary>A command asks the launcher for its group, so the picker or the default task follows.</summary>
     [Fact]
     public void CommandsRequestTheirGroupFromTheLauncher()

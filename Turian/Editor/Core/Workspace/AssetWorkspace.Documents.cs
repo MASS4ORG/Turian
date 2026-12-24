@@ -5,7 +5,7 @@ public sealed partial class AssetWorkspace
 {
     /// <summary>The contributed kind that edits a source file, or null when asset tabs are what opens it.</summary>
     /// <param name="sourcePath">Absolute path of the source file.</param>
-    public IWorkspaceDocumentKind? KindFor(string sourcePath) => kinds.KindFor(sourcePath);
+    public IWorkspaceDocumentKind? KindFor(string sourcePath) => types.KindFor(sourcePath);
 
     static Asset? LoadMetadata(string sourcePath)
     {

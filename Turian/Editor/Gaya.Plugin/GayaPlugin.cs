@@ -35,6 +35,7 @@ public sealed class GayaPlugin : IPlugin
         StudioCommands.RegisterTests(context);
         StudioCommands.RegisterNewScene(context);
         PanelCommands.Register(context);
+        TabCommands.Register(context);
     }
 
 

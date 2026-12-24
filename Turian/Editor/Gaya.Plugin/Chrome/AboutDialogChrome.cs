@@ -1,7 +1,7 @@
 namespace Gaya.Plugin.Turian;
 
 /// <summary>
-/// Hosts the Help &gt; About dialog: the studio's logo, name, build version and compilation date, links
+/// Hosts the Help &gt; About dialog: the application's logo, name, build version and compilation date, links
 /// to documentation and community spaces, and the contributor list from <c>docs/CONTRIBUTORS.md</c>.
 /// Renders in the workbench overlay slot when opened through the Help menu.
 /// </summary>
@@ -28,7 +28,7 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
     {
         ArgumentNullException.ThrowIfNull(gui);
 
-        gui.Dialog(ref isOpen, localization.T("About Turian Studio"), () => Body(gui), () => Footer(gui))
+        gui.Dialog(ref isOpen, localization.T("About Gaya"), () => Body(gui), () => Footer(gui))
             .Width(Theme.Scale(dialogWidth)).Height(Theme.Scale(bodyHeight) + gui.ControlStyle.FieldHeight * 2.5f + 4f);
     }
 
@@ -58,7 +58,7 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
                 gui.DrawText("◉", Theme.Text(52f), Theme.Accent);
             }
 
-            gui.DrawText("Turian Studio", Theme.Text(18f), Theme.Ink);
+            gui.DrawText("Gaya", Theme.Text(18f), Theme.Ink);
             gui.DrawText(localization.T("Version {0}", BuildInfo.Version), Theme.Text(12f), Theme.InkDim);
             gui.DrawText(localization.T("Built {0}", BuildInfo.CompilationDate), Theme.Text(11f), Theme.InkDim);
         }

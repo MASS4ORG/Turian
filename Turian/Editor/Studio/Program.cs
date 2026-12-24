@@ -112,7 +112,7 @@ if (options is ["--script", _, ..])
     return passed ? 0 : 1;
 }
 
-Log.Logger.LogInformation("Turian Studio (Gaya) starting");
+Log.Logger.LogInformation("Gaya starting");
 
 // The workbench installs the theme's style sheets into the Gui every frame they change.
 var gui = new Gui();

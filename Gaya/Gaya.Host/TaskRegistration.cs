@@ -13,7 +13,10 @@ static class TaskRegistration
     // After every other application-bar control, so the selector sits at the far right.
     const int SelectorOrder = 1000;
 
-    /// <summary>Registers the services, the panel, the picker overlay, the selector, the commands, their Run menu entries and Ctrl+F5.</summary>
+    /// <summary>
+    /// Registers the services, the panel, the picker overlay, the selector, the commands, their Run menu entries and
+    /// their shortcuts.
+    /// </summary>
     public static void Register(IServiceCollection services, ILogger logger, PanelRegistry panels, ChromeRegistry chrome,
         CommandRegistry commands, MenuRegistry menus, ShortcutService shortcuts)
     {
@@ -21,6 +24,30 @@ static class TaskRegistration
         RegisterViews(panels, chrome);
         RegisterCommands(commands, menus);
         shortcuts.Add(new KeyBinding(TaskCommands.RunApplication, KeyboardKey.F5, KeyModifiers.Ctrl));
+        RegisterPanelKeys(commands, shortcuts);
+    }
+
+    // As in a terminal, Ctrl+C stops the program; the output is copied with Ctrl+Shift+C.
+    static void RegisterPanelKeys(CommandRegistry commands, ShortcutService shortcuts)
+    {
+        commands.Register(new CommandDescriptor(TaskCommands.TerminateShown, L("Tasks: Terminate Shown Task"),
+            static sp => sp.GetRequiredService<TaskRunner>().Current?.Terminate(),
+            static sp => sp.GetRequiredService<TaskRunner>().Current is { IsRunning: true }));
+        shortcuts.Add(new KeyBinding(TaskCommands.TerminateShown, KeyboardKey.C, KeyModifiers.Ctrl,
+            TaskCommands.PanelId));
+
+        commands.Register(new CommandDescriptor(TaskCommands.CloseShown, L("Tasks: Close Shown Task"),
+            static sp =>
+            {
+                var runner = sp.GetRequiredService<TaskRunner>();
+                if (runner.Current is { } run)
+                {
+                    runner.Remove(run.Definition.Id);
+                }
+            },
+            static sp => sp.GetRequiredService<TaskRunner>().Current is { IsRunning: false }));
+        shortcuts.Add(new KeyBinding(TaskCommands.CloseShown, KeyboardKey.X, KeyModifiers.Ctrl,
+            TaskCommands.PanelId));
     }
 
     static void RegisterServices(IServiceCollection services, ILogger logger)
@@ -35,6 +62,7 @@ static class TaskRegistration
         });
         services.TryAddSingleton(_ => new TaskRunner(logger));
         services.TryAddSingleton<ITaskExecutor>(sp => sp.GetRequiredService<TaskRunner>());
+        services.TryAddSingleton<ITaskRuns>(sp => sp.GetRequiredService<TaskRunner>());
         services.TryAddSingleton(sp => new TaskLauncher(sp.GetRequiredService<ITaskCatalog>(),
             sp.GetRequiredService<TaskRunner>(), logger, sp.GetRequiredService<IWorkspaceContext>(),
             sp.GetRequiredService<WorkspaceTaskFiles>()));

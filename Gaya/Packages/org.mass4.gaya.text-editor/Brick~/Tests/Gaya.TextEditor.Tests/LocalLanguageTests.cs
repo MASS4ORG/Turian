@@ -24,6 +24,8 @@ public sealed class LocalLanguageTests
     [InlineData("json", "{\"name\": 1}")]
     [InlineData("json", "// Tasks\n[{\"hide\": \"never\", /* keep */},]")]
     [InlineData("xml", "<root><child /></root>")]
+    [InlineData("xml", "<!DOCTYPE plist PUBLIC '-//Apple//DTD PLIST 1.0//EN' 'http://x/p.dtd'><plist />")]
+    [InlineData("jsonc", "{\n  // options\n  \"strict\": true,\n}")]
     public async Task ValidDocumentsHaveNoDiagnostics(string language, string text)
     {
         var provider = LocalLanguageServices.ForLanguage(language).Diagnostics!;

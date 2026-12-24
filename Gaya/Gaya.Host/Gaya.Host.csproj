@@ -12,6 +12,10 @@
         <Description>The Gaya workbench host: plugin discovery and activation, the docking workbench, command palette, settings panel, menus and layout persistence. Referenced by the application shell, not by plugins.</Description>
     </PropertyGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="Gaya.Tests"/>
+    </ItemGroup>
+
     <!-- Internal libraries -->
     <ItemGroup>
         <EmbeddedResource Include="Resources/logo.png"/>

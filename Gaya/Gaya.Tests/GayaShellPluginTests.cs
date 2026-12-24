@@ -193,7 +193,7 @@ public sealed class GayaShellPluginTests : IDisposable
 
         var clean = await OpenDirty("b.txt");
         clean.Reload();
-        Run(GayaShellPlugin.CloseDocumentCommand);
+        Run(ShellCommands.CloseTab);
         Assert.False(Dialog.IsOpen);
         Assert.Equal(1, clean.Disposals);
     }

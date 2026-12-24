@@ -90,8 +90,8 @@ sealed class FileCompletion
         {
             Move(input.IsKeyPressed(KeyboardKey.Up) ? -1 : 1);
         }
-        else if (input.IsKeyPressed(KeyboardKey.Tab)
-                 || (input.IsKeyPressed(KeyboardKey.Enter) && !Composer.Command(input)))
+        else if (!Composer.Command(input)
+                 && (input.IsKeyPressed(KeyboardKey.Tab) || input.IsKeyPressed(KeyboardKey.Enter)))
         {
             Take(state, model);
         }

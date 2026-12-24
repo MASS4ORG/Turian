@@ -222,6 +222,42 @@ public sealed class TaskRunnerTests : IDisposable
         Assert.True(run.WasTerminated);
     }
 
+    /// <summary>The latest runs are those of the newest build, run or test task and its prerequisites.</summary>
+    [Fact]
+    public async Task LatestHoldsTheNewestTasksRuns()
+    {
+        Assert.Empty(runner.Latest);
+        var build = runner.Start(
+            TaskTestProcesses.Define("build", TaskTestProcesses.Exit(0), WorkspaceTaskGroup.Build));
+        var other = runner.Start(TaskTestProcesses.Define("other", TaskTestProcesses.Exit(0)));
+        Assert.Same(build, Assert.Single(runner.Latest));
+
+        var test = runner.Start(
+            TaskTestProcesses.Define("test", TaskTestProcesses.Exit(0), WorkspaceTaskGroup.Test) with
+            {
+                Prerequisites = [TaskTestProcesses.Define("first", TaskTestProcesses.Exit(0))],
+            });
+        await TaskTestProcesses.Finished(test);
+        await TaskTestProcesses.Finished(other);
+
+        Assert.Equal(["test", "first"], runner.Latest.Cast<TaskRun>().Select(static run => run.Definition.Id));
+    }
+
+    /// <summary>Lines are read from a position on, and a cleared position is skipped.</summary>
+    [Fact]
+    public async Task LinesAreReadFromAPositionOn()
+    {
+        var run = runner.Start(TaskTestProcesses.Define("echo", TaskTestProcesses.Echo("hello")));
+        await TaskTestProcesses.Finished(run);
+
+        Assert.Equal("hello", Assert.Single(run.ReadLines(0, out var next)).Trim());
+        Assert.Equal(1, next);
+        Assert.Empty(run.ReadLines(next, out _));
+        run.Clear();
+        Assert.Empty(run.ReadLines(0, out next));
+        Assert.Equal(1, next);
+    }
+
     static async Task WaitUntil(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow.AddSeconds(30);

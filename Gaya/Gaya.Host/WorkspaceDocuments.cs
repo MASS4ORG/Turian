@@ -261,7 +261,7 @@ public sealed class WorkspaceDocuments : ISourceOpener, IDiffOpener, IDocumentTa
 
     IWorkspaceDocumentKind? KindFor(string path)
     {
-        foreach (var kind in services.GetServices<IWorkspaceDocumentKind>())
+        foreach (var kind in services.GetServices<IWorkspaceDocumentKind>().OrderBy(static kind => kind.IsFallback))
         {
             try
             {

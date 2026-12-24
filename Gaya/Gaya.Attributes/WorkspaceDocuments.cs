@@ -84,6 +84,9 @@ public interface IWorkspaceDocumentKind
     /// <param name="sourcePath">Absolute path of the source file.</param>
     bool CanOpen(string sourcePath);
 
+    /// <summary>Whether the kind is asked only for a source that no other kind claims.</summary>
+    bool IsFallback => false;
+
     /// <summary>Opens a source; a failure is reported to the user and opens nothing.</summary>
     /// <param name="context">The source and what the workspace provides for it.</param>
     /// <returns>A new document whose id is the context's document id.</returns>

@@ -2,7 +2,9 @@ using System.Globalization;
 
 namespace Gaya.Host;
 
-/// <summary>The File and Edit commands over <see cref="WorkspaceDocuments"/>, and the questions they ask first.</summary>
+/// <summary>
+/// The File, Edit and tab-switching commands over <see cref="WorkspaceDocuments"/>, and the questions they ask first.
+/// </summary>
 static class DocumentCommands
 {
     public static void Register(IPluginContext context)
@@ -23,16 +25,10 @@ static class DocumentCommands
         { WorksInTextInput = true });
 
         Add(context, MenuIds.File, "2-save", 2, new CommandDescriptor(GayaShellPlugin.CloseDocumentCommand,
-            L("File: Close Document"), static services =>
-            {
-                if (Documents(services).Active is { } tab)
-                {
-                    RequestClose(services, tab);
-                }
-            },
-            static services => Documents(services).Active is not null)
+            L("File: Close Document"), CloseActive, static services => Documents(services).Active is not null)
         { MenuLabel = L("Close Document") });
-        context.Shortcuts.Add(new KeyBinding(GayaShellPlugin.CloseDocumentCommand, KeyboardKey.W, KeyModifiers.Ctrl));
+        context.Shortcuts.Add(new KeyBinding(GayaShellPlugin.CloseDocumentCommand, KeyboardKey.W, KeyModifiers.Ctrl)
+        { WorksInTextInput = true });
 
         Add(context, MenuIds.File, "9-exit", 0, new CommandDescriptor(GayaShellPlugin.ExitCommand, L("File: Exit"),
             static services => RequestExit(services))
@@ -51,6 +47,37 @@ static class DocumentCommands
         context.Shortcuts.Add(new KeyBinding(GayaShellPlugin.RedoCommand, KeyboardKey.Z,
             KeyModifiers.Ctrl | KeyModifiers.Shift));
         context.Shortcuts.Add(new KeyBinding(GayaShellPlugin.RedoCommand, KeyboardKey.Y, KeyModifiers.Ctrl));
+
+        context.Commands.Register(new CommandDescriptor(ShellCommands.CloseTab, L("View: Close Tab"), CloseActive,
+            static services => Documents(services).Active is not null));
+        context.Shortcuts.Add(new KeyBinding(ShellCommands.CloseTab, KeyboardKey.X, KeyModifiers.Ctrl)
+        { IsFallback = true });
+        RegisterTabSwitch(context, ShellCommands.NextDocument, L("View: Next Tab"), KeyModifiers.Ctrl, 1);
+        RegisterTabSwitch(context, ShellCommands.PreviousDocument, L("View: Previous Tab"),
+            KeyModifiers.Ctrl | KeyModifiers.Shift, -1);
+    }
+
+    static void CloseActive(IServiceProvider services)
+    {
+        if (Documents(services).Active is { } tab)
+        {
+            RequestClose(services, tab);
+        }
+    }
+
+    static void RegisterTabSwitch(IPluginContext context, string id, string title, KeyModifiers modifiers, int step)
+    {
+        context.Commands.Register(new CommandDescriptor(id, title, services =>
+            {
+                var documents = Documents(services);
+                if (DocumentTabs.Neighbour(documents.Tabs, documents.Active, step) is { } tab)
+                {
+                    services.GetRequiredService<IDocumentService>().Activate(tab.Id);
+                }
+            },
+            static services => Documents(services).Tabs.Count > 1));
+        context.Shortcuts.Add(new KeyBinding(id, KeyboardKey.Tab, modifiers)
+        { WorksInTextInput = true, WorksInRawInput = true });
     }
 
     /// <summary>Closes a document, first asking whether to save it when it has unsaved edits.</summary>

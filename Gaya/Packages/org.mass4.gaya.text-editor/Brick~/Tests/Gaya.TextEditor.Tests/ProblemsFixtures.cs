@@ -50,6 +50,28 @@ static class ProblemsFixtures
         }
     }
 
+    public sealed class FakeRun(string? directory) : ITaskRun
+    {
+        public List<string> Lines { get; } = [];
+
+        public List<long> Reads { get; } = [];
+
+        public WorkspaceTask Definition { get; } = new("build", "Build", WorkspaceTaskGroup.Build,
+            new ProcessLaunch("dotnet", [], directory, null));
+
+        public IReadOnlyList<string> ReadLines(long from, out long next)
+        {
+            Reads.Add(from);
+            next = Lines.Count;
+            return [.. Lines.Skip((int)from)];
+        }
+    }
+
+    public sealed class FakeRuns(params ITaskRun[] runs) : ITaskRuns
+    {
+        public IReadOnlyList<ITaskRun> Latest { get; set; } = runs;
+    }
+
     public static Problem Error(string message, int line = 1, string code = "") =>
         new(DiagnosticSeverity.Error, message, line, 1) { Code = code };
 

@@ -45,6 +45,38 @@ public sealed class PanelTests : IDisposable
     }
 
     [Fact]
+    public void TheKeyboardFollowsTheTabSwitchedToUnlessAnotherControlHasIt()
+    {
+        Open("a.txt", "a");
+        Open("b.txt", "b");
+        var (first, second) = (Panel("a.txt"), Panel("b.txt"));
+
+        Frames(first, 3);
+        Assert.Equal("gaya.text/a.txt", gui.Gui.Focus.CurrentFocusedId);
+        Frames(second, 3);
+        Assert.Equal("gaya.text/b.txt", gui.Gui.Focus.CurrentFocusedId);
+
+        var text = string.Empty;
+        void With(TextEditorPanel panel)
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                gui.Frame(drawn =>
+                {
+                    drawn.TextInput(ref text, id: "other");
+                    panel.Render(drawn);
+                });
+            }
+        }
+
+        With(second);
+        gui.Gui.Focus.RequestFocus("other");
+        With(second);
+        With(first);
+        Assert.Equal("other", gui.Gui.Focus.CurrentFocusedId);
+    }
+
+    [Fact]
     public void SaysSoWhenItsDocumentIsClosed()
     {
         var document = Open("a.txt", "hello");

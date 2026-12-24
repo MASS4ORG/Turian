@@ -157,6 +157,27 @@ public sealed class CodeFileRoutingTests : IDisposable
         Assert.Empty(kind.Opened);
     }
 
+    /// <summary>A file of no known type that only a fallback kind claims follows the same preference.</summary>
+    [Theory]
+    [InlineData("Config.yaml")]
+    [InlineData("Dockerfile")]
+    public async Task AFileOnlyTheFallbackClaimsFollowsTheEditorPreference(string name)
+    {
+        var kind = new FakeDocumentKind { Extension = "", IsFallback = true };
+        registrations.Add(harness.Kinds.Add(kind));
+        var path = Write(name);
+        ChooseIde();
+
+        Assert.Equal(AssetActivation.ExternalProgram, harness.Opener.Open(path, null));
+        Assert.True(await Eventually(() => ide.Opened.Count == 1));
+        Assert.Empty(kind.Opened);
+
+        ChooseBuiltIn();
+
+        Assert.Equal(AssetActivation.Edit, harness.Opener.Open(path, null));
+        Assert.Single(kind.Opened);
+    }
+
     /// <summary>A read-only file is never handed to an IDE that could write it; it opens read-only in the studio.</summary>
     [Fact]
     public void BrowserShowsAReadOnlyFileInTheStudioNotTheIde()

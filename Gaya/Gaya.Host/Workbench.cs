@@ -31,7 +31,6 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
     Dictionary<string, PanelDescriptor> descriptors;
 
     int panelsRevision;
-    bool paletteOpen;
     int styleSheetsVersion = -1;
     Gui? styledGui;
     ThemeTokens? styledTheme;
@@ -189,6 +188,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
     {
         app.Documents.ActivationSwitched -= OnActivationSwitched;
         app.Documents.ClosingDocument -= OnDocumentClosing;
+        app.Documents.Requested -= RevealDocument;
         SaveLayoutIfChanged();
         app.Settings.Save();
         appearanceBridge.Dispose();
@@ -302,20 +302,14 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
 
             using (gui.Node().Expand().ExpandWidth().Direction(Axis.Horizontal).Gap(t.Gap).Enter())
             {
-                if (paletteOpen)
-                {
-                    CommandPalette(gui);
-                }
-                else
-                {
-                    DrawDock(gui);
-                }
+                DrawDock(gui);
             }
 
             StatusBar(gui);
         }
 
         RenderOverlays(gui);
+        CommandPalette(gui);
 
         // Above the panels and below a blocking task.
         notifications.Draw(gui);

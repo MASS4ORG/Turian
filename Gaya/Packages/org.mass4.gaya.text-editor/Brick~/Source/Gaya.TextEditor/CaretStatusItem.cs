@@ -120,7 +120,7 @@ public sealed class CaretStatusItem(Func<TextWorkspaceDocument?> active) : IChro
         [
             (string.Create(CultureInfo.InvariantCulture, $"{line + 1}:{column + 1}"), Position),
         ];
-        if (TextLanguages.NameOf(document.LanguageId) is { } language)
+        if (FileLanguages.NameOf(document.LanguageId) is { } language)
         {
             parts.Add((language, Language));
         }

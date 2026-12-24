@@ -59,6 +59,65 @@ public sealed class WorkspaceDocumentsTests : IDisposable
         Assert.Empty(documents.Tabs);
     }
 
+    /// <summary>A fallback kind registered first loses to a later kind that claims the file.</summary>
+    [Fact]
+    public async Task AFallbackKindComesAfterTheOthers()
+    {
+        var fallback = Substitute.For<IWorkspaceDocumentKind>();
+        fallback.IsFallback.Returns(true);
+        fallback.CanOpen(Arg.Any<string>()).Returns(true);
+        using var owner = new WorkspaceDocuments(new ServiceCollection().AddSingleton(fallback)
+            .AddSingleton<IWorkspaceDocumentKind>(kind).BuildServiceProvider(), new DocumentService(),
+            NullLogger.Instance);
+
+        Assert.True(await owner.OpenAsync(Touch("a.txt"), cancellation: TestContext.Current.CancellationToken));
+
+        Assert.Single(kind.Opened);
+        fallback.DidNotReceive().Open(Arg.Any<DocumentOpenContext>());
+    }
+
+    /// <summary>Ctrl+Tab and Ctrl+Shift+Tab walk the tabs in order, going around, and need two of them.</summary>
+    [Fact]
+    public void TabCommandsGoAroundTheTabs()
+    {
+        using var app = PluginHost.Load([typeof(GayaShellPlugin).Assembly], NullLogger.Instance);
+        var next = app.Commands.Find(ShellCommands.NextDocument)!;
+        var previous = app.Commands.Find(ShellCommands.PreviousDocument)!;
+        var owner = app.Services.GetRequiredService<WorkspaceDocuments>();
+        Assert.False(next.CanExecute!(app.Services));
+        foreach (var name in new[] { "a", "b", "c" })
+        {
+            var document = new FakeDocument(name, Path.Combine(root, name));
+            Assert.True(owner.OpenTab(name, _ => document));
+        }
+
+        Assert.True(next.CanExecute(app.Services));
+        next.Execute(app.Services);
+        Assert.Equal("a", owner.Active!.Id);
+        previous.Execute(app.Services);
+        Assert.Equal("c", owner.Active!.Id);
+        previous.Execute(app.Services);
+        Assert.Equal("b", owner.Active!.Id);
+        Assert.Equal("Ctrl+Tab", app.Shortcuts.DisplayFor(ShellCommands.NextDocument));
+        Assert.Equal("Ctrl+Shift+Tab", app.Shortcuts.DisplayFor(ShellCommands.PreviousDocument));
+    }
+
+    /// <summary>The neighbour arithmetic wraps, needs two tabs and starts at an end without an active one.</summary>
+    [Theory]
+    [InlineData(0, 1, 1)]
+    [InlineData(2, 1, 0)]
+    [InlineData(0, -1, 2)]
+    [InlineData(1, -5, 2)]
+    [InlineData(-1, 1, 0)]
+    [InlineData(-1, -1, 2)]
+    public void NeighbourGoesAround(int active, int step, int expected)
+    {
+        string[] tabs = ["a", "b", "c"];
+
+        Assert.Equal(tabs[expected], DocumentTabs.Neighbour(tabs, active < 0 ? null : tabs[active], step));
+        Assert.Null(DocumentTabs.Neighbour(tabs[..1], tabs[0], step));
+    }
+
     /// <summary>Opening a file again, under another spelling of its path, activates the open tab instead of adding one.</summary>
     [Fact]
     public async Task OneTabPerFile()

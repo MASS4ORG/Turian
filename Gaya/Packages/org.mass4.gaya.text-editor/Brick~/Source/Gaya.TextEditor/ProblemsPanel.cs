@@ -8,11 +8,14 @@ public enum ProblemScope
 
     /// <summary>Every file of the workspace.</summary>
     Solution,
+
+    /// <summary>What the newest build, run or test printed.</summary>
+    Build,
 }
 
 /// <summary>
-/// Lists the problems of the active file or of the whole solution, grouped by file or by rule; a double click opens the
-/// place through the host's source opener.
+/// Lists the problems of the active file, of the whole solution or of the last build, grouped by file or by rule; a
+/// double click opens the place through the host's source opener.
 /// </summary>
 public sealed partial class ProblemsPanel : IPanel
 {
@@ -22,6 +25,7 @@ public sealed partial class ProblemsPanel : IPanel
     const string TreeId = PanelId + "/tree";
 
     readonly ProblemsModel model;
+    readonly BuildProblems compiler;
     readonly ProblemsSettings settings;
     readonly ISourceOpener? opener;
     readonly ILogger logger;
@@ -33,7 +37,7 @@ public sealed partial class ProblemsPanel : IPanel
     readonly TreeViewState tree = new() { MultiSelect = true, DefaultExpandedDepth = int.MaxValue };
     readonly List<TreeItem> items = [];
     IReadOnlyList<ProblemRow> rows = [];
-    (int Version, ProblemScope Scope, ProblemsViewOptions Options)? built;
+    (int Version, int Compiled, ProblemScope Scope, ProblemsViewOptions Options)? built;
     ProblemScope scope;
     ProblemScope shownScope;
     bool shownDetails;
@@ -51,14 +55,16 @@ public sealed partial class ProblemsPanel : IPanel
     /// <param name="documents">The open documents, whose text the details show.</param>
     /// <param name="preferences">The code font of the details.</param>
     /// <param name="browse">Opens a rule's help page; null uses the system's browser.</param>
+    /// <param name="compiler">What the last build printed; null lists nothing on its tab.</param>
     public ProblemsPanel(ProblemsModel model, ISourceOpener? opener, ILogger logger, ProblemsSettings? settings = null,
         IEditorSettings? store = null, INotifications? notifications = null, OpenTextDocuments? documents = null,
-        TextEditorPreferences? preferences = null, Action<Uri>? browse = null)
+        TextEditorPreferences? preferences = null, Action<Uri>? browse = null, BuildProblems? compiler = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         (this.model, this.opener, this.logger) = (model, opener, logger);
         (this.store, this.notifications, this.documents) = (store, notifications, documents);
         this.settings = settings ?? new ProblemsSettings();
+        this.compiler = compiler ?? new BuildProblems();
         this.browse = browse ?? Browse;
         details = new ProblemDetails(documents, preferences ?? new TextEditorPreferences());
     }
@@ -138,6 +144,7 @@ public sealed partial class ProblemsPanel : IPanel
     {
         CompleteOpen();
         model.Update();
+        compiler.Update();
         if (scope != shownScope)
         {
             shownScope = scope;
@@ -149,20 +156,20 @@ public sealed partial class ProblemsPanel : IPanel
 
         shownDetails = settings.Details;
         running = model.Analysis.State == AnalysisState.Running;
-        var wanted = (model.Version, shownScope, settings.Options);
+        var wanted = (model.Version, compiler.Version, shownScope, settings.Options);
         if (wanted != built)
         {
             built = wanted;
-            Build();
+            BuildRows();
         }
 
         if (shownDetails)
         {
-            details.Prepare(gui, Selected?.Entry, model.Version);
+            details.Prepare(gui, Selected?.Entry, model.Version + compiler.Version);
         }
     }
 
-    void Build()
+    void BuildRows()
     {
         rows = ProblemsView.Build(Scoped(shownScope), settings.Options);
         items.Clear();
@@ -179,9 +186,12 @@ public sealed partial class ProblemsPanel : IPanel
         }
     }
 
-    IReadOnlyList<ProblemGroup> Scoped(ProblemScope which) => which == ProblemScope.Solution
-        ? model.Groups
-        : model.ActiveFile is { } file ? [file] : [];
+    IReadOnlyList<ProblemGroup> Scoped(ProblemScope which) => which switch
+    {
+        ProblemScope.Solution => model.Groups,
+        ProblemScope.Build => compiler.Groups,
+        _ => model.ActiveFile is { } file ? [file] : [],
+    };
 
     static Action<Gui>? IconFor(DiagnosticSeverity? severity)
     {

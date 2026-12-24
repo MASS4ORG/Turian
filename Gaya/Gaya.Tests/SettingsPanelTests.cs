@@ -370,6 +370,86 @@ public sealed class SettingsPanelTests
         Assert.Null(Find(gui.RootNode!, "settings/layered/field0/editor"));
     }
 
+    /// <summary>
+    /// A text-to-text map is edited as rows instead of being drawn as its type name; adding, typing and removing store
+    /// a new dictionary, and an empty or taken key stays on screen without reaching the settings.
+    /// </summary>
+    [Fact]
+    public void TextMapsAreEditedAsRows()
+    {
+        using var app = PluginHost.Load([], NullLogger.Instance);
+        foreach (var page in app.Settings.Pages.ToArray())
+        {
+            app.Settings.Remove(page.Id);
+        }
+
+        var target = new MapPage { Names = new(StringComparer.OrdinalIgnoreCase) { ["Jenkinsfile"] = "a" } };
+        app.Settings.Register(target);
+        var original = target.Names;
+        var panel = app.Panels.All.Single(static p => p.Id == ShellPanels.Settings).Factory(app.Services);
+        var input = Substitute.For<IInputHandler>();
+        input.MousePosition.Returns(new Vector2(-1));
+        var gui = new Gui { Input = input };
+        using var surface = SKSurface.Create(new SKImageInfo(1000, 800));
+        var font = Font.FromFamilyName("sans-serif", 14);
+        void Frame() => WorkbenchFrame.Render(gui, surface, font, panel.Render);
+        void Click(string id)
+        {
+            var at = Find(gui.RootNode!, id)!.Rect.Center;
+            input.MousePosition.Returns(at);
+            input.PrevMousePosition.Returns(at);
+            input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+            input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+            Frame();
+            input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+            input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
+            input.IsMouseButtonUp(GMouseButton.Left).Returns(true);
+            Frame();
+            input.IsMouseButtonUp(GMouseButton.Left).Returns(false);
+            Frame();
+        }
+
+        void Type(string id, string text)
+        {
+            Click(id);
+            input.GetTypedCharacters().Returns(text);
+            Frame();
+            input.GetTypedCharacters().Returns(string.Empty);
+            Frame();
+        }
+
+        Frame();
+        Frame();
+        const string editor = "settings/maps/field0";
+        Assert.NotNull(Find(gui.RootNode!, editor + "/entry0/key"));
+
+        Click(editor + "/add");
+        Assert.NotNull(Find(gui.RootNode!, editor + "/entry1/key"));
+        Assert.Same(original, target.Names);
+
+        Type(editor + "/entry1/value", "b");
+        Assert.Same(original, target.Names);
+        Type(editor + "/entry1/key", "cs");
+        Assert.NotSame(original, target.Names);
+        Assert.Equal("b", target.Names["cs"]);
+        Assert.Equal(2, target.Names.Count);
+
+        Click(editor + "/add");
+        Type(editor + "/entry2/key", "cs");
+        Assert.Equal("b", target.Names["cs"]);
+        Assert.NotNull(Find(gui.RootNode!, editor + "/entry2/key"));
+
+        Click(editor + "/entry0/remove");
+        Assert.Equal(["cs"], target.Names.Keys);
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    [EditorSetting("Maps", Id = "maps")]
+    sealed class MapPage
+    {
+        public Dictionary<string, string> Names { get; set; } = [];
+    }
+
     static LayoutNode? Find(LayoutNode node, string id)
     {
         if (node.Id == id)

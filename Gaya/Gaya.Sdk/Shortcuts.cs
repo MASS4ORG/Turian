@@ -484,6 +484,21 @@ public static class ShellCommands
 
     /// <summary>Asks for a file and opens it, a solution or project file making its folder the workspace.</summary>
     public const string OpenFile = "gaya.shell.openFile";
+
+    /// <summary>Asks for a file of the workspace by name and opens it.</summary>
+    public const string GoToFile = "gaya.shell.goToFile";
+
+    /// <summary>Activates the document tab after the active one, going around at the end.</summary>
+    public const string NextDocument = "gaya.shell.nextDocument";
+
+    /// <summary>Activates the document tab before the active one, going around at the start.</summary>
+    public const string PreviousDocument = "gaya.shell.previousDocument";
+
+    /// <summary>Closes the active document tab, also while its text has the keyboard.</summary>
+    public const string CloseDocument = "gaya.file.closeDocument";
+
+    /// <summary>Closes the active document tab from outside a text field, where the same keys cut text.</summary>
+    public const string CloseTab = "gaya.shell.closeTab";
 }
 
 /// <summary>Ids of the chrome the workbench itself contributes, before any plugin is configured.</summary>

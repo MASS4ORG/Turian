@@ -209,6 +209,32 @@ public sealed class ProjectChromeTests
         }
     }
 
+    /// <summary>The project selector accepts a folder without assets and opens it as the workspace.</summary>
+    [Fact]
+    public void OpenProjectAcceptsAnyFolder()
+    {
+        var root = Directory.CreateTempSubdirectory("turian-plain-folder-").FullName;
+        try
+        {
+            using var harness = new Harness();
+            harness.Context.Commands.ReceivedCalls()
+                .Select(call => call.GetArguments().FirstOrDefault()).OfType<CommandDescriptor>()
+                .Single(command => command.Id == "gaya.turian.openProject").Execute(harness.Services);
+            var dialog = harness.Services.GetRequiredService<FileDialogChrome>();
+            var request = ((FileDialogState)typeof(FileDialogChrome)
+                .GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(dialog)!).Request!;
+
+            Assert.Null(request.Validate!(root));
+            request.OnComplete!(root);
+
+            Assert.Equal(root, harness.Services.GetRequiredService<IWorkspaceContext>().RootPath);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     /// <summary>Product names take priority over project titles and directory fallbacks.</summary>
     [Theory]
     [InlineData("Game Title", "Folder title", "Game Title")]

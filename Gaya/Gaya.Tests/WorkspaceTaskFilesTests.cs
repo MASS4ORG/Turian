@@ -80,15 +80,33 @@ public sealed class WorkspaceTaskFilesTests : IDisposable
     {
         first.Write(".gaya/tasks.json", One("one"));
         second.Write(".gaya/tasks.json", One("two"));
-        using var files = Follow(first);
+        using var release = new ManualResetEventSlim(true);
+        var root = first.Root;
+        var switcher = 0;
+        var context = Substitute.For<IWorkspaceContext>();
+        context.RootPath.Returns(_ =>
+        {
+            // Holds the reload on the other thread back until the dropped result was seen.
+            if (switcher != 0 && Environment.CurrentManagedThreadId != switcher)
+            {
+                Assert.True(release.Wait(TimeSpan.FromSeconds(60)));
+            }
+
+            return root;
+        });
+        using var files = new WorkspaceTaskFiles(context, NullLogger.Instance, Settle);
+        files.Changed += () => Interlocked.Increment(ref changes);
         files.Reload();
         Assert.Equal("one", Assert.Single(files.Current.Tasks).Label);
 
-        workspace.Set(second.Root, new Dictionary<string, string>());
+        release.Reset();
+        switcher = Environment.CurrentManagedThreadId;
+        root = second.Root;
+        context.Changed += Raise.Event<Action>();
 
         Assert.Same(WorkspaceTaskFileResult.None, files.Current);
-        await Until(() => files.Current.Tasks is [{ Label: "two" }]);
-        Assert.True(Volatile.Read(ref changes) > 0);
+        release.Set();
+        await Until(() => files.Current.Tasks is [{ Label: "two" }] && Volatile.Read(ref changes) > 0);
     }
 
     /// <summary>A change in the folder that was left does not reach the service that now follows another one.</summary>

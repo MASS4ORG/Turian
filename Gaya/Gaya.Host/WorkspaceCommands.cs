@@ -2,10 +2,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Gaya.Host;
 
-/// <summary>The host's own way into a workspace: the plain folder kind, the opener and the File menu's Open Folder and File.</summary>
+/// <summary>
+/// The host's own way into a workspace: the plain folder kind, the opener and the File menu's Open Folder, Open File
+/// and Go to File.
+/// </summary>
 static class WorkspaceCommands
 {
-    /// <summary>Registers the services, the dialog chrome, the two commands and the Open File shortcut.</summary>
+    /// <summary>Registers the services, the dialog chrome, the three commands and their shortcuts.</summary>
     public static void Register(IServiceCollection services, ILogger logger, ChromeRegistry chrome,
         CommandRegistry commands, MenuRegistry menus, ShortcutService shortcuts)
     {
@@ -27,7 +30,23 @@ static class WorkspaceCommands
         Add(commands, menus, new CommandDescriptor(ShellCommands.OpenFile, L("File: Open File…"),
             static sp => Ask(sp, FileDialogMode.OpenFile, L("Open File")))
         { MenuLabel = L("Open File…") }, 3);
-        shortcuts.Add(new KeyBinding(ShellCommands.OpenFile, KeyboardKey.O, KeyModifiers.Ctrl));
+        shortcuts.Add(new KeyBinding(ShellCommands.OpenFile, KeyboardKey.O, KeyModifiers.Ctrl)
+        { WorksInTextInput = true });
+        RegisterGoToFile(services, logger, chrome, commands, menus, shortcuts);
+    }
+
+    static void RegisterGoToFile(IServiceCollection services, ILogger logger, ChromeRegistry chrome,
+        CommandRegistry commands, MenuRegistry menus, ShortcutService shortcuts)
+    {
+        services.TryAddSingleton(sp => new GoToFile(sp, logger));
+        chrome.Register(new ChromeDescriptor("gaya.shell.goToFile", ChromeSlot.Overlay,
+            static sp => sp.GetRequiredService<GoToFile>()));
+        Add(commands, menus, new CommandDescriptor(ShellCommands.GoToFile, L("File: Go to File…"),
+            static sp => sp.GetRequiredService<GoToFile>().Open(),
+            static sp => sp.GetRequiredService<IWorkspaceContext>().RootPath is not null)
+        { MenuLabel = L("Go to File…") }, 4);
+        shortcuts.Add(new KeyBinding(ShellCommands.GoToFile, KeyboardKey.P, KeyModifiers.Ctrl)
+        { WorksInTextInput = true });
     }
 
     static void Add(CommandRegistry commands, MenuRegistry menus, CommandDescriptor command, int order)
