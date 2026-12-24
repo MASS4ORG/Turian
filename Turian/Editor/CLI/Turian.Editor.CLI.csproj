@@ -32,6 +32,7 @@
 
     <!-- External libraries -->
     <ItemGroup>
+        <PackageReference Include="SkiaSharp" Version="4.159.0" />
         <PackageReference Include="System.CommandLine" Version="3.0.1" />
         <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
