@@ -24,31 +24,36 @@
     "ExecutableTarget": {
       "type": "string",
       "enum": [
-        "BuildExamples",
         "CheckNewCommits",
         "CheckSharedBuild",
         "Clean",
-        "CleanExamples",
         "Compile",
-        "CreateExamplesReadme",
+        "CompileShaders",
+        "ContainerBuild",
+        "ContainerPush",
         "CreateReleaseCommit",
         "CreateReleaseTag",
+        "DebianPackage",
+        "Flatpak",
         "GitHubCreateRelease",
         "GitHubCreateTag",
         "GitLabCreateRelease",
         "GitLabCreateTag",
         "Pack",
-        "PackageExamples",
+        "PackageSmokeTest",
         "PackNuGet",
         "Publish",
-        "PublishExamples",
         "PushNuGet",
         "Restore",
         "ShowCurrentVersion",
         "Test",
         "TestReport",
         "UpdateChangelog",
-        "UpdateProjectVersions"
+        "UpdateProjectVersions",
+        "WindowsInstaller",
+        "WindowsInstallerTest",
+        "WingetManifest",
+        "WingetValidate"
       ]
     },
     "Verbosity": {
@@ -126,20 +131,13 @@
           "type": "string",
           "description": "Config to build (default set by the project)"
         },
-        "ExampleRuntimes": {
-          "type": "array",
-          "description": "Runtime identifiers for examples (default: win-x64,linux-x64)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "ExamplesOutputDirectory": {
+        "ContainerRegistries": {
           "type": "string",
-          "description": "Examples output directory (default: ./examples-output)"
+          "description": "Comma-separated image repositories to tag/push, e.g. ghcr.io/mass4org/turian-cli"
         },
         "GithubRepository": {
           "type": "string",
-          "description": "GitHub owner/repo path (default: MASS4ORG/Guinevere)"
+          "description": "GitHub owner/repo path (default: MASS4ORG/Turian)"
         },
         "GithubToken": {
           "type": "string",
@@ -148,12 +146,16 @@
         },
         "GitlabProjectPath": {
           "type": "string",
-          "description": "GitLab group/project path (default: MASS4ORG/guinevere)"
+          "description": "GitLab group/project path (default: MASS4ORG/Turian)"
         },
         "GitlabToken": {
           "type": "string",
           "description": "GitLab personal/project access token with api + write_repository scope. Omit to skip pushing/releasing to GitLab",
           "default": "Secrets must be entered via 'nuke :secrets [profile]'"
+        },
+        "NoLocalPackages": {
+          "type": "boolean",
+          "description": "Build against the published packages, ignoring local checkouts from Directory.Build.local.props"
         },
         "NuGetApiKey": {
           "type": "string",
@@ -163,6 +165,10 @@
         "NuGetSource": {
           "type": "string",
           "description": "NuGet feed to push to (default: nuget.org)"
+        },
+        "PackagingDryRun": {
+          "type": "boolean",
+          "description": "Generate platform package manifests with a placeholder URL and without publishing"
         },
         "PublishDirectory": {
           "type": "string",
@@ -203,9 +209,25 @@
           "type": "boolean",
           "description": "skip-coverage (default: false): run the tests without instrumenting them; TestReport needs coverage"
         },
+        "SkipE2E": {
+          "type": "boolean",
+          "description": "skip-e2e (default: false): leave out the slow end-to-end tests, for quick local iteration"
+        },
+        "SkipShaders": {
+          "type": "boolean",
+          "description": "skip-shaders (default: false)"
+        },
         "Solution": {
           "type": "string",
           "description": "Path to a solution file that is automatically loaded"
+        },
+        "SpirVVersion": {
+          "type": "string",
+          "description": "spirv-version (default: spv1.5)"
+        },
+        "WingetInstallerUrl": {
+          "type": "string",
+          "description": "Public HTTPS URL of the Windows installer, used in generated Winget manifests"
         }
       }
     },
