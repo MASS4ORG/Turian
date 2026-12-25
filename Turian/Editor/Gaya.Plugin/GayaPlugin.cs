@@ -3,22 +3,24 @@ namespace Gaya.Plugin.Turian;
 /// <summary>
 /// Built-in plugin that turns the bare Gaya workbench into the Turian game studio: the scene
 /// tree, inspector and output panels, plus their menu entries. It registers the framework-agnostic
-/// controllers from <c>Turian.Editor.Core</c> and opens the project named by <c>--project</c>.
+/// controllers from <c>Turian.Editor.Core</c> and the Turian project workspace kind the host opens a launch target with.
 /// </summary>
 [Plugin("gaya.turian", "Turian Game Studio")]
 public sealed class GayaPlugin : IPlugin
 {
-    IReadOnlyList<string> args = [];
-
     // Set on the thread that swaps the user assembly; the open scenes are rebuilt on the UI thread in Tick.
     volatile bool openScenesStale;
+
+    // Null until the services exist; the settings pages are registered before that.
+    SettingsService? project;
+
+    bool HasProject() => project?.HasSettings == true;
 
     /// <inheritdoc />
     public void Configure(IPluginContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        args = context.CommandLineArgs;
         RegisterServices(context);
         RegisterDocumentFollowers(context);
         RegisterLivePlugins(context);
@@ -33,21 +35,28 @@ public sealed class GayaPlugin : IPlugin
         StudioCommands.RegisterTests(context);
         StudioCommands.RegisterNewScene(context);
         PanelCommands.Register(context);
+        TabCommands.Register(context);
     }
 
 
-    static void RegisterServices(IPluginContext context)
+    void RegisterServices(IPluginContext context)
     {
         context.Services.AddEditorServices(context.Logger);
         context.Services.AddSingleton(_ => new StudioPlayProcessSession(Environment.ProcessPath,
             LogBuffer.Provider.CreateLogger("Project.Play"), LogBuffer.Provider.CreateLogger("Studio.Play")));
         context.Services.AddSingleton<IUiBlocker, BackgroundTaskUiBlocker>();
+        context.Services.AddSingleton<IBackgroundTasks, StudioBackgroundTasks>();
         context.Services.AddSingleton<GameKeyboardInput>();
         context.Services.AddSingleton<IWindowIdentity, ProjectWindowIdentity>();
         context.Services.AddSingleton<StudioLocalization>();
         context.Services.AddSingleton<SceneTreeAdornmentCatalog>();
         context.Services.AddSingleton<IShellLocalization>(sp => sp.GetRequiredService<StudioLocalization>());
         context.Services.AddSingleton(sp => new ProjectSession(sp, context.Logger));
+        context.Services.AddSingleton<IWorkspaceKind>(sp => new TurianWorkspaceKind(sp, ArgumentValue(context.CommandLineArgs, "--scene")));
+        context.Services.AddSingleton<IUnsavedDocuments, WorkspaceUnsavedDocuments>();
+        context.Services.AddSingleton<IOpenFiles>(static sp => new WorkspaceOpenFiles(sp));
+        context.Services.AddSingleton<IDiffOpener>(static sp => sp.GetRequiredService<AssetWorkspace>());
+        context.Services.AddSingleton<IDocumentTabs>(static sp => sp.GetRequiredService<AssetWorkspace>());
         context.Services.AddSingleton<IBrickApplier>(sp => sp.GetRequiredService<ProjectSession>());
         context.Services.AddSingleton<IProjectEditorBricks>(sp => sp.GetRequiredService<ProjectSession>());
 
@@ -61,12 +70,13 @@ public sealed class GayaPlugin : IPlugin
 
         context.Services.AddSingleton(sp => new UserSettingsBridge(
             sp.GetRequiredService<UserSettingsCatalog>(), context.Settings, context.Logger));
-        context.Services.AddSingleton(_ => new PlatformSettingsBridge(context.Settings));
+        context.Services.AddSingleton(_ => new PlatformSettingsBridge(context.Settings, HasProject));
 
         context.Services.AddSingleton(sp => new ExternalEditorFieldEditor(
             sp.GetRequiredService<IExternalEditorRegistry>(), sp.GetRequiredService<ExternalEditorLauncher>(),
             new FileDialogProgramPicker(sp.GetRequiredService<FileDialogChrome>()),
-            sp.GetRequiredService<SettingsService>(), sp.GetService<IShellLocalization>()));
+            sp.GetRequiredService<SettingsService>(), sp.GetService<IShellLocalization>(),
+            sp.GetService<AssetWorkspace>()));
         context.Services.AddSingleton(sp => new ExternalEditorBridge(
             sp.GetRequiredService<ExternalEditorSettings>(), sp.GetRequiredService<ExternalEditorLauncher>(),
             sp.GetRequiredService<IEditorSettings>(), sp.GetService<ISettingsFieldEditors>(),
@@ -152,7 +162,9 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<AssetImporter>(),
                 new AssetLabelService(sp.GetRequiredService<AssetImporter>(), sp.GetRequiredService<UndoService>()),
                 sp.GetRequiredService<AssetDatabase>(),
-                sp.GetRequiredService<FileDialogChrome>())));
+                sp.GetRequiredService<FileDialogChrome>(),
+                fileIcons: sp.GetService<IFileIcons>(),
+                terminals: sp.GetService<ITerminals>())));
 
         context.Panels.Register(new PanelDescriptor(
             OutputPanelId, L("Output"), PanelPlacement.Bottom,
@@ -165,7 +177,7 @@ public sealed class GayaPlugin : IPlugin
                 sp.GetRequiredService<StudioLocalization>(),
                 sp.GetRequiredService<OutputRevealService>(),
                 sp.GetRequiredService<FileDialogChrome>(),
-                sp.GetRequiredService<CodeOpener>())));
+                sp.GetRequiredService<ISourceOpener>())));
 
         context.Panels.Register(new PanelDescriptor(
             TasksPanelId, L("Background Tasks"), PanelPlacement.Bottom,
@@ -211,24 +223,24 @@ public sealed class GayaPlugin : IPlugin
     static void RegisterShellChrome(IPluginContext context)
     {
         context.Chrome.Register(new ChromeDescriptor(
-            "gaya.turian.projectSwitcher", ChromeSlot.MenuBar,
+            "gaya.turian.projectSwitcher", ChromeSlot.MenuBarStart,
             static sp => new ProjectSwitcherChrome(
                 sp.GetRequiredService<RecentProjectsSettings>(),
                 sp.GetRequiredService<SettingsService>(),
-                sp.GetRequiredService<ProjectSession>(),
+                sp.GetRequiredService<IWorkspaceOpener>(),
                 sp.GetRequiredService<ICommandDispatcher>(),
                 sp.GetRequiredService<IEditorSettings>(),
                 sp.GetRequiredService<UnsavedChangesGuard>(),
-                sp.GetRequiredService<StudioLocalization>())));
+                sp.GetRequiredService<StudioLocalization>(), sp.GetRequiredService<IWorkspaceContext>())));
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.openCSharpProjectToolbar", ChromeSlot.MenuBar,
-            static sp => new OpenCSharpProjectChrome(
-                sp.GetRequiredService<ICommandDispatcher>(), sp.GetRequiredService<StudioLocalization>())));
+            static sp => new ProjectOnlyChrome(sp.GetRequiredService<SettingsService>(), new OpenCSharpProjectChrome(
+                sp.GetRequiredService<ICommandDispatcher>(), sp.GetRequiredService<StudioLocalization>()))));
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.playToolbar", ChromeSlot.MenuBar,
-            static sp => new PlayToolbarChrome(
+            static sp => new ProjectOnlyChrome(sp.GetRequiredService<SettingsService>(), new PlayToolbarChrome(
                 sp.GetRequiredService<ICommandDispatcher>(),
-                sp.GetRequiredService<PlayModeService>(), sp.GetService<StudioPlayProcessSession>())));
+                sp.GetRequiredService<PlayModeService>(), sp.GetService<StudioPlayProcessSession>()))));
 
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.documentTabs", ChromeSlot.TopBar,
@@ -250,7 +262,7 @@ public sealed class GayaPlugin : IPlugin
             static sp => new TaskBarChrome(
                 sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<IShellHost>(),
                 sp.GetRequiredService<StudioLocalization>()),
-            TaskBarChrome.Height));
+            TaskBarChrome.Height, Weight: 2f));
     }
 
     static void RegisterBrickServices(IPluginContext context)
@@ -269,6 +281,10 @@ public sealed class GayaPlugin : IPlugin
     {
         context.Services.AddSingleton<FileDialogChrome>();
         context.Services.AddSingleton<IEditorSaveDialog>(static sp => sp.GetRequiredService<FileDialogChrome>());
+
+        // The studio's dialog is the application's only one, so the host's default is not drawn beside it.
+        context.Services.AddSingleton<IFileDialogService>(static sp => sp.GetRequiredService<FileDialogChrome>());
+        context.Chrome.Remove(ShellChrome.FileDialog);
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.fileDialog", ChromeSlot.Overlay,
             static sp => sp.GetRequiredService<FileDialogChrome>()));
@@ -292,7 +308,8 @@ public sealed class GayaPlugin : IPlugin
         context.Chrome.Register(new ChromeDescriptor(
             "gaya.turian.notifications", ChromeSlot.Overlay,
             static sp => new NotificationsChrome(
-                sp.GetRequiredService<EditorNotifications>(), sp.GetRequiredService<StudioLocalization>())));
+                sp.GetRequiredService<EditorNotifications>(), sp.GetRequiredService<INotifications>(),
+                sp.GetRequiredService<StudioLocalization>())));
     }
 
     /// <summary>The keybindings editor's id, which the File menu's entry brings to the front.</summary>
@@ -333,7 +350,7 @@ public sealed class GayaPlugin : IPlugin
     /// same way user code declares its own, and is registered as a service so whatever the page
     /// configures can read it.
     /// </summary>
-    static void RegisterSettings(IPluginContext context)
+    void RegisterSettings(IPluginContext context)
     {
         var camera = new EditorCameraSettings();
         var grid = camera.Grid;
@@ -353,6 +370,7 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(camera.Gizmos);
         context.Services.AddSingleton(camera.Tools);
         context.Services.AddSingleton(recent);
+        context.Services.AddSingleton<RecentWorkspaceTracker>();
         context.Services.AddSingleton(language);
         context.Services.AddSingleton(inspector);
         var assetBrowser = new AssetBrowserSettings();
@@ -378,16 +396,16 @@ public sealed class GayaPlugin : IPlugin
         context.Services.AddSingleton(externalEditor);
 
         context.Settings.Register(language);
-        context.Settings.Register(camera);
-        context.Settings.Register(grid);
-        context.Settings.Register(camera.View);
-        context.Settings.Register(camera.Gizmos);
-        context.Settings.Register(camera.Tools);
-        context.Settings.Register(assetBrowser);
-        context.Settings.Register(inspector);
+        context.Settings.Register(camera, HasProject);
+        context.Settings.Register(grid, HasProject);
+        context.Settings.Register(camera.View, HasProject);
+        context.Settings.Register(camera.Gizmos, HasProject);
+        context.Settings.Register(camera.Tools, HasProject);
+        context.Settings.Register(assetBrowser, HasProject);
+        context.Settings.Register(inspector, HasProject);
         context.Settings.Register(recent);
         context.Settings.Register(output);
-        context.Settings.Register(gameView);
+        context.Settings.Register(gameView, HasProject);
         context.Settings.Register(externalEditor);
 
     }
@@ -476,7 +494,7 @@ public sealed class GayaPlugin : IPlugin
         services.GetRequiredService<IEditorSettings>().Save();
     }
 
-    string? ArgumentValue(string name)
+    static string? ArgumentValue(IReadOnlyList<string> args, string name)
     {
         var index = args.ToList().IndexOf(name);
         return index >= 0 && index < args.Count - 1 ? args[index + 1] : null;
@@ -486,6 +504,8 @@ public sealed class GayaPlugin : IPlugin
     public void Start(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        project = services.GetRequiredService<SettingsService>();
 
         // BuildManager publishes a static Instance that AssetImporter's constructor requires, so it
         // has to exist before anything that pulls in the scene tree.
@@ -502,6 +522,8 @@ public sealed class GayaPlugin : IPlugin
 
         services.GetRequiredService<OutputLogBridge>();
         services.GetRequiredService<SceneDocumentBinder>().Attach();
+        services.GetRequiredService<RecentWorkspaceTracker>();
+        services.GetRequiredService<WorkspaceContextPublisher>().Start();
 
         // The followers subscribe before the bridge starts publishing tabs, so none misses an event.
         services.GetRequiredService<PlayingDocument>();
@@ -543,28 +565,8 @@ public sealed class GayaPlugin : IPlugin
                 // Personal values are keyed by the project's own identity, so they follow it when the
                 // folder is renamed or moved. A project without a project asset has no identity yet.
                 editorSettings.BindPersonal(ProjectAsset.Load(project.AssetsAbsoluteDir)?.Id.ToString("D"));
-                var recent = services.GetRequiredService<RecentProjectsSettings>();
-                recent.Add(project.ProjectAbsoluteDir);
-                editorSettings.NotifyChanged("gaya.turian.recentProjects");
-
                 // A standby Play worker is prepared while the project is idle, so Play starts without its setup.
                 services.GetService<StudioPlayProcessSession>()?.KeepWarm(services.GetRequiredService<SettingsService>());
             };
-
-        var projectPath = ProjectBootstrapper.ParseProjectArgument([.. args]);
-        if (projectPath is null)
-        {
-            return;
-        }
-
-        var session = services.GetRequiredService<ProjectSession>();
-        if (args.FirstOrDefault() is "--dump" or "--script")
-        {
-            session.Open(projectPath, ArgumentValue("--scene"));
-        }
-        else
-        {
-            session.QueueOpen(projectPath, ArgumentValue("--scene"));
-        }
     }
 }

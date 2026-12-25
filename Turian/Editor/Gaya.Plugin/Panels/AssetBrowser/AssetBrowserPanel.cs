@@ -37,6 +37,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
     readonly AssetCreationCatalog creation;
     readonly AssetBrowserSettings browserSettings;
     readonly AssetTypeCatalog types;
+    readonly IFileIcons? fileIcons;
+    readonly ITerminals? terminals;
     readonly PrefabAuthoring prefabs;
     readonly AssetFileOperations operations;
     readonly BrickAssetTree brickTree;
@@ -96,6 +98,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
     /// <param name="database">Provides imported thumbnail revision hashes.</param>
     /// <param name="fileDialogs">Selects source files to import into the current folder.</param>
     /// <param name="localization">Translates the panel's text; English when omitted.</param>
+    /// <param name="fileIcons">Chooses the icon of folders and of files whose kind has no icon of its own.</param>
+    /// <param name="terminals">Opens a terminal in a folder; null hides the menu item.</param>
     public AssetBrowserPanel(AssetFileSystem fileSystem, SettingsService settings, AssetOpenService opener,
         AssetInspectionService inspections, NodeInspectorController inspector, AssetRevealService reveal,
         AssetCreationCatalog creation, AssetBrowserSettings browserSettings, IEditorSettings editorSettings,
@@ -103,7 +107,7 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         BricksController bricks, ConfirmDialogChrome confirm, BuildManager build,
         IAssetThumbnailRenderer? thumbnailRenderer = null, AssetImporter? importer = null,
         AssetLabelService? labelService = null, AssetDatabase? database = null, FileDialogChrome? fileDialogs = null,
-        StudioLocalization? localization = null)
+        StudioLocalization? localization = null, IFileIcons? fileIcons = null, ITerminals? terminals = null)
     {
         this.build = build;
         this.localization = localization ?? new StudioLocalization();
@@ -117,6 +121,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         this.creation = creation;
         this.browserSettings = browserSettings;
         this.types = types;
+        this.fileIcons = fileIcons;
+        this.terminals = terminals;
         this.prefabs = prefabs;
         this.operations = operations;
         this.confirm = confirm;
@@ -399,7 +405,8 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
             {
                 if (frameMode != AssetBrowserViewMode.Split)
                 {
-                    rows.Add(new TreeItem(entry.AbsolutePath, DisplayName(entry.AbsolutePath), 1, Icon: IconFor(entry), Tag: entry));
+                    rows.Add(new TreeItem(entry.AbsolutePath, DisplayName(entry.AbsolutePath), 1,
+                        Icon: IconFor(entry, -1), Tag: entry));
                 }
             }
         }

@@ -1,0 +1,32 @@
+{
+  "id": "org.mass4.gaya.ai",
+  "version": "0.1.0",
+  "displayName": "Agent",
+  "description": "Chat with the coding agents installed on this computer, such as Claude Code, Codex and any Agent Client Protocol agent, or with a model API.",
+  "author": "MASS4",
+  "license": "MPL-2.0",
+  "scopes": [
+    "studio"
+  ],
+  "editorOnly": true,
+  "livePlugin": false,
+  "engines": {
+    "gaya": ">=0.0"
+  },
+  "categories": [
+    "gaya:editor"
+  ],
+  "keywords": [
+    "ai",
+    "chat",
+    "agent",
+    "claude",
+    "codex",
+    "acp"
+  ],
+  "roles": {
+    "source": "Brick~/Source",
+    "precast": "Brick~/Precast",
+    "tests": "Brick~/Tests"
+  }
+}

@@ -17,7 +17,8 @@ sealed partial class InspectorPanel
                    .Gap(2f).Enter())
         {
             HeaderLockButton(gui, theme, panelId);
-            HeaderSettingsButton(gui, theme, panelId);
+            headerMenuOpen |= TabMenu.Button(gui, $"{panelId}/settings",
+                new Vector2(theme.Scale(headerMenuWidth), theme.Scale(theme.RowHeight + 32f)), ref headerMenuPosition);
         }
 
         gui.Popup(ref headerMenuOpen,
@@ -45,31 +46,6 @@ sealed partial class InspectorPanel
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())
             {
                 Locked = !Locked;
-            }
-        }
-    }
-
-    void HeaderSettingsButton(Gui gui, ThemeTokens theme, string panelId)
-    {
-        using (gui.Node(theme.Scale(theme.HeaderHeight), -1, $"{panelId}/settings")
-                   .ExpandHeight().AlignContentX(0.5f).AlignContentY(0.5f).Enter())
-        {
-            var interactable = gui.GetInteractable();
-            var hot = interactable.OnHover();
-
-            if (gui.Pass == Pass.Pass2Render && hot)
-            {
-                gui.DrawBackgroundRect(theme.Hover);
-            }
-
-            TabMenu.DrawMenuIcon(gui, theme);
-
-            var anchor = gui.CurrentNode.Rect;
-            if (gui.Pass == Pass.Pass2Render && interactable.OnClick())
-            {
-                headerMenuPosition = TabMenu.Clamp(new Vector2(anchor.X, anchor.Y + anchor.H),
-                    theme.Scale(headerMenuWidth), theme.Scale(theme.RowHeight + 32f), gui.RootNode!.Rect);
-                headerMenuOpen = true;
             }
         }
     }

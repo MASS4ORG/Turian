@@ -158,7 +158,12 @@ public sealed class StudioSettingsStore(ILogger log, string path)
                 snapshots[page.Id] = values;
             }
 
-            file.WriteDocument(document);
+            // Nothing stored and nothing changed: writing would add a file of defaults to the open folder.
+            if (document.Count > 0)
+            {
+                file.WriteDocument(document);
+            }
+
             foreach (var (id, values) in snapshots)
             {
                 restored[id] = values;
@@ -184,7 +189,7 @@ public sealed class StudioSettingsStore(ILogger log, string path)
     void MergePage(JsonObject document, string id, JsonNode values)
     {
         restored.TryGetValue(id, out var baseline);
-        if (JsonNode.DeepEquals(values, baseline) && document.ContainsKey(id))
+        if (baseline is not null && JsonNode.DeepEquals(values, baseline))
         {
             return;
         }

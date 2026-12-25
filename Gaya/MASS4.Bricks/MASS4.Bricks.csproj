@@ -18,10 +18,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="MASS4.Attributes" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Attributes" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
     <ItemGroup>
         <Using Include="MASS4.Attributes"/>
+        <AssemblyMetadata Include="GayaBuiltinPackages" Value="$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../Packages'))"/>
     </ItemGroup>
 </Project>

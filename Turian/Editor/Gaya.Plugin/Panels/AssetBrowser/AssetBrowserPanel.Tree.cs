@@ -22,7 +22,7 @@ sealed partial class AssetBrowserPanel
             label,
             depth,
             entry.IsDirectory,
-            Icon: IconFor(entry),
+            Icon: IconFor(entry, depth),
             Tag: entry));
 
         if (!entry.IsDirectory)
@@ -36,7 +36,12 @@ sealed partial class AssetBrowserPanel
         }
     }
 
-    Action<Gui> IconFor(AssetEntry entry) => gui => DrawPreview(gui, entry,
+    /// <summary>
+    /// Draws a row's icon. The open state is read when the row is drawn, since folding a row does not rebuild the
+    /// rows; a negative depth marks a row that cannot fold.
+    /// </summary>
+    Action<Gui> IconFor(AssetEntry entry, int depth) => gui => DrawPreview(gui, entry,
+        depth >= 0 && entry.IsDirectory && !state.IsCollapsed(entry.AbsolutePath, depth),
         ThemeTokens.Current.Scale(ThemeTokens.Current.RowHeight) - 4f);
 
     void FavoriteCell(Gui gui, TreeItem item)
@@ -51,7 +56,7 @@ sealed partial class AssetBrowserPanel
         if (clicked) { SetFavorites([entry], !favorite); }
     }
 
-    void DrawPreview(Gui gui, AssetEntry entry, float size)
+    void DrawPreview(Gui gui, AssetEntry entry, bool expanded, float size)
     {
         TrackFileDropFolder(gui, entry);
         var image = !entry.IsDirectory
@@ -63,11 +68,43 @@ sealed partial class AssetBrowserPanel
         }
         else
         {
-            DrawAssetIcon(gui, entry, size);
+            DrawAssetIcon(gui, entry, expanded, size);
         }
     }
 
-    void DrawAssetIcon(Gui gui, AssetEntry entry, float size)
+    /// <summary>
+    /// The icon id of an asset that has no preview: a folder or a file whose kind has no icon of its own takes the
+    /// file icon theme's choice, and a kind with its own icon keeps it. Text and script files take the theme's icon
+    /// for their name, and their kind's icon when the theme only has its default file icon.
+    /// </summary>
+    internal string IconIdFor(AssetEntry entry, bool expanded)
+    {
+        var name = Path.GetFileName(entry.AbsolutePath);
+        var type = entry.IsDirectory ? null : types.Resolve(entry.AbsolutePath);
+        var own = type?.DefaultIcon;
+        if (own is not null && own != Icons.AssetFile)
+        {
+            return type!.Id is AssetTypeIds.Text or AssetTypeIds.Script ? ThemedOr(own, name) : own;
+        }
+
+        return entry.IsDirectory
+            ? fileIcons?.ForFolder(name, expanded, entry.ParentPath is null) ?? Icons.AssetFolder
+            : fileIcons?.ForFile(name) ?? Icons.AssetFile;
+    }
+
+    // A name with no extension or language matches nothing, so the theme answers it with its default file icon.
+    string ThemedOr(string typeIcon, string fileName)
+    {
+        if (fileIcons is null)
+        {
+            return typeIcon;
+        }
+
+        var themed = fileIcons.ForFile(fileName);
+        return themed == fileIcons.ForFile("unassociated") ? typeIcon : themed;
+    }
+
+    void DrawAssetIcon(Gui gui, AssetEntry entry, bool expanded, float size)
     {
         if (types.PresentationFor(entry) is { } presentation)
         {
@@ -76,7 +113,11 @@ sealed partial class AssetBrowserPanel
             gui.Icon(presentedIcon, size * 0.8f, GuiColor.FromArgb(color.A, color.R, color.G, color.B));
             return;
         }
-        var icon = entry.IsDirectory ? Icons.AssetFolder : types.Resolve(entry.AbsolutePath)?.DefaultIcon ?? Icons.AssetFile;
+        var icon = IconIdFor(entry, expanded);
+        if (gui.ResolveIcon(icon) is null)
+        {
+            icon = entry.IsDirectory ? Icons.AssetFolder : Icons.AssetFile;
+        }
         gui.ThemedIcon(icon, size * 0.8f, entry.IsDirectory ? 1f : 0.8f);
     }
 

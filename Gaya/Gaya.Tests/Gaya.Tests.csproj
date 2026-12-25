@@ -16,7 +16,7 @@
 
     <!-- Internal libraries -->
     <ItemGroup>
-        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Host/Gaya.Host.csproj" />
+        <ProjectReference Include="../Gaya.Host/Gaya.Host.csproj" />
     </ItemGroup>
 
     <!-- External libraries -->

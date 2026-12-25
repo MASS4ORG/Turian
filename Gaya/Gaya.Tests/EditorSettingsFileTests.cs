@@ -120,6 +120,26 @@ public class EditorSettingsFileTests : IDisposable
         Assert.Equal(2, JsonNode.Parse(File.ReadAllText(path))!["test.language"]!["Language"]!.GetValue<int>());
     }
 
+    /// <summary>Saving pages nobody changed creates no file, so opening a folder leaves it as it was; a change still does.</summary>
+    [Fact]
+    public void UnchangedPagesCreateNoFile()
+    {
+        var settings = new EditorSettings(NullLogger.Instance, path);
+        var page = new LanguagePage();
+        settings.Register(page);
+
+        settings.Save();
+        Assert.False(File.Exists(path));
+
+        page.Language = 2;
+        settings.Save();
+        Assert.Equal(2, JsonNode.Parse(File.ReadAllText(path))!["test.language"]!["Language"]!.GetValue<int>());
+
+        page.Language = 0;
+        settings.Save();
+        Assert.Equal(0, JsonNode.Parse(File.ReadAllText(path))!["test.language"]!["Language"]!.GetValue<int>());
+    }
+
     /// <summary>A malformed preference file remains available for recovery rather than being replaced by defaults.</summary>
     [Theory]
     [InlineData("{broken")]

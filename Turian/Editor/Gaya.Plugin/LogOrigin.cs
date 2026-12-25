@@ -62,9 +62,13 @@ static class LogOrigin
             .ToArray();
     }
 
-    /// <summary>Whether this repository built the assembly: <c>Directory.Build.targets</c> stamps every non-test project.</summary>
+    /// <summary>
+    /// Whether this repository built the assembly: each <c>Directory.Build.targets</c> stamps its non-test projects,
+    /// Turian's with <c>Turian</c> and Gaya's with <c>Gaya</c>.
+    /// </summary>
     static bool IsStudioAssembly(Assembly assembly) =>
-        assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Any(static a => a is { Key: "Mass4.Origin", Value: "Turian" });
+        assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Any(static a => a is { Key: "Mass4.Origin", Value: "Turian" or "Gaya" });
 
     static bool IsCaller(StackFrame frame)
     {

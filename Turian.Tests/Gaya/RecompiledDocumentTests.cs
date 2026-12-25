@@ -10,6 +10,7 @@ public sealed class RecompiledDocumentTests : IDisposable
     const string Plugin = """
         using System;
         using System.IO;
+        using Gaya.Sdk;
         using Turian.Editor.Core;
 
         public sealed class BrickPlugin : Gaya.Sdk.ILivePlugin
@@ -36,7 +37,7 @@ public sealed class RecompiledDocumentTests : IDisposable
 
             public BrickDocument(DocumentOpenContext context) => this.context = context;
 
-            public string Id => context.AssetId.ToString();
+            public string Id => context.DocumentId;
             public string Kind => "test.recompiled";
             public string Title => "menu";
             public string SourcePath => context.SourcePath;

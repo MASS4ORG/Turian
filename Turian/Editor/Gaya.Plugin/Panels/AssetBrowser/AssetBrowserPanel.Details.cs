@@ -159,7 +159,7 @@ sealed partial class AssetBrowserPanel
             using (gui.Node(size, size, "assets/details/icon/" + entry.AbsolutePath)
                        .AlignContent(0.5f, 0.5f).Enter())
             {
-                DrawPreview(gui, entry, size);
+                DrawPreview(gui, entry, false, size);
             }
 
             using (gui.Node().Expand().Enter())

@@ -97,7 +97,7 @@ public sealed class ShellLocalizationRoutingTests
         frame.Workbench.ToggleCommandPalette();
         frame.Draw();
 
-        Assert.Contains("Commands ({0})", shell.Sources);
+        Assert.Contains("Command Palette", shell.Sources);
         Assert.Contains("Area: Name", shell.Sources);
         Assert.Contains("Area", shell.Sources);
         Assert.Contains("Whole: Title", shell.Sources);

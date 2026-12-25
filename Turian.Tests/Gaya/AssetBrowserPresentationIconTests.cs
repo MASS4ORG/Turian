@@ -44,11 +44,11 @@ public sealed class AssetBrowserPresentationIconTests
         { ImageData = valid ? data.ToArray() : [0], Glyph = "R" };
         browser.Field<AssetTypeCatalog>("types").Register(presentation);
         var entry = browser.Entry("a.txt") with { AssetMetadata = new Asset() };
-        browser.Frame(gui => browser.Invoke("DrawAssetIcon", gui, entry, 48f));
+        browser.Frame(gui => browser.Invoke("DrawAssetIcon", gui, entry, false, 48f));
         var icons = browser.Field<Dictionary<string, Icon>>("presentationIcons");
         var icon = Assert.Single(icons).Value;
         Assert.Equal(valid ? IconKind.Image : IconKind.Glyph, icon.Kind);
-        browser.Frame(gui => browser.Invoke("DrawAssetIcon", gui, entry, 48f));
+        browser.Frame(gui => browser.Invoke("DrawAssetIcon", gui, entry, false, 48f));
         Assert.Same(icon, Assert.Single(icons).Value);
     }
 }

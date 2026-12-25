@@ -1,0 +1,21 @@
+{
+  "id": "org.mass4.gaya.text-editor",
+  "version": "0.1.0",
+  "displayName": "Text Editor",
+  "description": "Text and code editor for the Gaya Studio with Language Server Protocol and Debug Adapter Protocol clients.",
+  "author": "MASS4",
+  "license": "MIT",
+  "scopes": ["studio"],
+  "editorOnly": true,
+  "livePlugin": false,
+  "engines": {
+    "gaya": ">=0.0"
+  },
+  "categories": ["gaya:editor"],
+  "keywords": ["text", "editor", "code", "lsp", "dap"],
+  "roles": {
+    "source": "Brick~/Source",
+    "precast": "Brick~/Precast",
+    "tests": "Brick~/Tests"
+  }
+}

@@ -1,7 +1,18 @@
 <Project>
 
-    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+    <!-- Everything Gaya builds with is declared here or below this folder; no file above it is read. -->
+    <PropertyGroup>
+        <SolutionDir Condition="'$(SolutionDir)' == ''">$(MSBuildThisFileDirectory)</SolutionDir>
+        <UseFileScopedNamespaces>true</UseFileScopedNamespaces>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+        <Mass4EnforcedDiagnostics>IDE0011;IDE0001;IDE0002;IDE0004;IDE0005;IDE0018;IDE0044;IDE0062;IDE0250;IDE0251;IDE0320;IDE0370;IDE0380;CA1707;IDE1006</Mass4EnforcedDiagnostics>
+        <!-- The same everywhere: a build that passes locally passes on CI. -->
+        <WarningsAsErrors>$(WarningsAsErrors);$(Mass4EnforcedDiagnostics)</WarningsAsErrors>
+        <AnalysisLevel>10.0</AnalysisLevel>
+    </PropertyGroup>
 
+    <!-- Package metadata. The repository properties name the repository that hosts Gaya today. -->
     <PropertyGroup>
         <Company>MASS4</Company>
         <Product>Gaya</Product>
@@ -16,6 +27,40 @@
         <IncludeSymbols>true</IncludeSymbols>
         <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     </PropertyGroup>
+
+    <!-- Dependency versions shared by every project; a project references these, never a literal. -->
+    <PropertyGroup>
+        <GuinevereVersion Condition="'$(GuinevereVersion)' == ''">7.*</GuinevereVersion>
+        <ExtensionsVersion Condition="'$(ExtensionsVersion)' == ''">11.0.1</ExtensionsVersion>
+    </PropertyGroup>
+
+    <!-- `Directory.Build.local.props` (not committed) points to local checkouts; see Directory.Build.local.props.sample -->
+    <Import Project="$(MSBuildThisFileDirectory)Directory.Build.local.props"
+            Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')"/>
+
+    <!-- `-p:NoLocalPackages=true` ignores every local checkout and builds against the published packages -->
+    <PropertyGroup Condition="'$(NoLocalPackages)' == 'true'">
+        <GuinevereLocalPath></GuinevereLocalPath>
+    </PropertyGroup>
+
+    <!-- With a local checkout available, published-package restores get their own assets file, so a restore with and one without `-p:NoLocalPackages=true` cannot overwrite each other -->
+    <PropertyGroup Condition="'$(NoLocalPackages)' == 'true' And '$(UseArtifactsOutput)' != 'true' And '$(MSBuildProjectExtensionsPath)' == '' And Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')">
+        <RestoreOutputSubfolder>published-packages/</RestoreOutputSubfolder>
+        <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)/obj/$(RestoreOutputSubfolder)</MSBuildProjectExtensionsPath>
+    </PropertyGroup>
+
+    <!-- Checked by Directory.Build.targets before a pack or publish; list each local checkout here -->
+    <PropertyGroup>
+        <UsesLocalPackages Condition="'$(GuinevereLocalPath)' != ''">true</UsesLocalPackages>
+    </PropertyGroup>
+
+    <!-- External libraries included in every project -->
+    <ItemGroup>
+        <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup>
+        <Using Include="JetBrains.Annotations"/>
+    </ItemGroup>
 
     <ItemGroup>
         <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />

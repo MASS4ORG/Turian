@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <RootNamespace>Gaya.Ai.Api</RootNamespace>
+    </PropertyGroup>
+
+    <!-- Internal libraries -->
+    <ItemGroup>
+        <ProjectReference Include="$(GayaDir)Gaya.Sdk/Gaya.Sdk.csproj" Private="false"/>
+        <ProjectReference Include="../Gaya.Ai/Gaya.Ai.csproj" Private="false"/>
+        <ProjectReference Include="../Gaya.Ai.Api/Gaya.Ai.Api.csproj" Private="false"/>
+        <InternalsVisibleTo Include="Gaya.Ai.Api.Tests"/>
+    </ItemGroup>
+
+</Project>

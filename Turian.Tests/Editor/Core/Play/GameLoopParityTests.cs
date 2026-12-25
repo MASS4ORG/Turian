@@ -18,9 +18,12 @@ public sealed class GameLoopParityTests : IDisposable
     [TypeId("e727b2f0-5d23-417f-a8f4-ab883d906626")]
     sealed class TraceProbe : Component
     {
-        public override void OnFixedUpdate(float fixedDeltaTime) => _trace.Add($"OnFixedUpdate dt{fixedDeltaTime:F6}");
-        public override void OnUpdate(float deltaTime) => _trace.Add($"OnUpdate dt{deltaTime:F6}");
-        public override void OnLateUpdate(float deltaTime) => _trace.Add($"OnLateUpdate dt{deltaTime:F6}");
+        public override void OnFixedUpdate(float fixedDeltaTime) =>
+            _trace.Add(FormattableString.Invariant($"OnFixedUpdate dt{fixedDeltaTime:F6}"));
+        public override void OnUpdate(float deltaTime) =>
+            _trace.Add(FormattableString.Invariant($"OnUpdate dt{deltaTime:F6}"));
+        public override void OnLateUpdate(float deltaTime) =>
+            _trace.Add(FormattableString.Invariant($"OnLateUpdate dt{deltaTime:F6}"));
     }
 
     sealed class TraceSubsystem : IGameLoopSubsystem
@@ -30,7 +33,8 @@ public sealed class GameLoopParityTests : IDisposable
         public void Stop() { }
 
         public void Run(GameLoopPhase phase, in LoopTime time) =>
-            _trace.Add($"{phase} t{time.Tick} dt{time.DeltaTime:F6} unscaled{time.UnscaledDeltaTime:F6} a{time.Alpha:F3}");
+            _trace.Add(FormattableString.Invariant(
+                $"{phase} t{time.Tick} dt{time.DeltaTime:F6} unscaled{time.UnscaledDeltaTime:F6} a{time.Alpha:F3}"));
     }
 
     static void AddTrace(IServiceCollection services) =>
@@ -102,41 +106,50 @@ public sealed class GameLoopParityTests : IDisposable
     [Fact]
     public void TheRuntimeAndPlayModeRunTheSamePhases()
     {
-        var exported = Record(() =>
+        var previousCulture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
+        try
         {
-            using var runtime = new Runtime(project);
-            foreach (var frame in Frames)
+            var exported = Record(() =>
             {
-                runtime.Ticker.Tick(frame);
-            }
-
-            runtime.Ticker.StepFrame();
-        });
-
-        var played = Record(() =>
-        {
-            var play = Play();
-            try
-            {
+                using var runtime = new Runtime(project);
                 foreach (var frame in Frames)
                 {
-                    play.Tick(frame);
+                    runtime.Ticker.Tick(frame);
                 }
 
-                play.Pause();
-                play.StepFrame();
-            }
-            finally
-            {
-                play.Stop();
-            }
-        });
+                runtime.Ticker.StepFrame();
+            });
 
-        // 1 + 3 + 0 + 1 + 8 (capped, backlog retained) ticks, then the frame step's one.
-        Assert.Contains(exported, static entry => entry.StartsWith("TickCompleted t14 ", StringComparison.Ordinal));
-        Assert.Contains(exported, static entry => entry.StartsWith("AfterFixedTicks t13 ", StringComparison.Ordinal)
-            && entry.EndsWith("a1.000", StringComparison.Ordinal));
-        Assert.Equal(exported, played);
+            var played = Record(() =>
+            {
+                var play = Play();
+                try
+                {
+                    foreach (var frame in Frames)
+                    {
+                        play.Tick(frame);
+                    }
+
+                    play.Pause();
+                    play.StepFrame();
+                }
+                finally
+                {
+                    play.Stop();
+                }
+            });
+
+            // 1 + 3 + 0 + 1 + 8 (capped, backlog retained) ticks, then the frame step's one.
+            Assert.Contains(exported, static entry => entry.StartsWith("TickCompleted t14 ", StringComparison.Ordinal));
+            Assert.Contains(exported, static entry => entry.StartsWith("AfterFixedTicks t13 ", StringComparison.Ordinal)
+                && entry.EndsWith("a1.000", StringComparison.Ordinal));
+            Assert.Equal(exported, played);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     /// <summary>
@@ -194,13 +207,13 @@ public sealed class GameLoopParityTests : IDisposable
         });
 
         Assert.Equal([
-            $"BeginFrame t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000",
-            $"AfterFixedTicks t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000",
-            $"OnUpdate dt{0d:F6}",
-            $"Update t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000",
-            $"OnLateUpdate dt{0d:F6}",
-            $"LateUpdate t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000",
-            $"EndFrame t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000",
+            FormattableString.Invariant($"BeginFrame t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000"),
+            FormattableString.Invariant($"AfterFixedTicks t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000"),
+            FormattableString.Invariant($"OnUpdate dt{0d:F6}"),
+            FormattableString.Invariant($"Update t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000"),
+            FormattableString.Invariant($"OnLateUpdate dt{0d:F6}"),
+            FormattableString.Invariant($"LateUpdate t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000"),
+            FormattableString.Invariant($"EndFrame t1 dt{0d:F6} unscaled{Fixed * 2:F6} a0.000"),
         ], exported);
 
         var play = Play();

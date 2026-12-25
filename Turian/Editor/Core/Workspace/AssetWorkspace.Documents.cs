@@ -5,7 +5,7 @@ public sealed partial class AssetWorkspace
 {
     /// <summary>The contributed kind that edits a source file, or null when asset tabs are what opens it.</summary>
     /// <param name="sourcePath">Absolute path of the source file.</param>
-    public IWorkspaceDocumentKind? KindFor(string sourcePath) => kinds.KindFor(sourcePath);
+    public IWorkspaceDocumentKind? KindFor(string sourcePath) => types.KindFor(sourcePath);
 
     static Asset? LoadMetadata(string sourcePath)
     {
@@ -20,20 +20,41 @@ public sealed partial class AssetWorkspace
         }
     }
 
-    AssetWrapper? OpenContributed(IWorkspaceDocumentKind kind, string path, Guid assetId, bool readOnly)
+    // A file without metadata is no asset: its id comes from its path.
+    AssetWrapper? OpenFile(IWorkspaceDocumentKind kind, string path, bool readOnly)
     {
-        if (Find(assetId.ToString()) is { } open)
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        return OpenContributed(kind, path, DocumentIds.ForFile(path), readOnly || IsDependency(path));
+    }
+
+    // A solution can hold projects outside its folder, so out there only what tools put on the machine is for reading:
+    // restored packages, and what is in Gaya's own folder, such as the sources a language server decompiles.
+    bool IsDependency(string path)
+    {
+        string?[] open = [settings.Settings?.ProjectAbsoluteDir, services?.GetService<IWorkspaceContext>()?.RootPath];
+        return !open.Any(folder => !string.IsNullOrWhiteSpace(folder) && DocumentIds.IsInside(folder, path))
+            && (DocumentIds.IsInside(BrickNuGetRestore.DefaultPackagesFolder(), path)
+                || DocumentIds.IsInside(MASS4.Bricks.GayaConfig.Directory, path));
+    }
+
+    AssetWrapper? OpenContributed(IWorkspaceDocumentKind kind, string path, string documentId, bool readOnly)
+    {
+        if (Find(documentId) is { } open)
         {
             Activate(open);
             return open;
         }
 
         var isReadOnly = readOnly || IsReadOnlySource(path);
-        var documentHistory = CreateHistory(assetId);
+        var documentHistory = CreateHistory(DocumentIds.HistoryKey(documentId));
         IWorkspaceDocument opened;
         try
         {
-            opened = kind.Open(new DocumentOpenContext(path, assetId, isReadOnly, documentHistory))
+            opened = kind.Open(new DocumentOpenContext(path, documentId, isReadOnly, documentHistory))
                      ?? throw new InvalidOperationException($"{kind.Id} returned no document.");
         }
         catch (Exception ex)
@@ -43,7 +64,7 @@ public sealed partial class AssetWorkspace
             return null;
         }
 
-        var origin = new ContributedOrigin(kind, path, assetId, readOnly);
+        var origin = new ContributedOrigin(kind, path, documentId, readOnly);
         var document = Add(new AssetWrapper(opened, documentHistory, isReadOnly, origin));
         Activate(document);
         return document;

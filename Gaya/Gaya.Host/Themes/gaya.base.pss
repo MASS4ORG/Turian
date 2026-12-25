@@ -186,7 +186,69 @@ $negative = $error;
 $text-selection = $selection;
 $overlay = $scrim;
 
-// The selected tab is filled with the accent, which is also the color Guinevere paints the unsaved dot with
+// Code editor: the tokens Guinevere's editor-* and syntax-* rules read. Color themes override the background and syntax
+// palette; everything else follows the studio tokens above.
+$editor-background = $surface-field;
+$editor-text = $ink;
+$editor-gutter = $editor-background;
+$editor-line-number = mix($editor-background, $ink-mono, 0.45);
+$editor-line-number-active = $editor-text;
+$editor-current-line = mix($editor-background, $editor-text, 0.07);
+$editor-selection = alpha($accent, 0.3);
+$editor-caret = $editor-text;
+$editor-find-match = alpha($warning, 0.4);
+$editor-bracket-match = alpha($ink, 0.2);
+$editor-error = $error;
+$editor-warning = $warning;
+$editor-information = $info;
+$editor-hint = alpha($hint, 0.7);
+$editor-popup = $surface-popup;
+$editor-popup-border = $border;
+$editor-popup-selection = $accent-fill;
+$editor-scrollbar = alpha($ink, 0.25);
+$editor-breakpoint = $error;
+$editor-breakpoint-unverified = $ink-faint;
+$editor-breakpoint-conditional = $warning;
+$editor-breakpoint-disabled = $ink-faint;
+$editor-execution = $warning;
+$editor-execution-line = alpha($warning, 0.22);
+$editor-inlay = $ink-dim;
+$editor-inlay-background = alpha($ink, 0.1);
+$editor-highlight-text = alpha($ink, 0.15);
+$editor-highlight-read = alpha($info, 0.22);
+$editor-highlight-write = alpha($warning, 0.25);
+$editor-code-action = $warning;
+$editor-link = $info;
+$editor-signature-active = $info;
+$editor-added = $created;
+$editor-added-line = alpha($created, 0.15);
+$editor-added-word = alpha($created, 0.35);
+$editor-modified = $modified;
+$editor-modified-line = alpha($modified, 0.15);
+$editor-removed = $deleted;
+$editor-removed-line = alpha($deleted, 0.15);
+$editor-removed-word = alpha($deleted, 0.35);
+$editor-filler = alpha($ink, 0.12);
+// Mid-lightness hues pulled toward the base's mono color, so they stay readable on dark and light bases
+$syntax-keyword = mix(#4090e0, $ink-mono, 0.25);
+$syntax-type = mix(#20a090, $ink-mono, 0.25);
+$syntax-function = mix(#b09030, $ink-mono, 0.25);
+$syntax-string = mix(#c06040, $ink-mono, 0.25);
+$syntax-number = mix(#50a060, $ink-mono, 0.25);
+$syntax-comment = mix(#609050, $ink-mono, 0.2);
+$syntax-preprocessor = mix(#a060c0, $ink-mono, 0.25);
+$syntax-constant = mix(#4090e0, $ink-mono, 0.25);
+
+// Selected tabs and rows are filled with the accent ($selected), so their text takes the on-accent ink
+tabstrip > tab:selected, tabbar > tab:selected, option:selected, tree-row:selected, table-row:selected,
+table-pinned:selected, file-row:selected, file-place:selected {
+    background-color = $selected;
+    color = $ink-on-accent;
+}
+tab:selected tab-close, tree-row:selected tree-detail, tree-row:selected tree-expander {
+    color = $ink-on-accent;
+}
+// Guinevere paints the unsaved dot with the accent, which is also the selected tab's fill
 tab:selected dirty { background-color = $ink-on-accent; }
 
 button.scene-tree-action {

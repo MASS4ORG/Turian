@@ -20,8 +20,8 @@ public sealed class GameLoopPhaseTests
         {
             Last[phase] = time;
             log.Add(phase == GameLoopPhase.AfterFixedTicks
-                ? $"{name}:{phase}:{time.Tick}:{time.Alpha:F2}"
-                : $"{name}:{phase}:{time.Tick}");
+                ? FormattableString.Invariant($"{name}:{phase}:{time.Tick}:{time.Alpha:F2}")
+                : FormattableString.Invariant($"{name}:{phase}:{time.Tick}"));
         }
     }
 
@@ -126,6 +126,27 @@ public sealed class GameLoopPhaseTests
         loop.Ticker.Tick(Fixed / 2);
         Assert.Contains("first:TickCompleted:1", log);
         Assert.Contains("first:AfterFixedTicks:1:0.00", log);
+    }
+
+    /// <summary>Trace values use invariant decimal separators under cultures that format decimals with commas.</summary>
+    [Fact]
+    public void PhaseTraceFormattingIsCultureInvariant()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
+            var log = new List<string>();
+            using var loop = new Loop(null, App(_ => new First(log)));
+
+            loop.Ticker.Tick(Fixed / 2);
+
+            Assert.Contains("first:AfterFixedTicks:0:0.50", log);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     /// <summary>

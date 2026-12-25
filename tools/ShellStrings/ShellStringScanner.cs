@@ -64,7 +64,8 @@ static class ShellStringScanner
 {
     /// <summary>The directories, relative to the repository root, whose C# files are scanned.</summary>
     public static readonly IReadOnlyList<string> Directories =
-        ["Turian/Editor", "Turian/Engine", "Turian/Packages", "Gaya/Gaya.Host", "Gaya/Gaya.Packages.Editor"];
+        ["Turian/Editor", "Turian/Engine", "Turian/Packages", "Gaya/Gaya.Host", "Gaya/Gaya.Packages.Editor",
+            "Gaya/Packages/org.mass4.gaya.git/Brick~/Source"];
 
     /// <summary>
     /// The command line tool's folder: it logs to its own console in its own process, so its messages never reach Output.

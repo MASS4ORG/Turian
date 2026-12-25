@@ -28,6 +28,11 @@ public sealed class DocumentService : IDocumentService
     /// <summary>Raised before <see cref="ActiveChanged"/>, so the workbench has switched before any host handler runs.</summary>
     internal event Action<IDocument?>? ActivationSwitched;
 
+    /// <summary>
+    /// Raised after a document was asked for by opening or activating it, even when it was active already.
+    /// </summary>
+    internal event Action<IDocument>? Requested;
+
     /// <summary>Raised before <see cref="Closed"/>, so the workbench has released the document's panels first.</summary>
     internal event Action<IDocument>? ClosingDocument;
 
@@ -49,6 +54,7 @@ public sealed class DocumentService : IDocumentService
         }
 
         SetActive(existing ?? document);
+        Requested?.Invoke(existing ?? document);
     }
 
     /// <inheritdoc />
@@ -60,6 +66,7 @@ public sealed class DocumentService : IDocumentService
         }
 
         SetActive(document);
+        Requested?.Invoke(document);
         return true;
     }
 

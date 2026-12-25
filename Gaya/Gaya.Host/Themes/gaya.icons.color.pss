@@ -13,7 +13,11 @@ icon#play\.restart, icon#play\.step { color = $info; }
 icon#ui\.revert { color = $info; }
 icon#ui\.close { color = $error; }
 icon#ui\.favorite { color = $warning; }
+icon#ui\.favorited { color = $warning; }
+icon#log\.suggestion { color = $success; }
 icon#ui\.lock, icon#ui\.unlock { color = $ink-dim; }
+icon#ai\.claude { color = #D97757; }
+icon#ai\.gemini { color = #4893FC; }
 
 icon#asset\.folder { color = $folder; }
 icon#asset\.scene { color = $info; }
@@ -23,3 +27,19 @@ icon#asset\.model { color = $warning; }
 icon#asset\.script { color = $info; }
 icon#asset\.ui-document { color = $accent; }
 icon#asset\.style-sheet { color = $warning; }
+
+icon#asset\.folder-open, icon#folder\.root { color = $folder; }
+icon#folder\.git { color = $warning; }
+icon#folder\.github, icon#folder\.config, icon#folder\.build { color = $ink-dim; }
+icon#folder\.vscode, icon#folder\.src { color = $info; }
+icon#folder\.tests { color = $success; }
+icon#folder\.docs, icon#folder\.packages, icon#folder\.assets { color = $warning; }
+
+icon#file\.csharp, icon#file\.nuget, icon#file\.markdown, icon#file\.css, icon#file\.typescript { color = $info; }
+icon#file\.powershell, icon#file\.readme, icon#file\.docker, icon#file\.cpp, icon#file\.go { color = $info; }
+icon#file\.solution, icon#file\.project, icon#file\.audio, icon#file\.sql { color = $accent; }
+icon#file\.msbuild, icon#file\.json, icon#file\.xml, icon#file\.javascript { color = $warning; }
+icon#file\.archive, icon#file\.license, icon#file\.rust { color = $warning; }
+icon#file\.yaml, icon#file\.html, icon#file\.video, icon#file\.pdf, icon#file\.git, icon#file\.npm { color = $error; }
+icon#file\.python, icon#file\.shell, icon#file\.batch, icon#file\.csv { color = $success; }
+icon#file\.settings, icon#file\.ini, icon#file\.font, icon#file\.editorconfig { color = $ink-dim; }

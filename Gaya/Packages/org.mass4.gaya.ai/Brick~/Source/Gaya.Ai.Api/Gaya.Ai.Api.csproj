@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <RootNamespace>Gaya.Ai.Api</RootNamespace>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <!-- A subfolder, so the studio does not load these when it starts; the plugin resolves them when needed. -->
+        <StudioPrecastFolder>studio/api</StudioPrecastFolder>
+    </PropertyGroup>
+
+    <!-- Internal libraries -->
+    <ItemGroup>
+        <ProjectReference Include="$(GayaDir)Gaya.Sdk/Gaya.Sdk.csproj" Private="false"/>
+        <ProjectReference Include="$(GayaDir)MASS4.Bricks/MASS4.Bricks.csproj" Private="false"/>
+        <ProjectReference Include="../Gaya.Ai/Gaya.Ai.csproj" Private="false"/>
+        <InternalsVisibleTo Include="Gaya.Ai.Api.Tests"/>
+        <InternalsVisibleTo Include="Gaya.Ai.Api.Plugin"/>
+    </ItemGroup>
+
+    <!-- External libraries -->
+    <ItemGroup>
+        <PackageReference Include="Anthropic" Version="13.25.0"/>
+        <PackageReference Include="Microsoft.Agents.AI" Version="1.29.0"/>
+        <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0"/>
+    </ItemGroup>
+
+    <!-- The dependencies the host does not ship, copied beside the assembly. -->
+    <ItemGroup>
+        <ApiAssembly Include="Anthropic;Google.Protobuf;OpenAI;System.ClientModel;System.Memory.Data"/>
+        <ApiAssembly Include="System.Numerics.Tensors;Microsoft.ML.Tokenizers"/>
+        <ApiAssembly Include="Microsoft.Agents.AI;Microsoft.Agents.AI.Abstractions"/>
+        <ApiAssembly Include="Microsoft.Extensions.AI;Microsoft.Extensions.AI.Abstractions"/>
+        <ApiAssembly Include="Microsoft.Extensions.AI.Evaluation;Microsoft.Extensions.AI.OpenAI"/>
+        <ApiAssembly Include="Microsoft.Extensions.Compliance.Abstractions;Microsoft.Extensions.FileSystemGlobbing"/>
+        <ApiAssembly Include="Microsoft.Extensions.ObjectPool;Microsoft.Extensions.VectorData.Abstractions"/>
+        <StudioPrecast Include="@(ApiAssembly->'$(TargetDir)%(Identity).dll')"/>
+    </ItemGroup>
+
+</Project>

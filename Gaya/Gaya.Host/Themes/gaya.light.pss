@@ -22,3 +22,14 @@ $accent-fill = #dcdcdc;
 $error = #b03030;
 $warning = #9b6c0c;
 $folder = #b08a2e;
+
+// Code editor
+$editor-background = #ffffff;
+$syntax-keyword = #0000ff;
+$syntax-type = #267f99;
+$syntax-function = #795e26;
+$syntax-string = #a31515;
+$syntax-number = #098658;
+$syntax-comment = #008000;
+$syntax-preprocessor = #af00db;
+$syntax-constant = #0000ff;

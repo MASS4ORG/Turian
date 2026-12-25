@@ -36,6 +36,7 @@ public sealed partial class Workbench
     {
         app.Documents.ActivationSwitched += OnActivationSwitched;
         app.Documents.ClosingDocument += OnDocumentClosing;
+        app.Documents.Requested += RevealDocument;
     }
 
     void OnActivationSwitched(IDocument? document)
@@ -53,6 +54,36 @@ public sealed partial class Workbench
         }
 
         ApplyOrDefer(ApplySuspendPolicy);
+    }
+
+    /// <summary>
+    /// Brings the document's own center panel forward when another panel covers it, so asking for a document always
+    /// shows it. A document that already shows one, or whose panels the user closed, changes nothing.
+    /// </summary>
+    void RevealDocument(IDocument document)
+    {
+        if (!ReferenceEquals(document, app.Documents.Active))
+        {
+            return;
+        }
+
+        var own = descriptors.Values.Where(panel => panel.IsDocumentBound && panel.AllowedIn(document.Kind)
+            && PlacementFor(document.Kind, panel) == PanelPlacement.Center && Layout.Contains(panel.Id))
+            .Select(static panel => panel.Id).ToList();
+        if (own.Count == 0)
+        {
+            return;
+        }
+
+        if (maximized is { } current && !own.Contains(current.PanelId))
+        {
+            maximized = null;
+        }
+
+        if (!own.Exists(id => Layout.FindLeaf(id)?.ActivePanelId == id))
+        {
+            Layout.Activate(own[0]);
+        }
     }
 
     void OnDocumentClosing(IDocument document) => ApplyOrDefer(() => ReleaseDocument(document.Id));

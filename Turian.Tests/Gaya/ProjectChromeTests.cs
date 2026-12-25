@@ -4,13 +4,45 @@ namespace Turian.Tests;
 [Collection(SerialTests.Name)]
 public sealed class ProjectChromeTests
 {
-    sealed class Harness : IDisposable
+    /// <summary>Plain folders join the same persisted list and expose the existing new-window and remove actions.</summary>
+    [Fact]
+    public void PlainFoldersAreRememberedAndUseTheSameActions()
+    {
+        var root = Directory.CreateTempSubdirectory("turian-recent-folder-").FullName;
+        try
+        {
+            using var harness = new Harness();
+            using var tracker = harness.Services.GetRequiredService<RecentWorkspaceTracker>();
+            var recent = harness.Services.GetRequiredService<RecentProjectsSettings>();
+            var workspace = harness.Services.GetRequiredService<IWorkspaceContext>();
+            harness.Services.GetRequiredService<IWorkspaceOpener>().Open(root);
+            Assert.Equal([root], recent.Paths);
+            harness.EditorSettings.Received().NotifyChanged("gaya.turian.recentProjects");
+            using var chrome = new ProjectSwitcherChrome(recent, harness.Services.GetRequiredService<SettingsService>(),
+                harness.Services.GetRequiredService<IWorkspaceOpener>(), harness.Commands, harness.EditorSettings,
+                harness.Services.GetRequiredService<UnsavedChangesGuard>(), workspace: workspace);
+            harness.Draw(chrome);
+            harness.Click(chrome, "project-switcher");
+            harness.Click(chrome, $"project-switcher/{root}/new-window");
+            Assert.Equal([root], harness.Launched);
+            harness.Click(chrome, "project-switcher");
+            harness.Click(chrome, $"project-switcher/{root}/remove");
+            Assert.Empty(recent.Paths);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    internal sealed class Harness : IDisposable
     {
         readonly SKSurface surface = SKSurface.Create(new SKImageInfo(900, 600));
         readonly Font font = Font.FromFamilyName("sans-serif", 14);
 
         /// <summary>Creates isolated editor services and records registered commands.</summary>
-        public Harness()
+        /// <param name="interactive">False runs as a script or frame dump does, with no window to wait for.</param>
+        public Harness(bool interactive = true)
         {
             var registrations = new ServiceCollection();
             registrations.AddSingleton<ILogger>(NullLogger.Instance);
@@ -20,6 +52,15 @@ public sealed class ProjectChromeTests
             registrations.AddSingleton(Substitute.For<IShortcutService>());
             registrations.AddSingleton(Substitute.For<IFocusTracker>());
             registrations.AddSingleton(EditorSettings);
+            registrations.AddSingleton<IWorkspaceContext, WorkspaceContext>();
+            registrations.AddSingleton<IWorkspaceKind, FolderWorkspaceKind>();
+            if (!interactive)
+            {
+                registrations.AddSingleton(new ApplicationContext(ApplicationKind.Editor, Interactive: false));
+            }
+
+            registrations.AddSingleton<IWorkspaceOpener>(sp => new WorkspaceOpener(sp.GetServices<IWorkspaceKind>(),
+                sp.GetRequiredService<IWorkspaceContext>(), NullLogger.Instance, null, Launched.Add));
             Context.Services.Returns(registrations);
             Context.Logger.Returns(NullLogger.Instance);
             new GayaPlugin().Configure(Context);
@@ -33,6 +74,8 @@ public sealed class ProjectChromeTests
         public IPluginContext Context { get; } = Substitute.For<IPluginContext>();
         /// <summary>Commands invoked by the project switcher.</summary>
         public ICommandDispatcher Commands { get; } = Substitute.For<ICommandDispatcher>();
+        /// <summary>The paths opened in a new window instead of starting a process.</summary>
+        public List<string> Launched { get; } = [];
         /// <summary>Isolated preferences.</summary>
         public IEditorSettings EditorSettings { get; } = Substitute.For<IEditorSettings>();
         /// <summary>Live editor service provider.</summary>
@@ -79,7 +122,7 @@ public sealed class ProjectChromeTests
             var recent = new RecentProjectsSettings();
             recent.Add(root);
             using var chrome = new ProjectSwitcherChrome(recent, settings,
-                harness.Services.GetRequiredService<ProjectSession>(), harness.Commands, harness.EditorSettings,
+                harness.Services.GetRequiredService<IWorkspaceOpener>(), harness.Commands, harness.EditorSettings,
                 harness.Services.GetRequiredService<UnsavedChangesGuard>());
             harness.Draw(chrome);
             var control = WorkbenchFrame.Descendants(harness.Gui.RootNode!).Single(node => node.Id == "project-switcher");
@@ -119,12 +162,15 @@ public sealed class ProjectChromeTests
             var recent = new RecentProjectsSettings();
             recent.Add(root);
             using var chrome = new ProjectSwitcherChrome(recent, harness.Services.GetRequiredService<SettingsService>(),
-                harness.Services.GetRequiredService<ProjectSession>(), harness.Commands, harness.EditorSettings,
+                harness.Services.GetRequiredService<IWorkspaceOpener>(), harness.Commands, harness.EditorSettings,
                 harness.Services.GetRequiredService<UnsavedChangesGuard>());
             harness.Draw(chrome);
             harness.Click(chrome, "project-switcher");
             harness.Click(chrome, "project-switcher/open");
             harness.Commands.Received(1).Execute("gaya.turian.openProject");
+            harness.Click(chrome, "project-switcher");
+            harness.Click(chrome, $"project-switcher/{root}/new-window");
+            Assert.Equal([root], harness.Launched);
             harness.Click(chrome, "project-switcher");
             harness.Click(chrome, $"project-switcher/{root}/remove");
             Assert.Empty(recent.Paths);
@@ -140,18 +186,53 @@ public sealed class ProjectChromeTests
     [Fact]
     public void MainMenuOpenProjectDefersWork()
     {
-        using var harness = new Harness();
-        var command = harness.Context.Commands.ReceivedCalls()
-            .Select(call => call.GetArguments().FirstOrDefault()).OfType<CommandDescriptor>()
-            .Single(command => command.Id == "gaya.turian.openProject");
-        command.Execute(harness.Services);
-        var dialog = harness.Services.GetRequiredService<FileDialogChrome>();
-        var state = (FileDialogState)typeof(FileDialogChrome).GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(dialog)!;
-        state.Request!.OnComplete!("/project/selected-from-menu");
-        var session = harness.Services.GetRequiredService<ProjectSession>();
-        Assert.True(session.IsOpening);
-        Assert.Null(session.Settings);
+        var root = Path.Combine(Path.GetTempPath(), $"turian-project-menu-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(root, "Assets"));
+        try
+        {
+            using var harness = new Harness();
+            var command = harness.Context.Commands.ReceivedCalls()
+                .Select(call => call.GetArguments().FirstOrDefault()).OfType<CommandDescriptor>()
+                .Single(command => command.Id == "gaya.turian.openProject");
+            command.Execute(harness.Services);
+            var dialog = harness.Services.GetRequiredService<FileDialogChrome>();
+            var state = (FileDialogState)typeof(FileDialogChrome).GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(dialog)!;
+            state.Request!.OnComplete!(root);
+            var session = harness.Services.GetRequiredService<ProjectSession>();
+            Assert.True(session.IsOpening);
+            Assert.Null(session.Settings);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    /// <summary>The project selector accepts a folder without assets and opens it as the workspace.</summary>
+    [Fact]
+    public void OpenProjectAcceptsAnyFolder()
+    {
+        var root = Directory.CreateTempSubdirectory("turian-plain-folder-").FullName;
+        try
+        {
+            using var harness = new Harness();
+            harness.Context.Commands.ReceivedCalls()
+                .Select(call => call.GetArguments().FirstOrDefault()).OfType<CommandDescriptor>()
+                .Single(command => command.Id == "gaya.turian.openProject").Execute(harness.Services);
+            var dialog = harness.Services.GetRequiredService<FileDialogChrome>();
+            var request = ((FileDialogState)typeof(FileDialogChrome)
+                .GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(dialog)!).Request!;
+
+            Assert.Null(request.Validate!(root));
+            request.OnComplete!(root);
+
+            Assert.Equal(root, harness.Services.GetRequiredService<IWorkspaceContext>().RootPath);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
     /// <summary>Product names take priority over project titles and directory fallbacks.</summary>

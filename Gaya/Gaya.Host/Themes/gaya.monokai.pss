@@ -21,3 +21,14 @@ $accent-fill = #45443b;
 $error = #f92672;
 $warning = #e6db74;
 $folder = #fd971f;
+
+// Code editor
+$editor-background = #272822;
+$syntax-keyword = #f92672;
+$syntax-type = #66d9ef;
+$syntax-function = #a6e22e;
+$syntax-string = #e6db74;
+$syntax-number = #ae81ff;
+$syntax-comment = #88846f;
+$syntax-preprocessor = #f92672;
+$syntax-constant = #ae81ff;

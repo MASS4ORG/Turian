@@ -10,7 +10,7 @@ namespace Gaya.Plugin.Turian;
 /// to do while the frame is being built — opening a project is, since the project switcher already
 /// does exactly that.
 /// </remarks>
-sealed class FileDialogChrome(StudioLocalization? localization = null) : IChromeItem, IEditorSaveDialog
+sealed class FileDialogChrome(StudioLocalization? localization = null) : IChromeItem, IEditorSaveDialog, IFileDialogService
 {
     const float dialogWidth = 840f;
     const float dialogHeight = 460f;
@@ -21,8 +21,7 @@ sealed class FileDialogChrome(StudioLocalization? localization = null) : IChrome
     /// <summary>Translates the words callers put in a request, such as the names of its file filters.</summary>
     internal StudioLocalization Text => text;
 
-    /// <summary>Raises the dialog. Called from the commands that need a path.</summary>
-    /// <param name="request">What to ask the user for.</param>
+    /// <inheritdoc />
     public void Show(FileDialogRequest request) => state.Open(request with
     {
         Places = request.Places ?? StudioFilePlaces.ForThisSystem(text),

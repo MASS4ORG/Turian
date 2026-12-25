@@ -40,6 +40,12 @@ sealed partial class AssetBrowserPanel
         var showPath = entry?.AbsolutePath ?? navigation.Current!;
         menu.Item(T("Show in file manager"), () => opener.ShowInFileManager(showPath),
             enabled: hasDestination);
+        if (terminals is not null)
+        {
+            menu.Item(T("Open Terminal Here"), () => terminals.Open(folder: DirectoryFor(entry)),
+                enabled: hasDestination);
+        }
+
         menu.Item(T("Reveal in browser"), () => RevealEntry(entry), enabled: rules.Single);
         menu.Separator();
     }

@@ -313,8 +313,20 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
         var modified = source == scope;
         var title = Title(field);
         var description = field.Attribute<EditorSettingAttribute>()?.Description ?? "";
-        var custom = fieldEditors?.Find(page.Id, field.Name);
-        float? rowHeight = custom is null ? null : Theme.Scale(Theme.RowHeight * custom.Rows);
+        var custom = EditorOf(page, field);
+        if (custom is { FullWidth: true })
+        {
+            CustomEditor(gui, page, field, id, custom);
+            return;
+        }
+
+        float? rowHeight = custom switch
+        {
+            null => null,
+            DictionaryFieldEditor map => map.RowCount(page.Id, field.Name, field.GetValue())
+                                         * (Theme.Scale(Theme.RowHeight) + 4f),
+            _ => Theme.Scale(Theme.RowHeight * custom.Rows),
+        };
 
         using (gui.Node().ExpandWidth().Enter())
         {
@@ -543,7 +555,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// </summary>
     IReadOnlyList<SettingsPageDescriptor> Visible(Pass pass)
     {
-        var inScope = settings.Pages.Where(page => !page.Hidden)
+        var inScope = settings.Pages.Where(static page => !page.Hidden && page.VisibleWhen?.Invoke() != false)
             .Where(page => page.IsLayered ? page.Allows(scope) : page.Scope == scope).ToList();
         if (filter.Length == 0)
         {

@@ -15,6 +15,8 @@ public sealed partial class AssetWorkspace : IDisposable
     readonly AssetTypeCatalog types;
     readonly IDocumentHistory history;
     readonly List<AssetWrapper> documents = [];
+    // The documents that have been active, the latest first.
+    readonly List<AssetWrapper> recent = [];
     UndoService? undo;
     bool disposing;
     AssetWrapper? reloading;
@@ -46,6 +48,7 @@ public sealed partial class AssetWorkspace : IDisposable
         this.kinds.Added += OnKindAdded;
         this.kinds.Removed += OnKindRemoved;
         assets.AssetOpened += OnAssetOpened;
+        assets.AssetClosing += OnAssetClosing;
         assets.AssetClosed += OnAssetClosed;
         assets.AssetSaved += _ => Changed?.Invoke();
         assets.DirtyStateChanged += _ => Changed?.Invoke();
@@ -107,7 +110,7 @@ public sealed partial class AssetWorkspace : IDisposable
 
         var path = SourcePathOf(asset);
         if (path is not null && KindFor(path) is { } kind
-            && OpenContributed(kind, path, asset.Id, readOnly) is { } contributed)
+            && OpenContributed(kind, path, DocumentIds.ForAsset(asset.Id), readOnly) is { } contributed)
         {
             return contributed;
         }
@@ -130,9 +133,11 @@ public sealed partial class AssetWorkspace : IDisposable
 
     /// <summary>
     /// Opens a source file as a contributed document, or as an asset tab when the studio edits its asset type. A
-    /// source that is already open is only activated, and keeps whether it may be written.
+    /// source that is already open is only activated, and keeps whether it may be written. A file that a contributed
+    /// kind claims needs no asset metadata: it opens under <see cref="DocumentIds.ForFile"/> and, outside the open
+    /// project and workspace folder, read-only.
     /// </summary>
-    /// <param name="sourcePath">Path of the source file, which needs its asset metadata beside it.</param>
+    /// <param name="sourcePath">Path of the source file, which needs its asset metadata beside it unless a kind claims it.</param>
     /// <param name="readOnly">Whether the source may not be written, for a document opened by this call.</param>
     /// <returns>The document, or null when nothing here opens the file, so another program may.</returns>
     public AssetWrapper? Open(string sourcePath, bool readOnly = false)
@@ -147,6 +152,11 @@ public sealed partial class AssetWorkspace : IDisposable
         }
 
         var kind = KindFor(path);
+        if (kind is not null && !File.Exists(path + ".meta"))
+        {
+            return OpenFile(kind, path, readOnly);
+        }
+
         if ((kind is null && types.ActivationFor(path) != AssetActivation.Edit)
             || LoadMetadata(path) is not { } asset)
         {
@@ -155,7 +165,7 @@ public sealed partial class AssetWorkspace : IDisposable
 
         if (kind is not null)
         {
-            return OpenContributed(kind, path, asset.Id, readOnly);
+            return OpenContributed(kind, path, DocumentIds.ForAsset(asset.Id), readOnly);
         }
 
         if (Find(asset) is { } open)
@@ -172,7 +182,7 @@ public sealed partial class AssetWorkspace : IDisposable
     public AssetWrapper NewScene() => Open(new TemporaryScene($"Untitled {++newSceneNumber}"));
 
     /// <summary>The open document with the given id, or null.</summary>
-    /// <param name="id">A document id, which is its asset id.</param>
+    /// <param name="id">A document id: its asset id, or one from <see cref="DocumentIds.ForFile"/>.</param>
     public AssetWrapper? Find(string id) => documents.FirstOrDefault(document => document.Id == id);
 
     /// <summary>Brings an already-open document to the front.</summary>
@@ -202,7 +212,10 @@ public sealed partial class AssetWorkspace : IDisposable
         return document.IsDirty;
     }
 
-    /// <summary>Closes a document, saving first when asked to.</summary>
+    /// <summary>
+    /// Closes a document, saving first when asked to. When it is the active one, the document used before it is
+    /// activated.
+    /// </summary>
     /// <param name="document">The document to close.</param>
     /// <param name="resolution">What to do with unsaved edits.</param>
     /// <returns>False when the requested save failed, which keeps the document open and dirty.</returns>
@@ -221,6 +234,7 @@ public sealed partial class AssetWorkspace : IDisposable
         }
         else
         {
+            Leave(document);
             Remove(document);
         }
 
@@ -239,6 +253,13 @@ public sealed partial class AssetWorkspace : IDisposable
         closingAll = true;
         try
         {
+            // Nothing is active while the documents go, so closing one never activates the next.
+            SetActive(null);
+            if (assets.ActiveAsset is not null)
+            {
+                DeactivateAssets();
+            }
+
             foreach (var document in documents.ToList())
             {
                 Close(document);
@@ -250,8 +271,8 @@ public sealed partial class AssetWorkspace : IDisposable
         }
 
         documents.Clear();
+        recent.Clear();
         ForgetWithdrawn();
-        SetActive(null);
         Changed?.Invoke();
     }
 
@@ -312,9 +333,12 @@ public sealed partial class AssetWorkspace : IDisposable
         return false;
     }
 
-    /// <summary>The open documents' asset ids, for restoring the session next time.</summary>
+    /// <summary>
+    /// The open assets and files, for restoring the session next time. A comparison and a temporary scene are not kept.
+    /// </summary>
     public WorkspaceSession Capture() =>
-        new(documents.Select(SessionId).OfType<Guid>().ToList(), SessionId(Active));
+        new(documents.Select(SessionId).OfType<Guid>().ToList(), SessionId(Active),
+            documents.Select(SessionFile).OfType<string>().ToList(), SessionFile(Active));
 
     /// <inheritdoc />
     public void Dispose()
@@ -329,6 +353,7 @@ public sealed partial class AssetWorkspace : IDisposable
         kinds.Added -= OnKindAdded;
         kinds.Removed -= OnKindRemoved;
         assets.AssetOpened -= OnAssetOpened;
+        assets.AssetClosing -= OnAssetClosing;
         assets.AssetClosed -= OnAssetClosed;
     }
 
@@ -342,6 +367,12 @@ public sealed partial class AssetWorkspace : IDisposable
     // A temporary scene has no source to come back to.
     static Guid? SessionId(AssetWrapper? document) =>
         document?.Asset is not TemporaryScene && Guid.TryParse(document?.Id, out var id) ? id : null;
+
+    // Relative, so the session survives a moved project folder.
+    string? SessionFile(AssetWrapper? document) =>
+        SessionId(document) is null && document?.Origin is { } origin && settings.Settings is { } project
+            ? Path.GetRelativePath(project.ProjectAbsoluteDir, origin.Path)
+            : null;
 
     void OnAssetOpened(Asset? asset)
     {
@@ -360,6 +391,24 @@ public sealed partial class AssetWorkspace : IDisposable
         document.RefreshFromAsset();
         SetActive(document);
         Changed?.Invoke();
+    }
+
+    void OnAssetClosing(Asset asset)
+    {
+        if (Find(asset) is { } document)
+        {
+            Leave(document);
+        }
+    }
+
+    // Activates the document used before, or the first never used one, ahead of closing the active document.
+    void Leave(AssetWrapper closing)
+    {
+        if (!closingAll && !ReferenceEquals(reloading, closing) && ReferenceEquals(Active, closing)
+            && recent.Concat(documents).FirstOrDefault(tab => !ReferenceEquals(tab, closing)) is { } next)
+        {
+            Activate(next);
+        }
     }
 
     void OnAssetClosed(Asset asset)
@@ -394,7 +443,7 @@ public sealed partial class AssetWorkspace : IDisposable
 
     bool ActivateForHistory(Guid id)
     {
-        if (Find(id.ToString()) is not { } document)
+        if (documents.FirstOrDefault(tab => DocumentIds.HistoryKey(tab.Id) == id) is not { } document)
         {
             return false;
         }
@@ -419,6 +468,7 @@ public sealed partial class AssetWorkspace : IDisposable
             return;
         }
 
+        recent.Remove(document);
         document.History.Clear();
         Closed?.Invoke(document);
         document.Changed -= OnDocumentChanged;
@@ -429,35 +479,13 @@ public sealed partial class AssetWorkspace : IDisposable
             temporary.Dispose();
         }
 
-        ActivateAfterRemoving(document);
-        Changed?.Invoke();
-    }
-
-    // The asset manager picks the next asset itself, but knows nothing of contributed documents.
-    void ActivateAfterRemoving(AssetWrapper removed)
-    {
-        var wasActive = ReferenceEquals(Active, removed);
-        if (closingAll)
-        {
-            if (wasActive)
-            {
-                SetActive(documents.LastOrDefault());
-            }
-
-            return;
-        }
-
-        var next = wasActive
-            ? documents.LastOrDefault()
-            : Active is null ? documents.LastOrDefault(static document => document.Asset is null) : null;
-        if (next is not null)
-        {
-            Activate(next);
-        }
-        else if (wasActive)
+        // Leave already activated another document, unless none is left.
+        if (ReferenceEquals(Active, document))
         {
             SetActive(null);
         }
+
+        Changed?.Invoke();
     }
 
     void SetActive(AssetWrapper? document)
@@ -468,6 +496,13 @@ public sealed partial class AssetWorkspace : IDisposable
         }
 
         Active = document;
+        // Reopening a document to reload it is not the user using it.
+        if (document is not null && reloading is null)
+        {
+            recent.Remove(document);
+            recent.Insert(0, document);
+        }
+
         Activated?.Invoke(document);
     }
 

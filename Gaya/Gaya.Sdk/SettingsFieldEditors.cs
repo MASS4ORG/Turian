@@ -34,6 +34,11 @@ public interface ISettingsFieldEditor
     /// <param name="field">The member being edited.</param>
     void Draw(Gui gui, SettingsFieldContext field);
 
+    /// <summary>
+    /// Whether the editor takes the whole width of the page and its own height. It then draws its titles itself.
+    /// </summary>
+    bool FullWidth => false;
+
     /// <summary>The height of the member's row in form rows; a single control wants 1, a taller editor more.</summary>
     float Rows => 8f;
 }

@@ -34,7 +34,7 @@ public sealed class BrickCatalogTests : IDisposable
         store.RecordOrigin(stored, "git+https://example.com/aside.git");
         var used = Resolved(BrickService.New(root, "user.mateo.used"));
 
-        var catalog = BrickCatalog.Local([used], builtins, store, Reserved).ToDictionary(static b => b.Id);
+        var catalog = BrickCatalog.Local([used], [builtins], store, Reserved).ToDictionary(static b => b.Id);
 
         Assert.Equal(BrickState.Enabled, catalog["user.mateo.used"].State);
         Assert.Equal(BrickState.Installed, catalog["user.mateo.aside"].State);
@@ -56,7 +56,7 @@ public sealed class BrickCatalogTests : IDisposable
         Directory.Move(BrickService.New(root, "user.mateo.unknown"), unknown);
         store.RecordOrigin(folder, "git+https://example.com/stored.git#v1");
 
-        var catalog = BrickCatalog.Local([], null, store, Reserved).ToDictionary(static b => b.Id);
+        var catalog = BrickCatalog.Local([], [], store, Reserved).ToDictionary(static b => b.Id);
 
         Assert.Equal("git+https://example.com/stored.git#v1", catalog["user.mateo.stored"].Origin);
         Assert.Equal("git+https://example.com/stored.git#v1", catalog["user.mateo.stored"].InstallSource);
@@ -76,7 +76,7 @@ public sealed class BrickCatalogTests : IDisposable
         var unrecorded = Path.Combine(store.Root, "user.mateo.old@sha256-2");
         Directory.Move(BrickService.New(root, "user.mateo.old"), unrecorded);
 
-        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([], null, store, Reserved),
+        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([], [], store, Reserved),
             [Listing("user.mateo.old", "0.1.0")]).ToDictionary(static b => b.Id);
 
         Assert.Equal("^0.1.0", catalog["user.mateo.fetched"].InstallSource);
@@ -89,7 +89,7 @@ public sealed class BrickCatalogTests : IDisposable
     public void RegistriesAddAvailableBricksAndUpdates()
     {
         var used = Resolved(BrickService.New(root, "user.mateo.used"));
-        var local = BrickCatalog.Local([used], null, null, Reserved);
+        var local = BrickCatalog.Local([used], [], null, Reserved);
 
         var catalog = BrickCatalog.WithRegistries(local, [Listing("user.mateo.used", "9.0.0"), Listing("user.mateo.remote", "1.2.0")])
             .ToDictionary(static b => b.Id);
@@ -107,7 +107,7 @@ public sealed class BrickCatalogTests : IDisposable
         var builtins = Path.Combine(root, "builtins");
         _ = BrickService.New(builtins, "user.mateo.builtin");
         var used = Resolved(BrickService.New(root, "user.mateo.used"));
-        var catalog = BrickCatalog.Local([used], builtins, null, Reserved);
+        var catalog = BrickCatalog.Local([used], [builtins], null, Reserved);
 
         Assert.Equal(["user.mateo.used"], BrickCatalog.Filter(catalog, BrickFilter.Installed, null).Select(static b => b.Id));
         Assert.Equal(["user.mateo.builtin"], BrickCatalog.Filter(catalog, BrickFilter.Available, null).Select(static b => b.Id));
@@ -124,7 +124,7 @@ public sealed class BrickCatalogTests : IDisposable
         new PackageManifest { Name = "user.mateo.mixer", Version = SemanticVersion.Parse("1.0.0"), Description = "Plays Audio clips" }
             .Save(folder);
         _ = BrickService.New(builtins, "user.mateo.other");
-        var catalog = BrickCatalog.Local([], builtins, null, Reserved);
+        var catalog = BrickCatalog.Local([], [builtins], null, Reserved);
 
         Assert.Equal(["user.mateo.mixer"], BrickCatalog.Filter(catalog, BrickFilter.All, "audio").Select(static b => b.Id));
     }
@@ -138,7 +138,7 @@ public sealed class BrickCatalogTests : IDisposable
         Directory.Move(BrickService.New(root, "user.mateo.aside"), Path.Combine(store.Root, "user.mateo.aside@abc"));
         var used = Resolved(BrickService.New(root, "user.mateo.used"));
 
-        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([used], null, store, Reserved),
+        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([used], [], store, Reserved),
             [Listing("user.mateo.aside", "9.0.0"), Listing("user.mateo.used", "9.0.0")]);
 
         Assert.Equal(["user.mateo.used"], BrickCatalog.Filter(catalog, BrickFilter.Installed, null).Select(static b => b.Id));
@@ -162,7 +162,7 @@ public sealed class BrickCatalogTests : IDisposable
             Scopes = [PackageScope.Studio],
         };
 
-        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([], null, null, Reserved),
+        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([], [], null, Reserved),
             [Listing("user.mateo.inspector", "1.0.2", "1.0.1") with { ManifestJson = studioOnly.ToJson() }], Reserved);
 
         var found = Assert.Single(BrickCatalog.Filter(catalog, BrickFilter.All, "wire insp"));
@@ -182,7 +182,7 @@ public sealed class BrickCatalogTests : IDisposable
         Directory.Move(BrickService.New(root, "user.mateo.look"), Path.Combine(store.Root, "user.mateo.look@abc"));
         var renamed = new PackageManifest { Name = "user.mateo.look", Version = SemanticVersion.Parse("0.2.0"), DisplayName = "Retro Look" };
 
-        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([], null, store, Reserved),
+        var catalog = BrickCatalog.WithRegistries(BrickCatalog.Local([], [], store, Reserved),
             [Listing("user.mateo.look", "0.2.0") with { ManifestJson = renamed.ToJson() }], Reserved);
 
         Assert.Equal("Retro Look", Assert.Single(catalog).DisplayName);
@@ -204,7 +204,7 @@ public sealed class BrickCatalogTests : IDisposable
         }.Save(twin);
         Directory.Move(twin, Path.Combine(store.Root, "user.mateo.save.bake@b"));
 
-        var brick = Assert.Single(BrickCatalog.Local([], null, store, Reserved));
+        var brick = Assert.Single(BrickCatalog.Local([], [], store, Reserved));
 
         Assert.Equal("user.mateo.save", brick.Id);
         Assert.Equal(["bake", "source"], brick.Downloads.Select(static d => d.Variant).Order(StringComparer.Ordinal));

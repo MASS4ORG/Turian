@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <RootNamespace>Gaya.TextEditor.Lsp</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Gaya.TextEditor.Protocol/Gaya.TextEditor.Protocol.csproj" />
+        <ProjectReference Include="../Gaya.TextEditor/Gaya.TextEditor.csproj" />
+        <ProjectReference Include="$(GayaDir)Gaya.Sdk/Gaya.Sdk.csproj" Private="false" />
+        <ProjectReference Include="$(GuinevereLocalPath)/Guinevere.Excalibur.TextEditor/Guinevere.Excalibur.TextEditor.csproj" Condition="'$(GuinevereLocalPath)' != ''" />
+        <PackageReference Include="MASS4.Guinevere.Excalibur.TextEditor" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <InternalsVisibleTo Include="Gaya.TextEditor.Lsp.Tests" />
+    </ItemGroup>
+</Project>

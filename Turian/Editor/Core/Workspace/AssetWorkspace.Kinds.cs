@@ -3,9 +3,9 @@ namespace Turian.Editor.Core;
 /// <summary>How a contributed tab was opened.</summary>
 /// <param name="Kind">The kind instance that opened it.</param>
 /// <param name="Path">Absolute path of the source.</param>
-/// <param name="AssetId">The source's asset id.</param>
+/// <param name="DocumentId">The id the document was opened under.</param>
 /// <param name="ReadOnly">Whether the caller asked for a read-only document.</param>
-sealed record ContributedOrigin(IWorkspaceDocumentKind Kind, string Path, Guid AssetId, bool ReadOnly);
+sealed record ContributedOrigin(IWorkspaceDocumentKind Kind, string Path, string DocumentId, bool ReadOnly);
 
 /// <summary>
 /// What happens to open documents when a document kind comes and goes. A clean document of a removed kind closes and
@@ -14,16 +14,17 @@ sealed record ContributedOrigin(IWorkspaceDocumentKind Kind, string Path, Guid A
 public sealed partial class AssetWorkspace
 {
     // Only ids and paths are kept, so a withdrawn tab holds nothing from the assembly that is leaving.
-    sealed record WithdrawnTab(string KindId, string Path, Guid AssetId, bool ReadOnly);
+    sealed record WithdrawnTab(string KindId, string Path, string DocumentId, bool ReadOnly);
 
     readonly List<WithdrawnTab> withdrawn = [];
 
     // The tab shown instead of the withdrawn active one; while it stays in front, the returning tab takes over again.
     AssetWrapper? standIn;
-    Guid? toReactivate;
+    string? toReactivate;
 
     void OnKindRemoved(IWorkspaceDocumentKind kind)
     {
+        CloseDiffsOf(kind);
         var active = Active;
         var wasStandIn = ReferenceEquals(active, standIn);
         foreach (var tab in documents.Where(tab => ReferenceEquals(tab.Origin?.Kind, kind)).ToList())
@@ -35,7 +36,7 @@ public sealed partial class AssetWorkspace
                 continue;
             }
 
-            withdrawn.Add(new WithdrawnTab(kind.Id, tab.Origin!.Path, tab.Origin.AssetId, tab.Origin.ReadOnly));
+            withdrawn.Add(new WithdrawnTab(kind.Id, tab.Origin!.Path, tab.Origin.DocumentId, tab.Origin.ReadOnly));
             Close(tab);
         }
 
@@ -46,7 +47,7 @@ public sealed partial class AssetWorkspace
 
         if (!wasStandIn)
         {
-            toReactivate = active.Origin?.AssetId;
+            toReactivate = active.Origin?.DocumentId;
         }
 
         standIn = Active;
@@ -63,7 +64,7 @@ public sealed partial class AssetWorkspace
 
     // A source that is open again, gone, or no longer claimed stays as it is.
     bool CanReturn(IWorkspaceDocumentKind kind, WithdrawnTab tab) =>
-        Find(tab.AssetId.ToString()) is null && File.Exists(tab.Path)
+        Find(tab.DocumentId) is null && File.Exists(tab.Path)
         && WorkspaceDocumentKindRegistry.Claims(kind, tab.Path);
 
     void Restore(IWorkspaceDocumentKind kind, WithdrawnTab tab)
@@ -74,8 +75,8 @@ public sealed partial class AssetWorkspace
         }
 
         var current = Active;
-        var takesOver = tab.AssetId == toReactivate && ReferenceEquals(current, standIn);
-        if (OpenContributed(kind, tab.Path, tab.AssetId, tab.ReadOnly) is not { } reopened)
+        var takesOver = tab.DocumentId == toReactivate && ReferenceEquals(current, standIn);
+        if (OpenContributed(kind, tab.Path, tab.DocumentId, tab.ReadOnly) is not { } reopened)
         {
             return;
         }

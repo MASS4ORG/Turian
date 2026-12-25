@@ -14,6 +14,9 @@ public enum ExternalEditorStatus
 
     /// <summary>No registered editor has the chosen id, for example because its brick was removed.</summary>
     EditorMissing,
+
+    /// <summary>The built-in editor is chosen but no studio document kind claims code files, so its brick is missing.</summary>
+    BuiltInMissing,
 }
 
 /// <summary>
@@ -30,13 +33,19 @@ public sealed record ExternalEditorChoice(
     string Arguments = "",
     IReadOnlyDictionary<string, string>? Options = null)
 {
+    /// <summary>The reserved id of the choice that opens code and text files in Gaya's own editor, not in a program.</summary>
+    public const string BuiltInEditorId = "gaya.builtin";
+
     /// <summary>Whether nothing is chosen and the operating system's default program is used.</summary>
     public bool UsesSystemDefault => string.IsNullOrEmpty(EditorId);
 
-    /// <summary>The selection the launcher starts, or <c>null</c> to use the operating system's default program.</summary>
+    /// <summary>Whether code and text files open in Gaya's own editor instead of an external program.</summary>
+    public bool UsesBuiltIn => string.Equals(EditorId, BuiltInEditorId, StringComparison.Ordinal);
+
+    /// <summary>The selection the launcher starts, or <c>null</c> for the system's default program or the built-in editor.</summary>
     /// <returns>The selection.</returns>
     public ExternalEditorSelection? ToSelection() =>
-        UsesSystemDefault
+        UsesSystemDefault || UsesBuiltIn
             ? null
             : new ExternalEditorSelection(EditorId, Executable,
                 string.IsNullOrWhiteSpace(Arguments) ? null : Arguments, Options);
@@ -44,14 +53,21 @@ public sealed record ExternalEditorChoice(
     /// <summary>Tells whether the chosen editor can be started now.</summary>
     /// <param name="registry">The registered editors.</param>
     /// <param name="fileExists">Tells whether a file exists; the file system when <c>null</c>.</param>
+    /// <param name="builtInAvailable">Tells whether a studio document kind claims code files; false when <c>null</c>.</param>
     /// <returns>The status.</returns>
-    public ExternalEditorStatus Check(IExternalEditorRegistry registry, Func<string, bool>? fileExists = null)
+    public ExternalEditorStatus Check(IExternalEditorRegistry registry, Func<string, bool>? fileExists = null,
+        Func<bool>? builtInAvailable = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
         if (UsesSystemDefault)
         {
             return ExternalEditorStatus.SystemDefault;
+        }
+
+        if (UsesBuiltIn)
+        {
+            return builtInAvailable?.Invoke() == true ? ExternalEditorStatus.Ready : ExternalEditorStatus.BuiltInMissing;
         }
 
         if (registry.Find(EditorId) is null)

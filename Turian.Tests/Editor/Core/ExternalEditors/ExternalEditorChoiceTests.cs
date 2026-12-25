@@ -85,6 +85,33 @@ public sealed class ExternalEditorChoiceTests
         Assert.Throws<ArgumentNullException>(static () => new ExternalEditorChoice().Check(null!));
     }
 
+    /// <summary>The built-in choice starts no program, is ready only while a document kind claims code, and says so otherwise.</summary>
+    [Fact]
+    public void TheBuiltInChoiceNeedsNoProgramButNeedsItsBrick()
+    {
+        var builtIn = new ExternalEditorChoice(ExternalEditorChoice.BuiltInEditorId);
+
+        Assert.True(builtIn.UsesBuiltIn);
+        Assert.False(builtIn.UsesSystemDefault);
+        Assert.False(new ExternalEditorChoice("custom").UsesBuiltIn);
+        Assert.Null(builtIn.ToSelection());
+        Assert.Equal(ExternalEditorStatus.Ready, builtIn.Check(new StubRegistry(), static _ => false, static () => true));
+        Assert.Equal(ExternalEditorStatus.BuiltInMissing, builtIn.Check(new StubRegistry(), static _ => true, static () => false));
+        Assert.Equal(ExternalEditorStatus.BuiltInMissing, builtIn.Check(new StubRegistry()));
+    }
+
+    /// <summary>A preference stored before the built-in choice existed still reads, and the built-in choice round-trips.</summary>
+    [Fact]
+    public void StoredChoicesStayReadable()
+    {
+        var legacy = JsonSerializer.Deserialize<ExternalEditorChoice>(
+            """{"EditorId":"custom","Executable":"/x/ed","Arguments":"{file}"}""", Json);
+        Assert.Equal(new ExternalEditorChoice("custom", "/x/ed", "{file}"), legacy);
+
+        var builtIn = new ExternalEditorChoice(ExternalEditorChoice.BuiltInEditorId);
+        Assert.Equal(builtIn, JsonSerializer.SerializeToNode(builtIn, Json).Deserialize<ExternalEditorChoice>(Json));
+    }
+
     /// <summary>An option's stored value wins, and its default applies until one is stored.</summary>
     [Fact]
     public void OptionValuesFallBackToTheirDefault()

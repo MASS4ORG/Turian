@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Version>5.14.0</Version>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>Gaya.App</RootNamespace>
+        <AssemblyName>gaya</AssemblyName>
+        <Title>Gaya</Title>
+        <Description>The Gaya application: a window around the workbench host that opens a folder, a file or a solution from the command line.</Description>
+        <ApplicationIcon>../Gaya.Host/Resources/logo.ico</ApplicationIcon>
+    </PropertyGroup>
+
+    <!-- Internal libraries -->
+    <ItemGroup>
+        <ProjectReference Include="../Gaya.Host/Gaya.Host.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(GuinevereLocalPath)/Guinevere/Guinevere.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+        <ProjectReference Include="$(GuinevereLocalPath)/Guinevere.Excalibur/Guinevere.Excalibur.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+        <ProjectReference Include="$(GuinevereLocalPath)/Guinevere.Scripting/Guinevere.Scripting.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+        <ProjectReference Include="$(GuinevereLocalPath)/Integrations/Guinevere.Vulkan.SilkNET/Guinevere.Vulkan.SilkNET.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+    </ItemGroup>
+
+    <!-- External libraries -->
+    <ItemGroup>
+        <PackageReference Include="MASS4.Guinevere" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Excalibur" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Scripting" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Vulkan.SilkNET" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="Microsoft.Extensions.Logging" Version="$(ExtensionsVersion)" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="$(ExtensionsVersion)" />
+        <PackageReference Include="SkiaSharp" Version="4.158.0"/>
+    </ItemGroup>
+
+    <Import Project="../Packages/Bricks.targets"/>
+
+</Project>

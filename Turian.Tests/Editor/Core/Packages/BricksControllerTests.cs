@@ -7,6 +7,7 @@ public sealed class BricksControllerTests : IDisposable
     readonly string project;
     readonly IBrickApplier applier = Substitute.For<IBrickApplier>();
     readonly SettingsService settings = new();
+    readonly BackgroundTaskManager backgroundTasks = new();
     readonly BricksController controller;
 
     const string Rules = "user.mateo.rules";
@@ -16,7 +17,7 @@ public sealed class BricksControllerTests : IDisposable
     {
         project = new ProjectBootstrapper().CreateAsync(Path.Combine(root, "game")).GetAwaiter().GetResult()!;
         settings.Set(new AppSettings { Title = "Game", ProjectAbsoluteDir = project });
-        controller = TestBricks.Controller(settings, new BackgroundTaskRunner(new BackgroundTaskManager(), NullLogger.Instance),
+        controller = TestBricks.Controller(settings, new BackgroundTaskRunner(backgroundTasks, NullLogger.Instance),
             applier);
         controller.Store = new PackageStore(Path.Combine(root, "store"));
     }
@@ -226,7 +227,8 @@ public sealed class BricksControllerTests : IDisposable
         var form = controller.InspectSelection()!;
         Assert.Equal("Downloaded, not in use", form.Model.Sections[0].Fields.Single(static f => f.Name == "Status").GetValue());
         Assert.Equal(["Enable", "Uninstall"], form.Model.Sections[0].Buttons.Select(static b => b.Label));
-        Assert.True(await controller.UninstallAsync("user.mateo.stored"), controller.Error);
+        Assert.True(await controller.UninstallAsync("user.mateo.stored"), controller.Error + "\n"
+            + string.Join('\n', backgroundTasks.Snapshot().Select(static task => task.Note)));
         Assert.False(Directory.Exists(stored));
     }
 

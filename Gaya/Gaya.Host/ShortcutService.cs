@@ -28,6 +28,12 @@ public sealed class ShortcutService : IShortcutService
 
     KeyStroke pending = KeyStroke.None;
 
+    /// <summary>
+    /// Tells whether a command can run now, so a binding marked as a fallback gives way to a command that can. Null treats
+    /// every command as able to run.
+    /// </summary>
+    public Func<string, bool>? CanExecute { get; set; }
+
     /// <summary>Creates the service and registers its hidden settings page, which restores the overrides.</summary>
     /// <param name="log">Where an unreadable stored sequence is reported.</param>
     /// <param name="settings">The settings the overrides are persisted in; null keeps them in memory.</param>
@@ -48,6 +54,9 @@ public sealed class ShortcutService : IShortcutService
 
     /// <inheritdoc />
     public bool IsCapturing { get; set; }
+
+    /// <inheritdoc />
+    public string? RawKeyboardFocus { get; set; }
 
     KeyboardCaptureInput? keyboardCapture;
     bool KeyboardUnavailable => IsCapturing || keyboardCapture?.BlocksKeyboard == true;
@@ -215,7 +224,10 @@ public sealed class ShortcutService : IShortcutService
             .Select(static group => new ShortcutConflict(group.Key.Display, group.Key.Context,
                 [.. group.Select(static entry => entry.CommandId)]))
             .Concat(GlobalShadowConflicts())
-            .Where(static conflict => conflict.CommandIds.Count > 1)];
+            .Where(conflict => conflict.CommandIds.Count(IsFirm) > 1)];
+
+    bool IsFirm(string commandId) =>
+        !defaults.Exists(binding => binding.CommandId == commandId && binding.IsFallback);
 
     /// <inheritdoc />
     public IReadOnlyList<string> ConflictsFor(string commandId, KeyStroke stroke, KeyStroke? second = null)
@@ -285,9 +297,10 @@ public sealed class ShortcutService : IShortcutService
     /// <param name="activePanelId">The focused panel, which panel-scoped bindings are matched against.</param>
     /// <param name="textInputFocused">Whether a text field has focus.</param>
     /// <param name="commitFirst">True when the focused field must release focus before the command runs.</param>
+    /// <param name="rawInput">Whether the focused control takes every key.</param>
     /// <returns>The command to run now, or null when nothing fired.</returns>
     public string? DispatchFrame(IInputHandler input, string activePanelId, bool textInputFocused,
-        out bool commitFirst)
+        out bool commitFirst, bool rawInput = false)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -303,15 +316,24 @@ public sealed class ShortcutService : IShortcutService
             return Dispatch(input, activePanelId);
         }
 
-        if (KeyStroke.Read(input) is { } stroke)
+        if (KeyStroke.Read(input) is not { } stroke)
         {
-            var matched = Best(entry => entry.Effective is { Second: null } && entry.Effective.Stroke == stroke
-                                        && entry.Default is { WorksInTextInput: true, IsContinuous: false },
-                activePanelId);
-            deferred = matched?.CommandId;
-            commitFirst = deferred is not null;
+            return null;
         }
 
+        var matched = Best(entry => entry.Effective is { Second: null } && entry.Effective.Stroke == stroke
+                                    && !entry.Default.IsContinuous
+                                    && (rawInput ? entry.Default.WorksInRawInput : entry.Default.WorksInTextInput),
+            activePanelId)?.CommandId;
+
+        // A raw input control has no edit to commit, so its command runs at once and it keeps the keyboard.
+        if (rawInput)
+        {
+            return matched;
+        }
+
+        deferred = matched;
+        commitFirst = deferred is not null;
         return null;
     }
 
@@ -334,7 +356,34 @@ public sealed class ShortcutService : IShortcutService
             .Where(entry => ShortcutContexts.IsGlobal(entry.Context) || entry.Context == activePanelId)
             .ToList();
 
-        return candidates.Find(entry => !ShortcutContexts.IsGlobal(entry.Context)) ?? candidates.FirstOrDefault();
+        var scoped = candidates.Where(static entry => !ShortcutContexts.IsGlobal(entry.Context)).ToList();
+        return Choose(scoped.Count > 0 ? scoped : candidates);
+    }
+
+    /// <summary>A binding that does not give way, if its command can run; else a fallback that can; else the first.</summary>
+    ShortcutEntry? Choose(List<ShortcutEntry> candidates)
+    {
+        var firm = candidates.Where(static entry => !entry.Default.IsFallback).ToList();
+        if (firm.Count == candidates.Count)
+        {
+            return firm.FirstOrDefault();
+        }
+
+        return firm.Find(CanRun) ?? candidates.Find(entry => entry.Default.IsFallback && CanRun(entry))
+               ?? firm.FirstOrDefault() ?? candidates.FirstOrDefault();
+    }
+
+    bool CanRun(ShortcutEntry entry)
+    {
+        try
+        {
+            return CanExecute?.Invoke(entry.CommandId) ?? true;
+        }
+        catch (Exception ex)
+        {
+            log.LogDebug(ex, "Shortcuts: the guard of {CommandId} threw", entry.CommandId);
+            return false;
+        }
     }
 
     /// <summary>The binding in force for a declared one, or null when the user cleared it.</summary>

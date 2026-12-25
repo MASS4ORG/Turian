@@ -159,9 +159,6 @@ public sealed partial class Workbench
         Layout.Activate(panelId);
     }
 
-    /// <summary>Opens the command palette, or closes it when it is already open.</summary>
-    public void ToggleCommandPalette() => paletteOpen = !paletteOpen;
-
     /// <summary>Opens a closed panel at its declared placement, or closes an open one.</summary>
     /// <param name="panelId">The panel to toggle.</param>
     public void TogglePanel(string panelId)
@@ -181,46 +178,6 @@ public sealed partial class Workbench
         }
     }
 
-    void CommandPalette(Gui gui)
-    {
-        var t = Theme;
-        using (gui.Node().Expand().Direction(Axis.Vertical).Enter())
-        {
-            gui.DrawBackgroundRect(t.Panel, 6f);
-            gui.DrawRectBorder(gui.CurrentNode.Rect, t.Border, 1f, 6f);
-            var r = gui.CurrentNode.Rect;
-            gui.DrawRect(new Rect(r.X, r.Y, r.W, t.Scale(t.HeaderHeight)), t.Chrome, 6f);
-
-            using (gui.Node(r.W - 16f, r.H - 32f).Direction(Axis.Vertical).Gap(2f).Margin(8f, 6f).Enter())
-            {
-                gui.DrawText(T("Commands ({0})", app.Commands.All.Count), t.Text(12), t.InkDim);
-                using (gui.Node().Expand().Direction(Axis.Vertical).Enter())
-                {
-                    gui.ScrollY();
-                    foreach (var cmd in app.Commands.All)
-                    {
-                        using (gui.Node(-1, t.Scale(22f)).ExpandWidth().Enter())
-                        {
-                            var hot = gui.GetInteractable().OnHover();
-                            if (hot)
-                            {
-                                gui.DrawBackgroundRect(t.Hover, 3f);
-                            }
-
-                            if (hot && gui.GetInteractable().OnClick())
-                            {
-                                paletteOpen = false;
-                                ExecuteCommand(cmd.Id);
-                            }
-
-                            gui.DrawText(TitleText(cmd.Title), t.Text(12), t.Ink);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     void StatusBar(Gui gui)
     {
         var t = Theme;
@@ -236,7 +193,8 @@ public sealed partial class Workbench
 
             foreach (var item in items)
             {
-                using (gui.Node(-1, height, $"chrome/StatusBar/{item.Id}").ExpandWidth(item.Weight).ExpandHeight().Enter())
+                var slot = gui.Node(-1, height, $"chrome/StatusBar/{item.Id}").ExpandHeight();
+                using ((item.Weight > 0f ? slot.ExpandWidth(item.Weight) : slot).Enter())
                 {
                     gui.ClipContent();
                     RenderChrome(gui, item);

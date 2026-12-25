@@ -1,7 +1,7 @@
 namespace Turian.Tests;
 
 /// <summary>A contributed document kind for <c>.fake</c> sources, with switches for each way a brick can fail.</summary>
-sealed class FakeDocumentKind : IWorkspaceDocumentKind
+sealed class FakeDocumentKind : IWorkspaceDocumentKind, IDiffDocumentKind
 {
     public const string KindId = "test.fake";
 
@@ -14,7 +14,10 @@ sealed class FakeDocumentKind : IWorkspaceDocumentKind
     /// <summary>Makes <see cref="Open"/> break its contract by returning no document.</summary>
     public bool OpensNothing { get; set; }
 
-    /// <summary>The file extension the kind claims.</summary>
+    /// <inheritdoc />
+    public bool IsFallback { get; init; }
+
+    /// <summary>The file extension the kind claims; empty claims every file.</summary>
     public string Extension { get; init; } = ".fake";
 
     /// <inheritdoc />
@@ -27,6 +30,9 @@ sealed class FakeDocumentKind : IWorkspaceDocumentKind
     public bool CanOpen(string sourcePath) => CheckFailure is { } failure
         ? throw failure
         : sourcePath.EndsWith(Extension, StringComparison.OrdinalIgnoreCase);
+
+    /// <inheritdoc />
+    public IWorkspaceDocument OpenDiff(IFileComparison comparison, DocumentOpenContext context) => Open(context);
 
     /// <inheritdoc />
     public IWorkspaceDocument Open(DocumentOpenContext context)
@@ -48,9 +54,15 @@ sealed class FakeDocumentKind : IWorkspaceDocumentKind
 }
 
 /// <summary>An in-memory document whose content is a counter that each edit raises.</summary>
-sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
+sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument, INavigableDocument
 {
     public DocumentOpenContext Context => context;
+
+    /// <summary>The positions the document was asked to reveal.</summary>
+    public List<(int Line, int Column)> Revealed { get; } = [];
+
+    /// <inheritdoc />
+    public void Reveal(int line, int column) => Revealed.Add((line, column));
 
     public int Value { get; private set; }
 
@@ -81,7 +93,7 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument
     int savedValue;
 
     /// <inheritdoc />
-    public string Id => context.AssetId.ToString();
+    public string Id => context.DocumentId;
 
     /// <inheritdoc />
     public string Kind => FakeDocumentKind.KindId;

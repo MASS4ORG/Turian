@@ -81,7 +81,8 @@ public sealed class GayaApplication(
             }
         }
 
-        Services.Dispose();
+        // A service that only implements IAsyncDisposable, such as a brick's server host, rejects a synchronous dispose.
+        Services.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 }
 
@@ -96,7 +97,10 @@ public static class PluginHost
     /// <param name="assemblies">Assemblies to scan for <c>[Plugin]</c> <see cref="IPlugin"/> types.</param>
     /// <param name="logger">Host logger; shared by every plugin.</param>
     /// <param name="configureServices">Optional hook to seed host services before plugins run.</param>
-    /// <param name="commandLineArgs">Process arguments handed to each plugin through its context.</param>
+    /// <param name="commandLineArgs">
+    /// Process arguments handed to each plugin through its context; the leading path, or the <c>--project</c> value, is
+    /// opened once every plugin has started.
+    /// </param>
     /// <param name="previousAppearancePageId">An application's former page id for migrating appearance preferences.</param>
     public static GayaApplication Load(
         IEnumerable<Assembly> assemblies,
@@ -123,6 +127,7 @@ public static class PluginHost
         services.AddSingleton<IEditorSettings>(settings);
         services.AddSingleton<ISettingsFieldEditors>(new SettingsFieldEditors());
         services.AddSingleton<IThemeService>(themes);
+        services.AddSingleton<IFileIcons>(new FileIconService(themes, settings));
 
         var panels = new PanelRegistry();
         var commands = new CommandRegistry();
@@ -137,10 +142,22 @@ public static class PluginHost
         services.AddSingleton<ICommandCatalog>(commands);
         services.AddSingleton<IShortcutService>(shortcuts);
         services.AddSingleton<IFocusTracker>(focus);
+        services.AddSingleton<INotifications, Notifications>();
+
+        // Replaceable by a host that knows better what is open and which servers exist.
+        services.TryAddSingleton<IWorkspaceContext, WorkspaceContext>();
+        services.TryAddSingleton<ILanguageServerCatalog, LanguageServerCatalog>();
+        services.TryAddSingleton<IDebugAdapterCatalog, DebugAdapterCatalog>();
+        services.TryAddSingleton<IBackgroundTasks, ThreadPoolBackgroundTasks>();
 
         RegisterShellCommands(commands, shortcuts);
         RegisterSettingsPanel(panels, commands, menus, shortcuts);
         RegisterBricksPanel(services, panels, commands, logger);
+        RegisterWorkspaceExplorer(services, panels, commands);
+        WorkspaceCommands.Register(services, logger, chrome, commands, menus, shortcuts);
+        TaskRegistration.Register(services, logger, panels, chrome, commands, menus, shortcuts);
+        services.TryAddSingleton(static sp => sp.GetService<ISourceOpener>() as IUnsavedDocuments
+            ?? new OpenDocumentsUnsaved(sp.GetService<IDocumentService>()));
 
         var args = commandLineArgs ?? [];
         var loaded = new List<string>();
@@ -159,6 +176,7 @@ public static class PluginHost
 
         var provider = services.BuildServiceProvider(validateScopes: true);
         StudioThemeBricks.Bind(provider.GetRequiredService<StudioBricks>(), themes, logger);
+        BindWorkspaceSettings(provider.GetRequiredService<IWorkspaceContext>(), settings);
 
         foreach (var (attr, plugin) in instances)
         {
@@ -177,7 +195,47 @@ public static class PluginHost
             focus, loaded, [.. instances.Select(static entry => entry.Plugin)], settings, themes, logger,
             documents, documentKinds);
         app.LivePlugins = new LivePluginHost(app, provider.GetRequiredService<StudioBricks>(), logger);
+        OpenLaunchTarget(provider, args, logger);
         return app;
+    }
+
+    /// <summary>
+    /// Keeps the workspace settings scope on the open folder, so a plain folder keeps workspace-scoped settings such as
+    /// launch configurations beside its files the way a project does.
+    /// </summary>
+    static void BindWorkspaceSettings(IWorkspaceContext workspace, EditorSettings settings)
+    {
+        string? bound = null;
+        void Follow()
+        {
+            var root = workspace.RootPath;
+            if (!string.Equals(root, bound, StringComparison.Ordinal))
+            {
+                bound = root;
+                settings.BindWorkspace(root);
+            }
+        }
+
+        workspace.Changed += Follow;
+        Follow();
+    }
+
+    // After every plugin started, so the kinds and services a target needs exist.
+    static void OpenLaunchTarget(ServiceProvider provider, IReadOnlyList<string> args, ILogger logger)
+    {
+        if (LaunchArguments.Target(args) is not { } target)
+        {
+            return;
+        }
+
+        try
+        {
+            provider.GetRequiredService<IWorkspaceOpener>().Open(target);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not open {Target}", target);
+        }
     }
 
     /// <summary>
@@ -191,7 +249,8 @@ public static class PluginHost
         { MenuLabel = L("Command Palette") });
 
         shortcuts.Add(new KeyBinding(ShellCommands.CommandPalette, KeyboardKey.P,
-            KeyModifiers.Ctrl | KeyModifiers.Shift));
+            KeyModifiers.Ctrl | KeyModifiers.Shift)
+        { WorksInTextInput = true, WorksInRawInput = true });
     }
 
     /// <summary>
@@ -240,7 +299,7 @@ public static class PluginHost
         services.AddSingleton(sp => new BricksController(sp.GetRequiredService<StudioBricks>(),
             sp.GetService<IProjectBricks>(), sp.GetService<IBrickTaskRunner>(), logger, sp.GetService<IShellLocalization>()));
         services.AddSingleton(sp => new BricksPanel(sp.GetRequiredService<BricksController>(),
-            sp.GetService<IBrickFileDialogs>(), sp.GetService<IBrickInspector>()));
+            sp.GetService<IBrickFileDialogs>(), sp.GetService<IBrickInspector>(), sp.GetService<INotifications>()));
 
         panels.Register(new PanelDescriptor(BricksPanel.PanelId, L("Bricks"), PanelPlacement.Center,
             sp => sp.GetRequiredService<BricksPanel>())
@@ -248,6 +307,18 @@ public static class PluginHost
 
         commands.Register(new CommandDescriptor(ShellCommands.Bricks, L("View: Bricks"),
             sp => sp.GetRequiredService<IShellHost>().ShowPanel(BricksPanel.PanelId)));
+    }
+
+    static void RegisterWorkspaceExplorer(IServiceCollection services, PanelRegistry panels, CommandRegistry commands)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkspaceTreeProvider, FolderTreeProvider>());
+        services.TryAddSingleton<WorkspaceExplorerModel>();
+        panels.Register(new PanelDescriptor(WorkspaceExplorerPanel.PanelId, L("Files"), PanelPlacement.Left,
+            static provider => new WorkspaceExplorerPanel(provider.GetRequiredService<WorkspaceExplorerModel>(),
+                provider.GetService<ISourceOpener>(), provider.GetRequiredService<ILogger>(),
+                provider.GetService<IFileIcons>(), provider.GetService<ITerminals>())));
+        commands.Register(new CommandDescriptor(WorkspaceExplorerPanel.PanelId, L("View: Files"),
+            static provider => provider.GetRequiredService<IShellHost>().ShowPanel(WorkspaceExplorerPanel.PanelId)));
     }
 
     static IEnumerable<(PluginAttribute Attr, Type Type)> Discover(IEnumerable<Assembly> assemblies)

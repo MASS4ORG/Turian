@@ -147,7 +147,7 @@ public sealed class PackageResolverTests : IDisposable
         Package(Path.Combine("host", "com.acme.renderer"), "com.acme.renderer", "1.0.0");
         var resolver = new PackageResolver(store, new PackageResolverOptions
         {
-            BuiltinDirectory = Path.Combine(root, "host"),
+            BuiltinDirectories = [Path.Combine(root, "host")],
             DefaultDependencies = new Dictionary<string, string> { ["com.acme.renderer"] = "builtin:com.acme.renderer" },
         });
         Manifest();
@@ -391,7 +391,7 @@ public sealed class PackageResolverTests : IDisposable
 
     PackageResolver Resolver(bool locked = false, string? builtinDirectory = null) => new(store, new PackageResolverOptions
     {
-        BuiltinDirectory = builtinDirectory,
+        BuiltinDirectories = builtinDirectory is null ? [] : [builtinDirectory],
         ReservedCategoryPrefixes = ["engine"],
         Hosts = new Dictionary<string, SemanticVersion> { ["engine"] = SemanticVersion.Parse("1.2.0") },
         Locked = locked,

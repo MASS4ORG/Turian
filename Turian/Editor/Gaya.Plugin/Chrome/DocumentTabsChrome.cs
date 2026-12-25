@@ -3,7 +3,7 @@ namespace Gaya.Plugin.Turian;
 /// <summary>
 /// The open documents as a tab strip directly under the menu bar, spanning the window the way a browser
 /// does. Drawn with the same <c>TabStrip</c> the dock space uses, so both look alike. A tab marks unsaved edits with a
-/// dot, a read-only source with a lock and a conflicting one with a warning.
+/// dot, a comparison with a plus and minus, a read-only source with a lock and a conflict with a warning.
 /// </summary>
 sealed class DocumentTabsChrome(
     AssetWorkspace workspace,
@@ -12,7 +12,6 @@ sealed class DocumentTabsChrome(
 {
     /// <summary>Strip height, also reported to the workbench through the descriptor.</summary>
     public const float Height = 26f;
-
 
     /// <inheritdoc />
     public void Render(Gui gui)
@@ -42,11 +41,21 @@ sealed class DocumentTabsChrome(
         }
     }
 
-    /// <summary>The theme icons a tab shows ahead of its title, a conflict before a read-only source.</summary>
+    /// <summary>The theme icons a tab shows ahead of its title: a comparison, its own icon, a conflict, a read-only source.</summary>
     /// <param name="document">The tab.</param>
     public static IEnumerable<string> Markers(AssetWrapper document)
     {
         ArgumentNullException.ThrowIfNull(document);
+
+        if (DiffDocuments.IsDiff(document.Id))
+        {
+            yield return Icons.Diff;
+        }
+
+        if (document.Icon is { } icon)
+        {
+            yield return icon;
+        }
 
         if (document.Conflict is not null)
         {
@@ -67,7 +76,15 @@ sealed class DocumentTabsChrome(
             : Content.Row([.. markers, document.Title]).Labeled(document.Title);
     }
 
-    void Close(AssetWrapper closed)
+    void Close(AssetWrapper closed) => RequestClose(workspace, unsavedChanges, localization, closed);
+
+    /// <summary>Closes a tab, first asking whether to save it when it has unsaved edits.</summary>
+    /// <param name="workspace">The workspace that holds the tab.</param>
+    /// <param name="unsavedChanges">Asks the question.</param>
+    /// <param name="localization">Translates the question.</param>
+    /// <param name="closed">The tab to close.</param>
+    public static void RequestClose(AssetWorkspace workspace, UnsavedChangesDialogChrome unsavedChanges,
+        StudioLocalization localization, AssetWrapper closed)
     {
         if (!closed.IsDirty)
         {

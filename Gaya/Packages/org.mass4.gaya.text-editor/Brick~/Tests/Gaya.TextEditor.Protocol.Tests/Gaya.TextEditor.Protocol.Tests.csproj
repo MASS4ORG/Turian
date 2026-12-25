@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Gaya.TextEditor.Protocol.Tests</RootNamespace>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <OutputType>Exe</OutputType>
+        <IsTestProject>true</IsTestProject>
+        <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+        <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Source/Gaya.TextEditor.Protocol/Gaya.TextEditor.Protocol.csproj" />
+        <PackageReference Include="xunit.v3" Version="4.0.4" />
+        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    </ItemGroup>
+</Project>

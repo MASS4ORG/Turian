@@ -13,8 +13,11 @@ if (args.Length > 0 && args[0] == "--probe-code")
     return await Turian.Editor.CLI.Program.Main(["probecode", .. args[1..]]);
 }
 
+// A leading path is what to open, not an option: the headless modes below are recognized after it.
+var options = LaunchArguments.Split(args, out _);
+
 // An interactive run becomes the guard, which runs this same program again as its child.
-if (StudioGuard.ShouldGuard(args, guarded))
+if (StudioGuard.ShouldGuard(options, guarded))
 {
     return StudioGuard.Run(args);
 }
@@ -53,7 +56,7 @@ using var app = PluginHost.Load(pluginAssemblies, Log.Logger,
     services =>
     {
         services.AddSingleton(new ApplicationContext(ApplicationKind.Editor,
-            Interactive: args is not ["--dump" or "--script", ..]));
+            Interactive: options is not ["--dump" or "--script", ..]));
         services.AddSingleton<IShellHost>(shell);
         services.AddSingleton<ICommandDispatcher>(dispatcher);
         services.AddSingleton<IPanelAccessor>(panelAccessor);
@@ -71,30 +74,30 @@ shell.PanelRequested += workbench.ShowPanel;
 shell.CommandPaletteRequested += workbench.ToggleCommandPalette;
 
 // Headless: `--dump <file.png> [WxH]` renders one workbench frame and exits (CI / visual review).
-if (args is ["--dump", _, ..])
+if (options is ["--dump", _, ..])
 {
-    var (w, h) = args.Length >= 3 && args[2].Split('x') is [var ws, var hs]
+    var (w, h) = options.Length >= 3 && options[2].Split('x') is [var ws, var hs]
         && int.TryParse(ws, out var pw) && int.TryParse(hs, out var ph)
         ? (pw, ph)
         : (1600, 950);
 
-    DumpFrame(workbench, args[1], w, h, app.Services.GetRequiredService<IShellLocalization>());
+    DumpFrame(workbench, options[1], w, h, app.Services.GetRequiredService<IShellLocalization>());
     return 0;
 }
 
 // Headless: `--script <file.json>` drives the workbench through injected input (Guinevere.InputScript).
-if (args is ["--script", _, ..])
+if (options is ["--script", _, ..])
 {
-    var script = InputScript.FromJson(File.ReadAllText(args[1]));
+    var script = InputScript.FromJson(File.ReadAllText(options[1]));
     if (script is null)
     {
-        Log.Logger.LogError("Could not read the input script at {Path}", args[1]);
+        Log.Logger.LogError("Could not read the input script at {Path}", options[1]);
         return 2;
     }
 
     var scriptInput = new ScriptedInputHandler();
     var player = new InputScriptPlayer(scriptInput, message => Log.Logger.LogInformation("{Message}", message),
-        Path.GetDirectoryName(Path.GetFullPath(args[1])));
+        Path.GetDirectoryName(Path.GetFullPath(options[1])));
     var scriptGui = new Gui { Input = scriptInput };
     var textFont = WindowFont("Guinevere.font.ttf");
     scriptGui.ConfigureFonts(textFont, WindowFont("Guinevere.icons.ttf"), WindowFont("Guinevere.widget-icons.ttf"));
@@ -109,7 +112,7 @@ if (args is ["--script", _, ..])
     return passed ? 0 : 1;
 }
 
-Log.Logger.LogInformation("Turian Studio (Gaya) starting");
+Log.Logger.LogInformation("Gaya starting");
 
 // The workbench installs the theme's style sheets into the Gui every frame they change.
 var gui = new Gui();

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <Version>0.1.0</Version>
+        <RootNamespace>Gaya.TextEditor</RootNamespace>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Fonts/JetBrainsMono-Regular.ttf" />
+        <EmbeddedResource Include="Fonts/OFL.txt" />
+        <ProjectReference Include="$(GayaDir)Gaya.Sdk/Gaya.Sdk.csproj" Private="false" />
+        <ProjectReference Include="$(GuinevereLocalPath)/Guinevere.Excalibur.TextEditor/Guinevere.Excalibur.TextEditor.csproj" Condition="'$(GuinevereLocalPath)' != ''" />
+        <PackageReference Include="MASS4.Guinevere.Excalibur.TextEditor" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
+        <InternalsVisibleTo Include="Gaya.TextEditor.Tests" />
+    </ItemGroup>
+
+    <!-- The host has neither the text editor nor its rope, so they ship with the brick. -->
+    <ItemGroup>
+        <StudioPrecast Include="$(TargetDir)Guinevere.Excalibur.TextEditor.dll;$(TargetDir)SumTree.dll;Fonts/OFL.txt" />
+    </ItemGroup>
+</Project>

@@ -10,8 +10,9 @@ namespace Gaya.Packages.Editor;
 /// <param name="controller">The bricks' state and actions.</param>
 /// <param name="dialogs">Asks for a folder or file to add a brick from; without it those menu items are inert.</param>
 /// <param name="inspector">Shows the selected brick or registry; without it selecting only highlights the row.</param>
+/// <param name="notifications">Tells the user about problems; without it only the log has them.</param>
 public sealed partial class BricksPanel(BricksController controller, IBrickFileDialogs? dialogs = null,
-    IBrickInspector? inspector = null) : IPanel
+    IBrickInspector? inspector = null, INotifications? notifications = null) : IPanel
 {
     /// <summary>The panel's id; File and Settings entries bring it to the front.</summary>
     public const string PanelId = "gaya.bricks";
@@ -50,9 +51,6 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
     int seenRevision = -1;
     Frame? frame;
     bool listening;
-    readonly System.Collections.Concurrent.ConcurrentQueue<string> problems = new();
-
-    static readonly ToastOptions ProblemToast = new() { Duration = 7f, MaxWidth = 480f };
 
     static ThemeTokens Theme => ThemeTokens.Current;
 
@@ -121,13 +119,12 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
         if (!listening)
         {
             listening = true;
-            controller.Problem += problems.Enqueue;
+            controller.Problem += message => notifications?.Show(ToastText(message, controller.Shell), StatusKind.Error);
         }
 
         if (gui.Pass == Pass.Pass1Build || frame is null)
         {
             frame = Frame.Of(controller);
-            ShowProblems(gui);
         }
 
         Draw(gui, frame);
@@ -430,15 +427,6 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
         if (now.Busy)
         {
             Line(gui, T("Working…"), Theme.InkDim);
-        }
-    }
-
-    /// <summary>Problems are toasts, not lines in the panel: the first line of each, the log holds the rest.</summary>
-    void ShowProblems(Gui gui)
-    {
-        while (problems.TryDequeue(out var message))
-        {
-            gui.Toast(ToastText(message, controller.Shell), ProblemToast);
         }
     }
 

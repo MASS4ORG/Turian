@@ -17,7 +17,7 @@ public sealed partial class BricksController
 
     IReadOnlyList<CatalogBrick> BuildCatalog(IBrickWorkspace workspace, IReadOnlyList<ResolvedPackage> bricks)
     {
-        var local = BrickCatalog.Local(bricks, workspace.BuiltinDirectory, Store, workspace.ReservedCategoryPrefixes);
+        var local = BrickCatalog.Local(bricks, workspace.BuiltinDirectories, Store, workspace.ReservedCategoryPrefixes);
         return UsedElsewhere(WithUnresolved(BrickCatalog.WithRegistries(local, registryListings,
             workspace.ReservedCategoryPrefixes), workspace.Root, bricks), workspace);
     }

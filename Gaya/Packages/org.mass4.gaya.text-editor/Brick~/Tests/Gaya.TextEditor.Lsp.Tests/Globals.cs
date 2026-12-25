@@ -1,0 +1,14 @@
+global using System.Text;
+global using System.Text.Json;
+global using System.Text.Json.Nodes;
+global using Gaya.Sdk;
+global using Gaya.TextEditor.Protocol;
+global using Guinevere;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Logging;
+global using NSubstitute;
+global using Xunit;
+global using EditorCompletionItem = Guinevere.CompletionItem;
+global using EditorCompletionList = Guinevere.CompletionList;
+global using EditorSeverity = Guinevere.DiagnosticSeverity;
+global using EditorSignatureHelp = Guinevere.SignatureHelp;

@@ -1,0 +1,21 @@
+{
+  "id": "org.mass4.gaya.git",
+  "version": "1.0.0",
+  "displayName": "Git",
+  "description": "Source control for the Gaya Studio: changes, history, stashes, conflicts, branches and worktrees through the installed Git.",
+  "author": "MASS4",
+  "license": "MPL-2.0",
+  "scopes": ["studio"],
+  "editorOnly": true,
+  "livePlugin": false,
+  "engines": {
+    "gaya": ">=0.0"
+  },
+  "categories": ["gaya:editor"],
+  "keywords": ["git", "source control", "diff", "branches"],
+  "roles": {
+    "source": "Brick~/Source",
+    "precast": "Brick~/Precast",
+    "tests": "Brick~/Tests"
+  }
+}

@@ -14,15 +14,17 @@ public sealed class WorkspaceDocumentKindRegistry
     public WorkspaceDocumentKindRegistry(IEnumerable<IWorkspaceDocumentKind>? kinds = null) =>
         this.kinds = [.. kinds ?? []];
 
-    /// <summary>The kinds in force, in registration order, which is the order they are offered a source.</summary>
+    /// <summary>The kinds in force, in registration order.</summary>
     public IReadOnlyList<IWorkspaceDocumentKind> Kinds => kinds;
 
-    /// <summary>The first kind that edits a source file, or null when none claims it.</summary>
+    /// <summary>
+    /// The first kind that edits a source file, fallback kinds being asked last, or null when none claims it.
+    /// </summary>
     /// <param name="sourcePath">Absolute path of the source file.</param>
     public IWorkspaceDocumentKind? KindFor(string sourcePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
-        return kinds.FirstOrDefault(kind => Claims(kind, sourcePath));
+        return kinds.OrderBy(static kind => kind.IsFallback).FirstOrDefault(kind => Claims(kind, sourcePath));
     }
 
     // A kind that cannot check a source does not claim it.

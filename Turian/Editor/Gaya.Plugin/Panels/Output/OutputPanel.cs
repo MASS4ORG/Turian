@@ -21,7 +21,7 @@ sealed partial class OutputPanel(
     StudioLocalization localization,
     OutputRevealService? requests = null,
     FileDialogChrome? fileDialogs = null,
-    CodeOpener? codeOpener = null) : IPanel
+    ISourceOpener? sourceOpener = null) : IPanel
 {
     const string scrollId = "gaya.turian.output/log";
     const string detailNodeId = "gaya.turian.output/detail";

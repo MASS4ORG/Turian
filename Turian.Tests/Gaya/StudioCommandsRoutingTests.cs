@@ -24,6 +24,7 @@ public sealed class StudioCommandsRoutingTests : IDisposable
             null!, NullLogger.Instance));
         services = new ServiceCollection()
             .AddSingleton(project.Workspace)
+            .AddSingleton(project.Settings)
             .AddSingleton(new UnsavedWork(project.Workspace, autoSave, project.Notifications))
             .AddSingleton(new BackgroundTaskRunner(tasks, NullLogger.Instance))
             .AddSingleton(build)
@@ -105,10 +106,85 @@ public sealed class StudioCommandsRoutingTests : IDisposable
         Assert.False(project.Workspace.HasUnsavedChanges);
     }
 
+    void OpenProjectWithStartupScene()
+    {
+        var session = services.GetRequiredService<ProjectSession>();
+        typeof(ProjectSession).GetProperty(nameof(ProjectSession.Settings))!
+            .SetValue(session, project.Settings.Settings);
+        var (_, scene) = project.Source("level.prefab");
+        database.MergeDatabase(new Dictionary<Guid, AssetRecord>
+        {
+            [scene.Id] = new()
+            {
+                AssetId = scene.Id,
+                AssetTypeName = typeof(Prefab).FullName!,
+                ProjectRootPath = project.Root,
+                SourceRelativePath = scene.RelativePath,
+            },
+        });
+    }
+
+    /// <summary>Play is offered in an open project without a scene, so F5 never falls through to the debugger.</summary>
+    [Fact]
+    public void PlayIsOfferedInAProjectWithoutAScene()
+    {
+        Assert.Null(services.GetRequiredService<SceneTreeController>().CurrentSceneRoot);
+
+        Assert.True(CanRun("gaya.turian.play"));
+    }
+
+    /// <summary>Play is not offered without a project, which leaves F5 to the debugger.</summary>
+    [Fact]
+    public void PlayIsNotOfferedWithoutAProject()
+    {
+        using var bare = new ServiceCollection()
+            .AddSingleton(new SettingsService())
+            .AddSingleton(sp => new PlayModeService(playHost, database, sp, NullLogger.Instance))
+            .BuildServiceProvider();
+
+        Assert.False(Command("gaya.turian.play").CanExecute!(bare));
+    }
+
+    /// <summary>F5 runs Play in a project with no scene, and falls through to a fallback binding without a project.</summary>
+    [Fact]
+    public void F5PicksPlayOverAFallbackBindingInAProject()
+    {
+        var input = Substitute.For<IInputHandler>();
+        input.IsKeyPressed(KeyboardKey.F5).Returns(true);
+        var shortcuts = new ShortcutService(NullLogger.Instance);
+        foreach (var call in context.Shortcuts.ReceivedCalls()
+                     .Where(static call => call.GetMethodInfo().Name == nameof(IShortcutService.Add)))
+        {
+            shortcuts.Add((KeyBinding)call.GetArguments()[0]!);
+        }
+        shortcuts.Add(new KeyBinding("debug.start", KeyboardKey.F5) { IsFallback = true });
+
+        shortcuts.CanExecute = id => id == "debug.start" || CanRun(id);
+        Assert.Equal("gaya.turian.play", shortcuts.Dispatch(input, ShortcutContexts.Global));
+
+        shortcuts.CanExecute = static id => id == "debug.start";
+        Assert.Equal("debug.start", shortcuts.Dispatch(input, ShortcutContexts.Global));
+    }
+
+    /// <summary>Play with no scene open plays the startup scene.</summary>
+    [Fact]
+    public void PlayWithoutASceneOpensAndPlaysTheStartupScene()
+    {
+        var (_, document) = project.OpenFake("menu");
+        document.Edit();
+        OpenProjectWithStartupScene();
+
+        Run("gaya.turian.play");
+
+        Assert.Equal([false], document.Saves);
+        Assert.True(Play.IsActive);
+    }
+
     /// <summary>Play saves the contributed documents, starts, and stops on the next call without saving again.</summary>
     [Fact]
     public void PlaySavesTheDocumentsFirst()
     {
+        services.GetRequiredService<SceneTreeController>().ShowRuntimeScene(new Node());
         var (_, document) = project.OpenFake("menu");
         document.Edit();
 
@@ -201,22 +277,9 @@ public sealed class StudioCommandsRoutingTests : IDisposable
     {
         var (_, document) = project.OpenFake("menu");
         document.Edit();
-        var session = services.GetRequiredService<ProjectSession>();
         if (hasProject)
         {
-            typeof(ProjectSession).GetProperty(nameof(ProjectSession.Settings))!
-                .SetValue(session, project.Settings.Settings);
-            var (_, scene) = project.Source("level.prefab");
-            database.MergeDatabase(new Dictionary<Guid, AssetRecord>
-            {
-                [scene.Id] = new()
-                {
-                    AssetId = scene.Id,
-                    AssetTypeName = typeof(Prefab).FullName!,
-                    ProjectRootPath = project.Root,
-                    SourceRelativePath = scene.RelativePath,
-                },
-            });
+            OpenProjectWithStartupScene();
         }
 
         Run("gaya.turian.playStartupScene");

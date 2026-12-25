@@ -11,6 +11,9 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
     /// <summary>Row height, also reported to the workbench through the descriptor.</summary>
     public const float Height = 22f;
 
+    /// <summary>Id of the node of the description, which is cut off before the bar.</summary>
+    internal const string SummaryId = "statusbar/tasks/summary";
+
     const float barWidth = 120f;
 
     readonly StudioLocalization text = localization ?? new StudioLocalization();
@@ -54,8 +57,11 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
         else
         {
             var rollup = BackgroundTaskTree.Rollup(snapshot, primary);
-            gui.DrawText(TaskText.Describe(text, primary, rollup), Theme.Text(12), Theme.Ink, clip: true)
-                .ExpandWidth();
+            using (gui.Node(-1, -1, SummaryId).Expand().AlignContentY(0.5f).Enter())
+            {
+                gui.ClipContent();
+                gui.DrawText(TaskText.Describe(text, primary, rollup), Theme.Text(12), Theme.Ink, clip: true);
+            }
 
             // Work that has not reported yet has nothing honest to show, so it animates rather than
             // sitting at an unmoving zero.

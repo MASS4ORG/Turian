@@ -146,9 +146,9 @@ sealed partial class OutputPanel
     {
         if (LogSource.Locate(message) is { } source
             && LogSource.ResolvePath(message, settingsService.Settings?.ProjectAbsoluteDir) is { } path
-            && settingsService.Settings is not null && codeOpener is not null)
+            && sourceOpener is not null)
         {
-            _ = codeOpener.OpenAsync(path, source.Line, source.Column);
+            _ = sourceOpener.OpenAsync(path, source.Line, source.Column ?? 0);
             return;
         }
 

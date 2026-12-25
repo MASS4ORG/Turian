@@ -14,37 +14,8 @@ sealed partial class OutputPanel
         var contentHeight = theme.Scale(11 * theme.RowHeight + 6f + 16f);
         var titleBar = theme.Scale(24f);
 
-        using (gui.Node(theme.Scale(theme.HeaderHeight), -1, $"{context.PanelId}/tabMenu")
-                   .ExpandHeight().AlignContentX(0.5f).AlignContentY(0.5f).Enter())
-        {
-            gui.RegisterFocusable();
-            var interactable = gui.GetInteractable();
-            var hot = interactable.OnHover();
-
-            if (gui.Pass == Pass.Pass2Render && hot)
-            {
-                gui.DrawBackgroundRect(theme.Hover);
-            }
-
-            TabMenu.DrawMenuIcon(gui, theme);
-
-            var anchor = gui.CurrentNode.Rect;
-            var focused = gui.HasFocus();
-            if (gui.Pass == Pass.Pass2Render && focused)
-            {
-                gui.DrawRectBorder(anchor, theme.AccentFill);
-            }
-
-            var keyboardOpen = focused && (gui.Input.IsKeyPressed(KeyboardKey.Enter)
-                || gui.Input.IsKeyPressed(KeyboardKey.Space));
-            if (gui.Pass == Pass.Pass2Render && (interactable.OnClick() || keyboardOpen))
-            {
-                headerMenuPosition = TabMenu.Clamp(
-                    new Vector2(anchor.X, anchor.Y + anchor.H),
-                    theme.Scale(headerMenuWidth), contentHeight + titleBar, gui.RootNode!.Rect);
-                headerMenuOpen = true;
-            }
-        }
+        headerMenuOpen |= TabMenu.Button(gui, $"{context.PanelId}/tabMenu",
+            new Vector2(theme.Scale(headerMenuWidth), contentHeight + titleBar), ref headerMenuPosition);
 
         Action? export = null;
         gui.Popup(ref headerMenuOpen,

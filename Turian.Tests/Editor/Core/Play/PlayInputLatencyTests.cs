@@ -28,17 +28,27 @@ public sealed class PlayInputLatencyTests
     [Fact]
     public void P95UsesTheNearestRankSample()
     {
-        var latency = new PlayInputLatency();
-        var now = Stopwatch.GetTimestamp();
+        var timeProvider = new TestTimeProvider();
+        var latency = new PlayInputLatency(timeProvider);
+        const long drawTimestamp = 20;
         for (var sequence = 1; sequence <= 20; sequence++)
         {
-            latency.Sent(sequence, now - Stopwatch.Frequency * sequence / 1000);
+            latency.Sent(sequence, drawTimestamp - sequence);
         }
 
+        timeProvider.Advance(drawTimestamp);
         latency.Drawn(20);
 
         Assert.Equal(20, latency.Count);
-        Assert.InRange(latency.P95Milliseconds(), 19, 25);
+        Assert.Equal(19, latency.P95Milliseconds());
+    }
+
+    sealed class TestTimeProvider : TimeProvider
+    {
+        public long Timestamp { get; private set; }
+        public override long TimestampFrequency => 1000;
+        public override long GetTimestamp() => Timestamp;
+        public void Advance(long milliseconds) => Timestamp += milliseconds;
     }
 
     /// <summary>Both the pending sends and the samples stay bounded, keeping the newest entries.</summary>

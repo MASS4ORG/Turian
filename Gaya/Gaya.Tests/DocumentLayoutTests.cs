@@ -47,6 +47,47 @@ public sealed class DocumentLayoutTests
         Assert.Contains("shared", bLayout.FindLeaf("b.view")!.PanelIds);
     }
 
+    /// <summary>
+    /// Asking for a document shows its view when another panel covers it, even if it was active already.
+    /// </summary>
+    [Theory]
+    [InlineData("a1")]
+    [InlineData("a2")]
+    public void AskingForADocumentUncoversItsView(string asked)
+    {
+        using var host = new DocumentWorkbench();
+        host.Open("a1");
+        host.Open("a2");
+        var leaf = host.Layout.FindLeaf("a.view")!;
+        host.Layout.DockInto("tools", leaf, DockZone.Center);
+        host.Layout.Activate("tools");
+        host.Workbench.SetMaximizedPanel("tools");
+
+        host.Activate(asked);
+
+        Assert.Equal("a.view", leaf.ActivePanelId);
+        Assert.Null(host.Workbench.MaximizedPanelId);
+    }
+
+    /// <summary>A view the user closed stays closed, and closing another tab does not uncover the view.</summary>
+    [Fact]
+    public void AClosedViewStaysClosedAndClosingATabUncoversNothing()
+    {
+        using var host = new DocumentWorkbench();
+        host.Open("a1");
+        host.Open("a2");
+        var leaf = host.Layout.FindLeaf("a.view")!;
+        host.Layout.DockInto("tools", leaf, DockZone.Center);
+        host.Layout.Activate("tools");
+
+        host.Frame.Documents.Close("a2");
+        Assert.Equal("tools", leaf.ActivePanelId);
+
+        host.Workbench.TogglePanel("a.view");
+        host.Activate("a1");
+        Assert.DoesNotContain("a.view", host.Layout.PanelIds);
+    }
+
     /// <summary>Switching between documents of one kind keeps the layout and only rebinds the panels.</summary>
     [Fact]
     public void SameKindSwitchKeepsTheLayoutAndRebindsInstances()

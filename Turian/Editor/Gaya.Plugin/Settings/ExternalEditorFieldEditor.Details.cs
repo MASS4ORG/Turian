@@ -43,8 +43,9 @@ sealed partial class ExternalEditorFieldEditor
     /// <summary>A badge and a quick fix when the chosen editor cannot be started.</summary>
     void Warning(Gui gui, SettingsFieldContext field, ExternalEditorChoice choice)
     {
-        var status = choice.Check(registry, Exists);
-        if (status is not (ExternalEditorStatus.ExecutableMissing or ExternalEditorStatus.EditorMissing))
+        var status = choice.Check(registry, Exists, BuiltInAvailable);
+        if (status is not (ExternalEditorStatus.ExecutableMissing or ExternalEditorStatus.EditorMissing
+            or ExternalEditorStatus.BuiltInMissing))
         {
             return;
         }
@@ -71,6 +72,11 @@ sealed partial class ExternalEditorFieldEditor
 
     string WarningText(ExternalEditorChoice choice, bool missing)
     {
+        if (choice.UsesBuiltIn)
+        {
+            return $"⚠ {T("The built-in editor brick is not installed; files open with the system program.")}";
+        }
+
         if (!missing)
         {
             return $"⚠ {T("This editor is not available; its brick may have been removed.")}";
@@ -161,7 +167,7 @@ sealed partial class ExternalEditorFieldEditor
     /// <summary>Opens the project with the editor that applies now, so a wrong choice shows up here and not later.</summary>
     void TestRow(Gui gui, SettingsFieldContext field)
     {
-        if (field.Value is not ExternalEditorChoice { UsesSystemDefault: false })
+        if (field.Value is not ExternalEditorChoice { UsesSystemDefault: false, UsesBuiltIn: false })
         {
             return;
         }

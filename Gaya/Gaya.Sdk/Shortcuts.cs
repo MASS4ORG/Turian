@@ -230,6 +230,18 @@ public sealed record KeyBinding(
     /// </summary>
     public bool WorksInTextInput { get; init; }
 
+    /// <summary>
+    /// Whether the binding still fires while the <see cref="IShortcutService.RawKeyboardFocus"/> control has the
+    /// keyboard, where every other sequence belongs to it.
+    /// </summary>
+    public bool WorksInRawInput { get; init; }
+
+    /// <summary>
+    /// Whether the binding gives way: while another command bound to the same sequence can run, that one fires instead,
+    /// and this one fires only when none can. It lets a contributor share a key without displacing the key's owner.
+    /// </summary>
+    public bool IsFallback { get; init; }
+
     /// <summary>Builds a single-stroke binding from a key and its modifiers.</summary>
     /// <param name="commandId">The command the stroke invokes.</param>
     /// <param name="key">The key that fires it.</param>
@@ -328,6 +340,12 @@ public sealed record ShortcutConflict(string Display, string Context, IReadOnlyL
 /// </summary>
 public interface IShortcutService : IShortcutRegistry
 {
+    /// <summary>
+    /// The focus id of a control that takes every key, such as a terminal; while it has the keyboard only bindings
+    /// marked <see cref="KeyBinding.WorksInRawInput"/> fire.
+    /// </summary>
+    string? RawKeyboardFocus { get; set; }
+
     /// <summary>Routes keyboard input to an embedded surface and suspends Studio shortcuts until released.</summary>
     IKeyboardCapture CaptureKeyboard(Gui gui);
 
@@ -460,6 +478,34 @@ public static class ShellCommands
 
     /// <summary>Maximizes the focused panel to fill the dock space, or restores the layout when it already is.</summary>
     public const string ToggleMaximizePanel = "gaya.shell.toggleMaximizePanel";
+
+    /// <summary>Asks for a folder of any kind and opens it as the workspace.</summary>
+    public const string OpenFolder = "gaya.shell.openFolder";
+
+    /// <summary>Asks for a file and opens it, a solution or project file making its folder the workspace.</summary>
+    public const string OpenFile = "gaya.shell.openFile";
+
+    /// <summary>Asks for a file of the workspace by name and opens it.</summary>
+    public const string GoToFile = "gaya.shell.goToFile";
+
+    /// <summary>Activates the document tab after the active one, going around at the end.</summary>
+    public const string NextDocument = "gaya.shell.nextDocument";
+
+    /// <summary>Activates the document tab before the active one, going around at the start.</summary>
+    public const string PreviousDocument = "gaya.shell.previousDocument";
+
+    /// <summary>Closes the active document tab, also while its text has the keyboard.</summary>
+    public const string CloseDocument = "gaya.file.closeDocument";
+
+    /// <summary>Closes the active document tab from outside a text field, where the same keys cut text.</summary>
+    public const string CloseTab = "gaya.shell.closeTab";
+}
+
+/// <summary>Ids of the chrome the workbench itself contributes, before any plugin is configured.</summary>
+public static class ShellChrome
+{
+    /// <summary>The overlay that draws <see cref="IFileDialogService"/>'s dialog; an application with its own removes it.</summary>
+    public const string FileDialog = "gaya.shell.fileDialog";
 }
 
 /// <summary>Ids of the panels the workbench itself contributes, before any plugin is configured.</summary>

@@ -124,8 +124,7 @@ static class StudioCommands
         Add(context, MenuIds.Project, "3", 2, new CommandDescriptor(
             "gaya.turian.play", L("Run: Play"),
             TogglePlay,
-            static sp => PlayActive(sp)
-                  || sp.GetRequiredService<SceneTreeController>().CurrentSceneRoot is not null)
+            static sp => PlayActive(sp) || HasProject(sp))
         { DynamicLabel = static sp => Translate(sp, PlayActive(sp) ? L("Stop") : L("Play")) });
         Add(context, MenuIds.Project, "3", 3, new CommandDescriptor(
             "gaya.turian.playStartupScene", L("Run: Play Startup Scene"),
@@ -245,7 +244,7 @@ static class StudioCommands
             L("Some documents have unsaved changes. Save them before exiting?"),
             services.GetRequiredService<IShellHost>().RequestExit);
 
-    static readonly string LeaveProjectQuestion = L("Some documents have unsaved changes. Save them before leaving the project?");
+    internal static readonly string LeaveProjectQuestion = L("Some documents have unsaved changes. Save them before leaving the project?");
 
     static bool HasProject(IServiceProvider services) =>
         services.GetRequiredService<SettingsService>().Settings is not null;
@@ -280,10 +279,10 @@ static class StudioCommands
         });
     }
 
-    /// <summary>Asks for a project folder and opens it, refusing one that is not a project.</summary>
+    /// <summary>Asks for a folder and opens it: a project in this window, any other folder as its own kind.</summary>
     static void OpenProject(IServiceProvider services)
     {
-        var session = services.GetRequiredService<ProjectSession>();
+        var opener = services.GetRequiredService<IWorkspaceOpener>();
         var localization = services.GetRequiredService<StudioLocalization>();
 
         services.GetRequiredService<FileDialogChrome>().Show(new FileDialogRequest
@@ -293,30 +292,29 @@ static class StudioCommands
             StartPath = ProjectsRoot(services),
             ConfirmLabel = localization.T("Open"),
 
-            // The dialog says so before closing, rather than opening the folder and logging a failure
-            // the user has to go and find in the output panel.
-            Validate = static path => ProjectValidator.Validate(path)
-                .FirstOrDefault(issue => issue.Severity == ProjectIssueSeverity.Error)?.Message,
+            // The dialog says why a project cannot open before closing, rather than opening it as a plain folder.
+            Validate = static path => SettingsService.IsValid(path)
+                ? ProjectValidator.Validate(path)
+                    .FirstOrDefault(issue => issue.Severity == ProjectIssueSeverity.Error)?.Message
+                : null,
 
             OnComplete = path =>
             {
                 if (path is not null)
                 {
-                    services.GetRequiredService<UnsavedChangesGuard>().Leave(LeaveProjectQuestion,
-                        () => session.QueueOpen(path));
+                    opener.Open(path);
                 }
             },
         });
     }
 
     /// <summary>
-    /// Where a project dialog starts: beside the open project, since projects are usually kept
+    /// Where a project dialog starts: beside the open project or folder, since projects are usually kept
     /// together, and the user's home when none is open.
     /// </summary>
     static string? ProjectsRoot(IServiceProvider services) =>
-        services.GetRequiredService<SettingsService>().Settings?.ProjectAbsoluteDir is { } project
-            ? Path.GetDirectoryName(project)
-            : null;
+        Path.GetDirectoryName(services.GetRequiredService<SettingsService>().Settings?.ProjectAbsoluteDir
+                              ?? services.GetRequiredService<IWorkspaceContext>().RootPath);
 
     /// <summary>Registers temporary scene creation in the File menu and the global keyboard shortcuts.</summary>
     /// <param name="context">The plugin's command, menu and shortcut registries.</param>
@@ -397,6 +395,7 @@ static class StudioCommands
             {
                 progress.Report(0, L("Generating the projects"));
                 var files = ProjectRegeneration.Regenerate(settings, log);
+                services.GetService<WorkspaceContextPublisher>()?.Publish();
                 log.LogInformation("{State}: {Solution}",
                     files.Changed ? "Project files regenerated" : "Project files up to date", files.Solution);
                 progress.Report(1, files.Solution);
@@ -430,9 +429,16 @@ static class StudioCommands
     /// <summary>
     /// Starts or stops the in-process session. Edits are written first so the copy the session runs
     /// loads the same assets that are on disk, and nothing starts while a document cannot be written.
+    /// With no scene open it plays the startup scene instead.
     /// </summary>
     static void TogglePlay(IServiceProvider services)
     {
+        if (!PlayActive(services) && services.GetRequiredService<SceneTreeController>().CurrentSceneRoot is null)
+        {
+            PlayStartupScene(services);
+            return;
+        }
+
         FocusGamePanel(services, starting: !PlayActive(services));
         if (services.GetService<StudioPlayProcessSession>() is { } processPlay)
         {

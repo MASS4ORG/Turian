@@ -260,6 +260,10 @@ public interface IShellHost
     /// <param name="panelId">The panel to show.</param>
     void ShowPanel(string panelId);
 
+    /// <summary>Closes an open panel, as closing its tab does.</summary>
+    /// <param name="panelId">The panel to close.</param>
+    void ClosePanel(string panelId);
+
     /// <summary>Opens the command palette, or closes it when it is already open.</summary>
     void ToggleCommandPalette();
 
@@ -296,7 +300,10 @@ public enum ChromeSlot
     StatusBar,
 
     /// <summary>Modal dialogs and other absolute overlays, rendered outside the application bar.</summary>
-    Overlay
+    Overlay,
+
+    /// <summary>Controls immediately after the main menus, before the application bar's flexible spacer.</summary>
+    MenuBarStart
 }
 
 /// <summary>Chrome drawn outside the dock space, such as a document tab strip or a play toolbar.</summary>
@@ -335,7 +342,8 @@ public sealed record UiBlockerProgress(string Title, string Detail = "", float? 
 /// <param name="Factory">Builds the item; called once and cached.</param>
 /// <param name="Height">Strip height in pixels. Zero lets the workbench choose.</param>
 /// <param name="Order">Lower sorts first within the slot.</param>
-/// <param name="Weight">Share of the status bar's free width relative to the other items; the default shares it equally.</param>
+/// <param name="Weight">Share of the status bar's free width relative to the other items; the default shares it equally
+/// and zero makes the item as wide as its content.</param>
 public sealed record ChromeDescriptor(
     string Id,
     ChromeSlot Slot,

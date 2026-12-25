@@ -20,8 +20,8 @@ public interface IBrickWorkspace
     /// <summary>Category prefixes only hosts may use, such as <c>gaya</c>; passed when reading manifests.</summary>
     IReadOnlyCollection<string> ReservedCategoryPrefixes { get; }
 
-    /// <summary>The folder of the host's built-in bricks, or <c>null</c> when it has none.</summary>
-    string? BuiltinDirectory { get; }
+    /// <summary>The folders of the bricks that ship with the host and with what it is built on.</summary>
+    IReadOnlyList<string> BuiltinDirectories { get; }
 
     /// <summary>The registry every workspace takes bricks from and nobody edits, or <c>null</c>.</summary>
     ScopedRegistry? PublicRegistry { get; }

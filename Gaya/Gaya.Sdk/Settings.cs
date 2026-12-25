@@ -81,6 +81,9 @@ public sealed class SettingsPageDescriptor
     /// </summary>
     public bool Hidden { get; }
 
+    /// <summary>Whether the settings panel lists the page now; null lists it always.</summary>
+    public Func<bool>? VisibleWhen { get; init; }
+
     /// <summary>
     /// What each member held before anything was restored or edited — the values the class itself
     /// declares. Captured on construction, which is why a contributor hands over a freshly built
@@ -185,6 +188,13 @@ public interface ISettingsRegistry
     /// </summary>
     /// <param name="target">The settings instance whose class declares its page configuration.</param>
     void Register(object target);
+
+    /// <summary>
+    /// Adds a page the settings panel lists only while a condition holds; its values apply all the time.
+    /// </summary>
+    /// <param name="target">The settings instance whose class declares its page configuration.</param>
+    /// <param name="visibleWhen">Whether the page is listed, asked on the UI thread in every frame.</param>
+    void Register(object target, Func<bool> visibleWhen) => Register(target);
 
     /// <summary>Removes a page, for a contributor whose set changes at runtime.</summary>
     /// <param name="pageId">The page to remove.</param>

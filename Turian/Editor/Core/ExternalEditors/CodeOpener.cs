@@ -10,8 +10,38 @@ public sealed class CodeOpener(
     SettingsService project,
     ExternalEditorLauncher launcher,
     EditorNotifications notifications,
-    ILogger log)
+    ILogger log,
+    WorkspaceContextPublisher? workspaceContext = null)
 {
+    /// <summary>
+    /// Applies the editor preference to a code or text file (a script or text asset type, or a file only a fallback
+    /// kind claims), the one rule the asset browser and the source opener share. Other files and an unset
+    /// preference are left to the caller.
+    /// </summary>
+    /// <param name="types">The catalog that says whether the file is code or text.</param>
+    /// <param name="path">The file.</param>
+    /// <param name="studioClaims">Whether a studio document kind claims the file.</param>
+    /// <returns>Where the file goes.</returns>
+    public CodeFileRoute RouteFor(AssetTypeCatalog types, string path, bool studioClaims)
+    {
+        ArgumentNullException.ThrowIfNull(types);
+
+        if (!types.IsCodeOrText(path))
+        {
+            return CodeFileRoute.Usual;
+        }
+
+        if (launcher.PrefersBuiltInEditor)
+        {
+            return studioClaims ? CodeFileRoute.Studio : CodeFileRoute.SystemBuiltInMissing;
+        }
+
+        return launcher.Selection is not null && ContextFor() is not null ? CodeFileRoute.Ide : CodeFileRoute.Usual;
+    }
+
+    /// <summary>Tells the user that the built-in editor is chosen but its brick is not installed.</summary>
+    public void ReportBuiltInEditorMissing() => launcher.ReportBuiltInEditorMissing();
+
     /// <summary>Rewrites the generated solution; replaceable so a failure can be provoked without breaking the disk.</summary>
     internal Func<IAppSettings, ILogger, GeneratedProjectFiles> Regenerate { get; set; } = ProjectRegeneration.Regenerate;
 
@@ -78,6 +108,7 @@ public sealed class CodeOpener(
             return false;
         }
 
+        workspaceContext?.Publish();
         var context = new EditorContext(settings.ProjectAbsoluteDir, files.Solution);
         return await launcher.OpenAsync(context, cancellationToken).ConfigureAwait(false);
     }

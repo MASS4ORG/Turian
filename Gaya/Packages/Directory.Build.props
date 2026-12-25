@@ -1,0 +1,13 @@
+<Project>
+    <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props"/>
+
+    <!-- Shared by the bricks that ship with Gaya. A brick is not a NuGet package; it ships as a folder. -->
+    <PropertyGroup>
+        <GayaDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</GayaDir>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+</Project>

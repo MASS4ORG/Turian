@@ -26,11 +26,11 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
     readonly ILogger log;
     readonly WorkbenchLayoutStore layoutStore;
     readonly AppearanceBridge appearanceBridge;
+    readonly Notifications notifications;
     readonly Dictionary<string, IChromeItem> chromeInstances = [];
     Dictionary<string, PanelDescriptor> descriptors;
 
     int panelsRevision;
-    bool paletteOpen;
     int styleSheetsVersion = -1;
     Gui? styledGui;
     ThemeTokens? styledTheme;
@@ -44,6 +44,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
         ArgumentNullException.ThrowIfNull(app);
         this.app = app;
         log = app.Services.GetService(typeof(ILogger)) as ILogger ?? NullLogger.Instance;
+        notifications = app.Services.GetService<INotifications>() as Notifications ?? new Notifications();
         Appearance = AppearanceSettings.Register(app.Settings);
         FrameRate = new FrameRateLimiter(FrameRateSettings.Register(app.Settings));
 
@@ -69,6 +70,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
 
         RegisterLayoutCommands();
         RegisterMaximizeCommand();
+        app.Shortcuts.CanExecute = CanExecuteCommand;
         (app.Services.GetService(typeof(IShellHost)) as ShellHost)?.Bind(this);
         SubscribeDocuments();
     }
@@ -171,8 +173,11 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
                 font-size = {{theme.Text(theme.FontSize)}};
             }
             tree-row { height = {{theme.Scale(theme.RowHeight)}}; indent = {{theme.Scale(14)}}; }
+            tree-row, tree-name { justify-content = center; }
             tree-expander { width = {{theme.Scale(10)}}; }
             tree-icon { width = {{theme.Scale(12)}}; }
+            button-group.split > button-group-item { padding = 0 {{theme.Scale(8)}}; }
+            button-group.split > button-group-item.horizontal.last { border-left-width = 1; margin-left = -1; }
             """)));
 
         ExcaliburStyles.SetBaseSheet(gui, app.Themes.Look);
@@ -183,6 +188,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
     {
         app.Documents.ActivationSwitched -= OnActivationSwitched;
         app.Documents.ClosingDocument -= OnDocumentClosing;
+        app.Documents.Requested -= RevealDocument;
         SaveLayoutIfChanged();
         app.Settings.Save();
         appearanceBridge.Dispose();
@@ -296,23 +302,17 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
 
             using (gui.Node().Expand().ExpandWidth().Direction(Axis.Horizontal).Gap(t.Gap).Enter())
             {
-                if (paletteOpen)
-                {
-                    CommandPalette(gui);
-                }
-                else
-                {
-                    DrawDock(gui);
-                }
+                DrawDock(gui);
             }
 
             StatusBar(gui);
         }
 
         RenderOverlays(gui);
+        CommandPalette(gui);
 
-        // Panels queue notifications while drawing; they show above the panels and below a blocking task.
-        gui.Toasts();
+        // Above the panels and below a blocking task.
+        notifications.Draw(gui);
 
         RenderBlocker(gui);
 
@@ -328,5 +328,6 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
         // did not is dropped here and the committed theme comes back.
         app.Themes.EndFrame();
         TickPlugins(gui.Time.DeltaTime);
+        app.Services.GetService<WorkspaceFileTabs>()?.Remember();
     }
 }

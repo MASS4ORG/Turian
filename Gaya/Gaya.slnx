@@ -1,0 +1,34 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="MASS4.Bricks/MASS4.Bricks.csproj" />
+  <Project Path="Gaya.Packages.Editor/Gaya.Packages.Editor.csproj" />
+  <Project Path="Gaya.Sdk/Gaya.Sdk.csproj" />
+  <Project Path="Gaya.Attributes/Gaya.Attributes.csproj" />
+  <Project Path="Gaya.Storage/Gaya.Storage.csproj" />
+  <Project Path="Gaya.Host/Gaya.Host.csproj" />
+  <Project Path="Gaya.App/Gaya.App.csproj" />
+  <Project Path="Gaya.Tests/Gaya.Tests.csproj" />
+  <Folder Name="/Bricks/">
+    <Project Path="Packages/org.mass4.gaya.ai/Brick~/Source/Gaya.Ai/Gaya.Ai.csproj" />
+    <Project Path="Packages/org.mass4.gaya.ai/Brick~/Source/Gaya.Ai.Api/Gaya.Ai.Api.csproj" />
+    <Project Path="Packages/org.mass4.gaya.ai/Brick~/Source/Gaya.Ai.Api.Plugin/Gaya.Ai.Api.Plugin.csproj" />
+    <Project Path="Packages/org.mass4.gaya.ai/Brick~/Tests/Gaya.Ai.Api.Tests/Gaya.Ai.Api.Tests.csproj" />
+    <Project Path="Packages/org.mass4.gaya.ai/Brick~/Tests/Gaya.Ai.Tests/Gaya.Ai.Tests.csproj" />
+    <Project Path="Packages/org.mass4.gaya.git/Brick~/Source/Gaya.Git/Gaya.Git.csproj" />
+    <Project Path="Packages/org.mass4.gaya.git/Brick~/Tests/Gaya.Git.Tests/Gaya.Git.Tests.csproj" />
+    <Project Path="Packages/org.mass4.gaya.terminal/Brick~/Source/Gaya.Terminal/Gaya.Terminal.csproj" />
+    <Project Path="Packages/org.mass4.gaya.terminal/Brick~/Tests/Gaya.Terminal.Tests/Gaya.Terminal.Tests.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Source/Gaya.TextEditor/Gaya.TextEditor.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Source/Gaya.TextEditor.Protocol/Gaya.TextEditor.Protocol.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Source/Gaya.TextEditor.Lsp/Gaya.TextEditor.Lsp.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Source/Gaya.TextEditor.Dap/Gaya.TextEditor.Dap.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Tests/Gaya.TextEditor.Tests/Gaya.TextEditor.Tests.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Tests/Gaya.TextEditor.Protocol.Tests/Gaya.TextEditor.Protocol.Tests.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Tests/Gaya.TextEditor.Lsp.Tests/Gaya.TextEditor.Lsp.Tests.csproj" />
+    <Project Path="Packages/org.mass4.gaya.text-editor/Brick~/Tests/Gaya.TextEditor.Dap.Tests/Gaya.TextEditor.Dap.Tests.csproj" />
+  </Folder>
+</Solution>

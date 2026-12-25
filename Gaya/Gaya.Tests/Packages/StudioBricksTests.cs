@@ -51,7 +51,7 @@ public sealed partial class StudioBricksTests : IDisposable
         Assert.Throws<PackageException>(() => studio.Revert("x"));
         Assert.Throws<PackageException>(() => studio.CopyAssets("x", [], "y"));
         Assert.False(studio.SupportsForks);
-        Assert.Null(studio.BuiltinDirectory);
+        Assert.Empty(studio.BuiltinDirectories);
     }
 
     /// <summary>A brick added without a source is built-in when the host ships it, else any registry version.</summary>
@@ -68,11 +68,11 @@ public sealed partial class StudioBricksTests : IDisposable
             Scopes = [PackageScope.Studio],
         }.Save(shipped);
 
-        Assert.Equal("builtin:com.acme.shipped", PackageSource.DefaultSpec("com.acme.shipped", builtin));
-        Assert.Equal("*", PackageSource.DefaultSpec("com.acme.remote", builtin));
-        Assert.Equal("*", PackageSource.DefaultSpec("com.acme.shipped", null));
+        Assert.Equal("builtin:com.acme.shipped", PackageSource.DefaultSpec("com.acme.shipped", [builtin]));
+        Assert.Equal("*", PackageSource.DefaultSpec("com.acme.remote", [builtin]));
+        Assert.Equal("*", PackageSource.DefaultSpec("com.acme.shipped", []));
 
-        var shipping = new StudioBricks(studio.Root, Hosts, new PackageStore(Path.Combine(root, "store")), builtinDirectory: builtin);
+        var shipping = new StudioBricks(studio.Root, Hosts, new PackageStore(Path.Combine(root, "store")), builtinDirectories: [builtin]);
         shipping.Add("com.acme.shipped", null);
         Assert.Equal("builtin:com.acme.shipped", ProjectManifest.Load(studio.Root).Manifest.Dependencies["com.acme.shipped"]);
         Assert.Throws<PackageException>(() => shipping.Add("com.acme.remote", null));

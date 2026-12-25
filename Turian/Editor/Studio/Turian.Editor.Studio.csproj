@@ -50,5 +50,6 @@
     </ItemGroup>
 
     <Import Project="$(SolutionDir)/Turian/Packages/Bricks.targets"/>
+    <Import Project="$(SolutionDir)/Gaya/Packages/Bricks.targets"/>
 
 </Project>

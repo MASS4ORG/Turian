@@ -10,6 +10,7 @@ namespace Gaya.Host;
 public sealed partial class Workbench
 {
     bool frameNativeTitlebar;
+    string? refocusAfterCommand;
     readonly HashSet<(string PanelId, string Message)> panelFailures = [];
 
     /// <summary>
@@ -200,7 +201,8 @@ public sealed partial class Workbench
 
     /// <summary>
     /// Dispatches this frame's key press. A focused text field swallows it, so typing an <c>s</c> into
-    /// a rename box never also saves, except for bindings that work in text input (Save), which commit the field first; Escape cancels an armed chord and closes the palette.
+    /// a rename box never also saves, except for bindings that work in text input (Save), which commit the field
+    /// first; Escape cancels an armed chord.
     /// </summary>
     void HandleShortcuts(Gui gui)
     {
@@ -213,7 +215,6 @@ public sealed partial class Workbench
         if (input.IsKeyPressed(KeyboardKey.Escape))
         {
             app.Shortcuts.CancelPending();
-            paletteOpen = false;
         }
 
         if (app.Shortcuts.IsCapturing)
@@ -222,10 +223,12 @@ public sealed partial class Workbench
         }
 
         var commandId = app.Shortcuts.DispatchFrame(input, app.Focus.ActivePanelId, gui.Focus.IsTextInputFocused,
-            out var commitFirst);
+            out var commitFirst,
+            gui.Focus.CurrentFocusedId is { } focused && focused == app.Shortcuts.RawKeyboardFocus);
         if (commitFirst)
         {
             // Releasing focus commits the field; the command runs next frame, on what it committed.
+            refocusAfterCommand = gui.Focus.CurrentFocusedId;
             gui.Focus.ClearFocus();
             gui.RequestFrame();
         }
@@ -233,6 +236,20 @@ public sealed partial class Workbench
         if (commandId is not null)
         {
             ExecuteCommand(commandId);
+            RestoreCommittedFocus(gui);
+        }
+    }
+
+    // Typing goes on in the field that released focus for the command, unless the command focused something else.
+    void RestoreCommittedFocus(Gui gui)
+    {
+        if (refocusAfterCommand is { } id)
+        {
+            refocusAfterCommand = null;
+            if (!gui.Focus.HasAnyFocus)
+            {
+                gui.Focus.RequestFocus(id);
+            }
         }
     }
 
@@ -259,14 +276,20 @@ public sealed partial class Workbench
                 gui.MenuBar(BuildMenus).Height(height);
             }
 
+            MenuBarChrome(gui, height, ChromeSlot.MenuBarStart);
             gui.Node().ExpandWidth();
-            foreach (var item in ChromeFor(ChromeSlot.MenuBar))
+            MenuBarChrome(gui, height, ChromeSlot.MenuBar);
+        }
+    }
+
+    void MenuBarChrome(Gui gui, float height, ChromeSlot slot)
+    {
+        foreach (var item in ChromeFor(slot))
+        {
+            using (gui.Node(-1, height, $"chrome/{slot}/{item.Id}")
+                       .Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
             {
-                using (gui.Node(-1, height, $"chrome/MenuBar/{item.Id}")
-                           .Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
-                {
-                    RenderChrome(gui, item);
-                }
+                RenderChrome(gui, item);
             }
         }
     }

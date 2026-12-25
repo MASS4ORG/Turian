@@ -87,13 +87,35 @@ public sealed partial class AssetTypeCatalog
         string.IsNullOrWhiteSpace(path) ? null : byExtension.GetValueOrDefault(Path.GetExtension(path));
 
     /// <summary>
+    /// The document kind that edits a file, or null. A fallback kind is refused for a file the studio opens some other
+    /// way, such as a material or a model that happens to be text.
+    /// </summary>
+    /// <param name="path">A source file path.</param>
+    /// <returns>The kind, or null.</returns>
+    public IWorkspaceDocumentKind? KindFor(string path)
+    {
+        var kind = documentKinds?.KindFor(path);
+        return kind is { IsFallback: true } && !AllowsFallback(Resolve(path)) ? null : kind;
+    }
+
+    // Whether a file follows the user's code editor preference: a script, a text file, or one only a fallback claims.
+    internal bool IsCodeOrText(string path) => Resolve(path) is { } type
+        ? type.Id is AssetTypeIds.Script or AssetTypeIds.Text
+        : KindFor(path) is { IsFallback: true };
+
+    static bool AllowsFallback(AssetTypeDescriptor? type) =>
+        type is null
+        || (type.Activation is AssetActivation.ExternalProgram
+            && type.Id is not (AssetTypeIds.Model or AssetTypeIds.Texture));
+
+    /// <summary>
     /// What opening a file does: a file a workspace document kind claims opens as a document, otherwise its asset kind
     /// decides, and an unclaimed extension does nothing.
     /// </summary>
     /// <param name="path">A source file path.</param>
     /// <returns>The activation to perform.</returns>
     public AssetActivation ActivationFor(string? path) =>
-        !string.IsNullOrWhiteSpace(path) && documentKinds?.KindFor(path) is not null
+        !string.IsNullOrWhiteSpace(path) && KindFor(path) is not null
             ? AssetActivation.Edit
             : Resolve(path)?.Activation ?? AssetActivation.None;
 

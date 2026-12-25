@@ -68,7 +68,8 @@ public sealed class BrickEditorDiagnosticsTests : IDisposable
     {
         using var browser = new AssetBrowserHarness();
         var types = new AssetTypeCatalog([], browser.Kinds);
-        var opener = new AssetOpenService(types, browser.Workspace, null!, browser.Inspector, null!, log)
+        var code = new CodeOpener(browser.Settings, browser.Launcher, browser.Notifications, NullLogger.Instance);
+        var opener = new AssetOpenService(types, browser.Workspace, null!, browser.Inspector, code, log)
         {
             Launch = static _ => { },
         };
