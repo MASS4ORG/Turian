@@ -16,6 +16,7 @@
 
     <!-- External libraries -->
     <ItemGroup>
+        <PackageReference Include="Microsoft.Build" Version="18.13.1" />
         <PackageReference Include="Nuke.Common" Version="10.1.0"/>
         <!-- overriding these packages to avoid multiple warnings -->
         <PackageReference Include="Slangc.NET" Version="2026.19.0" />
