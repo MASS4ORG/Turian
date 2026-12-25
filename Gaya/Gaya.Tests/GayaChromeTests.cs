@@ -372,7 +372,7 @@ public sealed class GayaChromeTests
         var font = Font.FromFamilyName("sans-serif", 14);
         WorkbenchFrame.Render(frame.Gui, surface, font, panel.Render);
         var checkbox = Descendants(frame.Gui.RootNode!).Single(static node =>
-            node.Id == $"settings/{AppearanceSettings.PageId}/field5/editor");
+            node.Id == $"settings/{AppearanceSettings.PageId}/body/f5/editor");
         frame.Input.MousePosition.Returns(checkbox.Rect.Position + new Vector2(6, checkbox.Rect.H / 2));
         frame.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
         WorkbenchFrame.Render(frame.Gui, surface, font, panel.Render);

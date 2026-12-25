@@ -21,14 +21,21 @@ public sealed class AppearanceSettings
 
     /// <summary>The id of the committed color theme; names stored by older versions are still recognized.</summary>
     [EditorSetting("Theme", Description = "Colors used throughout the workbench.")]
+    [ValueDropdown(nameof(ColorThemes))]
+    [InlineButton(nameof(BrowseColorThemes), "Browse…", ShowIf = nameof(CanBrowse))]
     public string Theme { get; set; } = ThemeCatalog.DefaultColorTheme;
 
     /// <summary>The id of the committed look, which shapes every control independently of the colors.</summary>
     [EditorSetting("Look", Description = "Shape, borders and motion of controls. Choosing one applies its suggested theme.")]
+    [ValueDropdown(nameof(Looks))]
+    [InlineButton(nameof(BrowseLooks), "Browse…", ShowIf = nameof(CanBrowse))]
+    [OnValueChanged(nameof(PairTheme))]
     public string Look { get; set; } = ThemeCatalog.DefaultLook;
 
     /// <summary>The id of the committed icon theme.</summary>
     [EditorSetting("Icons", Description = "The icon set used throughout the workbench.")]
+    [ValueDropdown(nameof(IconThemes))]
+    [InlineButton(nameof(BrowseIconThemes), "Browse…", ShowIf = nameof(CanBrowse))]
     public string IconTheme { get; set; } = ThemeCatalog.DefaultIconTheme;
 
     /// <summary>The workbench's base text size in points.</summary>
@@ -53,6 +60,39 @@ public sealed class AppearanceSettings
     /// <summary>How the tab strip above docked panels is painted.</summary>
     [EditorSetting("Panel tabs", Description = "Filled tab strips, or transparent ones with the tab joined to its panel.")]
     public PanelTabStyle PanelTabs { get; set; } = PanelTabStyle.Transparent;
+
+    /// <summary>The themes the dropdowns offer; set by the panel that draws the page.</summary>
+    internal IThemeService? Themes { get; set; }
+
+    /// <summary>Lists the installable bricks of a theme category; null hides the Browse buttons.</summary>
+    internal Action<string>? Browse { get; set; }
+
+    bool CanBrowse => Browse is not null;
+
+    IEnumerable<ValueOption<string>> ColorThemes => Options(Themes?.ColorThemes, Theme);
+
+    IEnumerable<ValueOption<string>> Looks => Options(Themes?.Looks, Look);
+
+    IEnumerable<ValueOption<string>> IconThemes => Options(Themes?.IconThemes, IconTheme);
+
+    // Ids stored in another casing still select their theme.
+    static IEnumerable<ValueOption<string>> Options(IReadOnlyList<ThemeInfo>? themes, string current) =>
+        (themes ?? []).Select(theme => new ValueOption<string>(theme.Name,
+            string.Equals(theme.Id, current, StringComparison.OrdinalIgnoreCase) ? current : theme.Id));
+
+    void BrowseColorThemes() => Browse?.Invoke(ThemeCategories.ColorTheme);
+
+    void BrowseLooks() => Browse?.Invoke(ThemeCategories.Look);
+
+    void BrowseIconThemes() => Browse?.Invoke(ThemeCategories.IconTheme);
+
+    void PairTheme()
+    {
+        if (Themes?.DefaultColorThemeFor(Look) is { } paired)
+        {
+            Theme = paired;
+        }
+    }
 
     /// <summary>Registers the shared page, restoring preferences from an optional application-owned page.</summary>
     /// <param name="settings">The registry and storage used by the workbench.</param>

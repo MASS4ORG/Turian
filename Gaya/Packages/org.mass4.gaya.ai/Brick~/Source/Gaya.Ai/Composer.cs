@@ -127,7 +127,7 @@ static class Composer
     {
         var input = gui.Input;
         var shift = input.IsKeyDown(KeyboardKey.LeftShift) || input.IsKeyDown(KeyboardKey.RightShift);
-        if (input.IsKeyPressed(KeyboardKey.Enter))
+        if (input.IsEnterPressed())
         {
             return Enter(gui, state, Command(input) || (enterSends && !shift));
         }

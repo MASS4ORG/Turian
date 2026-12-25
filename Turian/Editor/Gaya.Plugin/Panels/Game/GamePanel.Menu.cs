@@ -63,8 +63,14 @@ sealed partial class GamePanel
 
                     if (toolbar.StatsInMenu)
                     {
-                        edited |= CheckboxRow(gui, localization.T("Stats"), "game/more/stats",
-                            viewport.ShowStatistics, value => viewport.ShowStatistics = value);
+                        var stats = FormField.ForAccessors(localization.T("Stats"), typeof(bool), viewport,
+                            () => viewport.ShowStatistics, value =>
+                            {
+                                viewport.ShowStatistics = (bool)value!;
+                                edited = true;
+                                return true;
+                            });
+                        gui.FormField(stats, "game/more/stats", formContext);
                     }
                 }
             },
@@ -103,26 +109,6 @@ sealed partial class GamePanel
     /// <summary>The translated row label: the setting's title, as the Settings page shows it.</summary>
     string RowTitle(FormField field) => localization.T(
         field.Attribute<EditorSettingAttribute>() is { Path.Length: > 0 } setting ? setting.Path : field.Label);
-
-    /// <summary>A labelled row holding a checkbox; <paramref name="apply"/> receives the new state when it is clicked.</summary>
-    bool CheckboxRow(Gui gui, string label, string id, bool value, Action<bool> apply)
-    {
-        var edited = false;
-        FormControls.Row(gui, label, id, () =>
-        {
-            using (gui.Node(Size.FitContent(), Size.FitContent()).Enter())
-            {
-                gui.CurrentNodeScope.Set(
-                    ControlStyles.Value<ControlIndicatorSize, float>(ThemeTokens.Current.Text(12f) + 2f));
-                if (gui.Checkbox(ref value, id: $"{id}/check"))
-                {
-                    apply(value);
-                    edited = true;
-                }
-            }
-        });
-        return edited;
-    }
 
     /// <summary>The settings' body fields in declaration order, built once so the rows keep their state.</summary>
     IReadOnlyList<FormField> MenuFields(IServiceProvider services, GameViewSettings current)

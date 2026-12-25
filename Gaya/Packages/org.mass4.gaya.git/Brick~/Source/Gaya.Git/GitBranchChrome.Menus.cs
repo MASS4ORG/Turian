@@ -77,7 +77,7 @@ public sealed partial class GitBranchChrome
         var found = view.Branches.Where(branch => branch.Name.Contains(name, StringComparison.OrdinalIgnoreCase))
             .Take(MaxListed).ToList();
         var exists = view.Branches.Any(branch => branch.Name == name);
-        if (gui.Pass == Pass.Pass2Render && gui.Input.IsKeyPressed(KeyboardKey.Enter) && name.Length > 0)
+        if (gui.Pass == Pass.Pass2Render && gui.Input.IsEnterPressed() && name.Length > 0)
         {
             SwitchOrCreate(found.Find(branch => branch.Name == name) ?? found.FirstOrDefault(), name);
         }

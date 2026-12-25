@@ -37,18 +37,8 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     SettingsScope? pendingScope;
     float contentWidth = 360f;
     float measuredWidth;
-    readonly Dictionary<string, string> frameThemeSelections = [];
 
     static ThemeTokens Theme => ThemeTokens.Current;
-
-    FormRenderContext? formContext;
-
-    /// <summary>The panel's form context, translating enum labels into the studio's language.</summary>
-    FormRenderContext FormContext => formContext ??= new FormRenderContext
-    {
-        Translate = T,
-        Drawers = fieldEditors?.Drawers ?? FormDrawers.Default,
-    };
 
     bool revertMenuOpen;
     Vector2 revertMenuAt;
@@ -278,41 +268,45 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// <summary>Renders a contributed page's description and options beneath its section heading.</summary>
     void Page(Gui gui, SettingsPageDescriptor page)
     {
-        var fields = Form(page, gui.Pass).Sections.SelectMany(section => section.BodyFields).ToList();
-        var shown = fields.Where(field => MatchesFilter(page, field)).ToList();
+        var model = Form(page, gui.Pass);
+        var shown = model.Sections.SelectMany(section => section.BodyFields)
+            .Where(field => MatchesFilter(page, field)).ToList();
         if (shown.Count == 0)
         {
             return;
         }
 
+        foreach (var field in shown)
+        {
+            field.Label = T(Title(field));
+        }
+
         // The label column fits the page's longest translated title, so a longer language never runs into the editors.
         var labelWidth = Math.Clamp(
-            shown.Max(field => gui.MeasureTextWidth(T(Title(field)), Theme.Text(12))) + Theme.Scale(12f),
+            shown.Max(field => gui.MeasureTextWidth(field.Label, Theme.Text(12))) + Theme.Scale(12f),
             Theme.Scale(96f), Theme.Scale(260f));
-        for (var i = 0; i < shown.Count; i++)
+        using (gui.Node().ExpandWidth().Enter())
         {
-            Option(gui, page, shown[i], $"settings/{page.Id}/field{i}", labelWidth);
+            SettingsStyle.ApplyFormStyle(gui, labelWidth);
+            var section = new FormSection(page.Path, model.Target, shown);
+            gui.FormBody(section, $"settings/{page.Id}/body", forms[page.Id].Context);
         }
     }
 
     /// <summary>The title a member is shown under: its setting path, or the form's label.</summary>
-    static string Title(FormField field) =>
-        field.Attribute<EditorSettingAttribute>() is { Path.Length: > 0 } setting ? setting.Path : field.Label;
+    static string Title(FormField field) => field.Attribute<EditorSettingAttribute>() is { Path.Length: > 0 } setting
+        ? setting.Path : field.Metadata?.Label ?? field.Name;
 
     /// <summary>Why the right-hand side is empty.</summary>
     string EmptyMessage() =>
         filter.Length > 0 ? T("No setting matches the filter.") : T("Nothing is registered in this scope.");
 
     /// <summary>
-    /// A title and the editor its type asks for, as an Inspector row. A value the selected scope overrides is
-    /// marked and offers Revert on right-click; hovering shows the description and where the value comes from.
+    /// Wraps a page's field row: a value the selected scope overrides offers Revert on right-click, and hovering
+    /// shows the description and where the value comes from. A custom editor replaces the row's own.
     /// </summary>
-    void Option(Gui gui, SettingsPageDescriptor page, FormField field, string id, float labelWidth)
+    void Option(Gui gui, SettingsPageDescriptor page, FormField field, string id, Action draw)
     {
-        var source = SourceOf(page, field);
-        var modified = source == scope;
-        var title = Title(field);
-        var description = field.Attribute<EditorSettingAttribute>()?.Description ?? "";
         var custom = EditorOf(page, field);
         if (custom is { FullWidth: true })
         {
@@ -320,14 +314,9 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
             return;
         }
 
-        float? rowHeight = custom switch
-        {
-            null => null,
-            DictionaryFieldEditor map => map.RowCount(page.Id, field.Name, field.GetValue())
-                                         * (Theme.Scale(Theme.RowHeight) + 4f),
-            _ => Theme.Scale(Theme.RowHeight * custom.Rows),
-        };
-
+        var source = SourceOf(page, field);
+        var modified = source == scope;
+        var description = field.Attribute<EditorSettingAttribute>()?.Description ?? "";
         using (gui.Node().ExpandWidth().Enter())
         {
             if (gui.Pass == Pass.Pass2Render && modified && gui.GetInteractable().OnClick(MouseButton.Right))
@@ -339,88 +328,17 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
             gui.Tooltip(gui.CurrentNode, $"{(description.Length > 0 ? T(description) + "\n" : "")}{SourceLabel(source)}",
                 maxWidth: 320);
-            SettingsStyle.ApplyFormStyle(gui, labelWidth);
-            FormControls.Row(gui, T(title), id, () =>
+            if (custom is null)
             {
-                if (custom is not null)
-                {
-                    CustomEditor(gui, page, field, id, custom);
-                }
-                else if (field.Target is AppearanceSettings appearance && ThemeChoice(field.Name) is { } choice)
-                {
-                    ThemeEditor(gui, field, id, appearance, choice.Available, choice.Category);
-                }
-                else
-                {
-                    gui.FormFieldEditor(field, id, FormContext);
-                }
-            }, modified, height: rowHeight);
-        }
-    }
-
-    /// <summary>The sheets and brick category of an appearance field that picks a theme sheet.</summary>
-    (IReadOnlyList<ThemeInfo> Available, string Category)? ThemeChoice(string name) => name switch
-    {
-        nameof(AppearanceSettings.Theme) => (themes.ColorThemes, ThemeCategories.ColorTheme),
-        nameof(AppearanceSettings.Look) => (themes.Looks, ThemeCategories.Look),
-        nameof(AppearanceSettings.IconTheme) => (themes.IconThemes, ThemeCategories.IconTheme),
-        _ => null,
-    };
-
-    void ThemeEditor(Gui gui, FormField field, string id, AppearanceSettings appearance,
-        IReadOnlyList<ThemeInfo> available, string category)
-    {
-        var names = available.Select(theme => theme.Name).ToArray();
-        var current = available.ToList().FindIndex(theme => string.Equals(theme.Id, field.GetValue() as string,
-            StringComparison.OrdinalIgnoreCase));
-        var next = current;
-        gui.Dropdown([.. names], ref next,
-            id: $"{id}/theme").ExpandWidth().Height(Theme.Scale(Theme.RowHeight));
-        if (gui.Pass == Pass.Pass1Build)
-        {
-            if (next >= 0 && next != current)
-            {
-                frameThemeSelections[id] = available[next].Id;
-            }
-            else
-            {
-                frameThemeSelections.Remove(id);
-            }
-        }
-        else if (frameThemeSelections.Remove(id, out var selected))
-        {
-            if (category == ThemeCategories.Look && themes.DefaultColorThemeFor(selected) is { } paired)
-            {
-                appearance.Theme = paired;
+                draw();
+                return;
             }
 
-            field.SetValue(selected);
-        }
-
-        if (browseThemes is not null && BrowseButton(gui, $"{id}/browse"))
-        {
-            browseThemes(category);
-        }
-    }
-
-    /// <summary>The button beside the theme dropdown that lists installable themes.</summary>
-    bool BrowseButton(Gui gui, string id)
-    {
-        using (gui.Node(Theme.Scale(76f), Theme.Scale(Theme.RowHeight), id).BlockInput()
-                   .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
-        {
-            var interactable = gui.GetInteractable();
-            var hot = interactable.OnHover();
-
-            if (gui.Pass == Pass.Pass2Render)
-            {
-                gui.DrawBackgroundRect(hot ? Theme.Hover : Theme.Chrome, 3f);
-            }
-
-            gui.DrawText(T("Browse…"), Theme.Text(11f), hot ? Theme.Ink : Theme.InkDim);
-            gui.Tooltip(gui.CurrentNode, T("Find themes to install as bricks."), maxWidth: 320);
-
-            return gui.Pass == Pass.Pass2Render && hot && interactable.OnClick();
+            var rows = custom is DictionaryFieldEditor map
+                ? map.RowCount(page.Id, field.Name, field.GetValue()) * (Theme.Scale(Theme.RowHeight) + 4f)
+                : Theme.Scale(Theme.RowHeight * custom.Rows);
+            FormControls.Row(gui, field.Label, id, () => CustomEditor(gui, page, field, id, custom), modified,
+                height: rows);
         }
     }
 
@@ -529,7 +447,30 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
             },
             FailureReporter = ReportFailure,
         });
-        forms[page.Id] = new FormState(page.Target, scope, target, baseline, model);
+        if (target is AppearanceSettings appearance)
+        {
+            appearance.Themes = themes;
+            appearance.Browse = browseThemes;
+        }
+
+        var context = new FormRenderContext
+        {
+            Translate = T,
+            Drawers = fieldEditors?.Drawers ?? FormDrawers.Default,
+            IsModified = field => ReferenceEquals(field.Target, target) && SourceOf(page, field) == scope,
+            FieldDecorator = (gui, field, id, draw) =>
+            {
+                if (ReferenceEquals(field.Target, target))
+                {
+                    Option(gui, page, field, id, draw);
+                }
+                else
+                {
+                    draw();
+                }
+            },
+        };
+        forms[page.Id] = new FormState(page.Target, scope, target, baseline, model, context);
         return model;
     }
 
@@ -573,7 +514,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     bool Matches(FormField field)
     {
         var setting = field.Attribute<EditorSettingAttribute>();
-        return Contains(field.Label) || Contains(setting?.Path ?? "") || Contains(setting?.Description ?? "");
+        return Contains(field.Metadata?.Label ?? field.Name) || Contains(setting?.Path ?? "") || Contains(setting?.Description ?? "");
     }
 
     bool Contains(string text) => text.Contains(filter, StringComparison.OrdinalIgnoreCase);

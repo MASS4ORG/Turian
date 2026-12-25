@@ -91,10 +91,10 @@ public sealed class InspectorFormsRenderingTests
         Assert.True((bool)canDrop.Invoke(panel, [new ReferenceDragPayload(nodes[0].Id, "Light")])!);
         Assert.False((bool)canDrop.Invoke(panel, [new object()])!);
         typeof(SceneTreePanel).GetMethod("Drop", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(panel, [new TreeItem("0/0", "Light", 1, Tag: nodes[0]), componentPayload]);
+            .Invoke(panel, [new TreeItem("0/0", "Light", 1, Tag: nodes[0]), componentPayload, 0.5f]);
         Assert.All(nodes, node => Assert.NotNull(node.GetComponent<ModelComponent>()));
         typeof(SceneTreePanel).GetMethod("Drop", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(panel, [new TreeItem("0", "Root", 0, Tag: root), new ReferenceDragPayload(nodes[0].Id, "Light")]);
+            .Invoke(panel, [new TreeItem("0", "Root", 0, Tag: root), new ReferenceDragPayload(nodes[0].Id, "Light"), 0.5f]);
         Assert.All(nodes, node => Assert.Same(root, node.Parent));
     }
 

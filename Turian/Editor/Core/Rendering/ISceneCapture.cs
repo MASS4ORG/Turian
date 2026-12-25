@@ -8,6 +8,9 @@ public sealed record SceneCaptureOptions(uint Width, uint Height)
     /// <summary>Whether each render measures its CPU and GPU cost into <see cref="ISceneCapture.FrameStats"/>.</summary>
     public bool CollectStatistics { get; init; }
 
+    /// <summary>Whether submeshes outside the camera are skipped, which also leaves their assets unloaded.</summary>
+    public bool FrustumCulling { get; init; } = true;
+
     /// <summary>Draws extra gizmos into every frame, or <c>null</c> for none.</summary>
     public Action<Gizmos>? PopulateGizmos { get; init; }
 

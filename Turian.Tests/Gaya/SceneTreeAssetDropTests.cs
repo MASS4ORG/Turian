@@ -13,7 +13,7 @@ public sealed class SceneTreeAssetDropTests(VulkanFixture fixture) : IClassFixtu
 
     static void Drop(SceneViewportAssetDropTests.Harness h, TreeItem row, object payload)
     {
-        drop.Invoke(h.TreePanel, [row, payload]);
+        drop.Invoke(h.TreePanel, [row, payload, 0.5f]);
         h.SceneTreeFrame();
     }
 

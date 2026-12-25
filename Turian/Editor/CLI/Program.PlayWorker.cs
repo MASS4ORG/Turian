@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Channels;
 using Silk.NET.Input;
@@ -60,7 +61,8 @@ public static partial class Program
             });
             using var controlStop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var readTask = ReadWorkerControls(pipe, controls.Writer, session, generation, revision, controlStop.Token);
-            var startControl = await WaitForWorkerStartAsync(controls.Reader, cancellationToken).ConfigureAwait(false);
+            var startControl = await WaitForWorkerStartAsync(controls.Reader, id => WarmWorkerScene(project, id),
+                cancellationToken).ConfigureAwait(false);
             if (startControl is null)
             {
                 controlStop.Cancel();
@@ -99,10 +101,8 @@ public static partial class Program
                 outputSequence, cancellationToken);
             long frameSequence = 0;
             long appliedInputSequence = 0;
-            long sceneRevision = 0;
-            Node? trackedRoot = null;
-            var trackedStructure = 0;
             var renderOnce = false;
+            var sceneWarned = false;
             uint presentWidth = 0;
             uint presentHeight = 0;
             var stop = false;
@@ -119,16 +119,6 @@ public static partial class Program
                     if (play.State != PlayState.Playing)
                     {
                         play.Input.NewFrame();
-                    }
-                    if (play.PlayRoot is { } structureRoot)
-                    {
-                        var structure = PlayRuntimeState.StructureSignature(structureRoot);
-                        if (!ReferenceEquals(structureRoot, trackedRoot) || structure != trackedStructure)
-                        {
-                            trackedRoot = structureRoot;
-                            trackedStructure = structure;
-                            sceneRevision = checked(sceneRevision + 1);
-                        }
                     }
                     var stepped = false;
                     while (controls.Reader.TryRead(out var control))
@@ -178,35 +168,14 @@ public static partial class Program
                                 ApplyWorkerInput(play.Input, control);
                                 appliedInputSequence = control.Sequence;
                                 break;
-                            case "runtime-snapshot":
-                                try
+                            case "sync":
+                                if (control.Patch is { } patch)
                                 {
-                                    var snapshot = PlayRuntimeState.Capture(play.PlayRoot!, sceneRevision);
-                                    WriteWorkerRuntime(pipe, new PlayRuntimeResult(true, null, snapshot), session,
-                                        generation, revision, outputSequence, outputLock, cancellationToken);
+                                    ApplyRuntimePatch(play, patch);
+                                    renderOnce = true;
                                 }
-                                catch (Exception error) when (error is not OperationCanceledException)
-                                {
-                                    Log.Logger.LogWarning(error, "Runtime Inspector snapshot failed; game continues.");
-                                }
-                                break;
-                            case "runtime-edit":
-                                try
-                                {
-                                    var command = new PlayRuntimeCommand(session, generation, revision,
-                                        control.ExpectedSceneRevision ?? -1, control.Sequence,
-                                        control.ObjectId ?? Guid.Empty, control.ComponentId, control.Member ?? "",
-                                        control.JsonValue ?? "");
-                                    var editResult = PlayRuntimeState.Apply(play.PlayRoot!, sceneRevision, command,
-                                        out sceneRevision);
-                                    renderOnce |= editResult.Accepted;
-                                    WriteWorkerRuntime(pipe, editResult, session, generation, revision, outputSequence,
-                                        outputLock, cancellationToken);
-                                }
-                                catch (Exception error) when (error is not OperationCanceledException)
-                                {
-                                    Log.Logger.LogWarning(error, "Runtime Inspector edit failed; game continues.");
-                                }
+                                WriteWorkerRuntime(pipe, CaptureRuntime(play, control.Selected, ref sceneWarned),
+                                    session, generation, revision, outputSequence, outputLock, cancellationToken);
                                 break;
                         }
                     }
@@ -268,8 +237,58 @@ public static partial class Program
             .ConfigureAwait(false);
     }
 
-    /// <summary>Waits for Studio's "start" control; returns null when Studio stops the worker or the pipe closes first.</summary>
-    static async Task<WorkerControl?> WaitForWorkerStartAsync(ChannelReader<WorkerControl> controls,
+    // Draws the edited scene once, so the assets and pipelines Play needs are already on the GPU. Only the engine's own
+    // components take part: project code must first run in the game itself, or its handlers and statics exist twice.
+    static void WarmWorkerScene(HeadlessProject project, Guid sceneId)
+    {
+        try
+        {
+            var started = Stopwatch.GetTimestamp();
+            if (PrefabInstances.ReadPrefabJson(project.Database, sceneId) is not { } json)
+            {
+                return;
+            }
+            var expanded = PrefabInstances.Expand(json, id => PrefabInstances.ReadPrefabJson(project.Database, id));
+            if (Serializer.LoadData<Node>(expanded, project.Services.GetRequiredService<IAssetLoader>()) is not { } root)
+            {
+                return;
+            }
+            KeepEngineComponents(root);
+            // Not SceneManager.LoadNodeAsync, which can wait for a scene thread that nothing pumps yet.
+            root.Awake(null, project.Services, allowMissingServices: true);
+            // No frustum culling: the game's camera may see what this one does not.
+            using var capture = project.Renderer!.CreateCapture(project.Device!, project.Database,
+                new SceneCaptureOptions(64, 64) { Services = project.Services, FrustumCulling = false });
+            capture.Render(root, 0);
+            capture.ReadPixels();
+            root.DestroyImmediate();
+            Log.Logger.LogInformation("Play standby warmed the scene in {Milliseconds:F0} ms",
+                Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Log.Logger.LogDebug(error, "Play standby could not warm the scene");
+        }
+    }
+
+    static void KeepEngineComponents(Node node)
+    {
+        foreach (var component in node.Components.Where(static item => item.GetType().Assembly != typeof(Component).Assembly)
+                     .ToList())
+        {
+            _ = node.Components.Remove(component);
+        }
+        foreach (var child in node.Children)
+        {
+            KeepEngineComponents(child);
+        }
+    }
+
+    /// <summary>
+    /// Waits for Studio's "start" control, warming the scenes Studio names meanwhile; returns null when Studio stops the
+    /// worker or the pipe closes first.
+    /// </summary>
+    static async Task<WorkerControl?> WaitForWorkerStartAsync(ChannelReader<WorkerControl> controls, Action<Guid> warm,
         CancellationToken cancellationToken)
     {
         try
@@ -283,6 +302,10 @@ public static partial class Program
                 if (message.Kind == "stop")
                 {
                     return null;
+                }
+                if (message is { Kind: "warm", ObjectId: { } sceneId })
+                {
+                    warm(sceneId);
                 }
             }
         }
@@ -307,8 +330,8 @@ public static partial class Program
                 if (message.Version != PlayWorkerProtocol.Version || message.SessionId != session ||
                     message.Generation != generation || message.ProjectRevision != revision ||
                     message.Sequence <= previousSequence || message.Kind is not ("start" or "pause" or "resume" or "step"
-                        or "stop" or "release-all" or "input" or "runtime-snapshot" or "runtime-edit" or "resize"
-                        or "safe-area" or "present"))
+                        or "stop" or "release-all" or "input" or "sync" or "resize"
+                        or "safe-area" or "present" or "warm"))
                 {
                     throw new InvalidDataException("Invalid Play worker control message.");
                 }
@@ -343,22 +366,6 @@ public static partial class Program
             }
             finally { outputLock.Release(); }
         }
-    }
-
-    static void WriteWorkerRuntime(Stream pipe, object response, Guid session, long generation, long revision,
-        long[] outputSequence, SemaphoreSlim outputLock, CancellationToken cancellationToken)
-    {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(response, WorkerJson);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(1));
-        outputLock.Wait(timeout.Token);
-        try
-        {
-            PlayWorkerProtocol.WriteRuntimeAsync(pipe, session, generation, revision,
-                Interlocked.Increment(ref outputSequence[0]), payload,
-                timeout.Token).GetAwaiter().GetResult();
-        }
-        finally { outputLock.Release(); }
     }
 
     /// <summary>
@@ -427,6 +434,6 @@ public static partial class Program
     sealed record WorkerControl(int Version, string Kind, Guid SessionId, long Generation,
         long ProjectRevision, long Sequence, int ProcessId = 0, string? Key = null, bool? Down = null,
         string? Button = null, float? X = null, float? Y = null, float? Scroll = null, int? ExitCode = null,
-        long? ExpectedSceneRevision = null, Guid? ObjectId = null, Guid? ComponentId = null,
-        string? Member = null, string? JsonValue = null, int? TouchId = null);
+        Guid? ObjectId = null, JsonObject? Patch = null, string? JsonValue = null, int? TouchId = null,
+        Guid[]? Selected = null);
 }

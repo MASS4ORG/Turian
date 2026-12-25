@@ -50,11 +50,14 @@ public sealed class PlayProjectInput : IDisposable
 
     /// <summary>
     /// Gets the order-independent fingerprint of the source files last synced. It sums a hash of each source file's
-    /// path, length and write time, so it changes when any source file changes and never reads the mirror.
+    /// path, length and write time, so it changes when any source file but a scene changes and never reads the mirror.
     /// </summary>
     public long Fingerprint { get; private set; }
 
-    /// <summary>Syncs the project's code, assets, settings and packages into the play-input mirror.</summary>
+    /// <summary>
+    /// Syncs the project's code, assets, settings and packages into the play-input mirror, and shares the editor's
+    /// finished imports with it.
+    /// </summary>
     /// <param name="settings">The open project settings.</param>
     /// <returns>The locked mirror; dispose it after the worker exits.</returns>
     /// <exception cref="IOException">Another Play session already holds this project's mirror.</exception>
@@ -111,6 +114,80 @@ public sealed class PlayProjectInput : IDisposable
         {
             Directory.Delete(mirrorPackages, recursive: true);
         }
+        SyncImports();
+    }
+
+    // The worker would otherwise import every asset again. "Newer", since the worker rewrites its own manifests.
+    void SyncImports()
+    {
+        var imports = Path.GetDirectoryName(AssetImporter.ImportDirectoryOf(source, Guid.Empty));
+        if (!Directory.Exists(imports))
+        {
+            return;
+        }
+        foreach (var directory in Directory.EnumerateDirectories(imports))
+        {
+            var manifest = Path.Combine(directory, AssetImporter.ImportManifestFileName);
+            var target = Path.Combine(root, Path.GetRelativePath(source, directory));
+            var targetManifest = Path.Combine(target, AssetImporter.ImportManifestFileName);
+            // A missing file reads as the year 1601: no source manifest is never newer, no mirror one always older.
+            if (File.GetLastWriteTimeUtc(manifest) <= File.GetLastWriteTimeUtc(targetManifest))
+            {
+                continue;
+            }
+            try
+            {
+                if (Directory.Exists(target))
+                {
+                    Directory.Delete(target, recursive: true);
+                }
+                ShareDirectory(directory, target, link: true);
+                // Copied, as importers rewrite it in place, and last, so an interrupted share is redone.
+                File.Copy(manifest, targetManifest);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The editor is rewriting this import; the next sync sees it again.
+            }
+        }
+    }
+
+    // An import replaces its files rather than writing into them, so they can be hard links; child assets cannot.
+    static void ShareDirectory(string from, string to, bool link)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.EnumerateFiles(from))
+        {
+            var name = Path.GetFileName(file);
+            if (name != AssetImporter.ImportManifestFileName)
+            {
+                LinkOrCopy(file, Path.Combine(to, name), link);
+            }
+        }
+        foreach (var directory in Directory.EnumerateDirectories(from))
+        {
+            var name = Path.GetFileName(directory);
+            ShareDirectory(directory, Path.Combine(to, name),
+                link && name != AssetImporter.ChildAssetsDirectoryName);
+        }
+    }
+
+    static void LinkOrCopy(string file, string target, bool link)
+    {
+        if (link)
+        {
+            try
+            {
+                _ = File.CreateHardLink(target, file);
+                return;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException
+                or PlatformNotSupportedException)
+            {
+                // Another file system, or one without hard links.
+            }
+        }
+        File.Copy(file, target, overwrite: true);
     }
 
     static FileStream Lock(string root)
@@ -175,13 +252,25 @@ public sealed class PlayProjectInput : IDisposable
     {
         var from = new FileInfo(source);
         var to = new FileInfo(destination);
-        Fingerprint += HashCode.Combine(from.FullName, from.Length, from.LastWriteTimeUtc.Ticks);
+        Fingerprint += HashCode.Combine(from.FullName, Revision(from));
         if (to.Exists && to.Length == from.Length && to.LastWriteTimeUtc == from.LastWriteTimeUtc)
         {
             return;
         }
         File.Copy(source, destination, overwrite: true);
         File.SetLastWriteTimeUtc(destination, from.LastWriteTimeUtc);
+    }
+
+    // The worker reads a scene when it loads it, so saving one, which also rewrites its meta, keeps the prepared worker.
+    static long Revision(FileInfo file)
+    {
+        if (file.Name.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+        return file.Name.EndsWith(".prefab.meta", StringComparison.OrdinalIgnoreCase)
+            ? File.ReadAllText(file.FullName).GetHashCode(StringComparison.Ordinal)
+            : HashCode.Combine(file.Length, file.LastWriteTimeUtc.Ticks);
     }
 
     static void Prune(string destination, IReadOnlySet<string> kept)

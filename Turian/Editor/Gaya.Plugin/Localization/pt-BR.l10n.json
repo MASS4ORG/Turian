@@ -236,11 +236,6 @@
             "translation": "Aplica todas as alterações pendentes de uma vez: os bricks são resolvidos e o projeto é recompilado uma só vez."
         },
         {
-            "key": "Apply runtime edit",
-            "source": "Apply runtime edit",
-            "translation": "Aplicar edição em execução"
-        },
-        {
             "key": "Apply to Prefab",
             "source": "Apply to Prefab",
             "translation": "Aplicar ao prefab"
@@ -2759,11 +2754,6 @@
             "key": "Loading project packages",
             "source": "Loading project packages",
             "translation": "Carregando pacotes do projeto"
-        },
-        {
-            "key": "Loading runtime hierarchy",
-            "source": "Loading runtime hierarchy",
-            "translation": "Carregando a hierarquia em execução"
         },
         {
             "key": "Loading the scene…",

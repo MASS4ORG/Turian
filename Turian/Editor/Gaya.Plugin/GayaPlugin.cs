@@ -6,7 +6,7 @@ namespace Gaya.Plugin.Turian;
 /// controllers from <c>Turian.Editor.Core</c> and the Turian project workspace kind the host opens a launch target with.
 /// </summary>
 [Plugin("gaya.turian", "Turian Game Studio")]
-public sealed class GayaPlugin : IPlugin
+public sealed partial class GayaPlugin : IPlugin
 {
     // Set on the thread that swaps the user assembly; the open scenes are rebuilt on the UI thread in Tick.
     volatile bool openScenesStale;
@@ -101,7 +101,10 @@ public sealed class GayaPlugin : IPlugin
     // What follows the open tabs: the running scene's tab, each tab's selection and the workbench's documents.
     static void RegisterDocumentFollowers(IPluginContext context)
     {
-        context.Services.AddSingleton<RuntimeInspection>();
+        context.Services.AddSingleton(static sp => new RuntimeSceneMirror(
+            sp.GetRequiredService<StudioPlayProcessSession>(), sp.GetRequiredService<SceneTreeController>(),
+            sp.GetRequiredService<NodeInspectorController>(), sp.GetRequiredService<AssetManager>(),
+            sp.GetRequiredService<IDocumentService>(), sp.GetService<ILogger>()));
         context.Services.AddSingleton(static sp => new PlayingDocument(
             sp.GetRequiredService<PlayModeService>(), sp.GetRequiredService<IDocumentService>(),
             sp.GetService<StudioPlayProcessSession>()));
@@ -123,102 +126,6 @@ public sealed class GayaPlugin : IPlugin
             },
             context.Logger, sp.GetRequiredService<EditorNotifications>(),
             sp.GetRequiredService<WorkspaceDocumentKindRegistry>()));
-
-    static void RegisterPanels(IPluginContext context)
-    {
-        SceneDocumentPanels.Register(context);
-
-        var inspectorInstances = new InspectorInstances(context.Panels);
-        inspectorInstances.RegisterInitial(InspectorPanelId);
-        context.Services.AddSingleton(inspectorInstances);
-
-        context.Commands.Register(new CommandDescriptor(
-            "gaya.turian.inspector.new", L("Window: New Inspector"),
-            static sp => sp.GetRequiredService<IShellHost>().ShowPanel(
-                sp.GetRequiredService<InspectorInstances>().CreateAdditional()))
-        { MenuLabel = L("New Inspector") });
-        context.Menus.Add(new MenuItemDescriptor(MenuIds.View, "gaya.turian.inspector.new", "8"));
-
-        context.Panels.Register(new PanelDescriptor(
-            AssetsPanelId, L("Assets"), PanelPlacement.Bottom,
-            static sp => new AssetBrowserPanel(
-                sp.GetRequiredService<AssetFileSystem>(),
-                sp.GetRequiredService<SettingsService>(),
-                sp.GetRequiredService<AssetOpenService>(),
-                sp.GetRequiredService<AssetInspectionService>(),
-                sp.GetRequiredService<NodeInspectorController>(),
-                sp.GetRequiredService<AssetRevealService>(),
-                sp.GetRequiredService<AssetCreationCatalog>(),
-                sp.GetRequiredService<AssetBrowserSettings>(),
-                sp.GetRequiredService<IEditorSettings>(),
-                sp.GetRequiredService<AssetTypeCatalog>(),
-                sp.GetRequiredService<PrefabAuthoring>(),
-                sp.GetRequiredService<AssetFileOperations>(),
-                sp.GetRequiredService<BricksController>(),
-                sp.GetRequiredService<ConfirmDialogChrome>(),
-                sp.GetRequiredService<BuildManager>(),
-                sp.GetService<IEditorRenderBackend>()?.CreateThumbnailRenderer(sp.GetRequiredService<IRenderDevice>(),
-                    sp.GetRequiredService<AssetDatabase>(), sp.GetRequiredService<AssetPreviewCatalog>()),
-                sp.GetRequiredService<AssetImporter>(),
-                new AssetLabelService(sp.GetRequiredService<AssetImporter>(), sp.GetRequiredService<UndoService>()),
-                sp.GetRequiredService<AssetDatabase>(),
-                sp.GetRequiredService<FileDialogChrome>(),
-                fileIcons: sp.GetService<IFileIcons>(),
-                terminals: sp.GetService<ITerminals>())));
-
-        context.Panels.Register(new PanelDescriptor(
-            OutputPanelId, L("Output"), PanelPlacement.Bottom,
-            static sp => new OutputPanel(
-                sp.GetRequiredService<ILogger>(),
-                sp.GetRequiredService<OutputPanelSettings>(),
-                sp.GetRequiredService<OutputLogBridge>(),
-                sp.GetRequiredService<SettingsService>(),
-                sp.GetRequiredService<IFocusTracker>(),
-                sp.GetRequiredService<StudioLocalization>(),
-                sp.GetRequiredService<OutputRevealService>(),
-                sp.GetRequiredService<FileDialogChrome>(),
-                sp.GetRequiredService<ISourceOpener>())));
-
-        context.Panels.Register(new PanelDescriptor(
-            TasksPanelId, L("Background Tasks"), PanelPlacement.Bottom,
-            static sp => new BackgroundTasksPanel(
-                sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
-
-        context.Panels.Register(new PanelDescriptor(
-            ShortcutsPanelId, L("Shortcuts"), PanelPlacement.Center,
-            static sp => new ShortcutsPanel(
-                sp.GetRequiredService<IShortcutService>(),
-                sp.GetRequiredService<ICommandCatalog>(),
-                sp.GetRequiredService<IPanelAccessor>(),
-                sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
-
-        context.Panels.Register(new PanelDescriptor(
-            BuildProfilesPanelId, L("Build Profiles"), PanelPlacement.Center,
-            static sp => new BuildProfilesPanel(
-                sp.GetRequiredService<SettingsService>(),
-                sp.GetRequiredService<AssetInspectionService>(),
-                sp.GetRequiredService<AssetAutoSave>(),
-                sp.GetRequiredService<UndoService>(),
-                new ReferenceDrawer(
-                    sp.GetRequiredService<ReferencePicker>(),
-                    sp.GetRequiredService<NodeInspectorController>(),
-                    sp.GetRequiredService<AssetRevealService>()),
-                sp.GetRequiredService<BuildManager>(),
-                sp.GetRequiredService<BackgroundTaskRunner>(),
-                sp.GetRequiredService<UnsavedWork>(),
-                sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
-    }
-
-    static void RegisterTestPanel(IPluginContext context) => context.Panels.Register(new PanelDescriptor(
-        TestRunnerPanelId, L("Test Runner"), PanelPlacement.Center,
-        static sp => new TestRunnerPanel(sp.GetRequiredService<SettingsService>(),
-            sp.GetRequiredService<BackgroundTaskRunner>(), sp.GetRequiredService<PlayModeService>(),
-            sp.GetRequiredService<BuildManager>(), sp.GetRequiredService<UnsavedWork>(),
-            sp.GetRequiredService<ILogger>(), sp.GetRequiredService<StudioLocalization>()))
-    { OpenByDefault = false });
 
     static void RegisterShellChrome(IPluginContext context)
     {
@@ -448,6 +355,7 @@ public sealed class GayaPlugin : IPlugin
             services.GetRequiredService<IFocusTracker>().ActivePanelId == GamePanelId);
         services.GetRequiredService<OutputLogBridge>().Tick();
         services.GetRequiredService<PlayingDocument>().Tick();
+        services.GetRequiredService<RuntimeSceneMirror>().Tick();
         if (playMode.IsActive)
         {
             playMode.Tick(deltaTime);
@@ -527,6 +435,7 @@ public sealed class GayaPlugin : IPlugin
 
         // The followers subscribe before the bridge starts publishing tabs, so none misses an event.
         services.GetRequiredService<PlayingDocument>();
+        services.GetRequiredService<RuntimeSceneMirror>();
         services.GetRequiredService<DocumentSelectionMemory>();
         services.GetRequiredService<DocumentWorkspaceBridge>();
 
@@ -548,7 +457,6 @@ public sealed class GayaPlugin : IPlugin
         {
             fieldEditors.Drawers = TurianForms.ForSettings(services.GetRequiredService<LayerFilter>());
             services.GetRequiredService<GameViewPresetFieldEditor>().Register(fieldEditors);
-            new GameViewScaleFieldEditor().Register(fieldEditors);
         }
 
         // Resolving the bridge is what starts it: it applies the stored theme and follows the menu.
@@ -566,7 +474,13 @@ public sealed class GayaPlugin : IPlugin
                 // folder is renamed or moved. A project without a project asset has no identity yet.
                 editorSettings.BindPersonal(ProjectAsset.Load(project.AssetsAbsoluteDir)?.Id.ToString("D"));
                 // A standby Play worker is prepared while the project is idle, so Play starts without its setup.
-                services.GetService<StudioPlayProcessSession>()?.KeepWarm(services.GetRequiredService<SettingsService>());
+                var opened = services.GetRequiredService<SettingsService>();
+                var tasks = services.GetRequiredService<BackgroundTaskManager>();
+                var sceneTree = services.GetRequiredService<SceneTreeController>();
+                services.GetService<StudioPlayProcessSession>()?.KeepWarm(opened,
+                    () => (tasks.ActiveLocks & EditorLocks.Assets) != 0,
+                    () => (sceneTree.CurrentAsset as Prefab)?.Id
+                        ?? opened.Settings?.Get<PlayerSettings>().StartupScene?.AssetId);
             };
     }
 }

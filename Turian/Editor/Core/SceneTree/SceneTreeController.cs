@@ -56,6 +56,9 @@ public sealed partial class SceneTreeController(
     /// </summary>
     public bool IsShowingRuntimeScene => runtimeRoot is not null;
 
+    /// <summary>Counts the edits made while a running scene shows; a change means it may differ from the game.</summary>
+    public long RuntimeEdits { get; private set; }
+
     /// <summary>
     /// Points the editor panels at <paramref name="root"/>, the hierarchy of a running play session.
     /// Called again whenever game code loads a different scene, so the tree keeps following the game.
@@ -69,6 +72,18 @@ public sealed partial class SceneTreeController(
         }
 
         runtimeRoot = root;
+        // Edits to running objects end with the session, so they never dirty the saved scene.
+        assetManager.IgnoresAlteration = asset =>
+        {
+            if (!IsShowingRuntimeScene)
+            {
+                return false;
+            }
+
+            // Counted for any asset: a locked Inspector edits the running scene while another asset is active.
+            RuntimeEdits++;
+            return asset == CurrentAsset;
+        };
         SceneLoaded?.Invoke(runtimeRoot);
         SelectionRestoreRequested?.Invoke(RememberedSelection());
     }
@@ -422,18 +437,9 @@ public sealed partial class SceneTreeController(
             ? NodeDuplication.Copy(parsed, assetLoader, id => PrefabInstances.ReadPrefabJson(database, id))
             : [];
 
-    /// <summary>
-    /// Marks the current asset as modified. Does nothing while a play session is displayed:
-    /// edits made to running objects are discarded when play stops, so they must not dirty the
-    /// saved scene.
-    /// </summary>
+    /// <summary>Marks the current asset as modified, unless a play session is displayed.</summary>
     public void MarkAssetModified()
     {
-        if (IsShowingRuntimeScene)
-        {
-            return;
-        }
-
         if (CurrentAsset is not null)
         {
             assetManager.AlterAsset(CurrentAsset);

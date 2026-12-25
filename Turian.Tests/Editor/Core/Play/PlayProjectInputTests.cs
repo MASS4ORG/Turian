@@ -124,6 +124,45 @@ public class PlayProjectInputTests
         }
     }
 
+    /// <summary>The editor's imports are shared with the mirror, and a newer one replaces the mirror's.</summary>
+    [Fact]
+    public void SyncSharesImportsAndReplacesAChangedOne()
+    {
+        var source = Directory.CreateTempSubdirectory("turian-play-input-imports-");
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(source.FullName, "Assets"));
+            var id = Path.Combine(".Cache", "Assets", "by-guid", Guid.NewGuid().ToString("N"));
+            var import = Path.Combine(source.FullName, id);
+            Directory.CreateDirectory(Path.Combine(import, "children"));
+            File.WriteAllText(Path.Combine(import, "primary.bin"), "first");
+            File.WriteAllText(Path.Combine(import, "children", "child.json"), "child");
+            File.WriteAllText(Path.Combine(import, "import.json"), "{}");
+
+            using var input = PlayProjectInput.Prepare(new BuildAppSettings { ProjectAbsoluteDir = source.FullName });
+            var mirror = Path.Combine(input.ProjectPath, id);
+
+            Assert.Equal("first", File.ReadAllText(Path.Combine(mirror, "primary.bin")));
+            Assert.Equal(File.GetLastWriteTimeUtc(Path.Combine(import, "import.json")),
+                File.GetLastWriteTimeUtc(Path.Combine(mirror, "import.json")));
+            // Child assets are rewritten in place, so the worker gets its own copy.
+            File.WriteAllText(Path.Combine(mirror, "children", "child.json"), "worker's");
+            Assert.Equal("child", File.ReadAllText(Path.Combine(import, "children", "child.json")));
+
+            // An importer clears the folder before it writes.
+            File.Delete(Path.Combine(import, "primary.bin"));
+            File.WriteAllText(Path.Combine(import, "primary.bin"), "second");
+            File.SetLastWriteTimeUtc(Path.Combine(import, "import.json"), DateTime.UtcNow.AddMinutes(1));
+            input.Sync();
+
+            Assert.Equal("second", File.ReadAllText(Path.Combine(mirror, "primary.bin")));
+        }
+        finally
+        {
+            source.Delete(recursive: true);
+        }
+    }
+
     /// <summary>A second session on the same project is refused while the first still holds the mirror.</summary>
     [Fact]
     public void PrepareRejectsSecondSessionWhileLocked()

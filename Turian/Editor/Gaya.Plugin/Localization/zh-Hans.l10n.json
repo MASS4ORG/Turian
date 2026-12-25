@@ -275,12 +275,6 @@
             "state": "translated"
         },
         {
-            "key": "Apply runtime edit",
-            "source": "Apply runtime edit",
-            "translation": "应用运行时编辑",
-            "state": "translated"
-        },
-        {
             "key": "Apply to Prefab",
             "source": "Apply to Prefab",
             "translation": "应用到预制件",
@@ -2556,12 +2550,6 @@
             "state": "translated"
         },
         {
-            "key": "Find themes to install as bricks.",
-            "source": "Find themes to install as bricks.",
-            "translation": "查找可作为扩展包安装的主题。",
-            "state": "translated"
-        },
-        {
             "key": "Fit to Screen",
             "source": "Fit to Screen",
             "translation": "适应屏幕",
@@ -3179,12 +3167,6 @@
             "key": "Loading project packages",
             "source": "Loading project packages",
             "translation": "正在加载项目包",
-            "state": "translated"
-        },
-        {
-            "key": "Loading runtime hierarchy",
-            "source": "Loading runtime hierarchy",
-            "translation": "正在加载运行时层级",
             "state": "translated"
         },
         {

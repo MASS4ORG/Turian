@@ -63,7 +63,7 @@ public sealed class InspectorPropertyBinding
     /// <summary>The form field over the property.</summary>
     /// <param name="label">The label, shared by every selected object's field.</param>
     internal FormField Field(string label) =>
-        NewField(label, Property.ValueType, this, Read, Write, null, Property.IsReadOnly);
+        FormField.ForAccessors(label, Property.ValueType, this, Read, Write, Property.Attributes, Property.IsReadOnly);
 
     // A drawer casts what it reads to the declared type, so a failed or mistyped read shows that type's blank.
     object? Read()
@@ -102,9 +102,4 @@ public sealed class InspectorPropertyBinding
 
         return catalog.Run(Property.Label, () => Property.Set(value));
     }
-
-    // Autoformers builds fields over reflected members publicly; a field over two accessors is only reachable this way.
-    [UnsafeAccessor(UnsafeAccessorKind.Constructor)]
-    static extern FormField NewField(string name, Type valueType, object target, Func<object?> read,
-        Func<object?, bool> write, Action<object>? mutationNotifier, bool isReadOnly);
 }

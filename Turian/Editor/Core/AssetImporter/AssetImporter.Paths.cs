@@ -53,6 +53,9 @@ public sealed partial class AssetImporter
     /// <summary>The name of the manifest each import directory holds.</summary>
     internal const string ImportManifestFileName = importManifestFileName;
 
+    /// <summary>The folder inside an import directory whose files are rewritten in place.</summary>
+    internal const string ChildAssetsDirectoryName = childAssetsDirectoryName;
+
     /// <summary>The version of the import pipeline this host runs.</summary>
     internal const int PipelineVersion = pipelineVersion;
 

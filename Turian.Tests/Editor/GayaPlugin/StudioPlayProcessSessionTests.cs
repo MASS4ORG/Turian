@@ -1,3 +1,5 @@
+using Turian.Editor.Core.Play;
+
 namespace Turian.Tests;
 
 /// <summary>Exercises packaged Studio self-relaunch for a real isolated Play worker.</summary>
@@ -72,8 +74,18 @@ public sealed class StudioPlayProcessSessionTests(VulkanFixture vulkan)
             Assert.Equal("play-input", Path.GetFileName(workerRoot));
             Assert.Equal("copied package input", File.ReadAllText(Path.Combine(workerRoot, "Bricks", "PlayPackages",
                 packageId, "snapshot-fixture.txt")));
-            await session.RequestRuntimeSnapshotAsync();
-            await WaitForRuntimeSnapshot(session, "Unsaved Play Scene", timeout.Token);
+            await StudioPlayE2E.WaitForRootAsync(session, "Unsaved Play Scene", timeout.Token);
+
+            // Studio's edits to the running scene: a rename and a new child, sent as the mirror sends them.
+            var running = Serializer.Serialize(await RunningScene(session, timeout.Token));
+            var edited = Serializer.LoadData<Node>(running) ?? throw new InvalidDataException("No running scene.");
+            edited.Name = "Edited While Playing";
+            edited.Children.Add(new Node { Name = "Added While Playing" });
+            await session.SyncRuntimeAsync(SceneMirror.Diff(running, Serializer.Serialize(edited)))
+                .WaitAsync(timeout.Token);
+            var after = await RunningScene(session, timeout.Token);
+            Assert.Equal("Edited While Playing", after.Name);
+            Assert.Contains(after.Children, child => child.Name == "Added While Playing");
             await session.StopAsync();
             Assert.True(Directory.Exists(workerRoot));
             Assert.False(File.Exists(Path.Combine(workerRoot, "scene.asset")));
@@ -105,15 +117,9 @@ public sealed class StudioPlayProcessSessionTests(VulkanFixture vulkan)
         }
     }
 
-    static async Task WaitForRuntimeSnapshot(StudioPlayProcessSession session, string rootName,
-        CancellationToken cancellationToken)
-    {
-        while (session.RuntimeResult?.Snapshot.Root.Name != rootName)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            await Task.Delay(25, cancellationToken);
-        }
-    }
+    static async Task<Node> RunningScene(StudioPlayProcessSession session, CancellationToken cancellationToken) =>
+        Serializer.LoadData<Node>((await StudioPlayE2E.RunningSceneAsync(session, cancellationToken))
+            .ToJsonString(Serializer.JsonOptions)) ?? throw new InvalidDataException("No running scene.");
 
     static IReadOnlyList<LogLine> UnexpectedExitRecords() => LogBuffer.Snapshot()
         .Where(static line => line.Category == "Project.Play"

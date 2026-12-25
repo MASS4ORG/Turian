@@ -36,6 +36,7 @@ public class BuildProfile : ProjectSettingsCollection
     public string? Name { get; set; }
 
     /// <summary>The id of the <see cref="IBuildPlatform"/> the game exports to; <c>desktop</c> by default.</summary>
+    [OnValueChanged(nameof(AdoptPlatform))]
     public string Platform { get; set; } = BuildPlatforms.Desktop;
 
     /// <summary>What the game runs as.</summary>
@@ -54,6 +55,21 @@ public class BuildProfile : ProjectSettingsCollection
     /// <c>DEVELOPMENT_BUILD</c>, whatever the configuration.
     /// </summary>
     public bool Development { get; set; }
+
+    // A platform picked in a form keeps the target and runtime only when it supports them.
+    void AdoptPlatform()
+    {
+        var platform = BuildPlatforms.Find(Platform);
+        if (!platform.Targets.Contains(Target))
+        {
+            Target = platform.Targets[0];
+        }
+
+        if (!platform.RuntimeIdentifiers.Contains(RuntimeIdentifier ?? string.Empty))
+        {
+            RuntimeIdentifier = platform.Id == BuildPlatforms.Desktop ? null : platform.RuntimeIdentifiers.FirstOrDefault();
+        }
+    }
 
     /// <summary>Copies this profile for a local development build without changing its authored settings.</summary>
     /// <returns>A temporary profile retaining the platform, configuration and settings overrides.</returns>

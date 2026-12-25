@@ -255,7 +255,7 @@ sealed partial class OutputPanel(
             return;
         }
 
-        if (gui.Input.IsKeyPressed(KeyboardKey.Enter))
+        if (gui.Input.IsEnterPressed())
         {
             OpenSelectedSource();
             return;

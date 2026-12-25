@@ -1,3 +1,5 @@
+using Turian.Editor.Core.Play;
+
 namespace Turian.Tests;
 
 /// <summary>Release gate: a scene change from input-driven user code keeps the session alive; latency is sampled.</summary>
@@ -73,6 +75,107 @@ public sealed class StudioPlaySceneLoadTests(VulkanFixture vulkan) : IClassFixtu
             var childOutput = string.Join(Environment.NewLine, LogBuffer.Snapshot().Select(static line => line.Text));
             throw new InvalidOperationException($"Scene change gate failed: {error.Message}{Environment.NewLine}"
                 + $"Output:{Environment.NewLine}{childOutput}", error);
+        }
+        finally
+        {
+            LogBuffer.Clear();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    // Studio's stand-in for the user component: the same TypeId and members, but the game never runs on it.
+    [TypeId("5b1f0d3a-8c57-4d8e-9a57-6f4d1c2b7e12")]
+    sealed class LiveProbe : Component
+    {
+        public int Score { get; private set; }
+        int ticks;
+        [Show] public int Ticks => ticks;
+        [Show] public int[] Rounds => [ticks, ticks];
+        // Never called; it keeps both members assignable, as in the script.
+        public void Play(int value) => (Score, ticks) = (value, value);
+    }
+
+    const string LiveProbeSource = """
+        namespace Usercode;
+        public sealed class LiveProbe : Component
+        {
+            public int Score { get; private set; }
+            int ticks;
+            [Show] public int Ticks => ticks;
+            [Show] public int[] Rounds => [ticks, ticks];
+            [Show] public object Self => this;
+            [Show] public int Broken => throw new System.InvalidOperationException();
+            public override void OnUpdate(float deltaTime) => (Score, ticks) = (7, 42);
+        }
+        """;
+
+    /// <summary>
+    /// The Inspector form of the running scene's mirror shows what the game holds: a member the scene carries as in
+    /// edit mode, one it does not carry read-only. The edited scene's form is left as it was.
+    /// </summary>
+    [Fact]
+    public async Task RunningValuesReachTheInspectorForm()
+    {
+        if (!vulkan.Available)
+        {
+            Assert.Skip(vulkan.SkipReason);
+        }
+
+        var appHost = StudioPlayE2E.AppHost();
+        var root = Path.Combine(Path.GetTempPath(), $"turian-play-live-values-{Guid.NewGuid():N}");
+        try
+        {
+            var project = await StudioPlayE2E.CreateProjectAsync(root);
+            var probe = new Guid("5b1f0d3a-8c57-4d8e-9a57-6f4d1c2b7e12");
+            StudioPlayE2E.WriteScript(project, "LiveProbe.cs", probe, LiveProbeSource);
+            var edited = new Node { Name = "Live" };
+            edited.AddComponent(new LiveProbe());
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            timeout.CancelAfter(TimeSpan.FromMinutes(3));
+            var token = timeout.Token;
+            var assets = new AssetManager();
+            var tree = new SceneTreeController(assets, new SettingsService(), null!, Substitute.For<IAssetLoader>(),
+                Substitute.For<ISceneManager>(), new AssetDatabase());
+            var scene = new Prefab { Id = Guid.NewGuid(), RelativePath = "Assets/scene.asset" };
+            assets.OpenAsset(scene);
+            tree.OpenAsset(scene);
+            tree.ReplaceSceneRoot(scene.Id, edited);
+            var inspector = new NodeInspectorController(assets);
+            inspector.Select(edited);
+            var documents = Substitute.For<IDocumentService>();
+            documents.Active.Returns(new Gaya.Sdk.DocumentInfo("play-e2e", "scene", "Scene"));
+            await using var session =
+                new StudioPlayProcessSession(appHost, LogBuffer.Provider.CreateLogger("Project.Play"));
+            using var mirror = new RuntimeSceneMirror(session, tree, inspector, assets, documents);
+
+            await StudioPlayE2E.StartAsync(session, project, Serializer.Serialize(edited), token);
+            await StudioPlayE2E.WaitUntilAsync(() =>
+            {
+                mirror.Tick();
+                return !ReferenceEquals(tree.CurrentSceneRoot, edited) && Field("Ticks").GetValue() is 42;
+            }, token);
+
+            Assert.True(Field("Ticks").IsReadOnly);
+            Assert.Equal([42, 42], Assert.IsType<int[]>(Field("Rounds").GetValue()));
+            Assert.Equal(7, Field("Score").GetValue());
+            Assert.False(Field("Score").IsReadOnly);
+            var shown = inspector.SelectedNode!.GetComponent<LiveProbe>()!;
+            var values = LiveValues.Read(inspector.SelectedNode, [edited.Id])[shown.Id.ToString()]!.AsObject();
+            Assert.Equal(["Ticks", "Rounds"], values.Select(static value => value.Key));
+
+            await session.StopAsync();
+            mirror.Tick();
+
+            Assert.Same(edited, inspector.SelectedNode);
+            Assert.Equal(0, Field("Ticks").GetValue());
+            Assert.True(Field("Ticks").IsReadOnly);
+            Assert.False(Field("Score").IsReadOnly);
+
+            FormField Field(string name) => InspectorForms.BuildForNode(inspector.SelectedNode!).Sections[1].Fields
+                .Single(field => field.Name == name);
         }
         finally
         {

@@ -61,13 +61,15 @@ public sealed class StudioPlaySafeAreaTests(VulkanFixture vulkan) : IClassFixtur
             await StudioPlayE2E.WaitForFrameAsync(session, token);
             await session.SafeAreaAsync(new SafeAreaInsets(3, 5, 7, 9));
 
-            while (ReadInsets(session) != (3, 5, 7, 9))
+            (int, int, int, int) insets;
+            do
             {
-                await session.RequestRuntimeSnapshotAsync();
                 await Task.Delay(100, token);
+                var scene = await StudioPlayE2E.RunningSceneAsync(session, token);
+                insets = (StudioPlayE2E.Member(scene, "Left", -1), StudioPlayE2E.Member(scene, "Top", -1),
+                    StudioPlayE2E.Member(scene, "Right", -1), StudioPlayE2E.Member(scene, "Bottom", -1));
             }
-
-            Assert.Equal((3, 5, 7, 9), ReadInsets(session));
+            while (insets != (3, 5, 7, 9));
 
             // The same worker also scales frames on the GPU: a present size below the 64x64 render size shrinks them.
             await session.PresentSizeAsync(32, 16);
@@ -89,16 +91,5 @@ public sealed class StudioPlaySafeAreaTests(VulkanFixture vulkan) : IClassFixtur
                 Directory.Delete(root, recursive: true);
             }
         }
-    }
-
-    static (int, int, int, int) ReadInsets(StudioPlayProcessSession session)
-    {
-        var properties = session.RuntimeResult?.Snapshot.Root.Components
-            .FirstOrDefault(static component => component.Type.EndsWith("SafeAreaProbe", StringComparison.Ordinal))
-            ?.Properties;
-        int Value(string name) => properties?.FirstOrDefault(property => property.Name == name) is { } property
-            ? int.Parse(property.JsonValue, CultureInfo.InvariantCulture)
-            : -1;
-        return (Value("Left"), Value("Top"), Value("Right"), Value("Bottom"));
     }
 }

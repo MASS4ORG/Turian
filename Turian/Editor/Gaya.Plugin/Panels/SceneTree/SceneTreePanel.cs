@@ -7,7 +7,6 @@ namespace Gaya.Plugin.Turian;
 sealed partial class SceneTreePanel : IPanel, IDisposable
 {
     readonly AssetManager assets;
-    readonly RuntimeInspection? runtimeInspection;
     readonly string? documentId;
     readonly TreeViewState state = new() { MultiSelect = true };
     readonly TreeViewState searchState = new() { MultiSelect = true, DefaultExpandedDepth = int.MaxValue };
@@ -59,17 +58,15 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
     /// <param name="database">The asset database prefab links are read from.</param>
     /// <param name="cameraSettings">Shared scene view visibility and lock settings.</param>
     /// <param name="adornments">Plugin contributions to hierarchy rows.</param>
-    /// <param name="runtimeInspection">The separation between Studio and the running hierarchy.</param>
     /// <param name="documentId">The scene document this panel represents.</param>
     /// <param name="types">What assets become when they are dropped; null means the built-in rules.</param>
     public SceneTreePanel(SceneTreeController sceneTree, NodeInspectorController inspector, AssetManager assets,
         PrefabAuthoring prefabs, PrefabStage prefabStage, SettingsService settings, UndoService undo,
         PrefabOverrideOperations overrides, ConfirmDialogChrome confirm, StudioLocalization? localization,
         AssetDatabase database, EditorCameraSettings? cameraSettings = null, SceneTreeAdornmentCatalog? adornments = null,
-        RuntimeInspection? runtimeInspection = null, string? documentId = null, AssetTypeCatalog? types = null)
+        string? documentId = null, AssetTypeCatalog? types = null)
     {
         this.sceneTree = sceneTree;
-        this.runtimeInspection = runtimeInspection;
         this.documentId = documentId;
         prefabLinks = new PrefabLinkClassifier(id => PrefabInstances.ReadPrefabJson(database, id));
         this.types = types ?? new AssetTypeCatalog();
@@ -107,19 +104,10 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
         adornments.Changed -= Invalidate;
     }
 
-    /// <summary>A node row carries its node id, so it can be dropped on a reference field.</summary>
-    static object? DragPayload(TreeItem item) =>
-        item.Tag is Node node ? new ReferenceDragPayload(node.Id, node.Name) : null;
-
     /// <inheritdoc />
     public void Render(Gui gui)
     {
         ArgumentNullException.ThrowIfNull(gui);
-
-        if (runtimeInspection?.RenderTree(gui, documentId) == true)
-        {
-            return;
-        }
 
         var root = sceneTree.CurrentSceneRoot;
         if (root is null)
@@ -165,7 +153,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
 
         SearchBar(gui);
         gui.TreeView(ActiveState, rows, OnClick, DragPayload, Rename, OnEmptyClick,
-            dropAccept: CanDrop, onDrop: Drop, columns: columns);
+            columns: columns);
 
         if (gui.Pass == Pass.Pass2Render)
         {
@@ -207,60 +195,6 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
             }
         }
 
-    }
-
-    bool CanDrop(object payload) => payload is ScriptDragPayload drop
-                    && typeof(Component).IsAssignableFrom(drop.ComponentType)
-                || payload is ReferenceDragPayload dragged && (sceneTree.FindNodeById(dragged.Id) is not null
-                    || MaterialAssignment.FirstMaterial(dragged.Entries, types, GayaPlugin.SceneTreePanelId) is not null || CanDropAssets(dragged));
-
-    void Drop(TreeItem item, object payload)
-    {
-        if (DropMaterial(item, payload) || DropAssets(item, payload))
-        {
-            return;
-        }
-
-        if (item.Tag is Node node && !view.IsLocked(node) && payload is ScriptDragPayload drop)
-        {
-            DropComponent(node, drop.ComponentType);
-        }
-
-        DropNode(item, payload);
-    }
-
-    /// <summary>A node row dropped on another row moves under it.</summary>
-    void DropNode(TreeItem item, object payload)
-    {
-        if (item.Tag is Node target && !view.IsLocked(target) && payload is ReferenceDragPayload dragged
-            && sceneTree.FindNodeById(dragged.Id) is { } dropped && !view.IsLocked(dropped))
-        {
-            ReparentSelection(dropped, target);
-        }
-    }
-
-    void DropComponent(Node node, Type type)
-    {
-        if (!inspector.SelectedNodes.Contains(node))
-        {
-            inspector.Select(node);
-        }
-
-        undo.BeginGesture();
-        try
-        {
-            var editable = inspector.SelectedNodes.Where(selected => !view.IsLocked(selected)).ToArray();
-            foreach (var selected in editable)
-            {
-                undo.RecordObject(selected, "Add Component");
-            }
-
-            if (inspector.AddComponents(editable, type))
-            {
-                Invalidate();
-            }
-        }
-        finally { undo.EndGesture(); }
     }
 
     /// <summary>Forces a rebuild; call after editing the hierarchy from this panel.</summary>
@@ -399,7 +333,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
         projectedActive = ActiveState.SelectedId;
     }
 
-    void ReparentSelection(Node dragged, Node target)
+    void ReparentSelection(Node dragged, Node target, int? index = null)
     {
         if (view.IsLocked(dragged) || view.IsLocked(target)) { return; }
         if (!inspector.SelectedNodes.Contains(dragged))
@@ -409,7 +343,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
 
         RestructureSelection(() =>
         {
-            Operations.Reparent(EditableSelection(), target);
+            Operations.Reparent(EditableSelection(), target, index);
             Invalidate();
         });
     }

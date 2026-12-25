@@ -45,23 +45,23 @@ public sealed class BrickNuGetRestoreTests : IDisposable
     {
         var map = new Dictionary<string, string>
         {
-            ["SkiaSharp"] = "4.158.0",
+            ["SkiaSharp"] = "4.159.0",
             ["SkiaSharp.NativeAssets.macOS"] = "4.155.0",
             ["SkiaSharp.NativeAssets.Win32"] = "4.155.0",
             ["Other"] = "1.0.0",
         };
         const string output = """
-            BrickPackages.csproj : error NU1605: Warning As Error: Detected package downgrade: SkiaSharp.NativeAssets.macOS from 4.158.0 to 4.155.0. Reference the package directly from the project to select a different version.
-              BrickPackages -> SkiaSharp 4.158.0 -> SkiaSharp.NativeAssets.macOS (>= 4.158.0)
+            BrickPackages.csproj : error NU1605: Warning As Error: Detected package downgrade: SkiaSharp.NativeAssets.macOS from 4.159.0 to 4.155.0. Reference the package directly from the project to select a different version.
+              BrickPackages -> SkiaSharp 4.159.0 -> SkiaSharp.NativeAssets.macOS (>= 4.159.0)
               BrickPackages -> SkiaSharp.NativeAssets.macOS (>= 4.155.0)
-            BrickPackages.csproj : error NU1605: Warning As Error: Detected package downgrade: SkiaSharp.NativeAssets.Win32 from 4.158.0 to 4.155.0. Reference the package directly from the project to select a different version.
+            BrickPackages.csproj : error NU1605: Warning As Error: Detected package downgrade: SkiaSharp.NativeAssets.Win32 from 4.159.0 to 4.155.0. Reference the package directly from the project to select a different version.
             """;
 
         var raised = BrickNuGetRestore.RaiseDowngrades(map, output);
 
         Assert.NotNull(raised);
-        Assert.Equal("4.158.0", raised["SkiaSharp.NativeAssets.macOS"]);
-        Assert.Equal("4.158.0", raised["SkiaSharp.NativeAssets.Win32"]);
+        Assert.Equal("4.159.0", raised["SkiaSharp.NativeAssets.macOS"]);
+        Assert.Equal("4.159.0", raised["SkiaSharp.NativeAssets.Win32"]);
         Assert.Equal("1.0.0", raised["Other"]);
         Assert.Equal("4.155.0", map["SkiaSharp.NativeAssets.macOS"]);
     }
@@ -240,7 +240,7 @@ public sealed class BrickNuGetRestoreTests : IDisposable
         var stub = Directory.CreateDirectory(Path.Combine(root, "Bricks", BrickNuGetRestore.RestoreDirectoryName)).FullName;
         File.WriteAllText(Path.Combine(stub, BrickNuGetRestore.LockFileName), Lock("""
             { "version": 1, "dependencies": { "net10.0": {
-              "Raised": { "type": "Direct", "resolved": "4.158.0" },
+              "Raised": { "type": "Direct", "resolved": "4.159.0" },
               "Lower": { "type": "Direct", "resolved": "1.0.0" } } } }
             """));
         try
@@ -252,7 +252,7 @@ public sealed class BrickNuGetRestoreTests : IDisposable
                 ["Other"] = "3.0.0",
             });
 
-            Assert.Equal("4.158.0", effective["Raised"]);
+            Assert.Equal("4.159.0", effective["Raised"]);
             Assert.Equal("2.0.0", effective["Lower"]);
             Assert.Equal("3.0.0", effective["Other"]);
         }

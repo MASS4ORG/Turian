@@ -60,7 +60,7 @@ public sealed class SceneViewportMaterialDropTests(VulkanFixture fixture) : ICla
 
         internal bool CanTreeDrop(object payload) => (bool)Panel("CanDrop").Invoke(H.TreePanel, [payload])!;
 
-        internal void TreeDrop(TreeItem row, object payload) => Panel("Drop").Invoke(H.TreePanel, [row, payload]);
+        internal void TreeDrop(TreeItem row, object payload) => Panel("Drop").Invoke(H.TreePanel, [row, payload, 0.5f]);
 
         static MethodInfo Panel(string name) =>
             typeof(SceneTreePanel).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -222,7 +222,7 @@ public sealed class SceneViewportMaterialDropTests(VulkanFixture fixture) : ICla
         Assert.Empty(s.Model.Materials);
     }
 
-    /// <summary>A row without a model, a locked row and play mode refuse a dropped material.</summary>
+    /// <summary>A row without a model and a locked row refuse a dropped material.</summary>
     [Fact]
     public void TreeRowDropRefusesWhereNothingCanBeAssigned()
     {
@@ -235,8 +235,6 @@ public sealed class SceneViewportMaterialDropTests(VulkanFixture fixture) : ICla
         s.H.View.View.SetLocked(s.H.Floor, true);
         s.TreeDrop(rows().First(static row => row.Tag is Node { Name: "Floor" }), payload);
         s.H.View.View.SetLocked(s.H.Floor, false);
-        s.H.Tree.ShowRuntimeScene(s.H.Root);
-        s.TreeDrop(rows().First(static row => row.Tag is Node { Name: "Floor" }), payload);
         s.H.Frame();
 
         AssertUntouched(s);

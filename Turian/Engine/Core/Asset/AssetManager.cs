@@ -243,6 +243,9 @@ public class AssetManager
         return activeAsset is not null && SaveAsset(activeAsset);
     }
 
+    /// <summary>Assets whose alterations are not real edits, such as the scene a running copy stands for.</summary>
+    public Func<Asset, bool>? IgnoresAlteration { get; set; }
+
     /// <summary>
     /// Alters an asset and triggers the AssetAltered event.
     /// </summary>
@@ -253,7 +256,7 @@ public class AssetManager
         ArgumentNullException.ThrowIfNull(asset);
 
         var trackedAsset = GetTrackedAsset(asset);
-        if (trackedAsset is null)
+        if (trackedAsset is null || IgnoresAlteration?.Invoke(trackedAsset) == true)
         {
             return false;
         }

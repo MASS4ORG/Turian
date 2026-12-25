@@ -8,7 +8,7 @@ namespace Gaya.Plugin.Turian;
 /// color field: a swatch that opens the picker, and an editable hex value. A field is written only when the user
 /// changes it, so an HDR value the picker cannot show is never clamped by merely selecting the node.
 /// </summary>
-sealed class EngineColorDrawer : IPropertyDrawer
+sealed class EngineColorDrawer : IPropertyDrawer, IAttributeDrawer
 {
     /// <summary>The shared drawer.</summary>
     public static readonly EngineColorDrawer Instance = new();
@@ -18,6 +18,20 @@ sealed class EngineColorDrawer : IPropertyDrawer
     /// <returns>True for <see cref="EngineColor"/> and <see cref="Color32"/>.</returns>
     public static bool Takes(FormField field) => field.ValueType == typeof(EngineColor)
         || field.ValueType == typeof(Color32);
+
+    // A vector marked [ColorUsage] replaces the X/Y/Z row; the attribute outranks its type's drawer only this way.
+    /// <inheritdoc />
+    public void Draw(Gui gui, FormField field, Attribute attribute, string id, FormRenderContext context, Action next)
+    {
+        if (field.ValueType == typeof(Vector3) || field.ValueType == typeof(Vector4))
+        {
+            Draw(gui, field, id, context);
+        }
+        else
+        {
+            next();
+        }
+    }
 
     /// <summary>
     /// The picker's color for an engine value: linear colors are shown in sRGB, as a monitor displays them, and a

@@ -87,7 +87,7 @@ static class TerminalKeys
             [KeyboardKey.KeyPadMultiply] = TerminalKey.NumpadMultiply,
             [KeyboardKey.KeyPadSubtract] = TerminalKey.NumpadSubtract,
             [KeyboardKey.KeyPadAdd] = TerminalKey.NumpadAdd,
-            [KeyboardKey.KeyPadEnter] = TerminalKey.NumpadEnter,
+            [KeyboardKey.KeyPadEnter] = TerminalKey.Enter,
             [KeyboardKey.KeyPadEqual] = TerminalKey.NumpadEqual,
         };
         for (var i = 0; i < 26; i++)

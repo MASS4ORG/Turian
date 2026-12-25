@@ -260,6 +260,25 @@ public sealed class AssetBrowserInteractionTests
         Assert.True(browser.Labels.Set([renamed], "label", false));
     }
 
+    /// <summary>Keypad Enter and Tab confirm a tile rename.</summary>
+    [Theory]
+    [InlineData(GKey.KeyPadEnter)]
+    [InlineData(GKey.Tab)]
+    public void TileRenameAcceptsKeypadEnterAndTab(GKey key)
+    {
+        using var browser = new AssetBrowserHarness();
+        var entry = browser.Entry("a.txt");
+        browser.Click("assets/tile/" + entry.AbsolutePath);
+        browser.Panel.RenameSelected();
+        browser.Frame();
+        browser.State.EditingText = "named";
+        browser.Input.IsKeyPressed(key).Returns(true);
+        browser.Frame();
+        browser.Input.IsKeyPressed(key).Returns(false);
+        browser.Frame();
+        Assert.Equal(entry.AssetMetadata!.Id, browser.Entry("named.txt").AssetMetadata!.Id);
+    }
+
     /// <summary>Favorites shortcuts, layout cycling and settings persist through the existing settings store.</summary>
     [Fact]
     public void FavoritesAndViewPreferencesArePersisted()
