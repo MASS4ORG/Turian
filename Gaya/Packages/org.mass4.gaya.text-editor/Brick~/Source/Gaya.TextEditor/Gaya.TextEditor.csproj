@@ -5,6 +5,7 @@
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
         <EmbeddedResource Include="Fonts/JetBrainsMono-Regular.ttf" />
         <EmbeddedResource Include="Fonts/OFL.txt" />
         <ProjectReference Include="$(GayaDir)Gaya.Sdk/Gaya.Sdk.csproj" Private="false" />
