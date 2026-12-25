@@ -239,6 +239,11 @@
             "state": "translated"
         },
         {
+            "key": "Ambient occlusion",
+            "source": "Ambient occlusion",
+            "translation": "アンビエントオクルージョン"
+        },
+        {
             "key": "An editor plugin of {Assembly} failed to deactivate",
             "source": "An editor plugin of {Assembly} failed to deactivate",
             "translation": "{Assembly}のエディタープラグインを無効化できませんでした",
@@ -1597,6 +1602,11 @@
             "state": "translated"
         },
         {
+            "key": "Debug view",
+            "source": "Debug view",
+            "translation": "デバッグ表示"
+        },
+        {
             "key": "Declared by the project, but its source could not be resolved.",
             "source": "Declared by the project, but its source could not be resolved.",
             "translation": "プロジェクトで宣言されていますが、ソースを解決できませんでした。",
@@ -2049,16 +2059,36 @@
             "state": "translated"
         },
         {
+            "key": "Irradiance",
+            "source": "Irradiance",
+            "translation": "放射照度"
+        },
+        {
             "key": "Listing the files of {Folder} failed",
             "source": "Listing the files of {Folder} failed",
             "translation": "{Folder}のファイル一覧の取得に失敗しました",
             "state": "translated"
         },
         {
+            "key": "Normals",
+            "source": "Normals",
+            "translation": "法線"
+        },
+        {
             "key": "Opening {Path} failed",
             "source": "Opening {Path} failed",
             "translation": "{Path}を開けませんでした",
             "state": "translated"
+        },
+        {
+            "key": "Reflections",
+            "source": "Reflections",
+            "translation": "反射"
+        },
+        {
+            "key": "Shadow cascades",
+            "source": "Shadow cascades",
+            "translation": "シャドウカスケード"
         },
         {
             "key": "Text size",

@@ -26,4 +26,25 @@ public class GraphicsSettings : ProjectSettingsAsset
     /// where the layer is not installed the game logs a warning and runs without it.
     /// </summary>
     public bool ValidationLayers { get; set; }
+
+    /// <summary>Quality of the shadows lights cast.</summary>
+    public RenderQuality ShadowQuality { get; set; } = RenderQuality.High;
+
+    /// <summary>Quality of the screen-space darkening of crevices and contacts.</summary>
+    public RenderQuality AmbientOcclusion { get; set; } = RenderQuality.Medium;
+
+    /// <summary>Quality of the reflections traced against the screen.</summary>
+    public RenderQuality ScreenSpaceReflections { get; set; } = RenderQuality.Medium;
+
+    /// <summary>Quality of the indirect light bounced by irradiance volumes and reflection probes.</summary>
+    public RenderQuality GlobalIllumination { get; set; } = RenderQuality.Medium;
+
+    /// <summary>The curve that maps the scene's HDR colours to the display.</summary>
+    public Tonemapper Tonemapper { get; set; } = Tonemapper.Aces;
+
+    /// <summary>Multiplies the scene's light before the tone mapper.</summary>
+    public float Exposure { get; set; } = 1f;
+
+    /// <summary>How far from the camera, in metres, directional lights cast shadows.</summary>
+    public float ShadowDistance { get; set; } = 100f;
 }

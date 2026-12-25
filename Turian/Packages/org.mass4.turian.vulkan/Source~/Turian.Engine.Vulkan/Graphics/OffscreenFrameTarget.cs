@@ -14,8 +14,8 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
     /// <summary>Gets the render pass. Compatible with any pipeline built for the same format + MSAA sample count.</summary>
     public RenderPass RenderPass => renderPass;
 
-    /// <summary>Gets the resolved single-sample colour view, which decals blend into after the scene pass.</summary>
-    internal ImageView ResolveColorView => resolveColorView;
+    /// <summary>Gets the multisampled depth image behind <see cref="DepthView"/>.</summary>
+    internal Image DepthImage => depthImage;
 
     /// <summary>Gets the multisampled depth view the scene rendered into.</summary>
     internal ImageView DepthView => depthView;
@@ -77,7 +77,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
     /// </summary>
     public CommandBuffer? BeginFrame() => BeginFrame(captureGpu: false);
 
-    internal CommandBuffer? BeginFrame(bool captureGpu)
+    internal CommandBuffer? BeginFrame(bool captureGpu, bool measureGpu = false)
     {
         if (Width == 0 || Height == 0)
         {
@@ -103,7 +103,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
 
         isFrameStarted = true;
 #if !TURIAN_NO_CPU_MARKERS
-        BeginGpuCapture(captureGpu);
+        BeginGpuCapture(captureGpu, measureGpu);
 #endif
         return commandBuffer;
     }
@@ -112,9 +112,6 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
     public void BeginRenderPass(CommandBuffer cmd, Vector4? clearColor = null)
     {
         Debug.Assert(isFrameStarted);
-#if !TURIAN_NO_CPU_MARKERS
-        MarkGpuBoundary(1);
-#endif
         var color = Vector4.Clamp(clearColor ?? new Vector4(0.39f, 0.58f, 0.93f, 1f), Vector4.Zero, Vector4.One);
         ClearValue[] clearValues =
         [
@@ -147,9 +144,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
     {
         Debug.Assert(isFrameStarted);
         vk.CmdEndRenderPass(cmd);
-#if !TURIAN_NO_CPU_MARKERS
-        MarkGpuBoundary(2);
-#endif
+        ActiveTimings?.Mark(cmd, "Display pass");
     }
 
     /// <summary>
@@ -211,9 +206,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
             ImageExtent = new Extent3D(OutputWidth, OutputHeight, 1)
         };
         vk.CmdCopyImageToBuffer(commandBuffer, readImage, ImageLayout.TransferSrcOptimal, stagingBuffer, 1, &region);
-#if !TURIAN_NO_CPU_MARKERS
-        MarkGpuBoundary(3);
-#endif
+        ActiveTimings?.Mark(commandBuffer, "Readback copy");
 
         _ = vk.EndCommandBuffer(commandBuffer);
 
@@ -226,7 +219,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
         };
 
 #if !TURIAN_NO_CPU_MARKERS
-        if (gpuCapture.IsActive)
+        if (ActiveTimings is not null)
         {
             gpuSubmitStart = Stopwatch.GetTimestamp();
         }
@@ -329,12 +322,12 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
         {
             Format = depthFormat,
             Samples = samples,
-            LoadOp = AttachmentLoadOp.Clear,
-            // The decal pass resolves this depth after the pass ends, so it must be kept.
-            StoreOp = AttachmentStoreOp.Store,
+            // The scene renderer wrote this depth; gizmos and world interface test against it.
+            LoadOp = AttachmentLoadOp.Load,
+            StoreOp = AttachmentStoreOp.DontCare,
             StencilLoadOp = AttachmentLoadOp.DontCare,
             StencilStoreOp = AttachmentStoreOp.DontCare,
-            InitialLayout = ImageLayout.Undefined,
+            InitialLayout = ImageLayout.DepthStencilAttachmentOptimal,
             FinalLayout = ImageLayout.DepthStencilAttachmentOptimal
         };
 
@@ -351,6 +344,13 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
             FinalLayout = ImageLayout.ColorAttachmentOptimal  // we transition manually in EndFrame
         };
 
+        // With one sample there is nothing to resolve: the pass draws into the readback image itself.
+        var multisampled = samples != SampleCountFlags.Count1Bit;
+        if (!multisampled)
+        {
+            colorAttachment = resolveAttachment with { LoadOp = AttachmentLoadOp.Clear };
+        }
+
         AttachmentReference colorRef = new() { Attachment = 0, Layout = ImageLayout.ColorAttachmentOptimal };
         AttachmentReference depthRef = new() { Attachment = 1, Layout = ImageLayout.DepthStencilAttachmentOptimal };
         AttachmentReference resolveRef = new() { Attachment = 2, Layout = ImageLayout.ColorAttachmentOptimal };
@@ -361,20 +361,25 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
             ColorAttachmentCount = 1,
             PColorAttachments = &colorRef,
             PDepthStencilAttachment = &depthRef,
-            PResolveAttachments = &resolveRef
+            PResolveAttachments = multisampled ? &resolveRef : null
         };
 
         SubpassDependency dependency = new()
         {
             SrcSubpass = Vk.SubpassExternal,
             DstSubpass = 0,
-            SrcStageMask = PipelineStageFlags.ColorAttachmentOutputBit | PipelineStageFlags.EarlyFragmentTestsBit,
-            SrcAccessMask = 0,
-            DstStageMask = PipelineStageFlags.ColorAttachmentOutputBit | PipelineStageFlags.EarlyFragmentTestsBit,
-            DstAccessMask = AccessFlags.ColorAttachmentWriteBit | AccessFlags.DepthStencilAttachmentWriteBit
+            SrcStageMask = PipelineStageFlags.ColorAttachmentOutputBit | PipelineStageFlags.EarlyFragmentTestsBit
+                           | PipelineStageFlags.LateFragmentTestsBit,
+            SrcAccessMask = AccessFlags.ColorAttachmentWriteBit | AccessFlags.DepthStencilAttachmentWriteBit,
+            DstStageMask = PipelineStageFlags.ColorAttachmentOutputBit | PipelineStageFlags.EarlyFragmentTestsBit
+                           | PipelineStageFlags.LateFragmentTestsBit,
+            DstAccessMask = AccessFlags.ColorAttachmentWriteBit | AccessFlags.DepthStencilAttachmentReadBit
+                            | AccessFlags.DepthStencilAttachmentWriteBit
         };
 
-        AttachmentDescription[] attachments = [colorAttachment, depthAttachment, resolveAttachment];
+        AttachmentDescription[] attachments = multisampled
+            ? [colorAttachment, depthAttachment, resolveAttachment]
+            : [colorAttachment, depthAttachment];
 
         fixed (AttachmentDescription* attachPtr = attachments)
         {
@@ -418,7 +423,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
 
         // Depth image
         CreateImage(Width, Height, depthFormat, samples,
-            ImageUsageFlags.DepthStencilAttachmentBit,
+            ImageUsageFlags.DepthStencilAttachmentBit | ImageUsageFlags.TransferSrcBit,
             MemoryPropertyFlags.DeviceLocalBit,
             out depthImage, out depthMemory);
         depthView = CreateImageView(depthImage, depthFormat, ImageAspectFlags.DepthBit);
@@ -426,7 +431,9 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
 
     void CreateFramebuffer()
     {
-        ImageView[] attachments = [msaaColorView, depthView, resolveColorView];
+        ImageView[] attachments = device.MsaaSamples != SampleCountFlags.Count1Bit
+            ? [msaaColorView, depthView, resolveColorView]
+            : [resolveColorView, depthView];
 
         fixed (ImageView* attachPtr = attachments)
         {
