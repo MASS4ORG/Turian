@@ -13,11 +13,11 @@ namespace Turian.Editor.Core;
 public sealed record PlayWorkerFrame(Guid SessionId, long Generation, long ProjectRevision, long Sequence,
     long CompletedTimestamp, int Width, int Height, byte[] Bgra, long AppliedInputSequence);
 
-/// <summary>Version 3 local Studio Play worker message framing.</summary>
+/// <summary>Version 4 local Studio Play worker message framing.</summary>
 public static class PlayWorkerProtocol
 {
     /// <summary>Wire protocol version.</summary>
-    public const ushort Version = 3;
+    public const ushort Version = 4;
 
     /// <summary>Maximum framed control message size.</summary>
     public const int MaximumControlLength = 1_048_576;
@@ -220,6 +220,38 @@ public static class PlayWorkerProtocol
         await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Writes a clipboard update in the shared server stream.</summary>
+    public static async Task WriteClipboardAsync(Stream stream, Guid sessionId, long generation, long revision,
+        long sequence, string text, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentNullException.ThrowIfNull(text);
+        var payload = Encoding.UTF8.GetBytes(text);
+        if (sessionId == Guid.Empty || generation < 0 || revision < 0 || sequence <= 0 ||
+            payload.Length > MaximumControlLength)
+        {
+            throw new InvalidDataException("Invalid Play worker clipboard message.");
+        }
+
+        var header = new byte[sizeof(int) + HeaderLength];
+        BinaryPrimitives.WriteInt32LittleEndian(header, HeaderLength + payload.Length);
+        var body = header.AsSpan(sizeof(int));
+        BinaryPrimitives.WriteUInt16LittleEndian(body, Version);
+        body[2] = 3;
+        sessionId.TryWriteBytes(body[3..19]);
+        BinaryPrimitives.WriteInt64LittleEndian(body[19..27], generation);
+        BinaryPrimitives.WriteInt64LittleEndian(body[27..35], revision);
+        BinaryPrimitives.WriteInt64LittleEndian(body[35..43], sequence);
+        BinaryPrimitives.WriteInt64LittleEndian(body[43..51], Stopwatch.GetTimestamp());
+        BinaryPrimitives.WriteInt32LittleEndian(body[59..63], payload.Length);
+        await stream.WriteAsync(header, cancellationToken).ConfigureAwait(false);
+        if (payload.Length > 0)
+        {
+            await stream.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
+        }
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Writes a length-prefixed runtime snapshot response in the shared server stream.</summary>
     public static async Task WriteRuntimeAsync(Stream stream, Guid sessionId, long generation, long revision,
         long sequence, ReadOnlyMemory<byte> json, CancellationToken cancellationToken = default)
@@ -272,23 +304,44 @@ public static class PlayWorkerProtocol
         var height = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(55));
         var payloadLength = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(59));
         var appliedInput = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(63));
-        if (version != Version || type is not (1 or 2) || session != expectedSessionId ||
+        if (version != Version || type is not (1 or 2 or 3) || session != expectedSessionId ||
             generation != expectedGeneration || revision != expectedRevision || sequence <= previousSequence ||
             timestamp < 0 || payloadLength < 0 || bodyLength != HeaderLength + payloadLength ||
             (type == 1 && (width is 0 or > MaximumDimension || height is 0 or > MaximumDimension ||
                 payloadLength != checked((int)(width * height * 4)) || payloadLength > MaximumFrameLength)) ||
-            (type == 2 && (width != 0 || height != 0 || payloadLength is <= 0 or > MaximumFrameLength)))
+            (type == 2 && (width != 0 || height != 0 || payloadLength is <= 0 or > MaximumFrameLength)) ||
+            (type == 3 && (width != 0 || height != 0 || payloadLength > MaximumControlLength)))
         {
             throw new InvalidDataException("Invalid or out-of-order Play worker server message.");
         }
         var payload = new byte[payloadLength];
         await stream.ReadExactlyAsync(payload, cancellationToken).ConfigureAwait(false);
-        return type == 1
-            ? new PlayWorkerServerMessage(sequence, new PlayWorkerFrame(session, generation, revision, sequence, timestamp,
-                (int)width, (int)height, payload, appliedInput), null)
-            : new PlayWorkerServerMessage(sequence, null, payload);
+        return type switch
+        {
+            1 => new PlayWorkerServerMessage(sequence,
+                new PlayWorkerFrame(session, generation, revision, sequence, timestamp, (int)width, (int)height,
+                    payload, appliedInput), null),
+            2 => new PlayWorkerServerMessage(sequence, null, payload),
+            _ => new PlayWorkerServerMessage(sequence, null, null) { ClipboardText = DecodeClipboard(payload) },
+        };
+    }
+
+    static string DecodeClipboard(byte[] payload)
+    {
+        try
+        {
+            return new UTF8Encoding(false, true).GetString(payload);
+        }
+        catch (DecoderFallbackException error)
+        {
+            throw new InvalidDataException("Play worker clipboard text is not valid UTF-8.", error);
+        }
     }
 }
 
-/// <summary>A frame or runtime JSON response received from the Play worker.</summary>
-public sealed record PlayWorkerServerMessage(long Sequence, PlayWorkerFrame? Frame, byte[]? RuntimeJson);
+/// <summary>A frame, runtime response, or clipboard update received from the Play worker.</summary>
+public sealed record PlayWorkerServerMessage(long Sequence, PlayWorkerFrame? Frame, byte[]? RuntimeJson)
+{
+    /// <summary>The text the worker copied to the clipboard, when the message is a clipboard update.</summary>
+    public string? ClipboardText { get; init; }
+}

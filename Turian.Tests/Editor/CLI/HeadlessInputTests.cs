@@ -46,6 +46,21 @@ public sealed class HeadlessInputTests : IDisposable
 
     readonly string directory = Directory.CreateTempSubdirectory("turian-headless-input-").FullName;
 
+    /// <summary>Text events preserve Unicode, event order, and the last frame.</summary>
+    [Fact]
+    public void Parse_PlaysUnicodeTextOnce()
+    {
+        var script = InputScript.Parse("""[{"frame":2,"text":"é"},{"frame":2,"text":"😀"}]""", 2);
+        var input = new BufferedInputSource();
+        script.Apply(1, input);
+        Assert.Empty(input.TypedText);
+        input.NewFrame();
+        script.Apply(2, input);
+        Assert.Equal("é😀", input.TypedText);
+        input.NewFrame();
+        Assert.Empty(input.TypedText);
+    }
+
     /// <inheritdoc/>
     public void Dispose() => Directory.Delete(directory, recursive: true);
 

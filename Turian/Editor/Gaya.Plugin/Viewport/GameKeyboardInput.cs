@@ -6,6 +6,10 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
     static readonly KeyboardKey[] OtherModifiers =
         [KeyboardKey.LeftControl, KeyboardKey.RightControl, KeyboardKey.LeftAlt, KeyboardKey.RightAlt,
             KeyboardKey.LeftSuper, KeyboardKey.RightSuper];
+    static readonly KeyboardKey[] ClipboardModifiers =
+        [KeyboardKey.LeftControl, KeyboardKey.RightControl, KeyboardKey.LeftSuper, KeyboardKey.RightSuper];
+    static readonly IReadOnlyList<(KeyboardKey Source, SilkKey Target)> PasteKeyOrder =
+        [.. GuinevereInputMap.Keys.OrderBy(static key => ClipboardModifiers.Contains(key.Source) ? 0 : 1)];
 
     readonly HashSet<SilkKey> held = [];
     readonly HashSet<KeyboardKey> heldOnStart = [];
@@ -14,14 +18,22 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
     bool focusRequested;
     bool wasPlaying;
 
+    /// <summary>Whether the Game view currently owns keyboard input.</summary>
+    public bool IsCaptured => capture?.IsActive == true;
+
     /// <summary>Acquires, releases, or forwards keyboard input within the playing viewport.</summary>
-    public void Render(Gui gui, BufferedInputSource game) => Render(gui, new BufferedPlayInputSink(game));
+    public void Render(Gui gui, BufferedInputSource game)
+    {
+        game.ReadClipboard = gui.Input.GetClipboardText;
+        game.WriteClipboard = gui.Input.SetClipboardText;
+        Render(gui, new BufferedPlayInputSink(game));
+    }
 
     /// <summary>Acquires, releases, or forwards keyboard input to the active play transport.</summary>
     public void Render(Gui gui, IPlayInputSink game)
     {
         visible = true;
-        gui.RegisterFocusable(claimsArrowKeys: capture?.IsActive == true);
+        gui.RegisterFocusable(claimsArrowKeys: IsCaptured);
         if (capture is { IsActive: true } current)
         {
             ForwardCapturedInput(gui, game, current.Input);
@@ -56,7 +68,6 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
 
     void ForwardCapturedInput(Gui gui, IPlayInputSink game, IInputHandler input)
     {
-        _ = input.GetTypedCharacters();
         if (ReleasePressed(input))
         {
             gui.ClearFocus();
@@ -70,9 +81,20 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
             return;
         }
 
-        foreach (var (source, target) in GuinevereInputMap.Keys)
+        var text = input.GetTypedCharacters();
+        if (!string.IsNullOrEmpty(text))
         {
-            ForwardKey(game, input, source, target);
+            game.TypeText(text);
+        }
+
+        var paste = input.IsKeyPressed(KeyboardKey.V) && ClipboardModifiers.Any(input.IsKeyDown)
+            ? input.GetClipboardText()
+            : null;
+
+        var keys = paste is null ? GuinevereInputMap.Keys : PasteKeyOrder;
+        foreach (var (source, target) in keys)
+        {
+            ForwardKey(game, input, source, target, paste);
         }
     }
 
@@ -83,7 +105,8 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
         && (input.IsKeyDown(KeyboardKey.LeftShift) || input.IsKeyDown(KeyboardKey.RightShift))
         && !OtherModifiers.Any(input.IsKeyDown);
 
-    void ForwardKey(IPlayInputSink game, IInputHandler input, KeyboardKey source, SilkKey target)
+    void ForwardKey(IPlayInputSink game, IInputHandler input, KeyboardKey source, SilkKey target,
+        string? clipboardSnapshot = null)
     {
         var down = input.IsKeyDown(source);
         var ignored = down ? heldOnStart.Contains(source) : heldOnStart.Remove(source);
@@ -96,7 +119,7 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
         {
             if (held.Add(target))
             {
-                game.KeyDown(target);
+                game.KeyDown(target, source == KeyboardKey.V ? clipboardSnapshot : null);
             }
         }
         else if (held.Remove(target))
@@ -105,7 +128,7 @@ sealed class GameKeyboardInput(IShortcutService shortcuts)
         }
         else if (input.IsKeyPressed(source))
         {
-            game.KeyDown(target);
+            game.KeyDown(target, source == KeyboardKey.V ? clipboardSnapshot : null);
             game.KeyUp(target);
         }
     }

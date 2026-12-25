@@ -38,6 +38,9 @@ public sealed class PlayerFrames(
         return created;
     }
 
+    /// <summary>Sets the world-panel source used for the scene currently being rendered.</summary>
+    public Action<Func<WorldUiFrame, IReadOnlyList<WorldUiQuad>>?>? SetWorldUiSource { get; set; }
+
     bool paused;
     bool resumed;
     SafeAreaService? safeArea;
@@ -90,19 +93,34 @@ public sealed class PlayerFrames(
         var size = framebufferSize();
         SizeCameras(size);
         runtime.Ticker.EndsInputFrame = false; // The interface below still needs this frame's presses.
-        runtime.Ticker.Tick(deltaTime);
-        RenderOverlay(deltaTime);
-        runtime.Ticker.InputSource?.NewFrame();
-
-        // One camera per root: they all draw to the same swapchain image, so rendering every camera in the scene
-        // just overdraws — which is what a scene with several enabled cameras looks like as flicker.
-        foreach (var root in Roots())
+        try
         {
-            if (CameraComponent.FindPrimary(root) is { } camera)
+            runtime.Ticker.Tick(deltaTime);
+            RenderOverlay(deltaTime);
+
+            // One camera per root: all draw to the same swapchain image.
+            foreach (var root in Roots())
             {
-                Size(camera, size); // It may have appeared during this tick.
-                renderScene(deltaTime, camera, root);
+                if (CameraComponent.FindPrimary(root) is { } camera)
+                {
+                    Size(camera, size); // It may have appeared during this tick.
+                    try
+                    {
+                        SetWorldUiSource?.Invoke(presenter is null
+                            ? null
+                            : frame => presenter.RenderWorldPanels(root, frame));
+                        renderScene(deltaTime, camera, root);
+                    }
+                    finally
+                    {
+                        SetWorldUiSource?.Invoke(null);
+                    }
+                }
             }
+        }
+        finally
+        {
+            runtime.Ticker.InputSource?.NewFrame();
         }
     }
 

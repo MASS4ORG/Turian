@@ -139,6 +139,8 @@ sealed partial class GameViewport : IDisposable
                 keyboard?.Render(gui, playMode.Input);
             }
 
+            processPlay?.ApplyClipboardWrites(gui.Input.SetClipboardText, keyboard?.IsCaptured == true);
+
             RenderViewport(gui);
         }
 

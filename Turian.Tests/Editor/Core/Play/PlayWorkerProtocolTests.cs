@@ -78,6 +78,25 @@ public sealed class PlayWorkerProtocolTests
         Assert.Equal(json, state.RuntimeJson);
     }
 
+    /// <summary>Clipboard writes preserve Unicode and share the monotonically increasing server sequence.</summary>
+    [Fact]
+    public async Task ClipboardMessageRoundTripsInSharedSequence()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var session = Guid.NewGuid();
+        const string text = "copied café🙂";
+        using var stream = new MemoryStream();
+        await PlayWorkerProtocol.WriteClipboardAsync(stream, session, 2, 3, 1, text, cancellation);
+
+        stream.Position = 0;
+        var message = await PlayWorkerProtocol.ReadServerMessageAsync(stream, session, 2, 3, 0, cancellation);
+
+        Assert.Equal(1, message.Sequence);
+        Assert.Null(message.Frame);
+        Assert.Null(message.RuntimeJson);
+        Assert.Equal(text, message.ClipboardText);
+    }
+
     /// <summary>Startup and resize requests share one bound: sides up to the maximum, frames up to the byte cap.</summary>
     [Theory]
     [InlineData(1280f, 720f, true)]

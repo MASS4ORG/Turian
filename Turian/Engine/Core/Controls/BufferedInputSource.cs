@@ -27,6 +27,45 @@ public sealed partial class BufferedInputSource : IInputSource
     Vector2 mousePosition;
     Vector2 mouseDelta;
     float scrollDelta;
+    string typedText = string.Empty;
+    bool textInputActive;
+    ulong inputFrame;
+
+    /// <summary>Gets or sets the clipboard reader; without one, reads return an empty string.</summary>
+    public Func<string>? ReadClipboard { get; set; }
+
+    /// <summary>Gets or sets the clipboard writer; without one, writes do nothing.</summary>
+    public Action<string>? WriteClipboard { get; set; }
+
+    /// <summary>Gets or sets the callback for activity changes. Assign it before activation; absent callbacks do nothing.</summary>
+    public Action<bool>? TextInputActivityChanged { get; set; }
+
+    /// <inheritdoc/>
+    public string TypedText { get { lock (gate) { return typedText; } } }
+
+    /// <inheritdoc/>
+    public ulong InputFrame { get { lock (gate) { return inputFrame; } } }
+
+    /// <summary>Appends entered text to the current frame in event order.</summary>
+    public void TypeText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        lock (gate) { typedText += text; }
+    }
+
+    /// <inheritdoc/>
+    public string GetClipboardText() => ReadClipboard?.Invoke() ?? string.Empty;
+
+    /// <inheritdoc/>
+    public void SetClipboardText(string text) => WriteClipboard?.Invoke(text);
+
+    /// <inheritdoc/>
+    public void SetTextInputActive(bool active)
+    {
+        if (textInputActive == active) { return; }
+        textInputActive = active;
+        TextInputActivityChanged?.Invoke(active);
+    }
 
     /// <inheritdoc/>
     public Vector2 MousePosition { get { lock (gate) { return mousePosition; } } }
@@ -149,12 +188,14 @@ public sealed partial class BufferedInputSource : IInputSource
     {
         lock (gate)
         {
+            inputFrame++;
             keysPressed.Clear();
             keysReleased.Clear();
             buttonsPressed.Clear();
             buttonsReleased.Clear();
             mouseDelta = Vector2.Zero;
             scrollDelta = 0f;
+            typedText = string.Empty;
 
             foreach (var pad in gamepads.Values)
             {
@@ -346,9 +387,11 @@ public sealed partial class BufferedInputSource : IInputSource
             buttonsReleased.Clear();
             mouseDelta = Vector2.Zero;
             scrollDelta = 0f;
+            typedText = string.Empty;
             gamepads.Clear();
             touches.Clear();
             primaryTouch = null;
         }
+        SetTextInputActive(false);
     }
 }

@@ -35,6 +35,7 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
     DescriptorSet[] globalDescriptorSets = null!;
     readonly List<IRenderSystem> renderSystems = [];
     StandardRenderSystem standardSystem = null!;
+    WorldUiRenderSystem worldUiSystem = null!;
     OverlayRenderSystem overlayUiSystem = null!;
     DecalPass decalPass = null!;
     readonly List<DecalDraw> decals = [];
@@ -63,6 +64,9 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
         get => overlayUiSystem.Source;
         set => overlayUiSystem.Source = value;
     }
+
+    /// <summary>Gets or sets the source of world-space interface panels for the current scene.</summary>
+    public Func<WorldUiFrame, IReadOnlyList<WorldUiQuad>>? WorldUiSource { get; set; }
     GlobalUbo[] ubos = null!;
     Buffer[] uboBuffers = null!;
     Buffer sboMeshTestBuffer = null!;
@@ -98,15 +102,30 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
     {
         ArgumentNullException.ThrowIfNull(camera);
         ArgumentNullException.ThrowIfNull(node);
+        if (camera is CameraComponent { Node: null })
+        {
+            return;
+        }
         var target = RenderStatisticsTargets.Find(node);
         standardSystem.CollectStatistics = target is not null;
         var measurement = new RenderFrameMeasurement(target is not null);
+        var swapChain = Renderer.SwapChain;
+        var quads = WorldUiSource?.Invoke(new WorldUiFrame(camera, swapChain.Width, swapChain.Height, (float)deltaTime));
+        if (camera is CameraComponent { Node: null })
+        {
+            return;
+        }
         var commandBuffer = Renderer.BeginFrame();
         if (commandBuffer is null)
         {
             return;
         }
 
+        worldUiSystem.Quads.Clear();
+        if (quads is not null)
+        {
+            worldUiSystem.Quads.AddRange(quads);
+        }
         RenderFrame(commandBuffer.Value, deltaTime, camera, node);
         RenderStatisticsTargets.Record(target, measurement.Complete(standardSystem.FrameStats));
     }
@@ -287,6 +306,8 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
         );
 
         renderSystems.Add(new WorldGraphicsRenderSystem(vulkan, assets, Renderer.SwapChainRenderPass, globalSetLayout));
+        worldUiSystem = new WorldUiRenderSystem(vulkan, Renderer.SwapChainRenderPass, globalSetLayout);
+        renderSystems.Add(worldUiSystem);
         overlayUiSystem = new OverlayRenderSystem(vulkan, Renderer.SwapChainRenderPass);
         renderSystems.Add(overlayUiSystem);
 

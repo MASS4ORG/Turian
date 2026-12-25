@@ -52,7 +52,7 @@ public static partial class Program
         };
         var inputOption = new Option<string?>("--input")
         {
-            Description = "JSON script of taps, drags, keys and touches to play, by frame, in output pixels",
+            Description = "JSON script of taps, drags, keys, touches and text to play, by frame, in output pixels",
         };
 
         var cmd = new Command("playmode", "Run a play session headlessly, as the Studio's Play button does")
