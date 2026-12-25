@@ -7,6 +7,8 @@
 
     <!-- Internal libraries -->
     <ItemGroup>
+        <PackageReference Include="SkiaSharp" Version="4.159.0" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
         <ProjectReference Include="$(GayaDir)Gaya.Sdk/Gaya.Sdk.csproj" Private="false"/>
         <InternalsVisibleTo Include="Gaya.Git.Tests"/>
     </ItemGroup>

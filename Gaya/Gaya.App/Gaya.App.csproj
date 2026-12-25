@@ -35,7 +35,7 @@
         <PackageReference Include="MASS4.Guinevere.Vulkan.SilkNET" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="Microsoft.Extensions.Logging" Version="$(ExtensionsVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="$(ExtensionsVersion)" />
-        <PackageReference Include="SkiaSharp" Version="4.158.0"/>
+        <PackageReference Include="SkiaSharp" Version="4.159.0"/>
     </ItemGroup>
 
     <Import Project="../Packages/Bricks.targets"/>
