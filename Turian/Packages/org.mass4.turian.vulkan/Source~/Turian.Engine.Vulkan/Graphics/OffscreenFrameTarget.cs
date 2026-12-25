@@ -8,6 +8,9 @@ namespace Turian.Engine.Core;
 /// </summary>
 public unsafe partial class OffscreenFrameTarget : IDisposable
 {
+    // Nanoseconds. A software device needs seconds for its first frame, in which it compiles every shader.
+    const ulong hangTimeout = 30_000_000_000;
+
     /// <summary>BGRA8 sRGB output, matching the runtime swapchain and desktop image readback.</summary>
     public const Format ColorFormat = Format.B8G8R8A8Srgb;
 
@@ -86,7 +89,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
 
         Debug.Assert(!isFrameStarted);
 
-        var waitResult = vk.WaitForFences(device.VkDevice, 1, in fence, true, 1_000_000_000UL);
+        var waitResult = vk.WaitForFences(device.VkDevice, 1, in fence, true, hangTimeout);
         if (waitResult == Result.Timeout)
         {
             throw new VulkanException("OffscreenFrameTarget.BeginFrame: WaitForFences timed out (likely GPU hang)");
@@ -233,7 +236,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
         var endWait = WaitForReadback();
         if (endWait == Result.Timeout)
         {
-            throw new VulkanException("OffscreenFrameTarget.EndFrame: GPU did not signal fence within 1s — likely GPU hang");
+            throw new VulkanException("OffscreenFrameTarget.EndFrame: GPU did not signal fence within 30s — likely GPU hang");
         }
 
         isFrameStarted = false;
@@ -250,7 +253,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
 #if !TURIAN_NO_CPU_MARKERS
         using var sample = Profiler.Sample("Wait for GPU Readback");
 #endif
-        return vk.WaitForFences(device.VkDevice, 1, in fence, true, 1_000_000_000UL);
+        return vk.WaitForFences(device.VkDevice, 1, in fence, true, hangTimeout);
     }
 
     /// <summary>

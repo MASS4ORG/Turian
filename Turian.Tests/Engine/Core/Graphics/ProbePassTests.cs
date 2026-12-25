@@ -120,6 +120,7 @@ public sealed class ProbePassTests(VulkanFixture fixture) : IClassFixture<Vulkan
     [Fact]
     public void IrradianceVolumeBouncesColourOntoAWall()
     {
+        Assert.SkipUnless(fixture.Available, fixture.SkipReason);
         var on = Bounce(RenderQuality.Medium, "gi-bounce-on");
         var off = Bounce(RenderQuality.Off, "gi-bounce-off");
 
