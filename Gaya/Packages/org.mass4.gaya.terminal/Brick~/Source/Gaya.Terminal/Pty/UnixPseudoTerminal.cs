@@ -22,10 +22,12 @@ sealed unsafe class UnixPseudoTerminal : IPseudoTerminal
     readonly Lock _closeGate = new();
     readonly TaskCompletionSource<int> _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
     volatile bool _closed;
+    int _slave;
 
-    UnixPseudoTerminal(int master, int process)
+    UnixPseudoTerminal(int master, int process, int heldSlave)
     {
         _master = master;
+        _slave = heldSlave;
         ProcessId = process;
         Output = new OutputStream(this);
         new Thread(Reap) { IsBackground = true, Name = "Terminal wait" }.Start();
@@ -75,14 +77,21 @@ sealed unsafe class UnixPseudoTerminal : IPseudoTerminal
                 throw Failure(launch, Marshal.GetLastPInvokeError());
             }
 
+            // macOS drops unread output when the last slave descriptor closes, so keep this one until it is read.
+            var held = false;
             try
             {
                 Resize(master, columns, rows, 0, 0);
-                return new UnixPseudoTerminal(master, Spawn(launch, environment, name, readWrite));
+                var process = Spawn(launch, environment, name, readWrite);
+                held = mac;
+                return new UnixPseudoTerminal(master, process, held ? slave : -1);
             }
             finally
             {
-                _ = UnixNative.close(slave);
+                if (!held)
+                {
+                    _ = UnixNative.close(slave);
+                }
             }
         }
         catch
@@ -157,8 +166,19 @@ sealed unsafe class UnixPseudoTerminal : IPseudoTerminal
             lock (_writeGate)
                 lock (_closeGate)
                 {
+                    // The master first: closing the slave before it would wait for the output to be read.
                     _ = UnixNative.close(_master);
+                    ReleaseSlave();
                 }
+    }
+
+    void ReleaseSlave()
+    {
+        if (_slave >= 0)
+        {
+            _ = UnixNative.close(_slave);
+            _slave = -1;
+        }
     }
 
     static InvalidOperationException Failure(ProcessLaunch launch, int error) =>
@@ -295,6 +315,12 @@ sealed unsafe class UnixPseudoTerminal : IPseudoTerminal
             if (ready < 0 && Marshal.GetLastPInvokeError() != ErrorInterrupted)
             {
                 return false;
+            }
+
+            // The program ended and all it wrote is read: let go of the slave so the read can end.
+            if (ready == 0 && events == PollIn && _exited.Task.IsCompleted)
+            {
+                ReleaseSlave();
             }
         }
 

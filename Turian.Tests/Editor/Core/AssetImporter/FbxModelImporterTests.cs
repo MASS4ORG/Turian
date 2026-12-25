@@ -57,6 +57,19 @@ public class FbxModelImporterTests
         Assert.False(new ModelAssetImporter().IsValid("model.fbx"));
     }
 
+    // Windows can briefly hold a new file (scanner, handle inherited by a parallel test's child process).
+    static void Delete(DirectoryInfo directory)
+    {
+        try
+        {
+            directory.Delete(recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A leftover temporary folder is not what the test is about.
+        }
+    }
+
     ModelBuilder ImportBlob(string importDirectory)
     {
         var artifacts = importer.ImportToCache(new ModelAsset(), FixturePath, importDirectory);
@@ -77,7 +90,7 @@ public class FbxModelImporterTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            Delete(directory);
         }
     }
 
@@ -102,7 +115,7 @@ public class FbxModelImporterTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            Delete(directory);
         }
     }
 
@@ -119,7 +132,7 @@ public class FbxModelImporterTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            Delete(directory);
         }
     }
 
@@ -141,7 +154,7 @@ public class FbxModelImporterTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            Delete(directory);
         }
     }
 
@@ -161,7 +174,7 @@ public class FbxModelImporterTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            Delete(directory);
         }
     }
 
