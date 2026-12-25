@@ -30,6 +30,17 @@ public class CameraComponentTests
         Assert.Null(CameraComponent.FindPrimary(null));
     }
 
+    /// <summary>A fixed-aspect camera keeps its ratio whatever the viewport's size.</summary>
+    [Fact]
+    public void ResizeKeepsAFixedAspectRatio()
+    {
+        var camera = new CameraComponent { AspectMode = AspectMode.Fixed, FixedAspectRatio = 2f };
+
+        camera.Resize(100, 100);
+
+        Assert.Equal(2f, camera.AspectRatio);
+    }
+
     /// <summary>Repeated primary selection reuses its traversal storage after warming a large scene.</summary>
     [Fact]
     public void FindPrimaryDoesNotAllocatePerSceneTraversal()

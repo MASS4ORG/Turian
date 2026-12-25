@@ -24,6 +24,8 @@ static class HeadlessPlay
     /// </param>
     /// <param name="outEvery">With <paramref name="outputPath"/>, also writes every n-th frame as <c>name-00042.png</c>; 0 is off.</param>
     /// <param name="build">The project's build, whose loaded user assembly the session finds its modules from.</param>
+    /// <param name="safeArea">The insets reported to the game, in output pixels.</param>
+    /// <param name="input">Scripted input pushed into the session frame by frame.</param>
     /// <returns><c>true</c> when the session started, ticked and stopped without throwing.</returns>
     public static bool Run(
         HeadlessProject project,
@@ -37,7 +39,9 @@ static class HeadlessPlay
         string? statisticsPath = null,
         bool realtime = false,
         int outEvery = 0,
-        BuildManager? build = null)
+        BuildManager? build = null,
+        SafeAreaInsets safeArea = default,
+        InputScript? input = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(root);
@@ -47,7 +51,7 @@ static class HeadlessPlay
 
         var host = new HeadlessPlayHost(root, null);
         using var editorServices = BuildEditorServices(project, build);
-        var play = new PlayModeService(host, project.Database, editorServices, logger);
+        var play = new PlayModeService(host, project.Database, editorServices, logger) { EndsInputFrame = false };
 
         if (!play.Start(locale))
         {
@@ -58,8 +62,16 @@ static class HeadlessPlay
         ISceneCapture? renderer = null;
         try
         {
+            var screen = play.Services?.GetService<SafeAreaService>();
+            screen?.SetScreen(new Int2((int)options.Width, (int)options.Height));
+            screen?.SetInsets(safeArea);
             renderer = CreateRenderer(project, play, options, outputPath is not null || statisticsPath is not null);
-            var stats = RunFrames(play, renderer, frames, realtime, logger, outputPath, outEvery);
+            if (input is not null && renderer is null)
+            {
+                logger.LogWarning("Nothing is rendered, so the interface will not react to --input; add --out or --stats");
+            }
+
+            var stats = RunFrames(play, renderer, frames, options, realtime, logger, input, outputPath, outEvery);
             stats.Report(logger);
             SaveOutputs(project, root, renderer, stats, outputPath, statisticsPath, logger);
             return true;
@@ -115,8 +127,8 @@ static class HeadlessPlay
         return deltaTime;
     }
 
-    static RenderStats RunFrames(PlayModeService play, ISceneCapture? renderer, int frames, bool realtime,
-        ILogger logger, string? sequencePath = null, int outEvery = 0)
+    static RenderStats RunFrames(PlayModeService play, ISceneCapture? renderer, int frames, ScreenshotOptions options,
+        bool realtime, ILogger logger, InputScript? input, string? sequencePath, int outEvery)
     {
         var stats = new RenderStats();
         CameraComponent? sized = null;
@@ -124,14 +136,19 @@ static class HeadlessPlay
         {
             var started = Stopwatch.GetTimestamp();
             var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            // Sized before the tick too, so a ray cast in the first update already sees the output's aspect.
+            sized = FitCamera(play.ActiveCamera, sized, options.Width, options.Height);
+            input?.Apply(frame + 1, play.Input);
             var deltaTime = TickFrame(play, realtime);
+            var camera = play.ActiveCamera;
+            sized = FitCamera(camera, sized, options.Width, options.Height);
             if (renderer is not null && play.PlayRoot is { } playRoot)
             {
-                var camera = play.ActiveCamera;
-                sized = FitCamera(camera, sized, renderer.Width, renderer.Height);
                 renderer.Render(playRoot, deltaTime, camera);
                 RenderStatisticsTargets.Record(RenderStatisticsTargets.Find(playRoot), renderer.FrameStats);
             }
+
+            play.Input.NewFrame(); // After drawing, so the interface sees this frame's presses.
 
             var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             if (renderer is not null && sequencePath is not null && outEvery > 0 && (frame + 1) % outEvery == 0)

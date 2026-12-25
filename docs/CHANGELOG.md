@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: `PointerGestures` for taps, drags and pinches
+- Added: `CameraMath.FramePoints`
+- Added: `ITextLocalizer` and `UiPointerService`
+- Added: `playmode --input` and `--safe-area`
+- Added: `deploy --no-follow`
+- Fixed: game UI misses mouse clicks, key presses and scrolling in players
+- Fixed: camera aspect of scenes loaded or spawned during play
+- Fixed: `playmode` with components that need play services
+- Fixed: `brick add` declares a caret range
+- Fixed: read-only launcher files of store bricks
+- Changed (breaking): cameras are sized by `PlayerFrames` before each tick
 - Fixed: Studio ui hardening
 - Added: tabs navigation
 - Added: links, colors, selection and a toolbar in the Gaya tasks panel #465

@@ -151,6 +151,12 @@ public sealed class SceneTicker(ISceneManager sceneManager, SimulationClock? clo
     public IInputSource? InputSource { get; init; }
 
     /// <summary>
+    /// Whether each tick ends the input frame. A host that draws the interface after the tick turns this off and calls
+    /// <see cref="IInputSource.NewFrame"/> once it has drawn, so the interface sees the same presses as gameplay.
+    /// </summary>
+    public bool EndsInputFrame { get; set; } = true;
+
+    /// <summary>
     /// Action maps recomputed at the start of every frame, before the <see cref="GameLoopPhase.BeginFrame"/>
     /// subsystems.
     /// </summary>
@@ -288,7 +294,10 @@ public sealed class SceneTicker(ISceneManager sceneManager, SimulationClock? clo
             FlushDestroyed();
             RunPhase(GameLoopPhase.EndFrame, time);
             Lifetimes?.ApplyPendingRestart();
-            InputSource?.NewFrame();
+            if (EndsInputFrame)
+            {
+                InputSource?.NewFrame();
+            }
         }
     }
 

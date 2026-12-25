@@ -31,7 +31,7 @@ sealed class HeadlessProject : IDisposable
     public IServiceProvider Services => services;
 
     HeadlessProject(BuildAppSettings settings, ILogger logger, bool withGraphics, System.Reflection.Assembly? userAssembly,
-        ProjectSettingsCollection? overrides)
+        ProjectSettingsCollection? overrides, bool allowMissingServices)
     {
         Settings = settings;
 
@@ -89,7 +89,7 @@ sealed class HeadlessProject : IDisposable
         registrations.AddEngineModules([.. root is null ? EngineServiceModules.LoadedGraph() : EngineServiceModules.Graph(root)]);
 
         services = registrations.BuildServiceProvider();
-        SceneManager.BindServices(services);
+        SceneManager.BindServices(services, allowMissingServices);
     }
 
     /// <summary>
@@ -100,10 +100,14 @@ sealed class HeadlessProject : IDisposable
     /// <param name="withGraphics">Whether to create a headless render device.</param>
     /// <param name="userAssembly">The loaded user-code assembly whose modules the game registers, if any.</param>
     /// <param name="overrides">Settings replacing the project's of the same kind, such as a build profile's.</param>
+    /// <param name="allowMissingServices">
+    /// Loads scenes whose components need services only a play session registers, such as the input source.
+    /// </param>
     /// <returns>The opened project.</returns>
     public static HeadlessProject Open(BuildAppSettings settings, ILogger logger, bool withGraphics,
-        System.Reflection.Assembly? userAssembly = null, ProjectSettingsCollection? overrides = null) =>
-        new(settings, logger, withGraphics, userAssembly, overrides);
+        System.Reflection.Assembly? userAssembly = null, ProjectSettingsCollection? overrides = null,
+        bool allowMissingServices = false) =>
+        new(settings, logger, withGraphics, userAssembly, overrides, allowMissingServices);
 
     /// <summary>
     /// Loads a scene and returns its root node.

@@ -11,7 +11,8 @@ namespace Turian.Engine.Core;
 /// </summary>
 /// <remarks>
 /// Implementations are driven from the game-loop thread. <see cref="NewFrame"/> is called once per
-/// tick by <see cref="SceneTicker"/>, after all update callbacks have run.
+/// tick, after all update callbacks have run: by <see cref="SceneTicker"/>, or by a host that draws the
+/// interface after the tick (<see cref="SceneTicker.EndsInputFrame"/>).
 /// </remarks>
 public interface IInputSource
 {

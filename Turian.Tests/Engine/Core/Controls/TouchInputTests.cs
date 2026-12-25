@@ -55,9 +55,10 @@ public class TouchInputTests
         input.PushTouchUp(1);
 
         Assert.Equal(TouchPhase.Began, Assert.Single(input.Touches).Phase);
+        Assert.True(input.WasMouseButtonPressed(SilkMouseButton.Left));
 
         input.NewFrame();
-        Assert.True(input.WasMouseButtonPressed(SilkMouseButton.Left));
+        Assert.False(input.WasMouseButtonPressed(SilkMouseButton.Left));
         Assert.True(input.IsMouseButtonDown(SilkMouseButton.Left));
 
         input.NewFrame();
@@ -79,9 +80,7 @@ public class TouchInputTests
         Assert.Equal(Start, input.MousePosition);
         Assert.Equal(Vector2.Zero, input.MouseDelta);
 
-        // The tick's end rolls the frame before the interface draws, so the press must appear at that roll.
-        Assert.False(input.WasMouseButtonPressed(SilkMouseButton.Left));
-        input.NewFrame();
+        // Pressed where the finger landed: a drag's next move may already be off the control.
         Assert.True(input.WasMouseButtonPressed(SilkMouseButton.Left));
 
         input.NewFrame();
@@ -122,6 +121,22 @@ public class TouchInputTests
 
         Assert.Equal(TouchPhase.Canceled, Assert.Single(input.Touches).Phase);
         Assert.False(input.IsMouseButtonDown(SilkMouseButton.Left));
+        Assert.False(input.WasMouseButtonReleased(SilkMouseButton.Left));
+    }
+
+    /// <summary>A contact the system takes away before anyone saw it never presses the pointer.</summary>
+    [Fact]
+    public void SubFrameCancelNeverPresses()
+    {
+        var input = new BufferedInputSource();
+        input.PushTouchDown(1, Start);
+        input.PushTouchCancel(1);
+
+        Assert.False(input.WasMouseButtonPressed(SilkMouseButton.Left));
+        Assert.False(input.IsMouseButtonDown(SilkMouseButton.Left));
+
+        input.NewFrame();
+        input.NewFrame();
         Assert.False(input.WasMouseButtonReleased(SilkMouseButton.Left));
     }
 

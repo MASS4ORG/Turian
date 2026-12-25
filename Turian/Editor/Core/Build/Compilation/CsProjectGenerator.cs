@@ -574,6 +574,7 @@ public static partial class CsProjectGenerator
         {
             foreach (var existingFile in Directory.GetFiles(destDir))
             {
+                File.SetAttributes(existingFile, FileAttributes.Normal);
                 File.Delete(existingFile);
             }
         }
@@ -582,12 +583,13 @@ public static partial class CsProjectGenerator
             Directory.CreateDirectory(destDir);
         }
 
-        // Copy each file to the target directory
+        // Files of a store-installed brick are read-only; their copies are rewritten and deleted by later steps.
         foreach (var file in files)
         {
             var fileName = Path.GetFileName(file);
             var destFile = Path.Combine(destDir, fileName);
             File.Copy(file, destFile, true);
+            File.SetAttributes(destFile, FileAttributes.Normal);
         }
         if (platform.SdkVersion is { } sdkVersion)
         {

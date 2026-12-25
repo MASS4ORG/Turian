@@ -1,6 +1,6 @@
 namespace Turian.Tests;
 
-/// <summary>Tests for <see cref="CameraMath.ScreenPointToRay"/>.</summary>
+/// <summary>Tests for <see cref="CameraMath"/>.</summary>
 public class CameraMathTests
 {
     static readonly Vector2 Viewport = new(960f, 540f);
@@ -98,5 +98,51 @@ public class CameraMathTests
         var camera = new EditorCamera();
 
         Assert.Null(CameraMath.ScreenPointToRay(camera, Vector2.Zero, Vector2.Zero));
+    }
+
+    static readonly Vector3[] Box =
+    [
+        new(-3, 0, -1), new(3, 0, -1), new(-3, 0, 1), new(3, 0, 1),
+        new(-3, 2, -1), new(3, 2, -1), new(-3, 2, 1), new(3, 2, 1),
+    ];
+
+    /// <summary>Framed points project inside the free area and reach both edges of the tighter axis.</summary>
+    [Theory]
+    [InlineData(0.1f, 0.3f, 0.6f, 0.4f, 0.5f)]
+    [InlineData(0.3f, 0.05f, 0.2f, 0.9f, 0.5f)]
+    [InlineData(0f, 0.6f, 1f, 0.15f, 1.8f)]
+    public void FramePointsFitsTheFreeArea(float x, float y, float width, float height, float aspect)
+    {
+        var camera = new CameraComponent { FieldOfViewDegrees = 50 };
+        var node = new Node { Name = "Camera" };
+        node.AddComponent(camera);
+        node.Rotation = new Vector3(40, 160, 0);
+        camera.Resize((uint)(aspect * 1000), 1000);
+
+        camera.Position = CameraMath.FramePoints(Box, node.GlobalTransform.Orientation, camera.FieldOfView, aspect,
+            new SafeAreaRect(x, y, width, height));
+
+        var screen = Box.Select(point => (camera.Project(point) + Vector2.One) / 2f).ToArray();
+        var (left, right) = (screen.Min(static p => p.X), screen.Max(static p => p.X));
+        var (top, bottom) = (screen.Min(static p => p.Y), screen.Max(static p => p.Y));
+        const float slack = 1e-3f;
+        Assert.InRange(left, x - slack, x + width);
+        Assert.InRange(right, x, x + width + slack);
+        Assert.InRange(top, y - slack, y + height);
+        Assert.InRange(bottom, y, y + height + slack);
+        Assert.True((MathF.Abs(left - x) < slack && MathF.Abs(right - x - width) < slack)
+            || (MathF.Abs(top - y) < slack && MathF.Abs(bottom - y - height) < slack));
+    }
+
+    /// <summary>Framing nothing, or into nothing, is rejected.</summary>
+    [Fact]
+    public void FramePointsRejectsInvalidArguments()
+    {
+        var area = new SafeAreaRect(0, 0, 1, 1);
+        Assert.Throws<ArgumentException>(() => CameraMath.FramePoints([], Quaternion.Identity, 1, 1, area));
+        Assert.Throws<ArgumentException>(() =>
+            CameraMath.FramePoints(Box, Quaternion.Identity, 1, 1, area with { Width = 0 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CameraMath.FramePoints(Box, Quaternion.Identity, 0, 1, area));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CameraMath.FramePoints(Box, Quaternion.Identity, 1, 0, area));
     }
 }

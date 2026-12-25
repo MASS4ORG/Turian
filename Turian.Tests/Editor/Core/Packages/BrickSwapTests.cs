@@ -62,6 +62,29 @@ public sealed class BrickSwapTests : IDisposable
         Assert.Throws<PackageException>(() => BrickService.Swap(project, "user.mateo.other", toSource: false));
     }
 
+    /// <summary>Adding a registry brick without a version declares a caret range on the version it got.</summary>
+    [Fact]
+    public async Task AddWithoutVersionDeclaresACaretRange()
+    {
+        if (!KeygenAvailable())
+        {
+            Assert.Skip("ssh-keygen is not installed");
+        }
+
+        var registry = Path.Combine(root, "registry");
+        var key = Key("publisher");
+        Publish(registry, key, twin: false);
+        project = (await new ProjectBootstrapper().CreateAsync(Path.Combine(root, "game")))!;
+        var (manifest, _) = ProjectManifest.Load(project, includeUserOverride: false);
+        manifest.ScopedRegistries.Add(new ScopedRegistry { Name = "test", Url = RegistryPublisher.LocationOf(registry), Keys = [key.PublicKey] });
+        _ = BrickService.SaveManifest(project, manifest);
+
+        var resolution = BrickService.Add(project, "user.mateo.rules");
+
+        Assert.Contains("user.mateo.rules", Ids(resolution));
+        Assert.Equal("^1.0.0", ProjectManifest.Load(project, includeUserOverride: false).Manifest.Dependencies["user.mateo.rules"]);
+    }
+
     static IEnumerable<string> Ids(PackageResolution resolution) => resolution.Packages.Select(static p => p.Id);
 
     void Publish(string registry, SshKeygenSigner key, bool twin)
