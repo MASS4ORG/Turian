@@ -364,11 +364,23 @@ public sealed class PackageStore(string root)
 
     static void DeleteReadOnly(string directory)
     {
-        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+        // Windows cannot delete a file that is being read (the inspector's background load, a virus scanner).
+        for (var attempt = 1; ; attempt++)
         {
-            File.SetAttributes(file, FileAttributes.Normal);
-        }
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+                {
+                    File.SetAttributes(file, FileAttributes.Normal);
+                }
 
-        Directory.Delete(directory, recursive: true);
+                Directory.Delete(directory, recursive: true);
+                return;
+            }
+            catch (Exception ex) when (attempt < 20 && ex is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 }
