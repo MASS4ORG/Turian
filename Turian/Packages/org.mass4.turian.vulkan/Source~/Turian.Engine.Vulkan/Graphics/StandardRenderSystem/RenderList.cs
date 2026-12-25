@@ -64,7 +64,7 @@ sealed class RenderList
     /// <summary>The active instanced model components found by the last <see cref="Gather"/>.</summary>
     public List<InstancedModelComponent> InstancedModels { get; } = [];
 
-    /// <summary>The submesh draws, in recording order after <see cref="Sort"/>.</summary>
+    /// <summary>The submesh draws, in recording order after <see cref="Sort()"/>.</summary>
     public List<DrawItem> Draws { get; } = [];
 
     /// <summary>The active decal components found by the last <see cref="Gather"/>, drawn after the scene.</summary>
@@ -192,7 +192,7 @@ sealed class RenderList
     /// </summary>
     public void Sort() => Sort(Draws);
 
-    /// <summary>Orders another list of draws the way <see cref="M:Turian.Engine.Core.RenderList.Sort"/> orders <see cref="Draws"/>.</summary>
+    /// <summary>Orders another list of draws the way <see cref="Sort()"/> orders <see cref="Draws"/>.</summary>
     public static void Sort(List<DrawItem> list)
     {
         var draws = CollectionsMarshal.AsSpan(list);

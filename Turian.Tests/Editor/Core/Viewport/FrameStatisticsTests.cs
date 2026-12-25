@@ -111,10 +111,10 @@ public sealed class FrameStatisticsTests
         });
         Assert.Equal(0, allocated);
 
-        stats.Add(0.05, sample with { Gpu = new RenderGpuTimings(1, 2, 3, 4, 5) });
-        stats.Add(0.05, sample with { Gpu = new RenderGpuTimings(3, 4, 5, 6, 7) });
+        stats.Add(0.05, sample with { Gpu = new RenderGpuTimings(1, 2, 3, 4, 5, 6) });
+        stats.Add(0.05, sample with { Gpu = new RenderGpuTimings(3, 4, 5, 6, 7, 8) });
         // Frames without timestamps do not dilute the average.
-        Assert.Equal("GPU ms: shadow 2.00  probe 3.00  AO 4.00  SSR 5.00  main 6.00", Format(6));
+        Assert.Equal("GPU ms: shadow 2.00  probe 3.00  AO 4.00  SSR 5.00  main 6.00  post 7.00", Format(6));
 
         string Format(int line)
         {

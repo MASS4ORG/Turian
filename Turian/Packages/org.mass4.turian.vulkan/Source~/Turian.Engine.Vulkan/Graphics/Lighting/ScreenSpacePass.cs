@@ -2,6 +2,7 @@ namespace Turian.Engine.Core;
 
 /// <summary>
 /// The geometry prepass, and the ambient occlusion and reflections computed from it, which the main pass samples.
+/// Temporal antialiasing reads its depth.
 /// </summary>
 sealed unsafe class ScreenSpacePass : IDisposable
 {
@@ -65,6 +66,15 @@ sealed unsafe class ScreenSpacePass : IDisposable
         prepass = new ScreenSpacePrepass(vulkan, uniforms);
     }
 
+    /// <summary>The uniforms of each frame slot, which hold the lighting block while there is a <see cref="Depth"/>.</summary>
+    public Buffer[] Uniforms => uniforms;
+
+    /// <summary>Reads images with bilinear filtering, up to their edges.</summary>
+    public Sampler Sampler => sampler;
+
+    /// <summary>The camera's depth with one sample, for the effects that read it.</summary>
+    public GpuImage? Depth => images?.Depth;
+
     /// <summary>Whether this frame's <see cref="Record"/> leaves the camera's depth in the host's attachment.</summary>
     public bool Prepasses { get; private set; }
 
@@ -76,7 +86,8 @@ sealed unsafe class ScreenSpacePass : IDisposable
     {
         var occlusion = frame.Quality.AmbientOcclusion;
         var reflections = frame.Quality.Reflections;
-        if (occlusion == RenderQuality.Off && reflections == RenderQuality.Off)
+        if (occlusion == RenderQuality.Off && reflections == RenderQuality.Off
+            && !frame.Quality.TemporalAntialiasing)
         {
             Release();
             Prepasses = depthWanted;

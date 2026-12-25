@@ -38,7 +38,7 @@ public sealed class GpuPassTimingRenderTests(VulkanFixture fixture) : IClassFixt
         string[] order =
         [
             "Uploads and culling", "Shadow maps", "Probe captures", "Geometry prepass", "Ambient occlusion",
-            "Reflections", "Main pass", "Decals", "Display pass", "Readback copy",
+            "Reflections", "Main pass", "Decals", "Temporal antialiasing", "Bloom", "Display pass", "Readback copy",
         ];
         var indices = passes.Select(pass => Array.IndexOf(order, pass.Name)).ToArray();
         Assert.DoesNotContain(-1, indices);
@@ -133,8 +133,10 @@ public sealed class GpuPassTimingRenderTests(VulkanFixture fixture) : IClassFixt
     public void DebugViewsShowTheirTerm()
     {
         Assert.SkipUnless(fixture.Available, fixture.SkipReason);
-        using var viewer = new SceneViewerService(fixture.Vulkan, new AssetDatabase(), size, size);
-        var root = LitPane(fixture.Vulkan);
+        // The views show no bloom, so the lit frame they are compared with has none either.
+        using var plain = new VulkanFixture().WithoutSpreadingLight();
+        using var viewer = new SceneViewerService(plain.Vulkan, new AssetDatabase(), size, size);
+        var root = LitPane(plain.Vulkan);
 
         var lit = Render(LightingDebugView.None);
         var cascades = Render(LightingDebugView.Cascades);

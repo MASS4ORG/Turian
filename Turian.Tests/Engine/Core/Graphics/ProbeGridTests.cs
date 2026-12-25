@@ -90,6 +90,7 @@ public sealed class ProbeGridTests
         Assert.Equal(Counts, grid.Counts);
         var camera = new Vector3(0.1f, 0.2f, 0.3f);
         var requests = new ProbeRequest[7];
+        var slots = new int[grid.Count];
         var last = 0f;
         var seen = new HashSet<int>();
         while (seen.Count < grid.Count)
@@ -102,6 +103,13 @@ public sealed class ProbeGridTests
                 last = distance;
                 Assert.True(seen.Add(request.Index));
             }
+
+            grid.TakeFading(slots);
+        }
+
+        for (var frame = 0; frame < ProbeGrid.FadeFrames; frame++)
+        {
+            grid.TakeFading(slots);
         }
 
         var refreshed = new HashSet<int>();
@@ -114,6 +122,50 @@ public sealed class ProbeGridTests
         }
 
         Assert.Equal(grid.Count, refreshed.Count);
+    }
+
+    /// <summary>A captured probe fades in over the same number of frames, once a frame, and is not captured meanwhile.</summary>
+    [Fact]
+    public void CapturedProbesFadeInOnce()
+    {
+        var grid = ProbeGrid.Fit(Vector3.Zero, Vector3.One, 1f);
+        var requests = new ProbeRequest[1];
+        var slots = new int[grid.Count];
+        Assert.Equal(1, grid.NextProbes(requests, Vector3.Zero));
+        var slot = requests[0].Index;
+        // The capture writes the first step itself.
+        Assert.Equal(0, grid.TakeFading(slots));
+        for (var frame = 1; frame < ProbeGrid.FadeFrames; frame++)
+        {
+            Assert.Equal(0, grid.NextProbes([], Vector3.Zero));
+            Assert.Equal(1, grid.TakeFading(slots));
+            Assert.Equal(slot, slots[0]);
+        }
+
+        Assert.Equal(0, grid.TakeFading(slots));
+    }
+
+    /// <summary>Probes that scroll away while they fade in start over.</summary>
+    [Fact]
+    public void ScrollingStopsTheFadeOfLostCells()
+    {
+        var grid = ProbeGrid.Following(Counts, Vector3.One);
+        var slots = new int[grid.Count];
+        grid.NextProbes(new ProbeRequest[grid.Count], Vector3.Zero);
+        grid.TakeFading(slots);
+        Assert.Equal(grid.Count, Invalidated(grid, new Vector3(500f, 0f, 0f)));
+        Assert.Equal(0, grid.TakeFading(slots));
+        Assert.Equal(grid.Count, grid.Unfilled);
+    }
+
+    /// <summary>The probes around the focus are captured before those around the camera.</summary>
+    [Fact]
+    public void FocusComesFirst()
+    {
+        var grid = ProbeGrid.Fit(Vector3.Zero, new Vector3(4f, 2f, 3f), 1f);
+        var requests = new ProbeRequest[1];
+        grid.NextProbes(requests, Vector3.Zero, new Vector3(4f, 2f, 3f));
+        Assert.Equal(new Vector3(4f, 2f, 3f), requests[0].Position);
     }
 
     /// <summary>A huge or flat box still gives a legal grid.</summary>

@@ -62,7 +62,6 @@ sealed class ShadowPass : IDisposable
             return;
         }
 
-        frame.Standard.TrackCasters();
         var (sun, sunSlot, pointCount) = GatherLights(frame);
         var cascadeDefault = quality == RenderQuality.Low ? 1024u : 2048u;
         var cascadeSize = Math.Min(sun is null ? cascadeDefault : Size(sun, cascadeDefault), maxSize);

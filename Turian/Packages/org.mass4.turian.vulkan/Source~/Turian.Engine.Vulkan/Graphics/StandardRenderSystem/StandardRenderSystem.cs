@@ -145,7 +145,8 @@ public partial class StandardRenderSystem : IDisposable
         for (var i = 0; i < count; i++)
         {
             var draw = renderList.Draws[i];
-            candidates[i] = new OcclusionDraw(draw.Model, draw.SubMesh, draw.ModelMatrix, draw.WorldBounds);
+            candidates[i] = new OcclusionDraw(draw.Model, draw.SubMesh, draw.ModelMatrix, draw.WorldBounds,
+                draw is { Blended: false, Material: { Masked: false, SurfaceProgram: null } });
         }
     }
 

@@ -1,8 +1,8 @@
 namespace Turian.Engine.Core;
 
 /// <summary>
-/// One compute step of the screen-space effects: its pipeline and a descriptor set per frame slot, with the frame's
-/// uniforms at binding 0 and the images and sampler at the bindings after it.
+/// One compute step of the screen-space effects: its pipeline and descriptor sets, with the frame's uniforms, if it
+/// reads any, at binding 0 and the images and sampler at the bindings after it.
 /// </summary>
 sealed unsafe class ScreenSpaceStage : IDisposable
 {
@@ -20,6 +20,26 @@ sealed unsafe class ScreenSpaceStage : IDisposable
     /// <param name="types">The descriptor types of bindings 1 onwards.</param>
     public ScreenSpaceStage(Vulkan vulkan, string shaderFile, Buffer[] uniforms, uint pushSize,
         params DescriptorType[] types)
+        : this(vulkan, shaderFile, uniforms.Length, pushSize, types)
+    {
+        for (var i = 0; i < sets.Length; i++)
+        {
+            var buffer = uniforms[i].DescriptorInfo();
+            var write = new WriteDescriptorSet
+            {
+                SType = StructureType.WriteDescriptorSet,
+                DstSet = sets[i],
+                DescriptorCount = 1,
+                DescriptorType = DescriptorType.UniformBuffer,
+                PBufferInfo = &buffer,
+            };
+            vulkan.Vk.UpdateDescriptorSets(vulkan.Device.VkDevice, 1, &write, 0, null);
+        }
+    }
+
+    /// <summary>Creates a stage without uniforms, whose sets the caller hands out.</summary>
+    public ScreenSpaceStage(Vulkan vulkan, string shaderFile, int setCount, uint pushSize,
+        params DescriptorType[] types)
     {
         this.vulkan = vulkan;
         this.types = types;
@@ -32,20 +52,18 @@ sealed unsafe class ScreenSpaceStage : IDisposable
 
         layout = builder.Build();
         var poolBuilder = new DescriptorPoolBuilder(vulkan.Vk, vulkan.Device)
-            .SetMaxSets((uint)uniforms.Length)
-            .AddPoolSize(DescriptorType.UniformBuffer, (uint)uniforms.Length);
+            .SetMaxSets((uint)setCount)
+            .AddPoolSize(DescriptorType.UniformBuffer, (uint)setCount);
         foreach (var type in types)
         {
-            _ = poolBuilder.AddPoolSize(type, (uint)uniforms.Length);
+            _ = poolBuilder.AddPoolSize(type, (uint)setCount);
         }
 
         pool = poolBuilder.Build();
-        sets = new DescriptorSet[uniforms.Length];
+        sets = new DescriptorSet[setCount];
         for (var i = 0; i < sets.Length; i++)
         {
-            if (!new DescriptorSetWriter(vulkan.Vk, vulkan.Device, layout)
-                    .WriteBuffer(0, uniforms[i].DescriptorInfo())
-                    .Build(pool, layout.GetDescriptorSetLayout(), ref sets[i]))
+            if (!pool.AllocateDescriptorSet(layout.GetDescriptorSetLayout(), ref sets[i]))
             {
                 throw new VulkanException("Screen-space descriptor allocation failed.");
             }
@@ -54,8 +72,8 @@ sealed unsafe class ScreenSpaceStage : IDisposable
         pipeline = new ComputePipeline(vulkan, shaderFile, [layout.GetDescriptorSetLayout()], pushSize);
     }
 
-    /// <summary>Writes the slot's images, in binding order; the GPU must be done with the slot.</summary>
-    public void Write(int slot, ReadOnlySpan<DescriptorImageInfo> images)
+    /// <summary>Writes a set's images, in binding order; the GPU must be done with the set.</summary>
+    public void Write(int set, ReadOnlySpan<DescriptorImageInfo> images)
     {
         var writes = stackalloc WriteDescriptorSet[images.Length];
         fixed (DescriptorImageInfo* infos = images)
@@ -65,7 +83,7 @@ sealed unsafe class ScreenSpaceStage : IDisposable
                 writes[i] = new WriteDescriptorSet
                 {
                     SType = StructureType.WriteDescriptorSet,
-                    DstSet = sets[slot],
+                    DstSet = sets[set],
                     DstBinding = (uint)i + 1,
                     DescriptorCount = 1,
                     DescriptorType = types[i],
@@ -78,10 +96,10 @@ sealed unsafe class ScreenSpaceStage : IDisposable
     }
 
     /// <summary>Binds the stage and runs it over every pixel of an image of <paramref name="size"/>.</summary>
-    public void Dispatch(CommandBuffer commandBuffer, int slot, Extent2D size)
+    public void Dispatch(CommandBuffer commandBuffer, int set, Extent2D size)
     {
         pipeline.Bind(commandBuffer);
-        pipeline.BindSet(commandBuffer, sets[slot]);
+        pipeline.BindSet(commandBuffer, sets[set]);
         vulkan.Vk.CmdDispatch(commandBuffer, (size.Width + 7) / 8, (size.Height + 7) / 8, 1);
     }
 

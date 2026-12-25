@@ -504,8 +504,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
         {
             SType = StructureType.MemoryAllocateInfo,
             AllocationSize = memReq.Size,
-            MemoryTypeIndex = device.FindMemoryType(memReq.MemoryTypeBits,
-                MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit)
+            MemoryTypeIndex = device.FindReadbackMemoryType(memReq.MemoryTypeBits)
         };
 
         result = vk.AllocateMemory(device.VkDevice, in allocInfo, null, out stagingMemory);

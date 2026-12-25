@@ -15,9 +15,12 @@ sealed class SceneRenderer : IDisposable
     readonly ShadowPass shadows;
     readonly ScreenSpacePass screenSpace;
     readonly ProbePass probes;
+    readonly TemporalPass temporal;
+    readonly BloomPass bloom;
     readonly List<DecalDraw> decals = [];
     readonly SceneFrame frame;
     Matrix4x4 lastViewProjection;
+    SceneView lastCamera;
     uint frameNumber;
     bool hasShadows;
 
@@ -48,10 +51,12 @@ sealed class SceneRenderer : IDisposable
         hdr = new HdrTarget(vulkan);
         views = new ViewUniforms(vulkan, globalLayout, slots);
         decalPass = new DecalPass(vulkan, globalLayout.GetDescriptorSetLayout(), slots);
-        composite = new SceneComposite(vulkan, hostPass);
         shadows = new ShadowPass(vulkan, lighting, slots);
         screenSpace = new ScreenSpacePass(vulkan, lighting, slots);
         probes = new ProbePass(vulkan, lighting, slots);
+        temporal = new TemporalPass(vulkan, screenSpace.Uniforms, screenSpace.Sampler);
+        bloom = new BloomPass(vulkan, screenSpace.Sampler);
+        composite = new SceneComposite(vulkan, hostPass, screenSpace.Sampler);
         frame = new SceneFrame
         {
             Ubo = null!,
@@ -72,13 +77,13 @@ sealed class SceneRenderer : IDisposable
     public void Prepare(in FrameInfo info, GlobalUbo ubo)
     {
         var extent = new Extent2D(info.ViewportWidth, info.ViewportHeight);
-        if (hdr.Resize(extent))
+        frame.Quality = QualitySettings.From(vulkan.GraphicsSettings);
+        if (DebugView != LightingDebugView.None)
         {
-            composite.SetTarget(hdr);
-            decalPass.InvalidateTargets();
-            lighting.Invalidate();
+            frame.Quality = frame.Quality with { Bloom = 0f };
         }
 
+        PrepareTargets(extent);
         hdr.Advance();
         views.Begin(info.FrameIndex);
         Standard.Prepare(info, ubo);
@@ -88,18 +93,23 @@ sealed class SceneRenderer : IDisposable
         var projection = camera.GetProjectionMatrix();
         _ = Matrix4x4.Invert(view, out var world);
         var viewProjection = view * projection;
-        _ = Matrix4x4.Invert(viewProjection, out var inverse);
 
         frame.Info = info;
         frame.Ubo = ubo;
         frame.Camera = new SceneView(view, projection, world.Translation, camera.Front,
             new Rect2D(default, extent));
         frame.PreviousViewProjection = hdr.HistoryValid ? lastViewProjection : viewProjection;
-        frame.Quality = QualitySettings.From(vulkan.GraphicsSettings);
         lastViewProjection = viewProjection;
+        frame.ViewProjection = viewProjection;
+        if (frame.Quality.TemporalAntialiasing)
+        {
+            Jitter(projection);
+        }
+
+        _ = Matrix4x4.Invert(frame.ViewProjection, out var inverse);
 
         var block = LightingUbo.Disabled();
-        block.ViewProjection = viewProjection;
+        block.ViewProjection = frame.ViewProjection;
         block.InverseViewProjection = inverse;
         block.PreviousViewProjection = frame.PreviousViewProjection;
         // A perspective projection has no constant term in w.
@@ -107,6 +117,11 @@ sealed class SceneRenderer : IDisposable
         block.Viewport = new Vector4(extent.Width, extent.Height, 1f / extent.Width, 1f / extent.Height);
         // The neutral environment lights at full strength until a pass replaces it.
         block.Environment = new Vector4(1f, 0f, 0f, frameNumber++);
+
+        if (frame.Quality.Shadows != RenderQuality.Off || frame.Quality.GlobalIllumination != RenderQuality.Off)
+        {
+            Standard.TrackCasters();
+        }
 
         shadows.Prepare(frame, ref block);
         probes.Prepare(frame, ref block);
@@ -143,9 +158,25 @@ sealed class SceneRenderer : IDisposable
         RecordMainPass(commandBuffer, depthImage, depthView);
         frame.Mark("Main pass");
         RecordDecals(commandBuffer, depthView);
+        if (frame.Quality.TemporalAntialiasing)
+        {
+            temporal.Record(frame, screenSpace.Depth!);
+        }
+
         hdr.Current.Transition(commandBuffer, ImageLayout.ShaderReadOnlyOptimal,
             PipelineStageFlags2.FragmentShaderBit | PipelineStageFlags2.ComputeShaderBit,
             AccessFlags2.ShaderSampledReadBit);
+        if (frame.Quality.TemporalAntialiasing)
+        {
+            frame.Mark("Temporal antialiasing");
+        }
+
+        if (bloom.View is not null)
+        {
+            bloom.Record(commandBuffer, hdr.CurrentIndex);
+            frame.Mark("Bloom");
+        }
+
         hdr.MarkWritten();
     }
 
@@ -159,6 +190,8 @@ sealed class SceneRenderer : IDisposable
     {
         shadows.Dispose();
         probes.Dispose();
+        temporal.Dispose();
+        bloom.Dispose();
         screenSpace.Dispose();
         composite.Dispose();
         decalPass.Dispose();
@@ -166,6 +199,43 @@ sealed class SceneRenderer : IDisposable
         views.Dispose();
         hdr.Dispose();
         lighting.Dispose();
+    }
+
+    void PrepareTargets(Extent2D extent)
+    {
+        var glows = frame.Quality.Bloom > 0f;
+        var resized = hdr.Resize(extent, frame.Quality.TemporalAntialiasing);
+        if (resized)
+        {
+            decalPass.InvalidateTargets();
+            lighting.Invalidate();
+        }
+        else if (glows == bloom.View is not null)
+        {
+            return;
+        }
+        else
+        {
+            _ = vulkan.Vk.DeviceWaitIdle(vulkan.Device.VkDevice);
+        }
+
+        bloom.SetTarget(glows ? hdr : null);
+        composite.SetTarget(hdr, bloom.View);
+    }
+
+    // The scene gets uniforms of its own, so what the host draws over it stays still.
+    void Jitter(in Matrix4x4 projection)
+    {
+        var camera = frame.Camera;
+        // A cut shows another place, whose history would only smear over this one.
+        temporal.Advance(hdr.HistoryValid && Vector3.DistanceSquared(camera.Position, lastCamera.Position) < 4f
+            && Vector3.Dot(camera.Front, lastCamera.Front) > 0.7f);
+        lastCamera = camera;
+        var offset = temporal.Jitter * 2f / new Vector2(hdr.Extent.Width, hdr.Extent.Height);
+        var moved = projection * Matrix4x4.CreateTranslation(offset.X, offset.Y, 0f);
+        frame.ViewProjection = camera.View * moved;
+        frame.Info.GlobalDescriptorSet = views.Add(
+            new SceneView(camera.View, moved, camera.Position, camera.Front, camera.Viewport), frame.Ubo);
     }
 
     void RecordMainPass(CommandBuffer commandBuffer, Image depthImage, ImageView depthView)
@@ -176,8 +246,8 @@ sealed class SceneRenderer : IDisposable
             ScreenSpacePrepass.DiscardDepth(vulkan, commandBuffer, depthImage);
         }
 
-        Attach(commandBuffer, hdr.Current);
-        var target = hdr.Current.View;
+        Attach(commandBuffer, hdr.Scene);
+        var target = hdr.Scene.View;
         var resolve = default(ImageView);
         if (hdr.Multisampled is { } multisampled)
         {
@@ -207,10 +277,10 @@ sealed class SceneRenderer : IDisposable
             return;
         }
 
-        var target = new DecalTarget(hdr.Current.View, HdrTarget.Format, ImageLayout.ColorAttachmentOptimal,
+        var target = new DecalTarget(hdr.Scene.View, HdrTarget.Format, ImageLayout.ColorAttachmentOptimal,
             hdr.Extent, depthView, vulkan.Device.FindDepthFormat(), vulkan.Device.MsaaSamples, frame.Slot);
         decalPass.Record(commandBuffer, target, frame.Info.GlobalDescriptorSet,
-            frame.Camera.View * frame.Camera.Projection, decals);
+            frame.ViewProjection, decals);
         frame.Mark("Decals");
     }
 

@@ -1,8 +1,10 @@
 namespace Turian.Engine.Core;
 
 /// <summary>
-/// The irradiance volumes of a scene: the authored ones in precedence order, then one that follows the camera where no
-/// authored volume covers it. Each keeps an atlas layer until the set of authored volumes changes.
+/// The irradiance volumes of a scene: the authored ones in precedence order, then a fine one that follows the camera
+/// where no authored volume covers it, then a coarse one around it. The coarse one keeps its light across camera cuts,
+/// so it stands in for probes the others have not captured yet. Each keeps an atlas layer until the set of authored
+/// volumes changes.
 /// </summary>
 sealed class IrradianceVolumeSet
 {
@@ -11,11 +13,14 @@ sealed class IrradianceVolumeSet
 
     static readonly Vector3Int AutomaticCounts = new(16, 8, 16);
     static readonly Vector3 AutomaticSpacing = new(2f);
+    static readonly Vector3Int CoarseCounts = new(12, 4, 12);
+    static readonly Vector3 CoarseSpacing = new(8f);
 
     readonly List<IrradianceVolumeComponent> authored = [];
     readonly Entry[] built = new Entry[MaxVolumes];
     readonly Volume[] active = new Volume[MaxVolumes];
     ProbeGrid? automatic;
+    ProbeGrid? coarse;
     Node? root;
     int builtCount = -1;
 
@@ -42,7 +47,7 @@ sealed class IrradianceVolumeSet
     public void Reset()
     {
         builtCount = -1;
-        automatic = null;
+        automatic = coarse = null;
         Array.Clear(built);
         Array.Clear(grids);
         authored.Clear();
@@ -84,6 +89,11 @@ sealed class IrradianceVolumeSet
             active[Count++] = new Volume(automatic, count, AutomaticSpacing.X, 1f);
         }
 
+        if (coarse is not null)
+        {
+            active[Count++] = new Volume(coarse, count + 1, CoarseSpacing.X, 1f);
+        }
+
         return rebuilt;
     }
 
@@ -95,7 +105,8 @@ sealed class IrradianceVolumeSet
         root = sceneRoot;
         builtCount = count;
         automatic = count < MaxVolumes ? ProbeGrid.Following(AutomaticCounts, AutomaticSpacing) : null;
-        Layers = Math.Min(count + 1, MaxVolumes);
+        coarse = count + 1 < MaxVolumes ? ProbeGrid.Following(CoarseCounts, CoarseSpacing) : null;
+        Layers = Math.Min(count + 2, MaxVolumes);
         LargestGrid = automatic?.Count ?? 1;
         for (var i = 0; i < count; i++)
         {

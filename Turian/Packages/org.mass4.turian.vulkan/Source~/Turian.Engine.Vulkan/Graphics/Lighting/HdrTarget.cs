@@ -2,7 +2,7 @@ namespace Turian.Engine.Core;
 
 /// <summary>
 /// The linear HDR image the scene is lit into: a multisampled attachment and two single-sample images that take turns,
-/// so a frame can read the one before it.
+/// so a frame can read the one before it. Temporal antialiasing lights the scene into an image of its own first.
 /// </summary>
 sealed class HdrTarget(Vulkan vulkan) : IDisposable
 {
@@ -11,6 +11,7 @@ sealed class HdrTarget(Vulkan vulkan) : IDisposable
 
     readonly GpuImage[] resolved = new GpuImage[2];
     GpuImage? multisampled;
+    GpuImage? jittered;
     int current;
     int written;
 
@@ -20,7 +21,10 @@ sealed class HdrTarget(Vulkan vulkan) : IDisposable
     /// <summary>The multisampled attachment, or null when the device renders one sample.</summary>
     public GpuImage? Multisampled => multisampled;
 
-    /// <summary>The single-sample image of this frame.</summary>
+    /// <summary>The single-sample image the scene is lit into: <see cref="Current"/>, unless frames are averaged.</summary>
+    public GpuImage Scene => jittered ?? Current;
+
+    /// <summary>The single-sample image of this frame, once it is finished.</summary>
     public GpuImage Current => resolved[current];
 
     /// <summary>The single-sample image of the frame before, sampled in the shader-read layout.</summary>
@@ -35,10 +39,13 @@ sealed class HdrTarget(Vulkan vulkan) : IDisposable
     /// <summary>The two single-sample images, by <see cref="CurrentIndex"/>.</summary>
     public GpuImage Resolved(int index) => resolved[index];
 
-    /// <summary>Recreates the images for a new size, waiting for the device; returns whether it did.</summary>
-    public bool Resize(Extent2D extent)
+    /// <summary>
+    /// Recreates the images for a new size or for <paramref name="temporal"/> antialiasing, waiting for the device;
+    /// returns whether it did.
+    /// </summary>
+    public bool Resize(Extent2D extent, bool temporal)
     {
-        if (extent.Width == Extent.Width && extent.Height == Extent.Height)
+        if (extent.Width == Extent.Width && extent.Height == Extent.Height && temporal == jittered is not null)
         {
             return false;
         }
@@ -54,10 +61,17 @@ sealed class HdrTarget(Vulkan vulkan) : IDisposable
                 ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.TransientAttachmentBit, samples: samples);
         }
 
+        if (temporal)
+        {
+            jittered = new GpuImage(vulkan, extent, Format,
+                ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.SampledBit);
+        }
+
         for (var i = 0; i < resolved.Length; i++)
         {
-            resolved[i] = new GpuImage(vulkan, extent, Format, ImageUsageFlags.ColorAttachmentBit
-                | ImageUsageFlags.SampledBit | ImageUsageFlags.TransferDstBit | ImageUsageFlags.TransferSrcBit);
+            resolved[i] = new GpuImage(vulkan, extent, Format, ImageUsageFlags.SampledBit
+                | ImageUsageFlags.TransferDstBit | ImageUsageFlags.TransferSrcBit
+                | (temporal ? ImageUsageFlags.StorageBit : ImageUsageFlags.ColorAttachmentBit));
         }
 
         vulkan.Device.RunOnce(commandBuffer =>
@@ -84,6 +98,8 @@ sealed class HdrTarget(Vulkan vulkan) : IDisposable
     {
         multisampled?.Dispose();
         multisampled = null;
+        jittered?.Dispose();
+        jittered = null;
         for (var i = 0; i < resolved.Length; i++)
         {
             resolved[i]?.Dispose();

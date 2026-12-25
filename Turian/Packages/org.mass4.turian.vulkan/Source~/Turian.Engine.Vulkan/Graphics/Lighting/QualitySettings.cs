@@ -8,7 +8,9 @@ readonly record struct QualitySettings(
     RenderQuality GlobalIllumination,
     Tonemapper Tonemapper,
     float Exposure,
-    float ShadowDistance)
+    float ShadowDistance,
+    bool TemporalAntialiasing,
+    float Bloom)
 {
     static readonly GraphicsSettings Defaults = new();
 
@@ -21,7 +23,9 @@ readonly record struct QualitySettings(
         var source = settings ?? Defaults;
         return new QualitySettings(Cap(source.ShadowQuality), Cap(source.AmbientOcclusion),
             Cap(source.ScreenSpaceReflections), Cap(source.GlobalIllumination), source.Tonemapper, source.Exposure,
-            source.ShadowDistance);
+            source.ShadowDistance,
+            // Tile-based GPUs get multisampling almost for free, and pay dearly for full-screen passes.
+            source.TemporalAntialiasing && !OperatingSystem.IsAndroid(), Math.Clamp(source.Bloom, 0f, 1f));
     }
 
     static RenderQuality Cap(RenderQuality quality) => quality > Highest ? Highest : quality;

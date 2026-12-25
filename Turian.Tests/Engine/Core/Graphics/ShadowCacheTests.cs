@@ -17,8 +17,9 @@ public sealed class ShadowCacheTests(VulkanFixture fixture) : IClassFixture<Vulk
     {
         Assert.SkipUnless(fixture.Available, fixture.SkipReason);
         var stage = new Stage(new Vector3(0f, 9f, -7f), Vector3.Zero);
-        // Screen-space reflections read the previous frame, which a fresh viewer does not have.
+        // Both build on earlier frames, which a fresh viewer does not have.
         stage.Settings.ScreenSpaceReflections = RenderQuality.Off;
+        stage.Settings.GlobalIllumination = RenderQuality.Off;
         _ = stage.Box(new Vector3(-10f, -1f, -10f), new Vector3(10f, 0f, 10f));
         box = stage.Box(new Vector3(-0.5f, 1f, -0.5f), new Vector3(0.5f, 2f, 0.5f));
         return stage;
@@ -53,7 +54,8 @@ public sealed class ShadowCacheTests(VulkanFixture fixture) : IClassFixture<Vulk
         _ = stage.Lamp(new Vector3(-2f, 4f, 0f), 10f);
 
         _ = stage.Render();
-        Assert.Equal(5 + 6, stage.Viewer.ShadowLayersDrawn);
+        // Without global illumination there is no fifth cascade for the probes.
+        Assert.Equal(4 + 6, stage.Viewer.ShadowLayersDrawn);
         var first = stage.Render();
         Assert.Equal(0, stage.Viewer.ShadowLayersDrawn);
         Assert.True(first.AsSpan().SequenceEqual(Fresh(stage)));
@@ -180,13 +182,16 @@ public sealed class ShadowCacheTests(VulkanFixture fixture) : IClassFixture<Vulk
     public void ShadowFramesDoNotAllocate()
     {
         using var stage = Scene(out _);
+        // Keeps the depth prepass in both runs, so only the shadows differ.
+        stage.Settings.GlobalIllumination = RenderQuality.Medium;
         _ = stage.Sun(Slanted);
         _ = stage.Lamp(new Vector3(-2f, 4f, 0f), 10f);
         var step = 0;
 
         long Measure(float travel)
         {
-            for (var i = 0; i < 40; i++)
+            // Until the runtime has optimised the code, which itself drops some allocations.
+            for (var i = 0; i < 1000; i++)
             {
                 Frame();
             }

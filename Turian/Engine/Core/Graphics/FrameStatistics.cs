@@ -140,12 +140,14 @@ public sealed class FrameStatistics
         writer.Append(gpu.ReflectionMilliseconds, "F2");
         writer.Append("  main ");
         writer.Append(gpu.MainMilliseconds, "F2");
+        writer.Append("  post ");
+        writer.Append(gpu.PostMilliseconds, "F2");
     }
 
     RenderFrameStats Average()
     {
         long draws = 0, instances = 0, triangles = 0, binds = 0, pipelines = 0, allocated = 0, submitted = 0, culled = 0;
-        double shadow = 0, probe = 0, occlusion = 0, reflection = 0, main = 0;
+        double shadow = 0, probe = 0, occlusion = 0, reflection = 0, main = 0, post = 0;
         var timed = 0;
         for (var i = 0; i < count; i++)
         {
@@ -158,6 +160,7 @@ public sealed class FrameStatistics
                 occlusion += gpu.AmbientOcclusionMilliseconds;
                 reflection += gpu.ReflectionMilliseconds;
                 main += gpu.MainMilliseconds;
+                post += gpu.PostMilliseconds;
             }
 
             draws += stats.DrawCalls;
@@ -173,7 +176,7 @@ public sealed class FrameStatistics
         return new RenderFrameStats
         {
             Gpu = timed == 0 ? null : new RenderGpuTimings(shadow / timed, probe / timed, occlusion / timed,
-                reflection / timed, main / timed),
+                reflection / timed, main / timed, post / timed),
             DrawCalls = (int)(draws / divisor),
             Instances = (int)(instances / divisor),
             Triangles = triangles / divisor,

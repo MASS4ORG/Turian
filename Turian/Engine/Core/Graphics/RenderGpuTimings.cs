@@ -7,9 +7,11 @@ namespace Turian.Engine.Core;
 /// <param name="ProbeMilliseconds">Capturing and filtering probes.</param>
 /// <param name="AmbientOcclusionMilliseconds">Computing ambient occlusion.</param>
 /// <param name="ReflectionMilliseconds">Computing screen-space reflections.</param>
-/// <param name="MainMilliseconds">Shading the scene.</param>
+/// <param name="MainMilliseconds">Drawing the scene: its depth, when that goes first, and its shading.</param>
+/// <param name="PostMilliseconds">Temporal antialiasing and bloom.</param>
 public readonly record struct RenderGpuTimings(double ShadowMilliseconds, double ProbeMilliseconds,
-    double AmbientOcclusionMilliseconds, double ReflectionMilliseconds, double MainMilliseconds)
+    double AmbientOcclusionMilliseconds, double ReflectionMilliseconds, double MainMilliseconds,
+    double PostMilliseconds)
 {
     /// <summary>Picks the reported phases, by name, out of a frame's timings.</summary>
     internal static RenderGpuTimings From(ReadOnlySpan<GpuPassTiming> passes)
@@ -24,7 +26,14 @@ public readonly record struct RenderGpuTimings(double ShadowMilliseconds, double
                 "Probe captures" => timings with { ProbeMilliseconds = milliseconds },
                 "Ambient occlusion" => timings with { AmbientOcclusionMilliseconds = milliseconds },
                 "Reflections" => timings with { ReflectionMilliseconds = milliseconds },
-                "Main pass" => timings with { MainMilliseconds = milliseconds },
+                "Geometry prepass" or "Main pass" => timings with
+                {
+                    MainMilliseconds = timings.MainMilliseconds + milliseconds,
+                },
+                "Temporal antialiasing" or "Bloom" => timings with
+                {
+                    PostMilliseconds = timings.PostMilliseconds + milliseconds,
+                },
                 _ => timings,
             };
         }

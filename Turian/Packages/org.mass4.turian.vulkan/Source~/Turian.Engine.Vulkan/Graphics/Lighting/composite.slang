@@ -5,9 +5,12 @@ struct CompositePush {
     float4 background;
     float exposure;
     uint tonemapper; // the Tonemapper enum: 0 ACES, 1 AgX, 2 Khronos neutral, 3 Reinhard
+    float bloom;     // the share of the glow, 0 without one
 };
 
 [[vk::binding(0, 0)]] Texture2D<float4> hdr;
+[[vk::binding(1, 0)]] Texture2D<float4> glow;
+[[vk::binding(2, 0)]] SamplerState linearClamp;
 [[vk::push_constant]] CompositePush push;
 
 [shader("vertex")]
@@ -74,6 +77,12 @@ float4 psMain(float4 pixel : SV_Position) : SV_Target0 {
     float4 scene = hdr.Load(int3(int2(pixel.xy), 0));
     float coverage = saturate(scene.a);
     if (coverage <= 0.0) return push.background;
-    float3 color = dither(tonemap(max(scene.rgb / coverage, 0.0) * push.exposure), pixel.xy);
+    float3 light = max(scene.rgb / coverage, 0.0);
+    if (push.bloom > 0.0) {
+        float2 size;
+        hdr.GetDimensions(size.x, size.y);
+        light = lerp(light, glow.SampleLevel(linearClamp, pixel.xy / size, 0.0).rgb, push.bloom);
+    }
+    float3 color = dither(tonemap(light * push.exposure), pixel.xy);
     return float4(lerp(push.background.rgb, color, coverage), coverage + push.background.a * (1.0 - coverage));
 }

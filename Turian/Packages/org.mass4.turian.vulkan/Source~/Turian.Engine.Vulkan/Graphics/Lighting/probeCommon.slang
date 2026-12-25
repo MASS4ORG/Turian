@@ -3,8 +3,8 @@
 
 static const uint probesPerRow = 128;
 
-/// One probe of a dispatch (32 bytes). hysteresis: share of the old value kept, 0 for a new probe, negative to
-/// invalidate the probe (nothing is read from the capture then).
+/// One probe of a dispatch (32 bytes). hysteresis: share of the old value kept, 0 for a new probe, -1 to invalidate the
+/// probe and -2 to fade a new one in by a step (nothing is read from the capture then).
 struct ProbeUpdate {
     uint index;        // storage index of the probe in its volume
     uint layer;        // atlas layer of the volume

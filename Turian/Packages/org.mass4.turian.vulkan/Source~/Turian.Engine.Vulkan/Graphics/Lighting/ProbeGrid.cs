@@ -20,13 +20,18 @@ sealed class ProbeGrid
     const float MinimumSpacing = 0.01f;
     const float MaximumCell = 1e9f;
 
+    /// <summary>Frames a captured probe takes to replace what was shown before it, as probeIrradiance.slang steps it.</summary>
+    public const int FadeFrames = 16;
+
     readonly bool follows;
     readonly Vector3 anchor;
     readonly bool[] filled;
     readonly bool[] stale;
+    readonly byte[] fades;
     readonly int[] nearest;
     readonly float[] nearestDistances;
     int unfilled;
+    int fading;
     int cursor;
 
     ProbeGrid(Vector3Int counts, Vector3 spacing, Vector3 anchor, bool follows)
@@ -43,6 +48,7 @@ sealed class ProbeGrid
         Count = counts.X * counts.Y * counts.Z;
         filled = new bool[Count];
         stale = new bool[Count];
+        fades = new byte[Count];
         Array.Fill(stale, true);
         nearest = new int[Count];
         nearestDistances = new float[Count];
@@ -99,9 +105,12 @@ sealed class ProbeGrid
 
     /// <summary>
     /// Scrolls to the camera and writes up to <paramref name="requests"/> probes to capture: never-filled ones first,
-    /// nearest first, then the others in turn. The returned probes count as filled.
+    /// nearest to <paramref name="focus"/> first, then the others in turn. The returned probes count as filled.
     /// </summary>
-    public int NextProbes(Span<ProbeRequest> requests, Vector3 cameraPosition)
+    /// <param name="requests">Receives the probes; its length is the budget.</param>
+    /// <param name="cameraPosition">What a following volume stays centred on.</param>
+    /// <param name="focus">The point that matters most, or null for the camera.</param>
+    public int NextProbes(Span<ProbeRequest> requests, Vector3 cameraPosition, Vector3? focus = null)
     {
         if (!float.IsFinite(cameraPosition.LengthSquared()))
         {
@@ -110,7 +119,7 @@ sealed class ProbeGrid
 
         Scroll(cameraPosition);
 
-        var fresh = SelectNearestUnfilled(Math.Min(requests.Length, unfilled), cameraPosition);
+        var fresh = SelectNearestUnfilled(Math.Min(requests.Length, unfilled), focus ?? cameraPosition);
         for (var i = 0; i < fresh; i++)
         {
             requests[i] = new ProbeRequest(nearest[i], Position(nearest[i]), true);
@@ -121,7 +130,8 @@ sealed class ProbeGrid
         {
             var slot = cursor;
             cursor = (cursor + 1) % Count;
-            if (filled[slot])
+            // One frame must not write a tile twice, and a fading one is written each frame.
+            if (filled[slot] && fades[slot] == 0)
             {
                 requests[total++] = new ProbeRequest(slot, Position(slot), false);
             }
@@ -131,9 +141,11 @@ sealed class ProbeGrid
         {
             filled[nearest[i]] = true;
             stale[nearest[i]] = false;
+            fades[nearest[i]] = FadeFrames;
         }
 
         unfilled -= fresh;
+        fading += fresh;
         return total;
     }
 
@@ -150,6 +162,35 @@ sealed class ProbeGrid
             {
                 stale[slot] = false;
                 slots[total++] = slot;
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>
+    /// Writes the slots captured in earlier frames that are still fading in and takes one step off each. Call after
+    /// <see cref="NextProbes"/>.
+    /// </summary>
+    public int TakeFading(Span<int> slots)
+    {
+        var total = 0;
+        for (var slot = 0; fading > 0 && slot < Count; slot++)
+        {
+            if (fades[slot] == 0)
+            {
+                continue;
+            }
+
+            // The capture itself took the first step.
+            if (fades[slot]-- < FadeFrames)
+            {
+                slots[total++] = slot;
+            }
+
+            if (fades[slot] == 0)
+            {
+                fading--;
             }
         }
 
@@ -191,6 +232,11 @@ sealed class ProbeGrid
             {
                 filled[slot] = false;
                 unfilled++;
+                if (fades[slot] > 0)
+                {
+                    fades[slot] = 0;
+                    fading--;
+                }
             }
 
             stale[slot] = true;

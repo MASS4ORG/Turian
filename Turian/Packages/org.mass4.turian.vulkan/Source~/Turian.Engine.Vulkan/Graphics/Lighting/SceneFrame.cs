@@ -9,6 +9,9 @@ sealed class SceneFrame
     /// <summary>The camera's view; its viewport covers the HDR target.</summary>
     public SceneView Camera;
 
+    /// <summary>The camera's matrix the scene is drawn with, moved by less than a pixel for temporal antialiasing.</summary>
+    public Matrix4x4 ViewProjection;
+
     /// <summary>The camera's matrix a frame ago, or this frame's without history.</summary>
     public Matrix4x4 PreviousViewProjection;
 

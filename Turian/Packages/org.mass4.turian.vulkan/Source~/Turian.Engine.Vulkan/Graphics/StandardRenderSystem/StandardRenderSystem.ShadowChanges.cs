@@ -16,6 +16,12 @@ public partial class StandardRenderSystem
     bool castersChangedEverywhere;
     long casterStamp;
 
+    /// <summary>
+    /// Whether the last <see cref="TrackCasters"/> found a model that moved, appeared, left or looks different. Models
+    /// a vertex stage sways do not count.
+    /// </summary>
+    internal bool GeometryChanged { get; private set; }
+
     /// <summary>The cascade and cube layers the shadow pass drew in the latest frame.</summary>
     internal int ShadowLayersDrawn { get; set; }
 
@@ -26,6 +32,7 @@ public partial class StandardRenderSystem
     internal void TrackCasters()
     {
         casterStamp++;
+        GeometryChanged = false;
         TrackModels();
         TrackBatches();
     }
@@ -96,6 +103,7 @@ public partial class StandardRenderSystem
 
             if (!known || state.Signature != hash)
             {
+                GeometryChanged = true;
                 Replace(ref state, known, Union(cache.Bounds), casts);
                 state.Signature = hash;
             }
@@ -111,6 +119,7 @@ public partial class StandardRenderSystem
                 continue;
             }
 
+            GeometryChanged = true;
             if (cache.Caster.Casts)
             {
                 CasterChanged(cache.Caster.Bounds);
@@ -146,6 +155,7 @@ public partial class StandardRenderSystem
             var known = trackedBatches.TryGetValue(component, out var state);
             if (!known || state.Signature != hash)
             {
+                GeometryChanged = true;
                 Replace(ref state, known, component.WorldBounds, component.CastShadows);
                 state.Signature = hash;
             }
@@ -163,6 +173,7 @@ public partial class StandardRenderSystem
         {
             if (state.Stamp != casterStamp)
             {
+                GeometryChanged = true;
                 if (state.Casts)
                 {
                     CasterChanged(state.Bounds);

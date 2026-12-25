@@ -94,7 +94,7 @@ sealed class ProbePass : IDisposable
         }
         else
         {
-            irradiance.Prepare(frame, ref lighting);
+            irradiance.Prepare(frame, environment.Version, ref lighting);
         }
 
         var settled = (pending == 0 && stableFrames >= SettleFrames) || stableFrames >= GiveUpFrames;
@@ -122,7 +122,7 @@ sealed class ProbePass : IDisposable
         }
 
         var commandBuffer = frame.Info.CommandBuffer;
-        sky.Record(commandBuffer, ScenePass.Scene, frame.Camera.View * frame.Camera.Projection, environment.Intensity);
+        sky.Record(commandBuffer, ScenePass.Scene, frame.ViewProjection, environment.Intensity);
         frame.Standard.RestoreMainState(commandBuffer, frame.Info.GlobalDescriptorSet,
             frame.Lighting.Camera(frame.Slot));
     }

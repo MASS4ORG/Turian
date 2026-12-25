@@ -80,7 +80,7 @@ struct LightingUbo {
 [[vk::binding(6, 3)]] Texture2D<float> ambientOcclusion;
 [[vk::binding(7, 3)]] Texture2D<float4> screenReflections;     // rgb = radiance, a = confidence
 [[vk::binding(8, 3)]] TextureCubeArray<float4> environmentMaps; // slot 0 = environment, then reflection probes
-[[vk::binding(9, 3)]] Texture2DArray<float4> probeIrradiance;  // rgb = sqrt of cosine-weighted mean radiance, a = 1 when valid
+[[vk::binding(9, 3)]] Texture2DArray<float4> probeIrradiance;  // rgb = sqrt of cosine-weighted mean radiance, a = 0 when empty, 1 when in full use
 [[vk::binding(10, 3)]] Texture2DArray<float2> probeDistance;   // x = mean distance, y = mean squared distance
 
 /// What a lit material hands to the shared lighting.
