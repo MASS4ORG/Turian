@@ -62,7 +62,11 @@ sealed partial class ApiSession
             Emit(new NoticeAdded($"The conversation could not be saved: {ex.Message}", true));
         }
 
-        Emit(new TurnEnded(outcome, error));
+        lock (gate)
+        {
+            answering = false;
+            Emit(new TurnEnded(outcome, error));
+        }
     }
 
     async Task RunAsync(Answer answer, CancellationToken cancellation)

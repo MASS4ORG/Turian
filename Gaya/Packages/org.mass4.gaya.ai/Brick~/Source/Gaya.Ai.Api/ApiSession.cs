@@ -19,6 +19,8 @@ sealed partial class ApiSession : IAgentSession, IToolGate
     readonly string instructions;
     CancellationTokenSource? stop;
     Task turn = Task.CompletedTask;
+    // Cleared before TurnEnded is sent: the task still runs then, and the next message may already be on its way.
+    bool answering;
 
     public ApiSession(ApiProvider provider, ApiHost host, ApiHistory store, string id, string folder,
         SessionRecord record)
@@ -47,7 +49,7 @@ sealed partial class ApiSession : IAgentSession, IToolGate
     {
         lock (gate)
         {
-            if (!turn.IsCompleted)
+            if (answering && !turn.IsCompleted)
             {
                 throw new AgentException("The model is still answering.");
             }
@@ -57,6 +59,7 @@ sealed partial class ApiSession : IAgentSession, IToolGate
             stop?.Dispose();
             stop = new CancellationTokenSource();
             var token = stop.Token;
+            answering = true;
             turn = Task.Run(() => TurnAsync(message, token), CancellationToken.None);
         }
 

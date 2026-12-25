@@ -294,7 +294,9 @@ public sealed class TerminalPanelTests
 
         Assert.Equal("https://example.com/x", TerminalLinks.Safe("https://example.com/x"));
         Assert.Equal(file, TerminalLinks.Safe(new Uri(file).AbsoluteUri));
-        Assert.Equal(file, TerminalLinks.Safe($"file://{Environment.MachineName}{new Uri(file).AbsolutePath}"));
+        // A drive path has no leading slash of its own.
+        var local = new Uri(file).AbsolutePath.TrimStart('/');
+        Assert.Equal(file, TerminalLinks.Safe($"file://{Environment.MachineName}/{local}"));
         Assert.Null(TerminalLinks.Safe("file://elsewhere/etc/passwd"));
         Assert.Null(TerminalLinks.Safe("file:////server/share/x"));
         Assert.Null(TerminalLinks.Safe("file:///does/not/exist"));

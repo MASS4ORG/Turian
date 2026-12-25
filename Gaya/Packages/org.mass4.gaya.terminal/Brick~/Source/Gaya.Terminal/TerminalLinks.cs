@@ -90,7 +90,9 @@ static class TerminalLinks
             path = path.TrimStart('/').Replace('/', '\\');
         }
 
-        return !path.StartsWith("//", StringComparison.Ordinal) && Path.IsPathRooted(path) && Path.Exists(path)
+        // Either spelling of a share: asking whether it exists already connects to it.
+        var share = path.StartsWith("//", StringComparison.Ordinal) || path.StartsWith(@"\\", StringComparison.Ordinal);
+        return !share && Path.IsPathRooted(path) && Path.Exists(path)
             ? path
             : null;
     }

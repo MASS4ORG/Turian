@@ -145,6 +145,21 @@ public sealed class SessionTests : IDisposable
         Assert.Contains(messages, static m => m!["tool_call_id"]?.ToString() == "t1");
     }
 
+    /// <summary>A message sent as soon as a turn ends is accepted, not refused as still answering.</summary>
+    [Fact]
+    public async Task TheNextMessageIsAcceptedAsSoonAsATurnEnds()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var session = await bench.OpenAi().StartAsync(bench.Folder, null, new AgentChoices(), token);
+        for (var turn = 0; turn < 200; turn++)
+        {
+            bench.Api.Answer(Wire.OpenAi("ok"));
+            await Bench.TurnAsync(session, "again");
+        }
+
+        await session.DisposeAsync();
+    }
+
     /// <summary>Failures are explained without the key, and a message without an answer is not kept.</summary>
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "refused the key in OPENAI_API_KEY")]

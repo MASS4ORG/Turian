@@ -76,5 +76,20 @@ sealed class GitTestRepository : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => TestFiles.Delete(Root);
+    public void Dispose()
+    {
+        // Windows cannot delete a folder a git process still runs in, and a model's last refresh may be finishing.
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                TestFiles.Delete(Root);
+                return;
+            }
+            catch (IOException) when (attempt < 100)
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
 }
