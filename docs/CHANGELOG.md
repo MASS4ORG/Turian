@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: global illumination, reflection probes, ambient occlusion, screen-space reflections, HDR skies, tone mapping, bloom and temporal antialiasing #51
+- Added: shadows #39
+- Fixed: assets panel redundant search
+
 ## [5.15.0] - 2026-12-25
 
 - Fixed: in-game text input and clipboard #505

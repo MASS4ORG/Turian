@@ -90,6 +90,9 @@ public unsafe partial class Device : IDisposable
     /// </summary>
     public bool SupportsDrawIndirectFirstInstance => supportsDrawIndirectFirstInstance;
 
+    /// <summary>Whether depth clamping is enabled, which keeps casters in front of a shadow map's near plane.</summary>
+    internal bool SupportsDepthClamp { get; private set; }
+
     /// <summary>
     /// Gets the present queue associated with this device.
     /// </summary>
@@ -542,7 +545,22 @@ public unsafe partial class Device : IDisposable
     /// <param name="typeFilter">The type filter.</param>
     /// <param name="properties">The memory properties.</param>
     /// <returns>The memory type index.</returns>
-    public uint FindMemoryType(uint typeFilter, MemoryPropertyFlags properties)
+    public uint FindMemoryType(uint typeFilter, MemoryPropertyFlags properties) =>
+        TryFindMemoryType(typeFilter, properties) ?? throw new VulkanException("failed to find suitable memory type!");
+
+    /// <summary>
+    /// Finds memory the CPU reads back from. Cached memory is preferred: reading uncached memory runs at a small
+    /// fraction of its speed, which costs a full-size frame tens of milliseconds.
+    /// </summary>
+    /// <param name="typeFilter">Bitmask of memory types the resource accepts.</param>
+    public uint FindReadbackMemoryType(uint typeFilter)
+    {
+        const MemoryPropertyFlags readable = MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit;
+        return TryFindMemoryType(typeFilter, readable | MemoryPropertyFlags.HostCachedBit)
+               ?? FindMemoryType(typeFilter, readable);
+    }
+
+    uint? TryFindMemoryType(uint typeFilter, MemoryPropertyFlags properties)
     {
         vk.GetPhysicalDeviceMemoryProperties(physicalDevice, out var memProperties);
 
@@ -557,7 +575,7 @@ public unsafe partial class Device : IDisposable
             }
         }
 
-        throw new VulkanException("failed to find suitable memory type!");
+        return null;
     }
 
 }

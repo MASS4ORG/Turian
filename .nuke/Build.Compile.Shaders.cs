@@ -23,6 +23,7 @@ sealed partial class Build
         ["fragment"] = "frag",
         ["mesh"] = "mesh",
         ["amplification"] = "task",
+        ["compute"] = "comp",
     };
 
     // Captures the stage and the entry point name of each `[shader("stage")] ... name(` declaration.

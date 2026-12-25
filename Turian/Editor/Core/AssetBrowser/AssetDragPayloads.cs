@@ -18,8 +18,33 @@ public static class AssetDragPayloads
         { Entries = carried };
     }
 
-    static Type? ComponentType(string name, IEnumerable<ReflectionAssembly> assemblies) => assemblies.SelectMany(Types)
-        .FirstOrDefault(type => typeof(Component).IsAssignableFrom(type) && type.Name == name);
+    // Rows ask for their payload every frame, and listing the types of every assembly takes milliseconds. The entries go
+    // away with their assembly, so a recompiled one starts anew.
+    static readonly ConditionalWeakTable<ReflectionAssembly, Dictionary<string, Type>> components = [];
+
+    static Type? ComponentType(string name, IEnumerable<ReflectionAssembly> assemblies)
+    {
+        foreach (var assembly in assemblies)
+        {
+            if (components.GetValue(assembly, Components).TryGetValue(name, out var type))
+            {
+                return type;
+            }
+        }
+
+        return null;
+    }
+
+    static Dictionary<string, Type> Components(ReflectionAssembly assembly)
+    {
+        var found = new Dictionary<string, Type>();
+        foreach (var type in Types(assembly).Where(typeof(Component).IsAssignableFrom))
+        {
+            _ = found.TryAdd(type.Name, type);
+        }
+
+        return found;
+    }
 
     static IEnumerable<Type> Types(ReflectionAssembly assembly)
     {

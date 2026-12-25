@@ -239,6 +239,11 @@
             "state": "translated"
         },
         {
+            "key": "Ambient occlusion",
+            "source": "Ambient occlusion",
+            "translation": "环境光遮蔽"
+        },
+        {
             "key": "An editor plugin of {Assembly} failed to deactivate",
             "source": "An editor plugin of {Assembly} failed to deactivate",
             "translation": "程序集 {Assembly} 中的编辑器插件停用失败",
@@ -1597,6 +1602,11 @@
             "state": "translated"
         },
         {
+            "key": "Debug view",
+            "source": "Debug view",
+            "translation": "调试视图"
+        },
+        {
             "key": "Declared by the project, but its source could not be resolved.",
             "source": "Declared by the project, but its source could not be resolved.",
             "translation": "项目中已声明此项，但无法解析其来源。",
@@ -2049,16 +2059,36 @@
             "state": "translated"
         },
         {
+            "key": "Irradiance",
+            "source": "Irradiance",
+            "translation": "辐照度"
+        },
+        {
             "key": "Listing the files of {Folder} failed",
             "source": "Listing the files of {Folder} failed",
             "translation": "列出 {Folder} 的文件失败",
             "state": "translated"
         },
         {
+            "key": "Normals",
+            "source": "Normals",
+            "translation": "法线"
+        },
+        {
             "key": "Opening {Path} failed",
             "source": "Opening {Path} failed",
             "translation": "打开 {Path} 失败",
             "state": "translated"
+        },
+        {
+            "key": "Reflections",
+            "source": "Reflections",
+            "translation": "反射"
+        },
+        {
+            "key": "Shadow cascades",
+            "source": "Shadow cascades",
+            "translation": "阴影级联"
         },
         {
             "key": "Text size",

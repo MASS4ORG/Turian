@@ -206,6 +206,11 @@
             "translation": "Sempre uma nova janela"
         },
         {
+            "key": "Ambient occlusion",
+            "source": "Ambient occlusion",
+            "translation": "Oclusão de ambiente"
+        },
+        {
             "key": "An editor plugin of {Assembly} failed to deactivate",
             "source": "An editor plugin of {Assembly} failed to deactivate",
             "translation": "Um plugin do editor de {Assembly} falhou ao desativar"
@@ -1383,6 +1388,11 @@
             "translation": "Depuração"
         },
         {
+            "key": "Debug view",
+            "source": "Debug view",
+            "translation": "Visualização de depuração"
+        },
+        {
             "key": "Declared by the project, but its source could not be resolved.",
             "source": "Declared by the project, but its source could not be resolved.",
             "translation": "Declarado pelo projeto, mas a origem não pôde ser resolvida."
@@ -1784,14 +1794,34 @@
             "translation": "Ir para arquivo…"
         },
         {
+            "key": "Irradiance",
+            "source": "Irradiance",
+            "translation": "Irradiância"
+        },
+        {
             "key": "Listing the files of {Folder} failed",
             "source": "Listing the files of {Folder} failed",
             "translation": "Falha ao listar os arquivos de {Folder}"
         },
         {
+            "key": "Normals",
+            "source": "Normals",
+            "translation": "Normais"
+        },
+        {
             "key": "Opening {Path} failed",
             "source": "Opening {Path} failed",
             "translation": "Falha ao abrir {Path}"
+        },
+        {
+            "key": "Reflections",
+            "source": "Reflections",
+            "translation": "Reflexos"
+        },
+        {
+            "key": "Shadow cascades",
+            "source": "Shadow cascades",
+            "translation": "Cascatas de sombra"
         },
         {
             "key": "Text size",

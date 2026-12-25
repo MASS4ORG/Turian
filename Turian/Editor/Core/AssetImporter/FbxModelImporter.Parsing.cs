@@ -232,7 +232,7 @@ public sealed partial class FbxModelImporter
 
     sealed record FbxMaterialInfo(
         int BaseColor,
-        int OcclusionRoughnessMetallic,
+        int RoughnessMetallic,
         int Normal,
         int Emissive);
 
