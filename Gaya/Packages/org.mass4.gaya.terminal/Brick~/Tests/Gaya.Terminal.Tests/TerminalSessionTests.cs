@@ -73,6 +73,7 @@ public sealed class TerminalSessionTests
         session.Terminate();
 
         Assert.Equal(129, await Exit(session));
+        await Eventually.Until(() => Volatile.Read(ref changes) > 0);
         Assert.InRange(changes, 1, 10);
     }
 

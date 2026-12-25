@@ -196,8 +196,14 @@ public sealed class ToolTests : IDisposable
 
         static bool Alive(string pid)
         {
-            var stat = $"/proc/{pid}/stat";
-            return File.Exists(stat) && !File.ReadAllText(stat).Contains(") Z ", StringComparison.Ordinal);
+            try
+            {
+                return !File.ReadAllText($"/proc/{pid}/stat").Contains(") Z ", StringComparison.Ordinal);
+            }
+            catch (IOException)
+            {
+                return false;
+            }
         }
     }
 
