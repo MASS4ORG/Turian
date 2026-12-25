@@ -106,6 +106,14 @@ public sealed class PlayerFrames(
         }
     }
 
+    /// <summary>
+    /// Gives every loaded camera the framebuffer size at once. <see cref="Frame"/> already does so each frame; player
+    /// launchers shipped in platform bricks call this one.
+    /// </summary>
+    /// <param name="width">Width in pixels.</param>
+    /// <param name="height">Height in pixels.</param>
+    public void Resize(int width, int height) => SizeCameras(new Int2(width, height));
+
     /// <summary>Quits the game on Escape.</summary>
     /// <param name="key">The key pressed.</param>
     public static void KeyPressed(Key key)

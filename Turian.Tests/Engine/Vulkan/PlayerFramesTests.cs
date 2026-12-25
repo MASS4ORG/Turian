@@ -254,6 +254,22 @@ public sealed class PlayerFramesTests : IDisposable
         Assert.Equal(1.6f, camera.AspectRatio);
     }
 
+    /// <summary>A launcher shipped in a platform brick can size the cameras itself, with or without a scene.</summary>
+    [Fact]
+    public void LaunchersCanResizeTheCameras()
+    {
+        var runtime = Runtime();
+        var frames = Frames(runtime, null);
+        frames.Resize(400, 200);
+        var root = new Node { Name = "Scene" };
+        var camera = AddCamera(root);
+        runtime.Scenes.AdoptScene(Guid.NewGuid(), root);
+
+        frames.Resize(400, 200);
+
+        Assert.Equal(2f, camera.AspectRatio);
+    }
+
     /// <summary>An interface package's presenter is created playing; without a package there is none.</summary>
     [Fact]
     public void PresentersAreCreatedPlaying()
