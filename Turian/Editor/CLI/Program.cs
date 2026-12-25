@@ -320,10 +320,14 @@ public static partial class Program
         {
             Description = "Deploy the authored profile with its release signing; defaults to a temporary Development build",
         };
+        var noFollowOption = new Option<bool>("--no-follow")
+        {
+            Description = "Return once the game has started, leaving it running, instead of showing its log",
+        };
         var cmd = new Command("deploy",
             "Export, install on a device, start the game and show its log until it exits; Ctrl+C stops it")
         {
-            projectArg, configOption, profileOption, deviceOption, releaseOption
+            projectArg, configOption, profileOption, deviceOption, releaseOption, noFollowOption
         };
 
         cmd.SetAction(async (result, cancellationToken) =>
@@ -335,7 +339,16 @@ public static partial class Program
                     Development = !result.GetValue(releaseOption),
                 })
                 .ConfigureAwait(false);
-            if (exports.Single().Deployed is { } deployed)
+            if (exports.Single().Deployed is not { } deployed)
+            {
+                return;
+            }
+
+            if (result.GetValue(noFollowOption))
+            {
+                Console.WriteLine($"Started on {deployed.Device}");
+            }
+            else
             {
                 await deployed.Platform.FollowAsync(deployed.Context, deployed.Device, Console.WriteLine,
                     cancellationToken).ConfigureAwait(false);

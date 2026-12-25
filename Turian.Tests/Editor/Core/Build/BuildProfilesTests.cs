@@ -27,6 +27,27 @@ public sealed class BuildProfilesTests : IDisposable
         Assert.False(policy.GetProperty("allowPrerelease").GetBoolean());
     }
 
+    /// <summary>Launcher files of a store-installed brick are read-only; their copies can be rewritten and replaced.</summary>
+    [Fact]
+    public void ReadOnlyLauncherFilesAreCopiedWritable()
+    {
+        var launcher = Directory.CreateDirectory(Path.Combine(project, "launcher")).FullName;
+        var output = Directory.CreateDirectory(Path.Combine(project, "output")).FullName;
+        var source = Path.Combine(launcher, "AndroidManifest.xml");
+        File.WriteAllText(source, "<manifest />");
+        File.SetAttributes(source, FileAttributes.ReadOnly);
+        var platform = Substitute.For<IBuildPlatform>();
+        platform.LauncherDirectory.Returns(launcher);
+        var generated = ProjectRootElement.Create(Path.Combine(output, "app.csproj"));
+        var copy = typeof(CsProjectGenerator).GetMethod("CopyLauncherFiles", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        copy.Invoke(null, [generated, platform]);
+        copy.Invoke(null, [generated, platform]);
+
+        Assert.False(new FileInfo(Path.Combine(output, "AndroidManifest.xml")).IsReadOnly);
+        File.SetAttributes(source, FileAttributes.Normal);
+    }
+
     readonly string project = Directory.CreateTempSubdirectory("turian-build-profiles-").FullName;
     readonly string fixtures = Directory.CreateTempSubdirectory("turian-build-profiles-bricks-").FullName;
 

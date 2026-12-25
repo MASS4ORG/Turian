@@ -467,7 +467,6 @@ public class PlayModeServiceTests : IDisposable
             Assert.True(service.Start());
             Assert.Equal(emulates, service.Input.TouchEmulatesMouse);
             service.Input.PushTouchDown(1, new Vector2(5f, 5f));
-            service.Input.NewFrame();
 
             Assert.Single(service.Input.Touches);
             Assert.Equal(emulates, service.Input.WasMouseButtonPressed(SilkMouseButton.Left));

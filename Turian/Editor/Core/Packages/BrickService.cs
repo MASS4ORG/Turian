@@ -34,8 +34,8 @@ public static partial class BrickService
     /// <param name="projectRoot">The project folder.</param>
     /// <param name="id">The brick id.</param>
     /// <param name="spec">
-    /// The source; when none is given, <c>builtin:&lt;id&gt;</c> for a brick that ships with the engine and any
-    /// registry version otherwise.
+    /// The source; when none is given, <c>builtin:&lt;id&gt;</c> for a brick that ships with the engine and the newest
+    /// registry version otherwise, declared as <c>^x.y.z</c>.
     /// </param>
     /// <returns>The resolution.</returns>
     public static PackageResolution Add(string projectRoot, string id, string? spec = null)
@@ -45,7 +45,17 @@ public static partial class BrickService
         ProjectPackages.Invalidate(projectRoot);
         try
         {
-            return ProjectPackages.Resolve(projectRoot);
+            var resolution = ProjectPackages.Resolve(projectRoot);
+            // Left as "*", the declaration would accept a later major version with breaking changes.
+            if (spec is null && resolution.Packages.FirstOrDefault(p => p.Id == id) is
+                { Origin: PackageOrigin.Registry } brick)
+            {
+                ProjectBricks.Add(projectRoot, id, $"^{brick.Version}");
+                ProjectPackages.Invalidate(projectRoot);
+                resolution = ProjectPackages.Resolve(projectRoot);
+            }
+
+            return resolution;
         }
         catch (PackageException)
         {

@@ -189,6 +189,7 @@ public sealed class GameRuntime : IDisposable
             .AddSingleton<IAppSettings>(Settings)
             .AddSingleton<LayerFilter>()
             .AddSingleton<SafeAreaService>()
+            .AddSingleton<UiPointerService>()
             .AddSingleton<IPhysicsQueries, PhysicsQueries>()
             .AddSingleton(Assets)
             .AddSingleton<ISceneManager>(Scenes)

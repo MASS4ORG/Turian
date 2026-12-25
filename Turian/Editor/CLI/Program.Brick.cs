@@ -101,7 +101,7 @@ public static partial class Program
         var idArg = new Argument<string>("id") { Description = "Brick id" };
         var sourceArg = new Argument<string?>("source")
         {
-            Description = "builtin:<id>, file:<folder or .brick>, git+<url>[#ref] or a version range; when omitted, builtin:<id> for a brick the engine ships, else any registry version",
+            Description = "builtin:<id>, file:<folder or .brick>, git+<url>[#ref] or a version range; when omitted, builtin:<id> for a brick the engine ships, else the newest registry version (declared as ^x.y.z in a project)",
             Arity = ArgumentArity.ZeroOrOne,
         };
 

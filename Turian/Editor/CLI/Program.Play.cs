@@ -46,14 +46,29 @@ public static partial class Program
             Description = "Advance each frame by wall-clock time, as the Studio does, instead of exactly one fixed step",
         };
 
+        var safeAreaOption = new Option<string?>("--safe-area")
+        {
+            Description = "Screen insets the game sees, as 'left,top,right,bottom' in pixels",
+        };
+        var inputOption = new Option<string?>("--input")
+        {
+            Description = "JSON script of taps, drags, keys and touches to play, by frame, in output pixels",
+        };
+
         var cmd = new Command("playmode", "Run a play session headlessly, as the Studio's Play button does")
         {
             projectArg, sceneOption, reimportOption, loadUserCodeOption, framesOption, outputOption, widthOption, heightOption,
-            localeOption, statisticsOption, realtimeOption, outEveryOption
+            localeOption, statisticsOption, realtimeOption, outEveryOption, safeAreaOption, inputOption
         };
 
         cmd.SetAction(async (result, _) =>
         {
+            if (!TryReadPlayInput(result.GetValue(safeAreaOption), result.GetValue(inputOption),
+                    result.GetValue(framesOption), out var safeArea, out var input))
+            {
+                return 1;
+            }
+
             var settings = CreateSettings(result.GetValue(projectArg)!);
             using var preparation = await PrepareProjectAsync(settings, result.GetValue(reimportOption),
                 result.GetValue(loadUserCodeOption)).ConfigureAwait(false);
@@ -61,7 +76,8 @@ public static partial class Program
             var output = result.GetValue(outputOption);
             var statistics = result.GetValue(statisticsOption);
             using var project = HeadlessProject.Open(settings, Log.Logger,
-                withGraphics: output is not null || statistics is not null, preparation?.ActiveUserAssembly);
+                withGraphics: output is not null || statistics is not null, preparation?.ActiveUserAssembly,
+                allowMissingServices: true);
             var root = project.LoadScene(result.GetValue(sceneOption));
 
             var report = SceneReport.Collect(root, loadModels: true);
@@ -86,12 +102,41 @@ public static partial class Program
                 report.Bounds,
                 result.GetValue(localeOption),
                 Log.Logger, statistics, result.GetValue(realtimeOption), result.GetValue(outEveryOption),
-                preparation);
+                preparation, safeArea, input);
 
             return ok ? 0 : 1;
         });
 
         return cmd;
+    }
+
+    /// <summary>Reads <c>playmode</c>'s safe area and input script before anything is built, logging what is wrong.</summary>
+    static bool TryReadPlayInput(string? safeAreaText, string? inputPath, int frames, out SafeAreaInsets safeArea,
+        out InputScript? input)
+    {
+        input = null;
+        safeArea = default;
+        if (safeAreaText is not null && !PlayWorkerProtocol.TryReadSafeArea(safeAreaText, out safeArea))
+        {
+            Log.Logger.LogError("--safe-area takes four whole numbers, left,top,right,bottom; got '{Value}'", safeAreaText);
+            return false;
+        }
+
+        if (inputPath is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            input = InputScript.Parse(File.ReadAllText(inputPath), frames);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Log.Logger.LogError("{Message}", ex.Message);
+            return false;
+        }
     }
 
     static Command PlayCommand(Argument<FileSystemInfo> projectArg)

@@ -32,6 +32,9 @@ public sealed class BrickNuGetRestoreTests : IDisposable
             Assert.Contains("<PackageReference Include=\"X\" Version=\"1.4.0\" />", stub);
             Assert.Contains("<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>", stub);
             Assert.Contains($"<TargetFramework>{BrickNuGetRestore.StubTargetFramework}</TargetFramework>", stub);
+            // Someone who edits the stub must learn that it is regenerated and where their packages belong.
+            Assert.Contains("edits are overwritten", stub);
+            Assert.Contains("\"nuget\" map of a brick in the project's Bricks folder", stub);
         }
         finally
         {

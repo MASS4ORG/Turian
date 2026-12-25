@@ -368,10 +368,13 @@ public class CameraComponent : Component, ICamera
 
     // ========= Utilities =========
 
-    /// <summary>Updates the camera's aspect ratio based on the specified viewport dimensions.</summary>
+    /// <summary>
+    /// Updates the camera's aspect ratio from the viewport dimensions, or <see cref="FixedAspectRatio"/> in
+    /// <see cref="AspectMode.Fixed"/>.
+    /// </summary>
     public void Resize(uint width, uint height)
     {
-        aspect = (float)width / height;
+        aspect = AspectMode == AspectMode.Fixed ? FixedAspectRatio : (float)width / height;
         UpdateOrtho();
     }
 

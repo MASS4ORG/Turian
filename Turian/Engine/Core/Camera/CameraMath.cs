@@ -59,4 +59,65 @@ public static class CameraMath
         var direction = far - near;
         return direction.LengthSquared() < 1e-9f ? null : new Ray(near, Vector3.Normalize(direction));
     }
+
+    /// <summary>
+    /// Finds where a perspective camera must stand so that all points appear, as large as possible, inside a free part
+    /// of the screen, such as the area a HUD leaves uncovered.
+    /// </summary>
+    /// <param name="points">World points to fit, such as the corners of a box. A single point gives no distance.</param>
+    /// <param name="orientation">The camera's world orientation.</param>
+    /// <param name="fieldOfView">The vertical field of view in radians.</param>
+    /// <param name="aspect">The screen's width divided by its height.</param>
+    /// <param name="area">The free part of the screen in 0-to-1 coordinates from the top-left.</param>
+    /// <returns>The camera's world position.</returns>
+    /// <exception cref="ArgumentException">There are no points, or the area is empty.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The field of view or aspect is invalid.</exception>
+    public static Vector3 FramePoints(IReadOnlyList<Vector3> points, Quaternion orientation, float fieldOfView,
+        float aspect, SafeAreaRect area)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(fieldOfView);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(fieldOfView, MathF.PI);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(aspect);
+        if (points.Count == 0)
+        {
+            throw new ArgumentException("At least one point is required.", nameof(points));
+        }
+
+        if (!(area.Width > 0f && area.Height > 0f))
+        {
+            throw new ArgumentException("The area must have a positive size.", nameof(area));
+        }
+
+        // Same axes as CameraComponent.
+        var right = Vector3.Transform(-Vector3.UnitX, orientation);
+        var up = Vector3.Transform(Vector3.UnitY, orientation);
+        var front = Vector3.Transform(Vector3.UnitZ, orientation);
+
+        // The area's edges as view-plane slopes: x to the right, y up.
+        var tanV = MathF.Tan(fieldOfView / 2f);
+        var tanH = tanV * aspect;
+        var left = ((2f * area.X) - 1f) * tanH;
+        var rightEdge = ((2f * (area.X + area.Width)) - 1f) * tanH;
+        var top = (1f - (2f * area.Y)) * tanV;
+        var bottom = (1f - (2f * (area.Y + area.Height))) * tanV;
+
+        float minLeft = float.MaxValue, maxRight = float.MinValue, minBottom = float.MaxValue, maxTop = float.MinValue;
+        foreach (var point in points)
+        {
+            var x = Vector3.Dot(point, right);
+            var y = Vector3.Dot(point, up);
+            var z = Vector3.Dot(point, front);
+            minLeft = MathF.Min(minLeft, x - (left * z));
+            maxRight = MathF.Max(maxRight, x - (rightEdge * z));
+            minBottom = MathF.Min(minBottom, y - (bottom * z));
+            maxTop = MathF.Max(maxTop, y - (top * z));
+        }
+
+        // The furthest forward the camera can be while both pairs of edges still hold every point.
+        var depth = MathF.Min((minLeft - maxRight) / (rightEdge - left), (minBottom - maxTop) / (top - bottom));
+        var centreX = (maxRight + (rightEdge * depth) + minLeft + (left * depth)) / 2f;
+        var centreY = (maxTop + (top * depth) + minBottom + (bottom * depth)) / 2f;
+        return (right * centreX) + (up * centreY) + (front * depth);
+    }
 }

@@ -86,8 +86,13 @@ public sealed class PlayerFrames(
             deltaTime = 0;
         }
 
+        // Before the tick, so gameplay casting rays in a scene's first update already sees the real aspect.
+        var size = framebufferSize();
+        SizeCameras(size);
+        runtime.Ticker.EndsInputFrame = false; // The interface below still needs this frame's presses.
         runtime.Ticker.Tick(deltaTime);
         RenderOverlay(deltaTime);
+        runtime.Ticker.InputSource?.NewFrame();
 
         // One camera per root: they all draw to the same swapchain image, so rendering every camera in the scene
         // just overdraws — which is what a scene with several enabled cameras looks like as flicker.
@@ -95,26 +100,19 @@ public sealed class PlayerFrames(
         {
             if (CameraComponent.FindPrimary(root) is { } camera)
             {
+                Size(camera, size); // It may have appeared during this tick.
                 renderScene(deltaTime, camera, root);
             }
         }
     }
 
-    /// <summary>Gives the active scene's cameras the new framebuffer size.</summary>
+    /// <summary>
+    /// Gives every loaded camera the framebuffer size at once. <see cref="Frame"/> already does so each frame; player
+    /// launchers shipped in platform bricks call this one.
+    /// </summary>
     /// <param name="width">Width in pixels.</param>
     /// <param name="height">Height in pixels.</param>
-    public void Resize(int width, int height)
-    {
-        if (runtime.Scenes.ActiveScene?.RootNode is not { } root)
-        {
-            return;
-        }
-
-        foreach (var camera in Node.GetComponentsInChildren<CameraComponent>(root))
-        {
-            camera.Resize((uint)width, (uint)height);
-        }
-    }
+    public void Resize(int width, int height) => SizeCameras(new Int2(width, height));
 
     /// <summary>Quits the game on Escape.</summary>
     /// <param name="key">The key pressed.</param>
@@ -146,6 +144,30 @@ public sealed class PlayerFrames(
         var scenes = runtime.Scenes;
         var root = scenes.ActiveScene?.RootNode ?? scenes.PersistentRoot;
         setOverlay(presenter.TryRenderOverlay(root, size.X, size.Y, (float)deltaTime));
+    }
+
+    // Every frame rather than on window resize only: scenes load and cameras spawn at any time.
+    void SizeCameras(Int2 size)
+    {
+        foreach (var root in Roots())
+        {
+            foreach (var node in root.EnsureSceneIndex().Nodes(SceneIndex.For<CameraComponent>()))
+            {
+                if (node.GetComponent<CameraComponent>() is { } camera)
+                {
+                    Size(camera, size);
+                }
+            }
+        }
+    }
+
+    static void Size(CameraComponent camera, Int2 size)
+    {
+        // A minimized window has no aspect; the camera keeps its last one.
+        if (size.X > 0 && size.Y > 0)
+        {
+            camera.Resize((uint)size.X, (uint)size.Y);
+        }
     }
 
     IEnumerable<Node> Roots() =>

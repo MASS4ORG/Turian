@@ -105,6 +105,28 @@ public sealed class PlayerFramesTests : IDisposable
         Assert.Same(input, runtime.Services.GetRequiredService<IInputSource>());
     }
 
+    /// <summary>The interface sees a mouse press, a key press and the wheel in the frame gameplay does, and only then.</summary>
+    [Fact]
+    public void TheInterfaceSeesInputOfTheFrame()
+    {
+        var runtime = Runtime();
+        var input = (BufferedInputSource)runtime.Services.GetRequiredService<IInputSource>();
+        var presenter = Substitute.For<IUiPresenter>();
+        var seen = new List<(bool, bool, float)>();
+        presenter.When(static p => p.TryRenderOverlay(Arg.Any<Node>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<float>()))
+            .Do(_ => seen.Add((input.WasMouseButtonPressed(Silk.NET.Input.MouseButton.Left), input.WasKeyPressed(Key.Tab),
+                input.MouseScrollDelta)));
+        var frames = Frames(runtime, presenter);
+
+        input.PushMouseDown(Silk.NET.Input.MouseButton.Left);
+        input.PushKeyDown(Key.Tab);
+        input.PushMouseScroll(2f);
+        frames.Frame(0.1);
+        frames.Frame(0.1);
+
+        Assert.Equal([(true, true, 2f), (false, false, 0f)], seen);
+    }
+
     /// <summary>Once another scene replaces the startup scene, the overlay is built from the scene now active.</summary>
     [Fact]
     public void OverlayFollowsTheActiveSceneAfterTheStartupSceneIsReplaced()
@@ -191,17 +213,58 @@ public sealed class PlayerFramesTests : IDisposable
         Assert.Equal(1, closed);
     }
 
-    /// <summary>Resizing gives the active scene's cameras the framebuffer's aspect, and does nothing without one.</summary>
+    sealed class AspectProbe(Node root) : Component
+    {
+        public float? Seen { get; private set; }
+        public CameraComponent? Spawned { get; private set; }
+
+        public override void OnUpdate(float deltaTime)
+        {
+            Seen ??= CameraComponent.FindPrimary(root)!.AspectRatio;
+            Spawned ??= AddCamera(root);
+            Spawned.Priority = 1;
+        }
+    }
+
+    /// <summary>
+    /// A camera of a scene loaded after the window opened has the framebuffer's aspect in its first update, and one
+    /// spawned during a tick has it before it renders.
+    /// </summary>
     [Fact]
-    public void ResizeUpdatesTheActiveScenesCameras()
+    public void LateCamerasTakeTheFramebufferAspect()
+    {
+        var runtime = Runtime();
+        var frames = Frames(runtime, null);
+        frames.Frame(0.1);
+        var root = new Node { Name = "Scene" };
+        var camera = AddCamera(root);
+        var probe = new AspectProbe(root);
+        root.AddComponent(probe);
+        runtime.Scenes.AdoptScene(Guid.NewGuid(), root);
+
+        frames.Frame(0.1);
+
+        Assert.Equal(1.6f, probe.Seen);
+        Assert.Equal(1.6f, camera.AspectRatio);
+        Assert.Equal(1.6f, probe.Spawned!.AspectRatio);
+        Assert.Same(probe.Spawned, Assert.Single(rendered).Camera);
+
+        framebuffer = new Int2(0, 0);
+        frames.Frame(0.1);
+        Assert.Equal(1.6f, camera.AspectRatio);
+    }
+
+    /// <summary>A launcher shipped in a platform brick can size the cameras itself, with or without a scene.</summary>
+    [Fact]
+    public void LaunchersCanResizeTheCameras()
     {
         var runtime = Runtime();
         var frames = Frames(runtime, null);
         frames.Resize(400, 200);
-
         var root = new Node { Name = "Scene" };
         var camera = AddCamera(root);
         runtime.Scenes.AdoptScene(Guid.NewGuid(), root);
+
         frames.Resize(400, 200);
 
         Assert.Equal(2f, camera.AspectRatio);

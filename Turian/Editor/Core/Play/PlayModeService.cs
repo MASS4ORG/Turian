@@ -43,6 +43,12 @@ public sealed class PlayModeService(
     /// <summary>Gets the input source bound to the running game.</summary>
     public BufferedInputSource Input { get; } = new();
 
+    /// <summary>
+    /// Whether a tick ends the frame of <see cref="Input"/>, for sessions started from now on; see
+    /// <see cref="SceneTicker.EndsInputFrame"/>.
+    /// </summary>
+    public bool EndsInputFrame { get; init; } = true;
+
     /// <summary>Gets the running game's locale service, if one was configured.</summary>
     public ILocaleContext? Locale => playServices?.GetService<ILocaleContext>();
 
@@ -165,6 +171,7 @@ public sealed class PlayModeService(
 
         PlayRoot = clone;
         ticker = SceneTicker.Compose(playServices, lifetimes!);
+        ticker.EndsInputFrame = EndsInputFrame;
         playSceneManager = sceneManager;
         clock.Restart();
         lastTickSeconds = 0d;
@@ -434,6 +441,7 @@ public sealed class PlayModeService(
             .AddSingleton<IAssetLoader>(_ => new RuntimeAssetLoader(assetDatabase, () => DataAssets))
             .AddSingleton<IInputSource>(Input)
             .AddSingleton<SafeAreaService>()
+            .AddSingleton<UiPointerService>()
             .AddInputActions()
             .AddSimulationLoop();
 

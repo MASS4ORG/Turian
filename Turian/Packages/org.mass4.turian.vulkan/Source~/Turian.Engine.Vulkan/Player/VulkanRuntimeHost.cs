@@ -48,13 +48,11 @@ public sealed class VulkanRuntimeHost : IClientRuntimeHost
                 renderer.Render(deltaTime, camera, root);
                 window.CullingStats = renderer.CullingStats;
             }, window.Close);
-        window.Resized += size => frames.Resize(size.X, size.Y);
         window.SurfaceLost += () => frames.Paused = true;
         window.SurfaceRestored += () => frames.Paused = false;
         input.OnKeyPressed += PlayerFrames.KeyPressed;
         window.Title = runtime.ProductName;
         window.SetIcon(runtime.Content, PlayerSettings.BuiltIconFileName);
-        frames.Resize(window.FramebufferSize.X, window.FramebufferSize.Y);
     }
 
     /// <inheritdoc/>
@@ -66,7 +64,6 @@ public sealed class VulkanRuntimeHost : IClientRuntimeHost
         }
         input.Initalize();
         inputSource.Initialize();
-        frames.Resize(window.FramebufferSize.X, window.FramebufferSize.Y);
         vulkan.Vk.DeviceWaitIdle(vulkan.Device.VkDevice);
         window.Run(frames.Frame);
         vulkan.Vk.DeviceWaitIdle(vulkan.Device.VkDevice);

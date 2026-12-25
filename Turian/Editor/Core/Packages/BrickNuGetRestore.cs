@@ -306,6 +306,8 @@ public static partial class BrickNuGetRestore
                 .Select(static p => $"    <PackageReference Include=\"{p.Key}\" Version=\"{p.Value}\" />"));
         return $$"""
             <Project Sdk="Microsoft.NET.Sdk">
+              <!-- Generated from the bricks' nuget maps; edits are overwritten. To add a NuGet package of your own,
+                   list it in the "nuget" map of a brick in the project's Bricks folder (package.json). -->
               <PropertyGroup>
                 <TargetFramework>{{StubTargetFramework}}</TargetFramework>
                 <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
