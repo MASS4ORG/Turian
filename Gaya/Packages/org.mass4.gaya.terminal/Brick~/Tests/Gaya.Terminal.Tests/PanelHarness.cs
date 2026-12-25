@@ -8,7 +8,7 @@ sealed class PanelHarness : IDisposable
     public const string Panel = TerminalService.PanelId;
 
     /// <summary>A raw terminal that shows every byte it gets, control ones spelled out.</summary>
-    public const string Echo = "stty raw -echo; printf ready; exec cat -v";
+    public const string Echo = "stty raw -echo; printf ready; LC_ALL=C exec cat -v";
 
     readonly List<string> _clipboard = [];
 

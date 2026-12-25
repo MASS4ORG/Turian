@@ -4,9 +4,8 @@ namespace Turian.Engine.Core;
 /// Supplies keyboard and mouse state to gameplay code, decoupled from where the events come from.
 ///
 /// <para>
-/// The standalone runtime feeds this from Silk.NET (<c>SilkInputSource</c>); the Studio's
-/// in-editor play mode feeds it from Avalonia events raised by the Game panel. Inject it into
-/// components that need raw input; hosts without input may leave optional references unbound.
+/// Standalone players and the Studio Game panel supply the input. Inject it into components that need raw input.
+/// Hosts without input may leave optional references unbound.
 /// </para>
 /// </summary>
 /// <remarks>
@@ -16,6 +15,21 @@ namespace Turian.Engine.Core;
 /// </remarks>
 public interface IInputSource
 {
+    /// <summary>Gets the text entered during the current frame, cleared by <see cref="NewFrame"/>.</summary>
+    string TypedText => string.Empty;
+
+    /// <summary>Gets the input frame generation. Sources that provide text advance it in <see cref="NewFrame"/>.</summary>
+    ulong InputFrame => 0;
+
+    /// <summary>Reads text from the platform clipboard, or an empty string when unavailable.</summary>
+    string GetClipboardText() => string.Empty;
+
+    /// <summary>Writes text to the platform clipboard when available.</summary>
+    void SetClipboardText(string text) { }
+
+    /// <summary>Reports whether a text control currently accepts input.</summary>
+    void SetTextInputActive(bool active) { }
+
     /// <summary>Returns <c>true</c> while <paramref name="key"/> is held down.</summary>
     bool IsKeyDown(Key key);
 
@@ -45,7 +59,7 @@ public interface IInputSource
 
     /// <summary>
     /// Ends the current frame: clears the per-frame edges reported by <see cref="WasKeyPressed"/>,
-    /// <see cref="WasKeyReleased"/> and their mouse counterparts, and resets the accumulated deltas.
+    /// <see cref="WasKeyReleased"/> and their mouse counterparts, and clears deltas and typed text.
     /// </summary>
     void NewFrame();
 

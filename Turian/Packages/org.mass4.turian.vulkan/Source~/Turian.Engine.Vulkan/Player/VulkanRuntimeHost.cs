@@ -47,7 +47,10 @@ public sealed class VulkanRuntimeHost : IClientRuntimeHost
             {
                 renderer.Render(deltaTime, camera, root);
                 window.CullingStats = renderer.CullingStats;
-            }, window.Close);
+            }, window.Close)
+        {
+            SetWorldUiSource = source => renderer.WorldUiSource = source,
+        };
         window.SurfaceLost += () => frames.Paused = true;
         window.SurfaceRestored += () => frames.Paused = false;
         input.OnKeyPressed += PlayerFrames.KeyPressed;
@@ -63,6 +66,7 @@ public sealed class VulkanRuntimeHost : IClientRuntimeHost
             throw new InvalidOperationException("Prepare the client host first.");
         }
         input.Initalize();
+        inputSource.UseGlfwText(window.Window);
         inputSource.Initialize();
         vulkan.Vk.DeviceWaitIdle(vulkan.Device.VkDevice);
         window.Run(frames.Frame);

@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Fixed: in-game text input and clipboard #505
 - Added: `playmode --input` and `--safe-area`
 - Added: `deploy --no-follow`
 - Fixed: cameras are sized by `PlayerFrames` before each tick

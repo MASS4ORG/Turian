@@ -25,6 +25,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     readonly PlayInputLatency latency = new();
     readonly List<string> stderrHead = [];
     readonly Queue<string> stderrTail = new();
+    readonly Queue<string> clipboardWrites = new();
     NamedPipeServerStream? pipe;
     PlayProcessSupervisor? process;
     CancellationTokenSource? lifetime;
@@ -86,6 +87,27 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
 
     /// <summary>Raised before the scene snapshot and child process are prepared.</summary>
     public event Action? Starting;
+
+    /// <summary>Applies child clipboard writes on the caller's thread, or discards them when Game input is not captured.</summary>
+    internal void ApplyClipboardWrites(Action<string> write, bool inputCaptured)
+    {
+        List<string> pending = [];
+        lock (gate)
+        {
+            while (clipboardWrites.TryDequeue(out var text))
+            {
+                pending.Add(text);
+            }
+        }
+
+        if (inputCaptured && IsActive)
+        {
+            foreach (var text in pending)
+            {
+                write(text);
+            }
+        }
+    }
 
     /// <summary>Gets the most recently received frame, replacing any older unconsumed frame.</summary>
     public StudioPlayFrame? TakeLatestFrame()
@@ -194,6 +216,10 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
             studio.LogDebug(ex, "Play child stop message could not be sent");
         }
         controls?.Writer.TryComplete();
+        lock (gate)
+        {
+            clipboardWrites.Clear();
+        }
         if (writerTask is not null)
         {
             try { await writerTask.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); }
@@ -271,12 +297,36 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     }
 
     /// <summary>Releases all keys and buttons in the child.</summary>
-    public Task ReleaseAllAsync() => SendAsync("release-all");
+    public Task ReleaseAllAsync()
+    {
+        lock (gate)
+        {
+            clipboardWrites.Clear();
+        }
+        return SendAsync("release-all");
+    }
 
     /// <summary>Sends one normalized keyboard or pointer event.</summary>
     public Task SendInputAsync(string? key = null, bool? down = null, string? button = null,
         float? x = null, float? y = null, float? scroll = null) =>
         SendAsync("input", key, down, button, x, y, scroll);
+
+    internal Task SendKeyDownAsync(SilkKey key, string? clipboardSnapshot) =>
+        SendAsync("input", key: key.ToString(), down: true,
+            jsonValue: key == SilkKey.V && clipboardSnapshot is not null && FitsControlText(clipboardSnapshot)
+                ? clipboardSnapshot
+                : null);
+
+    /// <summary>Sends typed Unicode text from the captured Game view keyboard.</summary>
+    internal Task SendTextAsync(string text) => !string.IsNullOrEmpty(text) && FitsControlText(text)
+        ? SendAsync("text", jsonValue: text)
+        : Task.CompletedTask;
+
+    static bool FitsControlText(string text)
+    {
+        const int textBudget = PlayWorkerProtocol.MaximumControlLength - 4096;
+        return text.Length <= textBudget && JsonSerializer.SerializeToUtf8Bytes(text).Length <= textBudget;
+    }
 
     /// <summary>Sends one finger event at a render-pixel position; the phase is Began, Moved or Ended.</summary>
     public Task SendTouchAsync(TouchPhase phase, int id, Vector2 position) =>
@@ -364,6 +414,18 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
                 var message = await PlayWorkerProtocol.ReadServerMessageAsync(source, sessionId, generation, 1, sequence,
                     cancellationToken).ConfigureAwait(false);
                 sequence = message.Sequence;
+                if (message.ClipboardText is { } clipboardText)
+                {
+                    lock (gate)
+                    {
+                        if (clipboardWrites.Count == 16)
+                        {
+                            clipboardWrites.Dequeue();
+                        }
+                        clipboardWrites.Enqueue(clipboardText);
+                    }
+                    continue;
+                }
                 if (message.RuntimeJson is { } runtimeJson)
                 {
                     runtimeReply?.TrySetResult(runtimeJson);

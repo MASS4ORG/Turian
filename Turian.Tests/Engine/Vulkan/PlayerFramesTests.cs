@@ -114,17 +114,70 @@ public sealed class PlayerFramesTests : IDisposable
         var presenter = Substitute.For<IUiPresenter>();
         var seen = new List<(bool, bool, float)>();
         presenter.When(static p => p.TryRenderOverlay(Arg.Any<Node>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<float>()))
-            .Do(_ => seen.Add((input.WasMouseButtonPressed(Silk.NET.Input.MouseButton.Left), input.WasKeyPressed(Key.Tab),
+            .Do(_ => seen.Add((input.WasMouseButtonPressed(SilkMouseButton.Left), input.WasKeyPressed(Key.Tab),
                 input.MouseScrollDelta)));
         var frames = Frames(runtime, presenter);
 
-        input.PushMouseDown(Silk.NET.Input.MouseButton.Left);
+        input.PushMouseDown(SilkMouseButton.Left);
         input.PushKeyDown(Key.Tab);
         input.PushMouseScroll(2f);
         frames.Frame(0.1);
         frames.Frame(0.1);
 
         Assert.Equal([(true, true, 2f), (false, false, 0f)], seen);
+    }
+
+    /// <summary>Both interface surfaces receive input before it is cleared, and the source follows each root.</summary>
+    [Fact]
+    public void WorldPanelsReceiveTheSameFrameInput()
+    {
+        var runtime = Runtime();
+        var input = (BufferedInputSource)runtime.Services.GetRequiredService<IInputSource>();
+        var root = runtime.Scenes.PersistentRoot;
+        var camera = AddCamera(root);
+        var presenter = Substitute.For<IUiPresenter>();
+        var overlayText = new List<string>();
+        var worldText = new List<string>();
+        presenter.When(p => p.TryRenderOverlay(Arg.Any<Node>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<float>()))
+            .Do(_ => overlayText.Add(input.TypedText));
+        presenter.When(p => p.RenderWorldPanels(Arg.Any<Node>(), Arg.Any<WorldUiFrame>()))
+            .Do(_ => worldText.Add(input.TypedText));
+        Func<WorldUiFrame, IReadOnlyList<WorldUiQuad>>? source = null;
+        var frames = new PlayerFrames(runtime, presenter, () => framebuffer, overlays.Add,
+            (_, renderedCamera, renderedRoot) =>
+            {
+                Assert.Same(root, renderedRoot);
+                source!(new WorldUiFrame(renderedCamera, 320, 200, 0.1f));
+            }, () => closed++)
+        { SetWorldUiSource = value => source = value };
+
+        input.TypeText("hello");
+        frames.Frame(0.1);
+        Assert.Null(source);
+        frames.Frame(0.1);
+
+        Assert.Equal(["hello", ""], overlayText);
+        Assert.Equal(overlayText, worldText);
+        presenter.Received(2).RenderWorldPanels(root,
+            Arg.Is<WorldUiFrame>(frame => ReferenceEquals(frame.Camera, camera)));
+    }
+
+    /// <summary>Input and the world-panel source are cleared when scene rendering fails.</summary>
+    [Fact]
+    public void FailedRenderingClearsInputAndWorldSource()
+    {
+        var runtime = Runtime();
+        var input = (BufferedInputSource)runtime.Services.GetRequiredService<IInputSource>();
+        AddCamera(runtime.Scenes.PersistentRoot);
+        Func<WorldUiFrame, IReadOnlyList<WorldUiQuad>>? source = null;
+        var frames = new PlayerFrames(runtime, Substitute.For<IUiPresenter>(), () => framebuffer, overlays.Add,
+            (_, _, _) => throw new InvalidOperationException(), () => closed++)
+        { SetWorldUiSource = value => source = value };
+
+        input.TypeText("hello");
+        Assert.Throws<InvalidOperationException>(() => frames.Frame(0.1));
+        Assert.Null(source);
+        Assert.Empty(input.TypedText);
     }
 
     /// <summary>Once another scene replaces the startup scene, the overlay is built from the scene now active.</summary>

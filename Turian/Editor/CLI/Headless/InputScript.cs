@@ -4,7 +4,7 @@ namespace Turian.Editor.CLI;
 
 /// <summary>
 /// The input events of a <c>playmode --input</c> file, by frame: a JSON array of <c>tap</c>, <c>drag</c>, <c>key</c>
-/// and raw <c>touch</c> entries, positions in output pixels. A release is <c>frames</c> frames after its press.
+/// raw <c>touch</c>, and <c>text</c> entries, positions in output pixels. A release is <c>frames</c> frames after its press.
 /// </summary>
 sealed class InputScript
 {
@@ -68,20 +68,28 @@ sealed class InputScript
     void Read(JsonElement entry, int index, int frameCount)
     {
         var names = entry.EnumerateObject().Select(static p => p.Name).ToList();
-        var kinds = names.Where(static name => name is "tap" or "drag" or "key" or "touch").ToList();
+        var kinds = names.Where(static name => name is "tap" or "drag" or "key" or "touch" or "text").ToList();
         if (kinds.Count != 1)
         {
-            throw new InvalidDataException("needs exactly one of tap, drag, key or touch.");
+            throw new InvalidDataException("needs exactly one of tap, drag, key, touch or text.");
         }
 
         var kind = kinds[0];
-        string[] allowed = kind == "touch" ? ["frame", kind, "id", "at"] : ["frame", kind, "frames"];
+        string[] allowed = kind == "touch" ? ["frame", kind, "id", "at"] :
+            kind == "text" ? ["frame", kind] : ["frame", kind, "frames"];
         if (names.FirstOrDefault(name => !allowed.Contains(name)) is { } unknown)
         {
             throw new InvalidDataException($"unknown field '{unknown}'.");
         }
 
         var frame = Number(entry, "frame", 1, frameCount);
+        if (kind == "text")
+        {
+            var text = entry.GetProperty(kind).GetString()
+                ?? throw new InvalidDataException("text must be a string.");
+            Add(frame, input => input.TypeText(text));
+            return;
+        }
         if (kind == "touch")
         {
             ReadTouch(entry, frame);

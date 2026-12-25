@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Channels;
@@ -99,6 +100,10 @@ public static partial class Program
             var outputSequence = new long[1];
             var writeTask = WriteWorkerFrames(pipe, frames.Reader, session, generation, revision, outputLock,
                 outputSequence, cancellationToken);
+            var clipboardSnapshot = string.Empty;
+            play.Input.ReadClipboard = () => clipboardSnapshot;
+            play.Input.WriteClipboard = text => WriteWorkerClipboard(pipe, text, session, generation, revision,
+                outputSequence, outputLock, cancellationToken);
             long frameSequence = 0;
             long appliedInputSequence = 0;
             var renderOnce = false;
@@ -118,6 +123,7 @@ public static partial class Program
                     // The ticker clears input edges itself while playing, so only a paused session needs a manual clear.
                     if (play.State != PlayState.Playing)
                     {
+                        clipboardSnapshot = string.Empty;
                         play.Input.NewFrame();
                     }
                     var stepped = false;
@@ -125,7 +131,7 @@ public static partial class Program
                     {
                         switch (control.Kind)
                         {
-                            case "pause": play.Input.Clear(); play.Pause(); break;
+                            case "pause": clipboardSnapshot = string.Empty; play.Input.Clear(); play.Pause(); break;
                             case "resize":
                                 if (PlayWorkerProtocol.TryReadDimensions(control.X, control.Y, out var resizedWidth,
                                         out var resizedHeight) && (resizedWidth != width || resizedHeight != height))
@@ -163,10 +169,25 @@ public static partial class Program
                                 }
                                 break;
                             case "stop":
-                            case "release-all": play.Input.Clear(); stop = control.Kind == "stop"; break;
+                            case "release-all":
+                                clipboardSnapshot = string.Empty;
+                                play.Input.Clear();
+                                stop = control.Kind == "stop";
+                                break;
                             case "input":
+                                if (control.Key == nameof(Key.V) && control.Down == true)
+                                {
+                                    clipboardSnapshot = control.JsonValue ?? string.Empty;
+                                }
                                 ApplyWorkerInput(play.Input, control);
                                 appliedInputSequence = control.Sequence;
+                                break;
+                            case "text":
+                                if (!string.IsNullOrEmpty(control.JsonValue))
+                                {
+                                    play.Input.TypeText(control.JsonValue);
+                                    appliedInputSequence = control.Sequence;
+                                }
                                 break;
                             case "sync":
                                 if (control.Patch is { } patch)
@@ -190,6 +211,7 @@ public static partial class Program
                     {
                         renderOnce = false;
                     }
+                    clipboardSnapshot = string.Empty;
 
                     if (controls.Reader.Completion.IsCompleted)
                     {
@@ -330,7 +352,7 @@ public static partial class Program
                 if (message.Version != PlayWorkerProtocol.Version || message.SessionId != session ||
                     message.Generation != generation || message.ProjectRevision != revision ||
                     message.Sequence <= previousSequence || message.Kind is not ("start" or "pause" or "resume" or "step"
-                        or "stop" or "release-all" or "input" or "sync" or "resize"
+                        or "stop" or "release-all" or "input" or "text" or "sync" or "resize"
                         or "safe-area" or "present" or "warm"))
                 {
                     throw new InvalidDataException("Invalid Play worker control message.");
@@ -366,6 +388,25 @@ public static partial class Program
             }
             finally { outputLock.Release(); }
         }
+    }
+
+    static void WriteWorkerClipboard(Stream pipe, string text, Guid session, long generation, long revision,
+        long[] outputSequence, SemaphoreSlim outputLock, CancellationToken cancellationToken)
+    {
+        if (Encoding.UTF8.GetByteCount(text) > PlayWorkerProtocol.MaximumControlLength)
+        {
+            return;
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(1));
+        outputLock.Wait(timeout.Token);
+        try
+        {
+            PlayWorkerProtocol.WriteClipboardAsync(pipe, session, generation, revision,
+                Interlocked.Increment(ref outputSequence[0]), text, timeout.Token).GetAwaiter().GetResult();
+        }
+        finally { outputLock.Release(); }
     }
 
     /// <summary>

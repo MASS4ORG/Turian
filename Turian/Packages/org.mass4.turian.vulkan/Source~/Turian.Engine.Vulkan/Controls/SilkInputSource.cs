@@ -12,6 +12,15 @@ public sealed class SilkInputSource(InputManager inputManager) : IInputSource, I
         (inputManager ?? throw new ArgumentNullException(nameof(inputManager))).Input;
 
     bool subscribed;
+    GlfwTextInput? glfwText;
+
+    internal void UseGlfwText(IView window)
+    {
+        if (Silk.NET.Windowing.Glfw.GlfwWindowing.IsViewGlfw(window))
+        {
+            glfwText = new GlfwTextInput(window, state.TypeText);
+        }
+    }
 
     /// <summary>Subscribes to the connected keyboards and mice. Safe to call more than once.</summary>
     public void Initialize()
@@ -27,6 +36,7 @@ public sealed class SilkInputSource(InputManager inputManager) : IInputSource, I
         {
             keyboard.KeyDown += OnKeyDown;
             keyboard.KeyUp += OnKeyUp;
+            if (glfwText is null) { keyboard.KeyChar += OnKeyChar; }
         }
 
         foreach (var mouse in input.Mice)
@@ -76,6 +86,21 @@ public sealed class SilkInputSource(InputManager inputManager) : IInputSource, I
 
     /// <inheritdoc/>
     public float MouseScrollDelta => state.MouseScrollDelta;
+
+    /// <inheritdoc/>
+    public string TypedText => state.TypedText;
+
+    /// <inheritdoc/>
+    public ulong InputFrame => state.InputFrame;
+
+    /// <inheritdoc/>
+    public string GetClipboardText() => input.Keyboards.FirstOrDefault(static k => k.IsConnected)?.ClipboardText ?? string.Empty;
+
+    /// <inheritdoc/>
+    public void SetClipboardText(string text)
+    {
+        if (input.Keyboards.FirstOrDefault(static k => k.IsConnected) is { } keyboard) { keyboard.ClipboardText = text; }
+    }
 
     /// <inheritdoc/>
     public IReadOnlyList<int> ConnectedGamepads => state.ConnectedGamepads;
@@ -209,6 +234,7 @@ public sealed class SilkInputSource(InputManager inputManager) : IInputSource, I
         {
             keyboard.KeyDown -= OnKeyDown;
             keyboard.KeyUp -= OnKeyUp;
+            keyboard.KeyChar -= OnKeyChar;
         }
 
         foreach (var mouse in input.Mice)
@@ -226,12 +252,16 @@ public sealed class SilkInputSource(InputManager inputManager) : IInputSource, I
         }
 
         input.ConnectionChanged -= OnConnectionChanged;
+        glfwText?.Dispose();
+        glfwText = null;
         state.Clear();
     }
 
     void OnKeyDown(IKeyboard _, Key key, int __) => state.PushKeyDown(key);
 
     void OnKeyUp(IKeyboard _, Key key, int __) => state.PushKeyUp(key);
+
+    void OnKeyChar(IKeyboard _, char value) => state.TypeText(value.ToString());
 
     void OnMouseDown(IMouse _, MouseButton button) => state.PushMouseDown(button);
 

@@ -6,6 +6,43 @@ namespace Turian.Tests;
 /// </summary>
 public class BufferedInputSourceTests
 {
+    /// <summary>Text accumulates in order and lasts for one input frame.</summary>
+    [Fact]
+    public void TextAccumulatesAndClearsAtFrameBoundary()
+    {
+        var input = new BufferedInputSource();
+        input.TypeText("é");
+        input.TypeText("😀");
+        Assert.Equal("é😀", input.TypedText);
+        Assert.Equal(0UL, input.InputFrame);
+        input.NewFrame();
+        Assert.Empty(input.TypedText);
+        Assert.Equal(1UL, input.InputFrame);
+        input.TypeText("é😀");
+        input.Clear();
+        Assert.Empty(input.TypedText);
+    }
+
+    /// <summary>Clipboard providers and activity changes are optional and invoked as requested.</summary>
+    [Fact]
+    public void ClipboardAndActivityUseOptionalCallbacks()
+    {
+        var input = new BufferedInputSource();
+        Assert.Empty(input.GetClipboardText());
+        input.SetClipboardText("ignored");
+        var clipboard = "é😀";
+        var changes = new List<bool>();
+        input.ReadClipboard = () => clipboard;
+        input.WriteClipboard = value => clipboard = value;
+        input.TextInputActivityChanged = changes.Add;
+        Assert.Equal("é😀", input.GetClipboardText());
+        input.SetClipboardText("new");
+        Assert.Equal("new", clipboard);
+        input.SetTextInputActive(true);
+        input.SetTextInputActive(true);
+        input.SetTextInputActive(false);
+        Assert.Equal([true, false], changes);
+    }
     /// <summary>A press edge is reported for exactly one frame; the held state persists.</summary>
     [Fact]
     public void KeyPress_IsReportedForOneFrameOnly()

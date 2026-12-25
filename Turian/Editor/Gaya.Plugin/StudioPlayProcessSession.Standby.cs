@@ -315,6 +315,10 @@ public sealed partial class StudioPlayProcessSession
             await DisposePipeAsync().ConfigureAwait(false);
         }
         sessionId = Guid.NewGuid();
+        lock (gate)
+        {
+            clipboardWrites.Clear();
+        }
         warmedScene = null;
         generation++;
         sequence = 0;
