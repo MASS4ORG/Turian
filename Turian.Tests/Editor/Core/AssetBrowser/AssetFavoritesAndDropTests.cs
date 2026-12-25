@@ -89,6 +89,17 @@ public sealed class AssetFavoritesAndDropTests
         Assert.Single(Assert.IsType<ReferenceDragPayload>(AssetDragPayloads.Create(script, [second], [])).Entries);
     }
 
+    /// <summary>Rows ask for their payload every frame, so asking again does not list the types of every assembly again.</summary>
+    [Fact]
+    public void RepeatedPayloadsDoNotScanTheAssembliesAgain()
+    {
+        var script = new AssetEntry("/Assets/DraggedComponent.cs", false, null, "/Assets");
+        var assemblies = new[] { typeof(Component).Assembly, typeof(DraggedComponent).Assembly };
+        AssetDragPayloads.Create(script, [], assemblies);
+
+        Assert.InRange(AllocationProbe.Minimum(() => AssetDragPayloads.Create(script, [], assemblies)), 0, 1024);
+    }
+
     /// <summary>A component type a compiled script can drag into the scene tree.</summary>
     public sealed class DraggedComponent : Component;
 }
