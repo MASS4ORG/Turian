@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.16.0] - 2026-12-26
+
 - Added: global illumination, reflection probes, ambient occlusion, screen-space reflections, HDR skies, tone mapping, bloom and temporal antialiasing #51
 - Added: shadows #39
 - Fixed: assets panel redundant search
@@ -346,7 +348,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.15.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.16.0...HEAD
+[5.16.0]: https://github.com/MASS4ORG/Turian/compare/v5.15.0...v5.16.0
 [5.15.0]: https://github.com/MASS4ORG/Turian/compare/v5.14.0...v5.15.0
 [5.14.0]: https://github.com/MASS4ORG/Turian/compare/v5.13.0...v5.14.0
 [5.13.0]: https://github.com/MASS4ORG/Turian/compare/v5.12.0...v5.13.0
