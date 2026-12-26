@@ -437,6 +437,8 @@ public sealed class PlayModeService(
             {
                 Observer = editorServices.GetService<IDataAssetEventObserver>()
             })
+            .AddSubsystem(LifetimeScope.Session,
+                static scope => new AnimationSystem(scope.Services!.GetRequiredService<ISceneManager>()))
             .AddSingleton<ISessionLifetime>(_ => lifetimes!)
             .AddSingleton<IAssetLoader>(_ => new RuntimeAssetLoader(assetDatabase, () => DataAssets))
             .AddSingleton<IInputSource>(Input)

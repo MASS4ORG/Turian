@@ -4,11 +4,19 @@ namespace Gaya.Plugin.Turian;
 /// Draws a small render of the selected asset above its import settings. Resolves a provider from
 /// <see cref="AssetPreviewCatalog"/> and draws nothing for asset types without one.
 /// </summary>
-sealed class AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewCatalog catalog) : IDisposable
+sealed partial class AssetPreviewView : IDisposable
 {
     const uint previewSize = 180;
 
     readonly Node emptyRoot = new() { Name = "__AssetPreviewEmpty" };
+    readonly Vulkan vulkan;
+    readonly AssetDatabase assets;
+    readonly AssetPreviewCatalog catalog;
+    readonly StudioLocalization text;
+
+    // Set from the importer's thread; read on the next frame.
+    volatile bool reimported;
+    Node root;
 
     SceneViewerService? service;
     byte[] pixels = [];
@@ -17,6 +25,16 @@ sealed class AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewC
     AssetPreviewScene? scene;
     Guid sceneAssetId;
     Type? sceneProviderType;
+
+    public AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewCatalog catalog,
+        StudioLocalization? localization = null)
+    {
+        this.vulkan = vulkan;
+        this.assets = assets;
+        this.catalog = catalog;
+        text = localization ?? new StudioLocalization();
+        root = emptyRoot;
+    }
 
     /// <summary>Draws the preview for <paramref name="asset"/>, or nothing when no provider matches.</summary>
     public void Draw(Gui gui, Asset? asset)
@@ -29,21 +47,32 @@ sealed class AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewC
             return;
         }
 
-        using (gui.Node(previewSize, previewSize, "inspector/asset/preview").Enter())
+        // Built in the first pass, so both passes lay out the same controls.
+        if (gui.Pass == Pass.Pass1Build)
         {
-            if (gui.Pass != Pass.Pass2Render)
-            {
-                return;
-            }
-
             if (!EnsureService())
             {
                 return;
             }
 
-            var rect = gui.CurrentNode.Rect;
-            Render(gui, rect, asset, provider, gui.Time.DeltaTime);
+            root = SceneRoot(asset, provider);
         }
+
+        if (service is null)
+        {
+            return;
+        }
+
+        using (gui.Node(previewSize, previewSize, "inspector/asset/preview").Enter())
+        {
+            if (gui.Pass == Pass.Pass2Render)
+            {
+                Advance(gui);
+                Render(gui, gui.CurrentNode.Rect, asset, provider, gui.Time.DeltaTime);
+            }
+        }
+
+        DrawPlayback(gui);
     }
 
     bool EnsureService()
@@ -56,6 +85,7 @@ sealed class AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewC
         try
         {
             service = new SceneViewerService(vulkan, assets, previewSize, previewSize) { ClearColor = Vector4.Zero };
+            assets.AssetReimported += OnReimported;
             return true;
         }
         catch (Exception)
@@ -72,7 +102,7 @@ sealed class AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewC
             ? textureProvider.GetPreviewTexture(asset, vulkan, assets)
             : null;
 
-        svc.Render(SceneRoot(asset, provider), deltaTime);
+        svc.Render(root, deltaTime);
 
         if (pixels.Length != svc.Width * svc.Height * 4)
         {
@@ -93,19 +123,34 @@ sealed class AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewC
     {
         if (provider is not IScenePreviewProvider sceneProvider)
         {
+            playback = null;
+            sceneAssetId = Guid.Empty;
             return emptyRoot;
         }
 
-        if (sceneAssetId != asset.Id || sceneProviderType != provider.GetType())
+        if (reimported || sceneAssetId != asset.Id || sceneProviderType != provider.GetType())
         {
+            reimported = false;
             scene?.OwnedResources?.Dispose();
-            scene = sceneProvider.BuildPreview(asset, vulkan, assets);
-            AssetPreviewServices.Initialize(scene.Value, vulkan, assets);
+            var built = sceneProvider.BuildPreview(asset, vulkan, assets);
+            AssetPreviewServices.Initialize(built, vulkan, assets);
+            scene = built;
             sceneAssetId = asset.Id;
             sceneProviderType = provider.GetType();
-            service!.FrameBounds(scene.Value.Bounds);
+            playback = asset is ModelAsset ? ModelAnimationPreview.Create(built.Root, assets, asset.Id) : null;
+            pendingClip = null;
+            PreviewFraming.Frame(service!, built);
         }
+
         return scene!.Value.Root;
+    }
+
+    void OnReimported(Guid assetId)
+    {
+        if (assetId == sceneAssetId)
+        {
+            reimported = true;
+        }
     }
 
     /// <summary>
@@ -135,6 +180,11 @@ sealed class AssetPreviewView(Vulkan vulkan, AssetDatabase assets, AssetPreviewC
     /// <inheritdoc/>
     public void Dispose()
     {
+        if (service is not null)
+        {
+            assets.AssetReimported -= OnReimported;
+        }
+
         scene?.OwnedResources?.Dispose();
         frame?.Dispose();
         service?.Dispose();

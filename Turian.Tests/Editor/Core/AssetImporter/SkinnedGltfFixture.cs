@@ -1,0 +1,125 @@
+using System.Runtime.InteropServices;
+
+namespace Turian.Tests;
+
+/// <summary>Writes a tiny rigged glb: a root joint, a child joint, one skinned triangle and one clip.</summary>
+static class SkinnedGltfFixture
+{
+    /// <summary>
+    /// Writes the glb. Without <paramref name="withMesh"/> it holds only the joints and the clip, as an
+    /// animation-only file does.
+    /// </summary>
+    internal static void Save(string path, bool withMesh = true)
+    {
+        var binary = new MemoryStream();
+        List<object> views = [];
+        List<object> accessors = [];
+
+        int Add<T>(T[] data, int componentType, string type, int count) where T : unmanaged
+        {
+            var bytes = MemoryMarshal.AsBytes(data.AsSpan());
+            views.Add(new { buffer = 0, byteOffset = (int)binary.Length, byteLength = bytes.Length });
+            binary.Write(bytes);
+            binary.Write(new byte[(4 - (bytes.Length % 4)) % 4]);
+            accessors.Add(new
+            {
+                bufferView = views.Count - 1,
+                componentType,
+                count,
+                type,
+                min = type == "VEC3" ? new float[] { 0, 0, 0 } : null,
+                max = type == "VEC3" ? new float[] { 1, 2, 0 } : null,
+            });
+            return accessors.Count - 1;
+        }
+
+        var position = Add<float>([0, 1, 0, 1, 1, 0, 0, 2, 0], 5126, "VEC3", 3);
+        var joints = Add<byte>([0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 5121, "VEC4", 3);
+        var weights = Add<float>([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 5126, "VEC4", 3);
+        var indices = Add<uint>([0, 1, 2], 5125, "SCALAR", 3);
+        var inverseBinds = Add<float>(
+            [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1],
+            5126, "MAT4", 2);
+        var times = Add([0.5f, 1f, 1.5f], 5126, "SCALAR", 3);
+        // Linear: the middle key is exactly between the outer ones, so reduction drops it.
+        var translation = Add<float>([0, 1, 0, 1, 1, 0, 2, 1, 0], 5126, "VEC3", 3);
+        // Step orientation in normalized shorts.
+        var rotation = Add<short>([0, 0, 0, 32767, 0, 0, 23170, 23170, 0, 0, 32767, 0], 5122, "VEC4", 3);
+        // Cubic spline: in-tangent, value, out-tangent for each key.
+        var scale = Add<float>(
+            [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0], 5126, "VEC3", 9);
+        // Equal to the root's rest position, so the track is dropped.
+        var still = Add<float>([0, 0, 0, 0, 0, 0, 0, 0, 0], 5126, "VEC3", 3);
+        var root = JsonSerializer.SerializeToNode(accessors[rotation])!;
+        root["normalized"] = true;
+        accessors[rotation] = root;
+
+        var document = new Dictionary<string, object>
+        {
+            ["asset"] = new { version = "2.0" },
+            ["buffers"] = new[] { new { byteLength = (int)binary.Length } },
+            ["bufferViews"] = views,
+            ["accessors"] = accessors,
+            ["scene"] = 0,
+            ["scenes"] = new[] { new { nodes = withMesh ? new[] { 0, 2 } : [0] } },
+            ["nodes"] = new object[]
+            {
+                new { name = "Root", children = new[] { 1 } },
+                new { name = "Tip", translation = new[] { 0, 1, 0 } },
+                withMesh ? new { name = "Body", mesh = 0, skin = 0 } : new { name = "Unused" },
+            },
+            ["animations"] = new[]
+            {
+                new
+                {
+                    name = "Wave",
+                    samplers = new object[]
+                    {
+                        new { input = times, output = translation },
+                        new { input = times, output = rotation, interpolation = "STEP" },
+                        new { input = times, output = scale, interpolation = "CUBICSPLINE" },
+                        new { input = times, output = still },
+                    },
+                    channels = new[]
+                        {
+                            (0, 1, "translation"), (1, 1, "rotation"), (2, 1, "scale"), (3, 0, "translation"),
+                        }
+                        .Select(static c => new { sampler = c.Item1, target = new { node = c.Item2, path = c.Item3 } })
+                        .ToArray(),
+                },
+            },
+        };
+        if (withMesh)
+        {
+            document["meshes"] = new[]
+            {
+                new
+                {
+                    primitives = new[]
+                    {
+                        new
+                        {
+                            attributes = new { POSITION = position, JOINTS_0 = joints, WEIGHTS_0 = weights },
+                            indices,
+                        },
+                    },
+                },
+            };
+            document["skins"] = new[] { new { joints = new[] { 0, 1 }, inverseBindMatrices = inverseBinds } };
+        }
+
+        var text = JsonSerializer.SerializeToUtf8Bytes(document);
+        var padded = (text.Length + 3) & ~3;
+        using var writer = new BinaryWriter(File.Create(path));
+        writer.Write(0x46546c67u);
+        writer.Write(2u);
+        writer.Write((uint)(28 + padded + binary.Length));
+        writer.Write((uint)padded);
+        writer.Write(0x4e4f534au);
+        writer.Write(text);
+        writer.Write(Enumerable.Repeat((byte)' ', padded - text.Length).ToArray());
+        writer.Write((uint)binary.Length);
+        writer.Write(0x004e4942u);
+        writer.Write(binary.ToArray());
+    }
+}

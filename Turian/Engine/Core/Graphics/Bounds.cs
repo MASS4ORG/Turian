@@ -11,9 +11,8 @@ public readonly record struct Bounds(Vector3 Min, Vector3 Max)
     /// A box with an inverted range, so the first <see cref="Encapsulate(Vector3)"/>
     /// call collapses it onto that point.
     /// </summary>
-    public static Bounds Empty { get; } = new(
-        new Vector3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity),
-        new Vector3(float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity));
+    /// <remarks>The corners are finite, and so is their difference, because JSON cannot store infinity.</remarks>
+    public static Bounds Empty { get; } = new(new Vector3(float.MaxValue / 2), new Vector3(float.MinValue / 2));
 
     /// <summary>Gets a value indicating whether the box covers no volume because no point was added.</summary>
     public bool IsEmpty => Min.X > Max.X || Min.Y > Max.Y || Min.Z > Max.Z;

@@ -245,6 +245,16 @@
             "state": "translated"
         },
         {
+            "key": "Animation clip",
+            "source": "Animation clip",
+            "translation": "动画剪辑"
+        },
+        {
+            "key": "Animation time",
+            "source": "Animation time",
+            "translation": "动画时间"
+        },
+        {
             "key": "Appearance",
             "source": "Appearance",
             "translation": "外观",
@@ -6864,6 +6874,11 @@
             "source": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "translation": "{0, plural, other {移除 # 个旧下载}}",
             "state": "translated"
+        },
+        {
+            "key": "{0} / {1} s",
+            "source": "{0} / {1} s",
+            "translation": "{0} / {1} s"
         },
         {
             "key": "{0} (+{1} more, see the log)",

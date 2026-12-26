@@ -27,12 +27,23 @@ public static partial class GltfModelReader
         }
 
         var builder = new ModelBuilder { Vertices = new Vertex[vertexCount], Indices = new uint[indexCount] };
+        if (primitives.Exists(IsSkinned))
+        {
+            builder.SkinVertices = new SkinVertex[vertexCount];
+        }
+
         var vertexStart = 0;
         var indexStart = 0;
         foreach (var primitive in primitives)
         {
             var count = ReadVertices(root, primitive.GetProperty("attributes"), buffers,
                 builder.Vertices.AsSpan(vertexStart), out var bounds);
+            if (IsSkinned(primitive))
+            {
+                ReadSkin(root, primitive.GetProperty("attributes"), buffers,
+                    builder.SkinVertices.AsSpan(vertexStart, count));
+            }
+
             var indices = ReadIndices(root, primitive, buffers, builder.Indices.AsSpan(indexStart), vertexStart, count);
             int? material = primitive.TryGetProperty("material", out var value) ? value.GetInt32() : null;
             if (indices > 0)

@@ -211,6 +211,16 @@
             "translation": "Um plugin do editor de {Assembly} falhou ao desativar"
         },
         {
+            "key": "Animation clip",
+            "source": "Animation clip",
+            "translation": "Clipe de animação"
+        },
+        {
+            "key": "Animation time",
+            "source": "Animation time",
+            "translation": "Tempo da animação"
+        },
+        {
             "key": "Appearance",
             "source": "Appearance",
             "translation": "Aparência"
@@ -5931,6 +5941,11 @@
             "key": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "source": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "translation": "{0, plural, one {Remover # download antigo} other {Remover # downloads antigos}}"
+        },
+        {
+            "key": "{0} / {1} s",
+            "source": "{0} / {1} s",
+            "translation": "{0} / {1} s"
         },
         {
             "key": "{0} (+{1} more, see the log)",

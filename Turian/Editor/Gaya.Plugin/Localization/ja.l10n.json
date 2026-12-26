@@ -245,6 +245,16 @@
             "state": "translated"
         },
         {
+            "key": "Animation clip",
+            "source": "Animation clip",
+            "translation": "アニメーションクリップ"
+        },
+        {
+            "key": "Animation time",
+            "source": "Animation time",
+            "translation": "アニメーション時間"
+        },
+        {
             "key": "Appearance",
             "source": "Appearance",
             "translation": "外観",
@@ -6864,6 +6874,11 @@
             "source": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "translation": "{0, plural, other {古いダウンロードを#件削除}}",
             "state": "translated"
+        },
+        {
+            "key": "{0} / {1} s",
+            "source": "{0} / {1} s",
+            "translation": "{0} / {1} s"
         },
         {
             "key": "{0} (+{1} more, see the log)",

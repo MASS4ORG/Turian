@@ -24,6 +24,15 @@ public abstract class Model : IDisposable
         Bounds = SubMeshes.Aggregate(Bounds.Empty, static (bounds, sub) => bounds.Encapsulate(sub.Bounds));
     }
 
+    /// <summary>Shares the submesh layout and bounds of <paramref name="source"/>, for another view of its geometry.</summary>
+    /// <param name="source">The model viewed.</param>
+    protected Model(Model source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        SubMeshes = source.SubMeshes;
+        Bounds = source.Bounds;
+    }
+
     /// <summary>Releases the backend resources held by the model.</summary>
     public void Dispose()
     {

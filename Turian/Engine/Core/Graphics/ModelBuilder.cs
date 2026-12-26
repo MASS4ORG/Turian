@@ -23,10 +23,17 @@ public struct ModelBuilder
     public List<SubMesh> SubMeshes { get; set; }
 
     /// <summary>
+    /// Gets or sets the joint influences of each vertex, parallel to <see cref="Vertices"/>. Empty for a model
+    /// without skinned geometry; a rigid vertex of a skinned model has zero weights.
+    /// </summary>
+    public SkinVertex[] SkinVertices { get; set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ModelBuilder"/> struct.
     /// </summary>
     public ModelBuilder()
     {
+        SkinVertices = [];
         Vertices = [];
         Indices = [];
         SubMeshes = [];

@@ -6,11 +6,10 @@ namespace Turian.Engine.Core;
 public class VulkanModel : Model
 {
     readonly Vulkan vulkan;
-    Buffer vertexBuffer = null!;
-    readonly uint vertexCount;
+    readonly Buffer vertexBuffer;
     readonly bool hasIndexBuffer;
-    Buffer indexBuffer = null!;
-    readonly uint indexCount;
+    readonly bool ownsIndexBuffer;
+    readonly Buffer indexBuffer = null!;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VulkanModel"/> class.
@@ -20,71 +19,108 @@ public class VulkanModel : Model
     public VulkanModel(Vulkan vulkan, ModelBuilder builder) : base(builder)
     {
         this.vulkan = vulkan;
-        vertexCount = (uint)builder.Vertices.Length;
-        CreateVertexBuffers(builder.Vertices);
-        indexCount = (uint)builder.Indices.Length;
-        if (indexCount > 0)
+        VertexCount = (uint)builder.Vertices.Length;
+        var skinned = builder.SkinVertices is { Length: > 0 } skin && skin.Length == builder.Vertices.Length;
+        var usage = BufferUsageFlags.VertexBufferBit;
+        if (skinned)
+        {
+            usage |= BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferSrcBit;
+        }
+
+        vertexBuffer = Upload(builder.Vertices, usage);
+        if (builder.Indices.Length > 0)
         {
             hasIndexBuffer = true;
-            CreateIndexBuffers(builder.Indices);
+            ownsIndexBuffer = true;
+            indexBuffer = Upload(builder.Indices, BufferUsageFlags.IndexBufferBit);
         }
+
+        if (skinned)
+        {
+            SkinBuffer = Upload(builder.SkinVertices, BufferUsageFlags.StorageBufferBit);
+            SkinRanges = VertexRanges(builder.Indices);
+        }
+    }
+
+    /// <summary>
+    /// Views <paramref name="source"/> with other vertices: its submeshes and index buffer, drawn from
+    /// <paramref name="vertices"/>, which this view owns.
+    /// </summary>
+    /// <param name="source">The model viewed; it must outlive the view.</param>
+    /// <param name="vertices">A vertex buffer with the source's vertex count.</param>
+    internal VulkanModel(VulkanModel source, Buffer vertices) : base(source)
+    {
+        vulkan = source.vulkan;
+        VertexCount = source.VertexCount;
+        vertexBuffer = vertices;
+        hasIndexBuffer = source.hasIndexBuffer;
+        indexBuffer = source.indexBuffer;
     }
 
     /// <summary>Whether draws use the index buffer, which decides the indirect command layout.</summary>
     public bool IsIndexed => hasIndexBuffer;
 
-    void CreateVertexBuffers(Vertex[] vertices)
+    /// <summary>The number of vertices in the vertex buffer.</summary>
+    internal uint VertexCount { get; }
+
+    /// <summary>The vertex buffer; a storage buffer too when the model is skinned.</summary>
+    internal Buffer VertexBuffer => vertexBuffer;
+
+    /// <summary>The joint influences of each vertex, or null for a model without skinned geometry.</summary>
+    internal Buffer? SkinBuffer { get; }
+
+    /// <summary>The first and one-past-last vertex each submesh reads; empty without <see cref="SkinBuffer"/>.</summary>
+    internal (uint First, uint End)[] SkinRanges { get; } = [];
+
+    (uint First, uint End)[] VertexRanges(uint[] indices)
     {
-        var instanceSize = (ulong)Vertex.SizeOf();
-        var bufferSize = instanceSize * (ulong)vertices.Length;
+        var ranges = new (uint First, uint End)[SubMeshes.Count];
+        for (var i = 0; i < ranges.Length; i++)
+        {
+            var sub = SubMeshes[i];
+            var range = (First: sub.IndexStart, End: sub.IndexStart + sub.IndexCount);
+            if (indices.Length > 0)
+            {
+                range = (uint.MaxValue, 0);
+                foreach (var index in indices.AsSpan((int)sub.IndexStart, (int)sub.IndexCount))
+                {
+                    range = (Math.Min(range.First, index), Math.Max(range.End, index + 1));
+                }
+            }
 
-        using Buffer stagingBuffer =
-            new(
-                vulkan,
-                instanceSize,
-                vertexCount,
-                BufferUsageFlags.TransferSrcBit,
-                MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit
-            );
-        _ = stagingBuffer.Map();
-        stagingBuffer.WriteToBuffer(vertices);
+            ranges[i] = range;
+        }
 
-        vertexBuffer = new(
-            vulkan,
-            instanceSize,
-            vertexCount,
-            BufferUsageFlags.VertexBufferBit | BufferUsageFlags.TransferDstBit,
-            MemoryPropertyFlags.DeviceLocalBit
-        );
-
-        vulkan.Device.CopyBuffer(stagingBuffer.VkBuffer, vertexBuffer.VkBuffer, bufferSize);
+        return ranges;
     }
 
-    void CreateIndexBuffers(uint[] indices)
+    Buffer Upload<T>(T[] data, BufferUsageFlags usage)
+        where T : unmanaged
     {
-        var instanceSize = (ulong)Unsafe.SizeOf<uint>();
-        var bufferSize = instanceSize * (ulong)indices.Length;
+        var instanceSize = (ulong)Unsafe.SizeOf<T>();
+        var count = (uint)data.Length;
 
         using Buffer stagingBuffer =
             new(
                 vulkan,
                 instanceSize,
-                indexCount,
+                count,
                 BufferUsageFlags.TransferSrcBit,
                 MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit
             );
         _ = stagingBuffer.Map();
-        stagingBuffer.WriteToBuffer(indices);
+        stagingBuffer.WriteToBuffer(data);
 
-        indexBuffer = new(
+        Buffer buffer = new(
             vulkan,
             instanceSize,
-            indexCount,
-            BufferUsageFlags.IndexBufferBit | BufferUsageFlags.TransferDstBit,
+            count,
+            usage | BufferUsageFlags.TransferDstBit,
             MemoryPropertyFlags.DeviceLocalBit
         );
 
-        vulkan.Device.CopyBuffer(stagingBuffer.VkBuffer, indexBuffer.VkBuffer, bufferSize);
+        vulkan.Device.CopyBuffer(stagingBuffer.VkBuffer, buffer.VkBuffer, instanceSize * count);
+        return buffer;
     }
 
     /// <summary>
@@ -161,7 +197,8 @@ public class VulkanModel : Model
         }
 
         vertexBuffer.Dispose();
-        if (hasIndexBuffer)
+        SkinBuffer?.Dispose();
+        if (ownsIndexBuffer)
         {
             indexBuffer.Dispose();
         }

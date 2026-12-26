@@ -47,7 +47,7 @@ public sealed partial class FbxModelImporter
     {
         var api = AssimpModelConverter.Api;
         var started = ImportTiming.Begin();
-        var scene = api.ImportFile(filePath, AssimpModelConverter.PostProcessFlags);
+        var scene = Load(api, filePath);
         ImportTiming.End("fbx.assimp_load", started);
         if (scene is null)
         {
@@ -89,7 +89,16 @@ public sealed partial class FbxModelImporter
         var meshes = new List<FbxMeshInfo>();
         uint subMeshCount = 0;
         var root = BuildNode(scene, scene->MRootNode, meshes, ref subMeshCount);
-        return new FbxImport(meshes, subMeshCount, materials, textures.Paths, textures.Srgb, textures.GreenFlipped, root, []);
+        FbxRig? rig = null;
+        if (IsRigged(scene))
+        {
+            // Assimp puts the axis conversion on its root, so the model gets a root of its own above it.
+            root = new FbxNodeInfo(string.Empty, Vector3.Zero, Quaternion.Identity, Vector3.One, -1, [root]);
+            rig = BuildRig(scene, root, meshes);
+        }
+
+        return new FbxImport(
+            meshes, subMeshCount, materials, textures.Paths, textures.Srgb, textures.GreenFlipped, root, [], rig);
     }
 
     /// <summary>
@@ -169,6 +178,7 @@ public sealed partial class FbxModelImporter
         List<FbxMeshInfo> meshes, ref uint subMeshCount)
     {
         var meshIndex = -1;
+        List<int> sceneMeshes = [];
         var start = subMeshCount;
         var bounds = Bounds.Empty;
         for (uint i = 0; i < node->MNumMeshes; i++)
@@ -182,12 +192,13 @@ public sealed partial class FbxModelImporter
             var min = mesh->MAABB.Min;
             var max = mesh->MAABB.Max;
             bounds = bounds.Encapsulate(new Bounds(new Vector3(min.X, min.Y, min.Z), new Vector3(max.X, max.Y, max.Z)));
+            sceneMeshes.Add((int)node->MMeshes[i]);
             subMeshCount++;
         }
         if (subMeshCount > start)
         {
             meshIndex = meshes.Count;
-            meshes.Add(new FbxMeshInfo(start, subMeshCount - start, bounds));
+            meshes.Add(new FbxMeshInfo(start, subMeshCount - start, bounds, sceneMeshes));
         }
         var children = new List<FbxNodeInfo>((int)node->MNumChildren);
         for (uint i = 0; i < node->MNumChildren; i++)
@@ -226,9 +237,10 @@ public sealed partial class FbxModelImporter
         IReadOnlySet<int> SrgbTextures,
         IReadOnlySet<int> GreenFlippedTextures,
         FbxNodeInfo Root,
-        IReadOnlyList<AlphaMode?> TextureAlpha);
+        IReadOnlyList<AlphaMode?> TextureAlpha,
+        FbxRig? Rig);
 
-    sealed record FbxMeshInfo(uint SubMeshStart, uint SubMeshCount, Bounds Bounds);
+    sealed record FbxMeshInfo(uint SubMeshStart, uint SubMeshCount, Bounds Bounds, IReadOnlyList<int> SceneMeshes);
 
     sealed record FbxMaterialInfo(
         int BaseColor,

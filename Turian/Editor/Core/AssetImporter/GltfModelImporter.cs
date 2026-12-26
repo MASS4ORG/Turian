@@ -16,7 +16,7 @@ public partial class GltfModelImporter : IAssetImporter
 
     /// <inheritdoc/>
     /// <remarks>Source geometry is retained unchanged and external buffers are addressable child assets.</remarks>
-    public int Version => 6;
+    public int Version => 7;
 
     /// <inheritdoc/>
     public bool IsValid(string filePath)
@@ -128,6 +128,11 @@ public partial class GltfModelImporter : IAssetImporter
         if (child.RelativePath.Contains("#buffer:", StringComparison.Ordinal))
         {
             return LoadExternalBuffer(filePath, child.RelativePath);
+        }
+
+        if (child is AnimationClipAsset clip)
+        {
+            return ModelAnimationAssets.Bytes(clip);
         }
 
         if (child is not TextureAsset texture)

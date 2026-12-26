@@ -106,7 +106,9 @@ public partial class StandardRenderSystem : IRenderSystem
 
         CullingStats = default;
         retired.NextFrame();
+        skinning?.BeginFrame();
         BuildDraws(view);
+        skinning?.ReleaseUnseen();
         var stats = CullingStats;
         batches.Prepare(renderList.InstancedModels, UseFrustumCulling ? frustumPlanes : [], ref stats);
         CullingStats = stats;
@@ -118,6 +120,7 @@ public partial class StandardRenderSystem : IRenderSystem
     public void RecordBeforeRenderPass(FrameInfo frameInfo)
     {
         batches.Upload(frameInfo.CommandBuffer, frameInfo.FrameIndex);
+        skinning?.Record(frameInfo.CommandBuffer, frameInfo.FrameIndex);
 
         // Indirect commands start at their own instance; without that feature the CPU-culled draws stay direct.
         if (!UseOcclusionCulling || !vulkan.Device.SupportsDrawIndirectFirstInstance
@@ -236,14 +239,17 @@ public partial class StandardRenderSystem : IRenderSystem
 
         cached.Update(model, global, start, Math.Max(0, last - start));
         var modelAssetId = component.ModelAssetId;
+        var skinned = Skin(component, ref model, cached.ModelMatrix, start, last, out var posed);
         if (!ReferenceEquals(order.Model, model))
         {
             order.Model = model;
             order.ModelOrder = renderList.OrderOf(model);
         }
+        var submitted = renderList.Draws.Count;
         for (var i = start; i < last; i++)
         {
-            if (UseFrustumCulling && !GeometryUtility.TestPlanesAabb(frustumPlanes, cached.Bounds[i - start]))
+            var bounds = posed.IsEmpty ? cached.Bounds[i - start] : posed;
+            if (UseFrustumCulling && !GeometryUtility.TestPlanesAabb(frustumPlanes, bounds))
             {
                 CullingStats = CullingStats with { Culled = CullingStats.Culled + 1 };
                 continue;
@@ -255,10 +261,15 @@ public partial class StandardRenderSystem : IRenderSystem
                 overrideReference);
             var key = RenderList.SortKey(order.MaterialOrder, order.ModelOrder);
             var blended = material.Blended;
-            var depth = blended ? Vector3.Transform(cached.Bounds[i - start].Center, view).Z : 0f;
+            var depth = blended ? Vector3.Transform(bounds.Center, view).Z : 0f;
             renderList.Draws.Add(new DrawItem(model, i, material, cached.ModelMatrix, cached.NormalMatrix, key,
-                renderList.Draws.Count, cached.Bounds[i - start], component.Node!.RenderLayer, component.Color,
+                renderList.Draws.Count, bounds, component.Node!.RenderLayer, component.Color,
                 component.CustomData, blended, depth, order.PipelineOrder));
+        }
+
+        if (skinned is not null && renderList.Draws.Count > submitted)
+        {
+            skinning!.Visible.Add(skinned);
         }
     }
 
@@ -414,6 +425,7 @@ public partial class StandardRenderSystem : IRenderSystem
         renderList.Reset();
         occlusion?.Dispose();
         batches.Dispose();
+        skinning?.Dispose();
         foreach (var instances in frameInstances)
         {
             instances?.Dispose();

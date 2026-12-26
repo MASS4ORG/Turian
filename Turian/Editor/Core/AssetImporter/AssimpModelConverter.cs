@@ -66,6 +66,7 @@ public static partial class AssimpModelConverter
         | PostProcessSteps.CalculateTangentSpace
         | PostProcessSteps.GenerateSmoothNormals
         | PostProcessSteps.JoinIdenticalVertices
+        | PostProcessSteps.LimitBoneWeights
         | PostProcessSteps.GenerateBoundingBoxes);
 
     static readonly Lazy<AssimpApi> Assimp =

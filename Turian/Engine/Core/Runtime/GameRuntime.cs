@@ -195,6 +195,8 @@ public sealed class GameRuntime : IDisposable
             .AddSingleton<ISceneManager>(Scenes)
             .AddSingleton(loader)
             .AddSubsystem(LifetimeScope.Session, static _ => new DataAssetSession())
+            .AddSubsystem(LifetimeScope.Session,
+                static scope => new AnimationSystem(scope.Services!.GetRequiredService<ISceneManager>()))
             .AddSingleton<ISessionLifetime>(_ => Lifetimes)
             .AddSingleton(clock)
             .AddSingleton<GameLoopScheduler>()
