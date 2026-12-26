@@ -5,6 +5,12 @@ public sealed class UserCodeTypeManifestTests : IDisposable
 {
     sealed class PrecastStandIn : IdObject;
 
+    sealed class GenericStandIn<T> : IdObject
+    {
+        /// <summary>The value.</summary>
+        public T? Value { get; init; }
+    }
+
     readonly string directory = Directory.CreateTempSubdirectory("turian-usercode-manifest-").FullName;
 
     /// <inheritdoc />
@@ -46,6 +52,23 @@ public sealed class UserCodeTypeManifestTests : IDisposable
         Assert.False(TypeRegistry.TryGetType(unnamedId, out _));
         Assert.False(TypeRegistry.TryGetType(unloadedId, out _));
         Assert.Equal(2, logger.Warnings);
+    }
+
+    /// <summary>A generic script class, which the manifest lists without its arity, has nothing to register or report.</summary>
+    [Fact]
+    public void GenericClassesAreSkippedQuietly()
+    {
+        var name = typeof(GenericStandIn<>).FullName!;
+        var assembly = Path.Combine(directory, "game.dll");
+        UserCodeTypeManifest.Save(new UserCodeTypeManifest
+        {
+            Types = [new UserCodeTypeEntry { FullyQualifiedName = name[..name.IndexOf('`')], TypeId = Guid.NewGuid() }],
+        }, assembly);
+        var logger = new WarningLogger();
+
+        UserCodeTypeManifest.RegisterFromManifest(assembly, [typeof(GenericStandIn<>).Assembly], logger);
+
+        Assert.Equal(0, logger.Warnings);
     }
 
     sealed class WarningLogger : ILogger

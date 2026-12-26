@@ -8,6 +8,32 @@ public sealed partial class AssetImporter
     // Types whose missing-type warning is already logged; each unknown type warns once per importer.
     readonly HashSet<string> warnedUnavailableTypes = new(StringComparer.Ordinal);
 
+    // Whether the user code is still to be compiled, so a missing type is expected and not reported.
+    bool userTypesPending;
+
+    /// <summary>
+    /// Keeps missing types out of the log until <see cref="UserTypesSettled"/>: a project opens with a scan that runs
+    /// before its scripts, and the bricks compiled with them, exist.
+    /// </summary>
+    public void ExpectUserTypes()
+    {
+        lock (syncRoot)
+        {
+            userTypesPending = true;
+        }
+    }
+
+    /// <summary>Tries the assets still waiting for their type once more and reports the types that are missing.</summary>
+    public void UserTypesSettled()
+    {
+        lock (syncRoot)
+        {
+            userTypesPending = false;
+        }
+
+        _ = ImportDeferredAssets();
+    }
+
     /// <summary>
     /// Whether a failure means the meta's type cannot be resolved or loaded right now, as opposed to the meta being
     /// malformed: an unknown type id, or an assembly, type or initializer that fails to load, anywhere in the chain.

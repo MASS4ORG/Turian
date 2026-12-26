@@ -62,6 +62,24 @@ public sealed class MissingTypeMetaTests : IDisposable
         Assert.Equal(original, File.ReadAllText(meta));
     }
 
+    /// <summary>A type the scripts still have to bring is not reported until they are compiled, and then once.</summary>
+    [Fact]
+    public void MissingTypesAreReportedOnlyOnceTheScriptsSettled()
+    {
+        var asset = Path.Combine(project, "Assets", "panel.ui");
+        File.WriteAllText(asset, "a");
+        File.WriteAllText($"{asset}.meta", $$"""{ "__TypeId": "{{Guid.NewGuid()}}", "Id": "{{Guid.NewGuid()}}" }""");
+        using var logs = new CapturingLogFactory();
+        using var importer = new AssetImporter(logs.CreateLogger("Import"), new AssetDatabase(), new SettingsService());
+
+        importer.ExpectUserTypes();
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        Assert.Empty(logs.At(LogLevel.Warning));
+
+        importer.UserTypesSettled();
+        Assert.Contains("panel.ui", Assert.Single(logs.At(LogLevel.Warning)), StringComparison.Ordinal);
+    }
+
     /// <summary>Only a meta that cannot be parsed is replaced.</summary>
     [Fact]
     public void ScanReplacesMalformedMetas()

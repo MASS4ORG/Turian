@@ -597,6 +597,11 @@ public sealed class AssetFileSystem(SettingsService settingsService, AssetImport
 
                 Asset? meta = null;
                 try { meta = Asset.Load(file.FullName); }
+                catch (Exception ex) when (AssetImporter.IsUnavailableType(ex))
+                {
+                    // The importer reports the missing type, once.
+                    Log.Logger.LogDebug("The type of meta {Path} is not loaded", file.FullName);
+                }
                 catch (Exception ex) { Log.Logger.LogWarning(ex, "Skipping malformed meta {Path}", file.FullName); }
 
                 result.Add(new AssetEntry(assetPath, IsDirectory: false, AssetMetadata: meta, ParentPath: parentPath));

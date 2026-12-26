@@ -87,13 +87,20 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         ReloadSettings();
 
         RestoreAssetCatalog(services.GetRequiredService<AssetDatabase>(), Settings!, progress);
-        services.GetRequiredService<AssetImporter>().StartMonitoring(progress);
+        var importer = services.GetRequiredService<AssetImporter>();
+        importer.ExpectUserTypes();
         bool compiled;
-        using (var phase = progress.BeginChild(BackgroundTaskKind.Compile, L("Compiling scripts")))
+        try
         {
+            importer.StartMonitoring(progress);
+            using var phase = progress.BeginChild(BackgroundTaskKind.Compile, L("Compiling scripts"));
             // A recovered start leaves the scripts off until the user fixes them (see RecoveredStart).
             compiled = services.GetService<RecoveredStart>() is null && CompileUserScripts();
             phase.Finish(compiled);
+        }
+        finally
+        {
+            importer.UserTypesSettled();
         }
 
         using (progress.BeginChild(BackgroundTaskKind.Scan, L("Starting file monitoring")))

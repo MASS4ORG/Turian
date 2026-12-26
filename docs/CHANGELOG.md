@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Added: skeletal animation, GPU skinning, cross-fades and humanoid retargeting #49
 - Added: animation preview inspector #49
+- Fixed: metas of files removed while Studio was closed
+- Fixed: false missing-type warnings while a project opens
 
 ## [5.15.0] - 2026-12-25
 

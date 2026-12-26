@@ -306,6 +306,34 @@ public sealed partial class AssetImporter
         return HasIgnoredExtension(assetPath) || (!IsUnderAssetsRoot(assetPath) && PackageRootOf(assetPath) is null);
     }
 
+    /// <summary>
+    /// Moves metas whose source is gone into the project's trash: the file left while nothing watched the folder, so no
+    /// deletion was seen. Script metas stay, because scenes store components by the id in them.
+    /// </summary>
+    void TrashOrphanedMetas(string folderPath)
+    {
+        foreach (var metaPath in Directory.GetFiles(folderPath, "*.meta", SearchOption.AllDirectories))
+        {
+            var sourcePath = GetAssetPathFromMeta(metaPath);
+            if (Path.Exists(sourcePath) || ShouldIgnorePath(sourcePath) || PackageRootOf(sourcePath) is { ReadOnly: true })
+            {
+                continue;
+            }
+
+            CleanupImportedArtifactsForMetaPath(metaPath);
+            try
+            {
+                var trash = Directory.CreateDirectory(Path.Combine(cacheRootPath!, "Trash", Guid.NewGuid().ToString("N")));
+                File.Move(metaPath, Path.Combine(trash.FullName, Path.GetFileName(metaPath)));
+                logger.LogInformation("Moved {MetaFilePath} to the trash, because its asset is gone", DisplayPath(metaPath));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Failed to remove asset meta file {MetaFilePath}", DisplayPath(metaPath));
+            }
+        }
+    }
+
     void DeleteMetaFile(string metaPath)
     {
         if (!File.Exists(metaPath))

@@ -329,6 +329,7 @@ public sealed partial class AssetImporter : IDisposable
             using (var phase = progress.BeginChild(BackgroundTaskKind.Scan, L("Checking assets")))
             {
                 ImportFiles(files, phase, force);
+                TrashOrphanedMetas(folderPath);
             }
 
             // The batch stays open here: a model reconfiguring its textures reimports them, and an
