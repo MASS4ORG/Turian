@@ -21,6 +21,10 @@ public partial class AnimationClipAsset : Asset
     [JsonIgnore]
     public AnimationTrack[] Tracks { get; set; } = [];
 
+    /// <summary>Gets or sets the animated morph target weights; a target without a track keeps its default.</summary>
+    [JsonIgnore]
+    public MorphTrack[] MorphTracks { get; set; } = [];
+
     /// <summary>Gets or sets the key times in seconds of every track, ascending within each track.</summary>
     [JsonIgnore]
     public float[] Times { get; set; } = [];

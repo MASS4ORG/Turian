@@ -1,12 +1,13 @@
 namespace Turian.Engine.Core;
 
 /// <summary>
-/// The compute pass that poses skinned meshes once per frame into ordinary vertex buffers, so every graphics pipeline
-/// draws them like any other model.
+/// The compute pass that morphs and skins meshes once per frame into ordinary vertex buffers, so every graphics
+/// pipeline draws them like any other model.
 /// </summary>
 sealed unsafe class SkinningPass : IDisposable
 {
     const uint groupSize = 64;
+    const uint pushWords = 10;
 
     // Marshal.OffsetOf reflects, so it runs once instead of every frame.
     static readonly uint positionWord = Word(nameof(Vertex.Position));
@@ -18,7 +19,8 @@ sealed unsafe class SkinningPass : IDisposable
     readonly DescriptorSetLayout layout;
     readonly PipelineLayout pipelineLayout;
     readonly Pipeline pipeline;
-    readonly Dictionary<SkinnedModelComponent, SkinnedInstance> instances = [];
+    // By reference: a copy of a scene, such as the running one, holds components with the same ids.
+    readonly Dictionary<SkinnedModelComponent, SkinnedInstance> instances = new(ReferenceEqualityComparer.Instance);
     readonly List<SkinnedInstance> unseen = [];
 
     /// <summary>Builds the compute pipeline.</summary>
@@ -45,16 +47,18 @@ sealed unsafe class SkinningPass : IDisposable
     /// <summary>Forgets the previous frame's visible instances.</summary>
     public void BeginFrame() => Visible.Clear();
 
-    /// <summary>Gets the component's instance, replaced when its model or joint count changed.</summary>
-    /// <param name="component">A component that has bound its skin.</param>
-    /// <param name="source">Its model, which must have a skin buffer.</param>
-    public SkinnedInstance Get(SkinnedModelComponent component, VulkanModel source)
+    /// <summary>Gets the component's instance, replaced when its model, mesh or joint count changed.</summary>
+    /// <param name="component">A component that has bound its skin, or whose mesh has morph targets.</param>
+    /// <param name="source">Its model, which must have a deform buffer.</param>
+    /// <param name="morphs">The morph targets of the mesh drawn, or null.</param>
+    public SkinnedInstance Get(SkinnedModelComponent component, VulkanModel source, MeshMorphs? morphs)
     {
         if (!instances.TryGetValue(component, out var instance) || !ReferenceEquals(instance.Source, source)
-                                                               || instance.JointCount != component.JointCount)
+            || !ReferenceEquals(instance.Morphs, morphs)
+            || instance.JointCount != (source.IsSkinned ? component.JointCount : 0))
         {
             retired.Retire(instance);
-            instances[component] = instance = new SkinnedInstance(vulkan, layout, component, source);
+            instances[component] = instance = new SkinnedInstance(vulkan, layout, component, source, morphs);
         }
 
         instance.LastSeen = retired.Frame;
@@ -99,7 +103,7 @@ sealed unsafe class SkinningPass : IDisposable
         var push = stackalloc uint[]
         {
             0, 0, 0, Vertex.SizeOf() / sizeof(float),
-            positionWord, normalWord, tangentWord,
+            positionWord, normalWord, tangentWord, 0, 0, 0,
         };
         foreach (var instance in Visible)
         {
@@ -109,8 +113,11 @@ sealed unsafe class SkinningPass : IDisposable
             push[0] = instance.First;
             push[1] = instance.End - instance.First;
             push[2] = (uint)instance.JointCount;
+            push[7] = instance.ActiveTargets;
+            push[8] = instance.Morphs is null ? 0u : 1u;
+            push[9] = instance.Source.MorphStart;
             vulkan.Vk.CmdPushConstants(commandBuffer, pipelineLayout, ShaderStageFlags.ComputeBit, 0,
-                7 * sizeof(uint), push);
+                pushWords * sizeof(uint), push);
             vulkan.Vk.CmdDispatch(commandBuffer, (push[1] + groupSize - 1) / groupSize, 1, 1);
         }
 
@@ -150,7 +157,7 @@ sealed unsafe class SkinningPass : IDisposable
     PipelineLayout CreateLayout()
     {
         var set = layout.GetDescriptorSetLayout();
-        PushConstantRange push = new(ShaderStageFlags.ComputeBit, 0, 7 * sizeof(uint));
+        PushConstantRange push = new(ShaderStageFlags.ComputeBit, 0, pushWords * sizeof(uint));
         PipelineLayoutCreateInfo info = new()
         {
             SType = StructureType.PipelineLayoutCreateInfo,

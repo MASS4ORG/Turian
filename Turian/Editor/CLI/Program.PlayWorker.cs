@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Channels;
 using Silk.NET.Input;
 
+using Turian.Editor.Core.Play;
+
 namespace Turian.Editor.CLI;
 
 public static partial class Program
@@ -108,6 +110,7 @@ public static partial class Program
             long appliedInputSequence = 0;
             var renderOnce = false;
             var sceneWarned = false;
+            var poses = new PoseStream();
             uint presentWidth = 0;
             uint presentHeight = 0;
             var stop = false;
@@ -197,6 +200,10 @@ public static partial class Program
                                 }
                                 WriteWorkerRuntime(pipe, CaptureRuntime(play, control.Selected, ref sceneWarned),
                                     session, generation, revision, outputSequence, outputLock, cancellationToken);
+                                break;
+                            case "pose":
+                                WriteWorkerPoses(pipe, poses.Capture(play.PlayRoot!), session, generation, revision,
+                                    outputSequence, outputLock, cancellationToken);
                                 break;
                         }
                     }
@@ -353,7 +360,7 @@ public static partial class Program
                     message.Generation != generation || message.ProjectRevision != revision ||
                     message.Sequence <= previousSequence || message.Kind is not ("start" or "pause" or "resume" or "step"
                         or "stop" or "release-all" or "input" or "text" or "sync" or "resize"
-                        or "safe-area" or "present" or "warm"))
+                        or "safe-area" or "present" or "warm" or "pose"))
                 {
                     throw new InvalidDataException("Invalid Play worker control message.");
                 }

@@ -39,7 +39,7 @@ public sealed partial class FbxModelImporter
 
         for (uint i = 0; i < scene->MNumAnimations; i++)
         {
-            if (scene->MAnimations[i]->MNumChannels > 0)
+            if (scene->MAnimations[i]->MNumChannels > 0 || scene->MAnimations[i]->MNumMorphMeshChannels > 0)
             {
                 return true;
             }
@@ -76,8 +76,30 @@ public sealed partial class FbxModelImporter
         }
 
         BuildSkins(scene, meshes, rig, nodes);
-        BuildClips(scene, rig, nodes);
+        BuildClips(scene, rig, nodes, MorphNames(root, meshes));
         return rig;
+    }
+
+    // The shapes of each mesh node by name, in the order this load's keys index them; the first node of a name wins,
+    // as in the skeleton.
+    static Dictionary<string, IReadOnlyList<string>> MorphNames(FbxNodeInfo root, List<FbxMeshInfo> meshes)
+    {
+        Dictionary<string, IReadOnlyList<string>> targets = new(StringComparer.Ordinal);
+        Stack<FbxNodeInfo> open = new([root]);
+        while (open.TryPop(out var node))
+        {
+            if (node.MeshIndex >= 0 && meshes[node.MeshIndex].MorphTargets.Count > 0)
+            {
+                targets.TryAdd(node.Name, meshes[node.MeshIndex].Shapes);
+            }
+
+            foreach (var child in node.Children)
+            {
+                open.Push(child);
+            }
+        }
+
+        return targets;
     }
 
     static void Flatten(FbxNodeInfo source, int parent, FbxRig rig, Dictionary<string, int> nodes)
@@ -182,7 +204,8 @@ public sealed partial class FbxModelImporter
         }
     }
 
-    static unsafe void BuildClips(AssimpScene* scene, FbxRig rig, Dictionary<string, int> nodes)
+    static unsafe void BuildClips(AssimpScene* scene, FbxRig rig, Dictionary<string, int> nodes,
+        Dictionary<string, IReadOnlyList<string>> morphs)
     {
         for (uint a = 0; a < scene->MNumAnimations; a++)
         {
@@ -216,11 +239,50 @@ public sealed partial class FbxModelImporter
                 channels.Add(new(node, AnimationTarget.Orientation, AnimationInterpolation.Linear, times, values));
             }
 
-            if (channels.Count > 0)
+            var weights = WeightChannels(animation, nodes, morphs, rate);
+            if (channels.Count > 0 || weights.Count > 0)
             {
-                rig.Clips.Add((animation->MName.AsString, channels));
+                rig.Clips.Add((animation->MName.AsString, channels, weights));
             }
         }
+    }
+
+    // A key lists only the targets keyed at its time. Assimp names a channel after its node, then "*" and a number,
+    // and already gives weights from zero to one.
+    static unsafe List<ModelAnimationAssets.WeightChannel> WeightChannels(Silk.NET.Assimp.Animation* animation,
+        Dictionary<string, int> nodes, Dictionary<string, IReadOnlyList<string>> morphs, double rate)
+    {
+        List<ModelAnimationAssets.WeightChannel> result = [];
+        for (uint c = 0; c < animation->MNumMorphMeshChannels; c++)
+        {
+            var source = animation->MMorphMeshChannels[c];
+            var name = source->MName.AsString;
+            var suffix = name.LastIndexOf('*');
+            name = suffix < 0 ? name : name[..suffix];
+            if (!nodes.TryGetValue(name, out var node) || !morphs.TryGetValue(name, out var targets))
+            {
+                continue;
+            }
+
+            var keys = targets.Select(static _ => (Times: new List<float>(), Values: new List<float>())).ToList();
+            for (var k = 0; k < source->MNumKeys; k++)
+            {
+                var key = source->MKeys[k];
+                for (var v = 0; v < key.MNumValuesAndWeights; v++)
+                {
+                    if (key.MValues[v] < keys.Count)
+                    {
+                        keys[(int)key.MValues[v]].Times.Add((float)(key.MTime / rate));
+                        keys[(int)key.MValues[v]].Values.Add((float)key.MWeights[v]);
+                    }
+                }
+            }
+
+            result.AddRange(keys.Select((track, i) => new ModelAnimationAssets.WeightChannel(
+                node, targets[i], AnimationInterpolation.Linear, [.. track.Times], [.. track.Values])));
+        }
+
+        return result;
     }
 
     static unsafe ModelAnimationAssets.Channel Vectors(
@@ -273,7 +335,7 @@ public sealed partial class FbxModelImporter
         HashSet<string> names = [];
         return [.. rig.Clips.Select((clip, i) => ModelAnimationAssets.Clip(
             parentAssetId, filePath, i, ModelAnimationAssets.UniqueName(clip.Name, i, names), skeleton,
-            clip.Channels))];
+            clip.Channels, clip.Weights))];
     }
 
     sealed record FbxRig(
@@ -282,7 +344,8 @@ public sealed partial class FbxModelImporter
         List<Transform> Rest,
         List<FbxSkinInfo> Skins,
         Dictionary<int, int> MeshSkins,
-        List<(string Name, List<ModelAnimationAssets.Channel> Channels)> Clips);
+        List<(string Name, List<ModelAnimationAssets.Channel> Channels,
+            List<ModelAnimationAssets.WeightChannel> Weights)> Clips);
 
     sealed record FbxSkinInfo(List<int> Joints, List<Matrix4x4> InverseBinds, List<Bounds> JointBounds);
 }

@@ -78,6 +78,55 @@ public sealed class ModelAnimationPreviewTests : IClassFixture<VulkanFixture>, I
         Assert.Equal(0f, preview.Time);
     }
 
+    /// <summary>Without hips the framing follows the pose, at the size of the clip's largest one.</summary>
+    [Fact]
+    public void FramingFollowsThePoseAtOneSize()
+    {
+        var modelId = Model("rig.glb");
+        var scene = Scene(modelId);
+        var preview = ModelAnimationPreview.Create(scene, database, modelId)!;
+        var size = preview.FramingBounds.Size;
+
+        foreach (var time in new[] { 0f, preview.Duration * 0.5f, preview.Duration })
+        {
+            preview.Seek(time);
+            var pose = ModelAnimationPreview.PosedBounds(scene);
+            var framing = preview.FramingBounds;
+            Assert.Equal(pose.Center.X, framing.Center.X, 1e-4f);
+            Assert.Equal(pose.Center.Z, framing.Center.Z, 1e-4f);
+            Assert.True(Vector3.Distance(size, framing.Size) < 1e-4f);
+            Assert.True(pose.Size.Length() <= size.Length() + 1e-4f);
+        }
+    }
+
+    /// <summary>A humanoid is centred over its hips, wherever its limbs reach.</summary>
+    [Fact]
+    public void FramingFollowsTheHips()
+    {
+        var modelId = Model("rig.glb");
+        var scene = Scene(modelId);
+        var hips = Child(scene, "Hips");
+        hips.Position = new Vector3(5, 1, 2);
+        Child(Child(hips, "Spine"), "Head");
+        foreach (var side in new[] { "Left", "Right" })
+        {
+            Child(Child(Child(hips, side + "UpLeg"), side + "Leg"), side + "Foot");
+            Child(Child(Child(hips.Children[0], side + "Arm"), side + "ForeArm"), side + "Hand");
+        }
+
+        var centre = ModelAnimationPreview.Create(scene, database, modelId)!.FramingBounds.Center;
+
+        Assert.Equal(5f, centre.X, 1e-4f);
+        Assert.Equal(2f, centre.Z, 1e-4f);
+
+        static Node Child(Node parent, string name)
+        {
+            var child = new Node { Name = name };
+            parent.Children.Add(child);
+            return child;
+        }
+    }
+
     /// <summary>The provider's scene draws the pose the playback is scrubbed to.</summary>
     [Fact]
     public void PreviewDrawsThePose()

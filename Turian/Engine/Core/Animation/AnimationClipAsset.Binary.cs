@@ -3,8 +3,9 @@ namespace Turian.Engine.Core;
 public partial class AnimationClipAsset
 {
     const uint magic = 0x4D4E4154; // "TANM"
-    const int formatVersion = 1;
+    const int formatVersion = 2;
     const int trackSize = 18;
+    const int morphTrackSize = 17; // with an empty name
 
     /// <summary>
     /// Gets or sets the skeleton the tracks were authored for, used instead of resolving <see cref="Skeleton"/>.
@@ -46,6 +47,19 @@ public partial class AnimationClipAsset
         {
             writer.Write(track.Node);
             writer.Write((byte)track.Target);
+            writer.Write((byte)track.Interpolation);
+            writer.Write(track.KeyCount);
+            writer.Write(track.TimeStart);
+            writer.Write(track.ValueStart);
+        }
+
+        writer.Write(MorphTracks.Length);
+        foreach (var track in MorphTracks)
+        {
+            writer.Write(track.Node);
+            var target = Encoding.UTF8.GetBytes(track.Target);
+            writer.Write(target.Length);
+            writer.Write(target);
             writer.Write((byte)track.Interpolation);
             writer.Write(track.KeyCount);
             writer.Write(track.TimeStart);
@@ -95,6 +109,16 @@ public partial class AnimationClipAsset
             }
 
             clip.Tracks = tracks;
+            var morphTracks = new MorphTrack[ReadCount(reader, morphTrackSize)];
+            for (var i = 0; i < morphTracks.Length; i++)
+            {
+                morphTracks[i] = new MorphTrack(reader.ReadInt32(),
+                    Encoding.UTF8.GetString(reader.ReadBytes(ReadCount(reader, 1))),
+                    (AnimationInterpolation)reader.ReadByte(), reader.ReadInt32(), reader.ReadInt32(),
+                    reader.ReadInt32());
+            }
+
+            clip.MorphTracks = morphTracks;
             clip.Times = ReadFloats(reader, timeCount);
             clip.Values = ReadFloats(reader, valueCount);
             clip.Validate();
@@ -152,22 +176,37 @@ public partial class AnimationClipAsset
 
         foreach (var track in Tracks)
         {
-            var width = track.Target == AnimationTarget.Orientation ? 4L : 3L;
-            var perKey = track.Interpolation == AnimationInterpolation.CubicSpline ? width * 3 : width;
-            if (track.Node < 0 || track.Target > AnimationTarget.Scale
-                || track.Interpolation > AnimationInterpolation.CubicSpline || track.KeyCount < 1
-                || track.TimeStart < 0 || (long)track.TimeStart + track.KeyCount > Times.Length
-                || track.ValueStart < 0 || track.ValueStart + (track.KeyCount * perKey) > Values.Length)
+            if (track.Target > AnimationTarget.Scale)
             {
                 throw new InvalidDataException("An animation track is out of range.");
             }
 
-            for (var key = track.TimeStart + 1; key < track.TimeStart + track.KeyCount; key++)
+            ValidateKeys(track.Node, track.Target == AnimationTarget.Orientation ? 4 : 3, track.Interpolation,
+                track.KeyCount, track.TimeStart, track.ValueStart);
+        }
+
+        foreach (var track in MorphTracks)
+        {
+            ValidateKeys(track.Node, 1, track.Interpolation, track.KeyCount, track.TimeStart, track.ValueStart);
+        }
+    }
+
+    void ValidateKeys(int node, long width, AnimationInterpolation interpolation, int keyCount, int timeStart,
+        int valueStart)
+    {
+        var perKey = interpolation == AnimationInterpolation.CubicSpline ? width * 3 : width;
+        if (node < 0 || interpolation > AnimationInterpolation.CubicSpline || keyCount < 1
+            || timeStart < 0 || (long)timeStart + keyCount > Times.Length
+            || valueStart < 0 || valueStart + (keyCount * perKey) > Values.Length)
+        {
+            throw new InvalidDataException("An animation track is out of range.");
+        }
+
+        for (var key = timeStart + 1; key < timeStart + keyCount; key++)
+        {
+            if (!(Times[key] >= Times[key - 1]))
             {
-                if (!(Times[key] >= Times[key - 1]))
-                {
-                    throw new InvalidDataException("An animation track's key times are not ascending.");
-                }
+                throw new InvalidDataException("An animation track's key times are not ascending.");
             }
         }
     }

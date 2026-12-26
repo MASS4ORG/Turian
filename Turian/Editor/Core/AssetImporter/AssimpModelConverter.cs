@@ -107,6 +107,12 @@ public static partial class AssimpModelConverter
         var started = ImportTiming.Begin();
         RepairExportedTangents(destinationPath, scene);
         ImportTiming.End("glb.tangents", started);
+        if (HasMorphTargets(scene))
+        {
+            started = ImportTiming.Begin();
+            WriteMorphTargets(destinationPath, scene);
+            ImportTiming.End("glb.morphs", started);
+        }
     }
 
     static unsafe void ExportScene(AssimpApi api, AssimpScene* scene, string sourcePath, string destinationPath)
@@ -120,6 +126,13 @@ public static partial class AssimpModelConverter
             throw new InvalidDataException($"Assimp failed to copy '{sourcePath}' for export.");
         }
 
+        // Restored before the copy is freed, which frees the shapes by these counts.
+        var shapes = new uint[copy->MNumMeshes];
+        for (var i = 0; i < shapes.Length; i++)
+        {
+            (shapes[i], copy->MMeshes[i]->MNumAnimMeshes) = (copy->MMeshes[i]->MNumAnimMeshes, 0);
+        }
+
         try
         {
             // The native exporter reapplies required indexing to copied scenes without imported processing flags.
@@ -131,6 +144,14 @@ public static partial class AssimpModelConverter
 
             ImportTiming.End("glb.export", started);
         }
-        finally { api.FreeScene(copy); }
+        finally
+        {
+            for (var i = 0; i < shapes.Length; i++)
+            {
+                copy->MMeshes[i]->MNumAnimMeshes = shapes[i];
+            }
+
+            api.FreeScene(copy);
+        }
     }
 }

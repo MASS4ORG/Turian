@@ -86,9 +86,11 @@ public sealed class RuntimeSceneMirrorTests
             var reader = typeof(Channel<>).MakeGenericType(controls.FieldType.GenericTypeArguments[0])
                 .GetProperty("Reader")!.GetValue(controls.GetValue(Session))!;
             var arguments = new object?[] { null };
-            // An edited mirror is diffed off the UI thread before the request leaves.
+            // An edited mirror is diffed off the UI thread before the request leaves; pose requests leave beside it.
             Assert.True(SpinWait.SpinUntil(
-                () => (bool)reader.GetType().GetMethod("TryRead")!.Invoke(reader, arguments)!, TimeSpan.FromSeconds(10)));
+                () => (bool)reader.GetType().GetMethod("TryRead")!.Invoke(reader, arguments)!
+                    && arguments[0]!.GetType().GetProperty("Kind")!.GetValue(arguments[0]) is "sync",
+                TimeSpan.FromSeconds(10)));
             return (JsonObject?)arguments[0]!.GetType().GetProperty("Patch")!.GetValue(arguments[0]);
         }
 
@@ -101,6 +103,17 @@ public sealed class RuntimeSceneMirrorTests
                 .GetValue(Mirror)!).Wait(TestContext.Current.CancellationToken);
             typeof(RuntimeSceneMirror).GetField("requested", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(Mirror, long.MaxValue);
+            Mirror.Tick();
+        }
+
+        /// <summary>The worker's answer to the pose request the mirror has in flight.</summary>
+        internal void Stream(PoseStream worker)
+        {
+            var reply = (TaskCompletionSource<byte[]?>)typeof(StudioPlayProcessSession)
+                .GetField("poseReply", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Session)!;
+            reply.SetResult(worker.Capture(Worker).ToArray());
+            ((Task)typeof(RuntimeSceneMirror).GetField("poses", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .GetValue(Mirror)!).Wait(TestContext.Current.CancellationToken);
             Mirror.Tick();
         }
 
@@ -228,6 +241,113 @@ public sealed class RuntimeSceneMirrorTests
 
         Assert.Equal(new Vector3(1, 2, 3), host.Worker.Position);
         Assert.Equal(rotated, host.Worker.Orientation);
+    }
+
+    /// <summary>A joint deep in a prefab instance follows the game by stream and by scene sync, without an edit.</summary>
+    [Fact]
+    public void JointOfAPrefabInstanceFollowsTheGame()
+    {
+        using var host = new Harness();
+        var prefab = Serializer.Serialize(new Node { Name = "Hero", Children = { new Node { Name = "Joint" } } });
+        var instance = Serializer.LoadData<Node>(PrefabInstances.Expand(
+            PrefabInstances.CreateInstanceJson(Guid.NewGuid(), Guid.NewGuid()), _ => prefab))!;
+        host.Edited.Children.Add(instance);
+        host.Worker.Children.Add(Harness.Copy(instance));
+        host.Sync();
+        var joint = host.Shown.Children[2].Children[0];
+        var moving = host.Worker.Children[2].Children[0];
+        var poses = new PoseStream();
+        var edits = host.Tree.RuntimeEdits;
+
+        moving.Position = new Vector3(0, 2, 0);
+        host.Sync();
+
+        Assert.Equal(moving.Position, joint.Position);
+
+        moving.Rotation = new Vector3(0, 0, 45);
+        host.Stream(poses);
+
+        Assert.Equal(moving.Transform, joint.Transform);
+        Assert.Equal(edits, host.Tree.RuntimeEdits);
+        Assert.Empty(poses.Capture(host.Worker).ToArray());
+    }
+
+    /// <summary>Editing one object never sends another's streamed transform back to the game.</summary>
+    [Fact]
+    public void StreamedTransformsAreNotSentAsEdits()
+    {
+        using var host = new Harness();
+        host.Sync();
+        var poses = new PoseStream();
+        host.Worker.Children[0].Position = new Vector3(5, 0, 0);
+        host.Stream(poses);
+        host.Shown.Children[1].Name = "Typed";
+        host.Tree.MarkAssetModified();
+
+        var patch = host.Send()!;
+
+        Assert.Equal([host.Shown.Children[1].Id.ToString()], patch.Select(static entry => entry.Key));
+    }
+
+    /// <summary>A transform edited here beats the stream and reaches the game without the streamed rotation.</summary>
+    [Fact]
+    public void EditedTransformReachesTheGame()
+    {
+        using var host = new Harness();
+        host.Sync();
+        var poses = new PoseStream();
+        var moving = host.Worker.Children[0];
+        moving.Rotation = new Vector3(0, 30, 0);
+        host.Stream(poses);
+        var shown = host.Shown.Children[0];
+        shown.Position = new Vector3(1, 2, 3);
+        host.Tree.MarkAssetModified();
+        moving.Rotation = new Vector3(0, 60, 0);
+        host.Stream(poses);
+
+        Assert.Equal(new Vector3(1, 2, 3), shown.Position);
+
+        var patch = host.Send()!;
+        moving.Rotation = new Vector3(0, 90, 0);
+        var rotated = moving.Orientation;
+        Apply(host.Worker, patch);
+
+        Assert.Equal(new Vector3(1, 2, 3), moving.Position);
+        Assert.Equal(rotated, moving.Orientation);
+    }
+
+    /// <summary>Morph weights follow the game by stream, and only an edit of them here is sent back.</summary>
+    [Fact]
+    public void MorphWeightsFollowTheGameAndAreNotSentAsEdits()
+    {
+        using var host = new Harness();
+        var face = new SkinnedModelComponent { MorphWeights = [0f, 0f] };
+        host.Edited.Children[0].AddComponent(face);
+        host.Worker.Children[0].AddComponent(new SkinnedModelComponent { Id = face.Id, MorphWeights = [0f, 0f] });
+        host.Sync();
+        var game = host.Worker.Children[0].GetComponent<SkinnedModelComponent>()!;
+        var shown = host.Shown.Children[0].GetComponent<SkinnedModelComponent>()!;
+        var poses = new PoseStream();
+        var edits = host.Tree.RuntimeEdits;
+
+        game.MorphWeights[1] = 0.5f;
+        host.Stream(poses);
+
+        Assert.Equal([0f, 0.5f], shown.MorphWeights);
+        Assert.Equal(edits, host.Tree.RuntimeEdits);
+        Assert.True(poses.Capture(host.Worker).IsEmpty);
+
+        host.Shown.Children[1].Name = "Typed";
+        host.Tree.MarkAssetModified();
+
+        Assert.Equal([host.Shown.Children[1].Id.ToString()], host.Send()!.Select(static entry => entry.Key));
+
+        shown.MorphWeights[0] = 1f;
+        host.Tree.MarkAssetModified();
+        game.MorphWeights[1] = 0.7f;
+        host.Stream(poses);
+
+        Assert.Equal([1f, 0.5f], shown.MorphWeights);
     }
 
     static void Apply(Node live, JsonObject patch)

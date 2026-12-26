@@ -306,8 +306,8 @@ sealed partial class SceneViewport : IDisposable
     }
 
     /// <summary>
-    /// Draws the selected node's camera into the corner. Renders the
-    /// edited hierarchy, never a play session's, and never resizes the camera it borrows.
+    /// Draws the selected node's camera into the corner. Renders the hierarchy the view shows and never resizes the
+    /// camera it borrows.
     /// </summary>
     void RenderPreview(Gui gui, Rect rect, float dt)
     {

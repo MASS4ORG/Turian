@@ -35,8 +35,6 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     TaskCompletionSource firstFrame = new(TaskCreationOptions.RunContinuationsAsynchronously);
     StudioPlayFrame? latestFrame;
-    TaskCompletionSource<byte[]?>? runtimeReply;
-    bool oversizedPatchLogged;
     long lastChildTimestamp;
     long sequence;
     long controlSequence;
@@ -131,39 +129,6 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
     /// <summary>Advances one paused child frame.</summary>
     public Task StepAsync() => SendAsync("step");
 
-    /// <summary>Sends the edits made to the running scene and asks the child for that scene.</summary>
-    /// <param name="patch">The edits, or null when there are none.</param>
-    /// <param name="selected">The nodes whose live values the Inspector shows.</param>
-    /// <returns>
-    /// A line of live values and then the serialized scene (<c>null</c> when it cannot be sent), or null when the child
-    /// does not answer.
-    /// </returns>
-    public Task<byte[]?> SyncRuntimeAsync(JsonObject? patch, IReadOnlyList<Guid>? selected = null)
-    {
-        // The margin covers the rest of the control message.
-        if (patch is not null && JsonSerializer.SerializeToUtf8Bytes(patch).Length >
-            PlayWorkerProtocol.MaximumControlLength - 4096)
-        {
-            if (!oversizedPatchLogged)
-            {
-                studio.LogWarning("An edit is too large to send to the running game; it is not applied there");
-                oversizedPatchLogged = true;
-            }
-
-            patch = null;
-        }
-
-        var reply = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Interlocked.Exchange(ref runtimeReply, reply)?.TrySetResult(null);
-        if (!IsActive)
-        {
-            reply.TrySetResult(null);
-        }
-
-        _ = SendAsync("sync", patch: patch, selected: selected);
-        return reply.Task;
-    }
-
     /// <summary>Stops the child and releases all forwarded input; an in-flight launch is aborted rather than awaited.</summary>
     public async Task StopAsync()
     {
@@ -230,6 +195,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         }
         process = null;
         runtimeReply?.TrySetResult(null);
+        poseReply?.TrySetResult(null);
         try
         {
             await current.Completion.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
@@ -432,6 +398,16 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
                     Changed?.Invoke();
                     continue;
                 }
+                if (message.Poses is { } moved)
+                {
+                    poseReply?.TrySetResult(moved);
+                    // Nothing moved, nothing to draw.
+                    if (moved.Length > 0)
+                    {
+                        Changed?.Invoke();
+                    }
+                    continue;
+                }
                 var next = message.Frame ?? throw new InvalidDataException("The Play worker sent an empty frame.");
                 lock (gate)
                 {
@@ -447,6 +423,7 @@ public sealed partial class StudioPlayProcessSession : IDisposable, IAsyncDispos
         {
             ready.TrySetException(ex);
             runtimeReply?.TrySetResult(null);
+            poseReply?.TrySetResult(null);
             IsReady = false;
             State = PlayState.Stopped;
             if (!stopRequested)

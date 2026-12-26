@@ -43,7 +43,8 @@ public static class AnimationSampler
                 continue;
             }
 
-            var value = Value(clip, in track, time);
+            var value = Value(clip, track.Target == AnimationTarget.Orientation ? 4 : 3, track.Interpolation,
+                track.KeyCount, track.TimeStart, track.ValueStart, time);
             pose.Driven[track.Node] = true;
             switch (track.Target)
             {
@@ -60,13 +61,23 @@ public static class AnimationSampler
         }
     }
 
-    static Vector4 Value(AnimationClipAsset clip, in AnimationTrack track, float time)
+    /// <summary>Gets a morph track's weight at a time; keys are held before the first and after the last.</summary>
+    /// <param name="clip">The clip that owns the track.</param>
+    /// <param name="track">The track.</param>
+    /// <param name="time">The time in seconds.</param>
+    public static float SampleMorph(AnimationClipAsset clip, in MorphTrack track, float time)
     {
-        ReadOnlySpan<float> times = clip.Times.AsSpan(track.TimeStart, track.KeyCount);
-        var cubic = track.Interpolation == AnimationInterpolation.CubicSpline;
-        var width = track.Target == AnimationTarget.Orientation ? 4 : 3;
+        ArgumentNullException.ThrowIfNull(clip);
+        return Value(clip, 1, track.Interpolation, track.KeyCount, track.TimeStart, track.ValueStart, time).X;
+    }
+
+    static Vector4 Value(AnimationClipAsset clip, int width, AnimationInterpolation interpolation, int keyCount,
+        int timeStart, int valueStart, float time)
+    {
+        ReadOnlySpan<float> times = clip.Times.AsSpan(timeStart, keyCount);
+        var cubic = interpolation == AnimationInterpolation.CubicSpline;
         var stride = cubic ? width * 3 : width;
-        var first = track.ValueStart + (cubic ? width : 0);
+        var first = valueStart + (cubic ? width : 0);
         var key = 0;
         if (time >= times[^1])
         {
@@ -79,7 +90,7 @@ public static class AnimationSampler
         }
 
         var from = Load(clip.Values, first + (key * stride), width);
-        if (track.Interpolation == AnimationInterpolation.Step || key == times.Length - 1 || time <= times[key])
+        if (interpolation == AnimationInterpolation.Step || key == times.Length - 1 || time <= times[key])
         {
             return from;
         }
@@ -98,7 +109,7 @@ public static class AnimationSampler
             return width == 4 ? Vector4.Normalize(result) : result;
         }
 
-        if (width == 3)
+        if (width != 4)
         {
             return Vector4.Lerp(from, to, u);
         }
@@ -108,6 +119,7 @@ public static class AnimationSampler
         return new Vector4(rotation.X, rotation.Y, rotation.Z, rotation.W);
     }
 
-    static Vector4 Load(float[] values, int index, int width) =>
-        new(values[index], values[index + 1], values[index + 2], width == 4 ? values[index + 3] : 0);
+    static Vector4 Load(float[] values, int index, int width) => width == 1
+        ? new(values[index], 0, 0, 0)
+        : new(values[index], values[index + 1], values[index + 2], width == 4 ? values[index + 3] : 0);
 }

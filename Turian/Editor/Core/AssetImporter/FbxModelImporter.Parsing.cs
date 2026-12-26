@@ -198,7 +198,11 @@ public sealed partial class FbxModelImporter
         if (subMeshCount > start)
         {
             meshIndex = meshes.Count;
-            meshes.Add(new FbxMeshInfo(start, subMeshCount - start, bounds, sceneMeshes));
+            var first = scene->MMeshes[sceneMeshes[0]];
+            var shapes = ModelAnimationAssets.TargetNames(
+                (int)first->MNumAnimMeshes, i => first->MAnimMeshes[i]->MName.AsString);
+            meshes.Add(new FbxMeshInfo(start, subMeshCount - start, bounds, sceneMeshes,
+                [.. AssimpModelConverter.ShapeOrder(first).Select(i => shapes[i])], shapes));
         }
         var children = new List<FbxNodeInfo>((int)node->MNumChildren);
         for (uint i = 0; i < node->MNumChildren; i++)
@@ -240,7 +244,13 @@ public sealed partial class FbxModelImporter
         IReadOnlyList<AlphaMode?> TextureAlpha,
         FbxRig? Rig);
 
-    sealed record FbxMeshInfo(uint SubMeshStart, uint SubMeshCount, Bounds Bounds, IReadOnlyList<int> SceneMeshes);
+    sealed record FbxMeshInfo(
+        uint SubMeshStart,
+        uint SubMeshCount,
+        Bounds Bounds,
+        IReadOnlyList<int> SceneMeshes,
+        IReadOnlyList<string> MorphTargets,
+        IReadOnlyList<string> Shapes);
 
     sealed record FbxMaterialInfo(
         int BaseColor,

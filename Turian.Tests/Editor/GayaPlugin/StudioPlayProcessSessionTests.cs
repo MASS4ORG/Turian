@@ -86,6 +86,11 @@ public sealed class StudioPlayProcessSessionTests(VulkanFixture vulkan)
             var after = await RunningScene(session, timeout.Token);
             Assert.Equal("Edited While Playing", after.Name);
             Assert.Contains(after.Children, child => child.Name == "Added While Playing");
+
+            // The first pose answer holds every node; a still scene then has nothing to say.
+            var poses = await session.RequestPosesAsync().WaitAsync(timeout.Token);
+            Assert.NotEmpty(poses!);
+            Assert.True(PoseStream.IsValid(poses));
             await session.StopAsync();
             Assert.True(Directory.Exists(workerRoot));
             Assert.False(File.Exists(Path.Combine(workerRoot, "scene.asset")));

@@ -3,13 +3,17 @@ using System.Runtime.InteropServices;
 namespace Turian.Tests;
 
 /// <summary>Writes a tiny rigged glb: a root joint, a child joint, one skinned triangle and one clip.</summary>
+/// <remarks>
+/// With morphs the triangle has two targets: <c>smile</c> (sparse) lifts vertex 0 along Z, <c>frown</c> (normalized
+/// shorts, with normals and tangents) moves vertex 2 along X; the clip also animates their weights.
+/// </remarks>
 static class SkinnedGltfFixture
 {
     /// <summary>
     /// Writes the glb. Without <paramref name="withMesh"/> it holds only the joints and the clip, as an
     /// animation-only file does.
     /// </summary>
-    internal static void Save(string path, bool withMesh = true)
+    internal static void Save(string path, bool withMesh = true, bool morphs = false, bool skinned = true)
     {
         var binary = new MemoryStream();
         List<object> views = [];
@@ -50,6 +54,38 @@ static class SkinnedGltfFixture
             [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0], 5126, "VEC3", 9);
         // Equal to the root's rest position, so the track is dropped.
         var still = Add<float>([0, 0, 0, 0, 0, 0, 0, 0, 0], 5126, "VEC3", 3);
+        var smile = -1;
+        var frown = -1;
+        var frownNormal = -1;
+        var frownTangent = -1;
+        var weightKeys = -1;
+        if (morphs)
+        {
+            Add<uint>([0], 5125, "SCALAR", 1);
+            Add<float>([0, 0, 1], 5126, "VEC3", 1);
+            accessors.RemoveRange(accessors.Count - 2, 2);
+            accessors.Add(new
+            {
+                componentType = 5126,
+                count = 3,
+                type = "VEC3",
+                sparse = new
+                {
+                    count = 1,
+                    indices = new { bufferView = views.Count - 2, componentType = 5125 },
+                    values = new { bufferView = views.Count - 1 },
+                },
+            });
+            smile = accessors.Count - 1;
+            frown = Add<short>([0, 0, 0, 0, 0, 0, 32767, 0, 0], 5122, "VEC3", 3);
+            var shorts = JsonSerializer.SerializeToNode(accessors[frown])!;
+            shorts["normalized"] = true;
+            accessors[frown] = shorts;
+            frownNormal = Add<float>([0, 0, 0, 0, 0, 0, 0, 1, 0], 5126, "VEC3", 3);
+            frownTangent = Add<float>([0, 0, 0, 0, 0, 0, 0, 0, 1], 5126, "VEC3", 3);
+            weightKeys = Add([0, 0, 1, 0.5f, 0, 1], 5126, "SCALAR", 6);
+        }
+
         var root = JsonSerializer.SerializeToNode(accessors[rotation])!;
         root["normalized"] = true;
         accessors[rotation] = root;
@@ -66,46 +102,64 @@ static class SkinnedGltfFixture
             {
                 new { name = "Root", children = new[] { 1 } },
                 new { name = "Tip", translation = new[] { 0, 1, 0 } },
-                withMesh ? new { name = "Body", mesh = 0, skin = 0 } : new { name = "Unused" },
+                !withMesh ? new { name = "Unused" }
+                    : skinned ? new { name = "Body", mesh = 0, skin = 0 }
+                    : new { name = "Body", mesh = 0 },
             },
-            ["animations"] = new[]
+        };
+        List<object> samplers =
+        [
+            new { input = times, output = translation },
+            new { input = times, output = rotation, interpolation = "STEP" },
+            new { input = times, output = scale, interpolation = "CUBICSPLINE" },
+            new { input = times, output = still },
+        ];
+        var channels = new[] { (0, 1, "translation"), (1, 1, "rotation"), (2, 1, "scale"), (3, 0, "translation") }
+            .ToList();
+        if (morphs)
+        {
+            samplers.Add(new { input = times, output = weightKeys });
+            channels.Add((4, 2, "weights"));
+        }
+
+        document["animations"] = new[]
+        {
+            new
             {
-                new
-                {
-                    name = "Wave",
-                    samplers = new object[]
-                    {
-                        new { input = times, output = translation },
-                        new { input = times, output = rotation, interpolation = "STEP" },
-                        new { input = times, output = scale, interpolation = "CUBICSPLINE" },
-                        new { input = times, output = still },
-                    },
-                    channels = new[]
-                        {
-                            (0, 1, "translation"), (1, 1, "rotation"), (2, 1, "scale"), (3, 0, "translation"),
-                        }
-                        .Select(static c => new { sampler = c.Item1, target = new { node = c.Item2, path = c.Item3 } })
-                        .ToArray(),
-                },
+                name = "Wave",
+                samplers,
+                channels = channels
+                    .Select(static c => new { sampler = c.Item1, target = new { node = c.Item2, path = c.Item3 } })
+                    .ToArray(),
             },
         };
         if (withMesh)
         {
-            document["meshes"] = new[]
+            var attributes = new Dictionary<string, int> { ["POSITION"] = position };
+            if (skinned)
             {
-                new
+                attributes["JOINTS_0"] = joints;
+                attributes["WEIGHTS_0"] = weights;
+                document["skins"] = new[] { new { joints = new[] { 0, 1 }, inverseBindMatrices = inverseBinds } };
+            }
+
+            var primitive = new Dictionary<string, object> { ["attributes"] = attributes, ["indices"] = indices };
+            var mesh = new Dictionary<string, object> { ["primitives"] = new[] { primitive } };
+            if (morphs)
+            {
+                primitive["targets"] = new[]
                 {
-                    primitives = new[]
+                    new Dictionary<string, int> { ["POSITION"] = smile },
+                    new Dictionary<string, int>
                     {
-                        new
-                        {
-                            attributes = new { POSITION = position, JOINTS_0 = joints, WEIGHTS_0 = weights },
-                            indices,
-                        },
+                        ["POSITION"] = frown, ["NORMAL"] = frownNormal, ["TANGENT"] = frownTangent,
                     },
-                },
-            };
-            document["skins"] = new[] { new { joints = new[] { 0, 1 }, inverseBindMatrices = inverseBinds } };
+                };
+                mesh["weights"] = new[] { 0.25f, 0f };
+                mesh["extras"] = new { targetNames = new[] { "smile", "frown" } };
+            }
+
+            document["meshes"] = new[] { mesh };
         }
 
         var text = JsonSerializer.SerializeToUtf8Bytes(document);

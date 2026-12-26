@@ -3,10 +3,10 @@ namespace Turian.Engine.Core;
 public partial class AnimatorComponent
 {
     readonly HashSet<Guid> reported = [];
-    Layer? current;
+    AnimationClipPlayer? current;
 
     // The clip being faded out; null while fading from the snapshot held in `from`.
-    Layer? outgoing;
+    AnimationClipPlayer? outgoing;
     bool fading;
     float fadeElapsed;
     float fadeDuration;
@@ -32,6 +32,10 @@ public partial class AnimatorComponent
     [InjectService(Optional = true), JsonIgnore]
     public AssetDatabase? Assets { get; private set; }
 
+    /// <summary>The loader event assets are read through, or <c>null</c> outside a running game.</summary>
+    [InjectService(Optional = true), JsonIgnore]
+    public IAssetLoader? AssetLoader { get; private set; }
+
     /// <summary>Gets or sets a skeleton to use instead of resolving <see cref="Skeleton"/>. Never serialized.</summary>
     [JsonIgnore, Hide]
     public SkeletonAsset? SkeletonInstance { get; set; }
@@ -40,9 +44,18 @@ public partial class AnimatorComponent
     [JsonIgnore, Hide]
     public AnimationClipAsset? CurrentClip => current?.Clip;
 
+    /// <summary>Gets the identity of the animation on show, or empty for a clip played directly or none.</summary>
+    [JsonIgnore, Hide]
+    public Guid CurrentKey => current?.Key ?? Guid.Empty;
+
+    /// <summary>Gets a value indicating whether <see cref="Pause"/> or <see cref="Sample"/> holds the pose.</summary>
+    protected bool IsPaused => paused;
+
+    internal SkeletonAsset? TargetSkeleton => skeleton;
+
     /// <summary>Gets a value indicating whether playback is moving forward in time.</summary>
     [JsonIgnore, Hide]
-    public bool IsPlaying => engaged && !paused && current is not null && (Loop || !AtEnd(current));
+    public bool IsPlaying => engaged && !paused && current is not null && (current.Loop || !current.AtEnd);
 
     /// <summary>Gets or sets the current clip's playback position in seconds.</summary>
     [JsonIgnore, Hide]
@@ -53,7 +66,7 @@ public partial class AnimatorComponent
         {
             if (current is not null)
             {
-                current.Time = AnimationSampler.WrapTime(value, current.Clip.Duration, Loop);
+                current.Time = value;
             }
         }
     }
@@ -68,6 +81,11 @@ public partial class AnimatorComponent
     public void Play(AnimationClipAsset clip, float fadeSeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(clip);
+        Start(CreatePlayer(clip), fadeSeconds);
+    }
+
+    void Start(AnimationClipPlayer player, float fadeSeconds)
+    {
         chosen = true;
         if (fadeSeconds > 0 && engaged && current is not null)
         {
@@ -76,6 +94,7 @@ public partial class AnimatorComponent
             {
                 from.CopyFrom(shown);
                 outgoing = null;
+                properties.Freeze();
             }
             else
             {
@@ -91,7 +110,7 @@ public partial class AnimatorComponent
             EndFade();
         }
 
-        current = new Layer(clip) { Time = Speed < 0 ? clip.Duration : 0 };
+        current = player;
         engaged = true;
         paused = false;
     }
@@ -131,6 +150,7 @@ public partial class AnimatorComponent
         engaged = false;
         current = null;
         EndFade();
+        properties.Release();
     }
 
     /// <summary>Poses the nodes at a time of the current clip and pauses there, for scrubbing.</summary>
@@ -154,14 +174,19 @@ public partial class AnimatorComponent
     /// <param name="deltaTime">Seconds since the previous frame.</param>
     public void Advance(float deltaTime)
     {
+        BeginRootMotion();
         Sync();
-        if (!engaged || skeleton is null || pose is null || shown is null)
+        if (!engaged || pose is null || shown is null)
         {
             return;
         }
 
-        pose.Reset(skeleton);
-        Evaluate(deltaTime, pose);
+        if (skeleton is not null)
+        {
+            pose.Reset(skeleton);
+        }
+
+        Evaluate(paused ? 0 : deltaTime, pose);
 
         // A node that stopped being driven is written once more, at the rest value the reset gave it.
         for (var i = 0; i < bound.Length; i++)
@@ -172,11 +197,15 @@ public partial class AnimatorComponent
             }
         }
 
+        WriteMorphWeights(pose, shown);
         shown.CopyFrom(pose);
+        EndRootMotion();
+        properties.Apply();
+        Deliver();
     }
 
-    /// <summary>Produces this frame's pose; override it to drive the skeleton from something other than one clip.</summary>
-    /// <param name="deltaTime">Seconds since the previous frame.</param>
+    /// <summary>Produces this frame's pose; override it to drive the skeleton with more than one clip.</summary>
+    /// <param name="deltaTime">Seconds since the previous frame; zero while paused.</param>
     /// <param name="pose">The pose at rest, to be filled with its animated nodes marked as driven.</param>
     protected virtual void Evaluate(float deltaTime, AnimationPose pose)
     {
@@ -186,85 +215,49 @@ public partial class AnimatorComponent
             return;
         }
 
-        if (!paused)
+        var step = current.Advance(deltaTime);
+        var weight = 1f;
+        if (fading)
         {
-            Step(current, deltaTime);
-            if (fading)
+            fadeElapsed += deltaTime;
+            weight = Math.Min(fadeElapsed / fadeDuration, 1);
+            if (weight >= 1 || from is null)
             {
-                fadeElapsed += deltaTime;
-                if (outgoing is not null)
-                {
-                    Step(outgoing, deltaTime);
-                }
+                EndFade();
+                weight = 1;
             }
         }
 
-        Sample(current, pose);
+        current.Sample(pose);
+        RaiseEvents(current, step);
+        AddProperties(current, weight);
         if (!fading)
         {
+            AddRootMotion(current, step);
             return;
         }
 
-        var weight = fadeElapsed / fadeDuration;
-        if (weight >= 1 || from is null)
-        {
-            EndFade();
-            return;
-        }
-
+        // A fade from a snapshot has no motion to mix with, so the incoming clip moves at full weight.
+        AddRootMotion(current, step, outgoing is null ? 1 : weight);
         if (outgoing is not null)
         {
-            from.Reset(skeleton!);
-            Sample(outgoing, from);
+            var leaving = outgoing.Advance(deltaTime);
+            outgoing.Sample(from!);
+            AddRootMotion(outgoing, leaving, 1 - weight);
+            AddProperties(outgoing, 1 - weight);
+        }
+        else
+        {
+            properties.AddFrozen(1 - weight);
         }
 
-        pose.Blend(from, 1 - weight);
+        pose.Blend(from!, 1 - weight);
     }
 
     void EndFade()
     {
         fading = false;
         outgoing = null;
-    }
-
-    bool AtEnd(Layer layer) => (Speed > 0 && layer.Time >= layer.Clip.Duration) || (Speed < 0 && layer.Time <= 0);
-
-    void Step(Layer layer, float deltaTime) =>
-        layer.Time = AnimationSampler.WrapTime(layer.Time + (deltaTime * Speed), layer.Clip.Duration, Loop);
-
-    void Sample(Layer layer, AnimationPose into)
-    {
-        if (!ReferenceEquals(layer.Target, skeleton))
-        {
-            Prepare(layer);
-        }
-
-        if (layer.Map is not { } map)
-        {
-            return;
-        }
-
-        if (layer.Source is not { } source)
-        {
-            AnimationSampler.Sample(layer.Clip, layer.Time, into);
-            return;
-        }
-
-        source.Reset(layer.SourceSkeleton!);
-        AnimationSampler.Sample(layer.Clip, layer.Time, source);
-        map.Apply(source, into);
-    }
-
-    void Prepare(Layer layer)
-    {
-        var target = skeleton!;
-        var id = layer.Clip.Skeleton?.AssetId ?? Guid.Empty;
-        var source = layer.Clip.SkeletonInstance
-            ?? (id == Guid.Empty || id == target.Id ? target : LoadSkeleton(id));
-        layer.Target = target;
-        layer.SourceSkeleton = source;
-        layer.Map = source is null ? null : AnimationRetargeter.For(source, target);
-        layer.Source = layer.Map is { IsDirect: false } ? new AnimationPose(source!.Names.Count) : null;
     }
 
     // Picks up changed references, reimports and a new skeleton.
@@ -296,17 +289,20 @@ public partial class AnimatorComponent
         skeleton = wanted;
         boundNode = Node;
         EndFade();
-        if (wanted is null || Node is null)
+        properties.Release();
+        if (Node is null)
         {
             bound = [];
             pose = shown = from = null;
             return;
         }
 
-        bound = SkeletonBinding.Bind(Node, wanted);
-        pose = new AnimationPose(bound.Length);
-        shown = new AnimationPose(bound.Length);
-        from = new AnimationPose(bound.Length);
+        // Without a skeleton the poses are empty, so an animator can still play property tracks.
+        bound = wanted is null ? [] : SkeletonBinding.Bind(Node, wanted);
+        var morphs = BindMorphs();
+        pose = new AnimationPose(bound.Length, morphs);
+        shown = new AnimationPose(bound.Length, morphs);
+        from = new AnimationPose(bound.Length, morphs);
     }
 
     void SyncClip(int version)
@@ -326,8 +322,8 @@ public partial class AnimatorComponent
         {
             if (!chosen)
             {
-                current = LoadClip(id) is { } start
-                    ? new Layer(start) { Time = Speed < 0 ? start.Duration : 0 }
+                current = LoadClip(id) is { } start ? CreatePlayer(start)
+                    : id == Guid.Empty && InitialKey is { } key ? CreateKeyPlayer(key.Id, key.Name)
                     : null;
                 engaged = PlayOnStart;
             }
@@ -343,9 +339,11 @@ public partial class AnimatorComponent
                 Stop();
             }
         }
-        else if (current is not null && current.Clip.Id == id && LoadClip(id) is { } reloaded)
+        else if (current is not null && Assets is { } assets
+            && AnimationClipAsset.Resolve(assets, current.Clip.Id) is { } reloaded
+            && !ReferenceEquals(reloaded, current.Clip))
         {
-            current = new Layer(reloaded) { Time = AnimationSampler.WrapTime(current.Time, reloaded.Duration, Loop) };
+            current = new AnimationClipPlayer(this, reloaded, current.Entry, current.Key) { Time = current.Time };
         }
     }
 
@@ -365,7 +363,7 @@ public partial class AnimatorComponent
         return clip;
     }
 
-    SkeletonAsset? LoadSkeleton(Guid id)
+    internal SkeletonAsset? LoadSkeleton(Guid id)
     {
         var loaded = Assets is { } assets ? SkeletonAsset.Resolve(assets, id) : null;
         if (loaded is null)
@@ -382,15 +380,5 @@ public partial class AnimatorComponent
         {
             Log.Logger.LogWarning("Animator on {Node} cannot load {Kind} {AssetId}", Node?.Name, kind, id);
         }
-    }
-
-    sealed class Layer(AnimationClipAsset clip)
-    {
-        public AnimationClipAsset Clip { get; } = clip;
-        public float Time { get; set; }
-        public SkeletonAsset? Target { get; set; }
-        public SkeletonAsset? SourceSkeleton { get; set; }
-        public AnimationRetargeter? Map { get; set; }
-        public AnimationPose? Source { get; set; }
     }
 }

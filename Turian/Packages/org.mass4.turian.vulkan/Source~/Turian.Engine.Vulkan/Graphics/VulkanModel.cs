@@ -21,8 +21,10 @@ public class VulkanModel : Model
         this.vulkan = vulkan;
         VertexCount = (uint)builder.Vertices.Length;
         var skinned = builder.SkinVertices is { Length: > 0 } skin && skin.Length == builder.Vertices.Length;
+        var deforms = skinned || Morphs.Count > 0;
+        IsSkinned = skinned;
         var usage = BufferUsageFlags.VertexBufferBit;
-        if (skinned)
+        if (deforms)
         {
             usage |= BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferSrcBit;
         }
@@ -35,10 +37,14 @@ public class VulkanModel : Model
             indexBuffer = Upload(builder.Indices, BufferUsageFlags.IndexBufferBit);
         }
 
-        if (skinned)
+        if (deforms)
         {
-            SkinBuffer = Upload(builder.SkinVertices, BufferUsageFlags.StorageBufferBit);
-            SkinRanges = VertexRanges(builder.Indices);
+            var words = skinned ? MemoryMarshal.Cast<SkinVertex, uint>(builder.SkinVertices.AsSpan()) : [];
+            var deltas = MemoryMarshal.Cast<float, uint>((builder.MorphDeltas ?? []).AsSpan());
+            MorphStart = (uint)words.Length;
+            uint[] data = [.. words, .. deltas];
+            DeformBuffer = Upload(data.Length > 0 ? data : [0], BufferUsageFlags.StorageBufferBit);
+            VertexRanges = RangesOf(builder.Indices);
         }
     }
 
@@ -63,16 +69,25 @@ public class VulkanModel : Model
     /// <summary>The number of vertices in the vertex buffer.</summary>
     internal uint VertexCount { get; }
 
-    /// <summary>The vertex buffer; a storage buffer too when the model is skinned.</summary>
+    /// <summary>The vertex buffer; a storage buffer too when the model is skinned or has morph targets.</summary>
     internal Buffer VertexBuffer => vertexBuffer;
 
-    /// <summary>The joint influences of each vertex, or null for a model without skinned geometry.</summary>
-    internal Buffer? SkinBuffer { get; }
+    /// <summary>Whether the vertices have joint influences.</summary>
+    internal bool IsSkinned { get; }
 
-    /// <summary>The first and one-past-last vertex each submesh reads; empty without <see cref="SkinBuffer"/>.</summary>
-    internal (uint First, uint End)[] SkinRanges { get; } = [];
+    /// <summary>
+    /// The joint influences of each vertex, then the morph deltas from <see cref="MorphStart"/>; null for a model
+    /// with neither.
+    /// </summary>
+    internal Buffer? DeformBuffer { get; }
 
-    (uint First, uint End)[] VertexRanges(uint[] indices)
+    /// <summary>The word of <see cref="DeformBuffer"/> the morph deltas start at.</summary>
+    internal uint MorphStart { get; }
+
+    /// <summary>The first and one-past-last vertex each submesh reads; empty without <see cref="DeformBuffer"/>.</summary>
+    internal (uint First, uint End)[] VertexRanges { get; } = [];
+
+    (uint First, uint End)[] RangesOf(uint[] indices)
     {
         var ranges = new (uint First, uint End)[SubMeshes.Count];
         for (var i = 0; i < ranges.Length; i++)
@@ -197,7 +212,7 @@ public class VulkanModel : Model
         }
 
         vertexBuffer.Dispose();
-        SkinBuffer?.Dispose();
+        DeformBuffer?.Dispose();
         if (ownsIndexBuffer)
         {
             indexBuffer.Dispose();

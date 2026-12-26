@@ -152,6 +152,16 @@ public partial class ModelComponent : Component, IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>Gets the metadata of <see cref="Mesh"/>, or <c>null</c> without one.</summary>
+    private protected MeshAsset? ResolvedMesh
+    {
+        get
+        {
+            _ = ResolveModelAssetId();
+            return meshAsset;
+        }
+    }
+
     Guid ResolveModelAssetId()
     {
         if (Mesh is { IsEmpty: false })

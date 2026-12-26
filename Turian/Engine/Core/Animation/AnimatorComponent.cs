@@ -23,4 +23,16 @@ public partial class AnimatorComponent : Component
 
     /// <summary>Gets or sets the playback rate; a negative rate plays backwards.</summary>
     public float Speed { get; set; } = 1f;
+
+    /// <summary>Gets or sets the clips this character plays for each animation key.</summary>
+    public AnimationSetAsset? Animations { get; set; }
+
+    /// <summary>Gets or sets the animation played on start when <see cref="Clip"/> is empty.</summary>
+    public AnimationKeyAsset? InitialKey { get; set; }
+
+    /// <summary>Gets or sets what happens to the travel and turning of the hips.</summary>
+    public RootMotionMode RootMotionMode { get; set; }
+
+    /// <summary>Gets or sets whether root motion also takes the hips' height, for jumps and climbs.</summary>
+    public bool RootMotionVertical { get; set; }
 }

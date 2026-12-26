@@ -16,19 +16,33 @@ static partial class ModelAnimationAssets
     public readonly record struct Channel(
         int Node, AnimationTarget Target, AnimationInterpolation Interpolation, float[] Times, float[] Values);
 
+    /// <summary>The keys of one morph target weight as read from a file, before reduction.</summary>
+    /// <param name="Node">Skeleton node index of the mesh.</param>
+    /// <param name="Target">The morph target's name.</param>
+    /// <param name="Interpolation">How values between keys are found.</param>
+    /// <param name="Times">Key times in seconds.</param>
+    /// <param name="Values">One weight a key, three when cubic.</param>
+    public readonly record struct WeightChannel(
+        int Node, string Target, AnimationInterpolation Interpolation, float[] Times, float[] Values);
+
+    const float weightTolerance = 1e-4f;
+
     /// <summary>
     /// Builds a clip child, shifting its first key to time zero and dropping keys that interpolation reproduces and
     /// positions and scales that stay at rest.
     /// </summary>
     public static AnimationClipAsset Clip(
-        Guid parentAssetId, string filePath, int index, string name, SkeletonAsset skeleton, List<Channel> channels)
+        Guid parentAssetId, string filePath, int index, string name, SkeletonAsset skeleton, List<Channel> channels,
+        List<WeightChannel>? weights = null)
     {
+        weights ??= [];
         var first = float.MaxValue;
         var last = float.MinValue;
-        foreach (var channel in channels.Where(static c => c.Times.Length > 0))
+        foreach (var keyTimes in channels.Select(static c => c.Times).Concat(weights.Select(static w => w.Times))
+                     .Where(static t => t.Length > 0))
         {
-            first = Math.Min(first, channel.Times[0]);
-            last = Math.Max(last, channel.Times[^1]);
+            first = Math.Min(first, keyTimes[0]);
+            last = Math.Max(last, keyTimes[^1]);
         }
 
         var tracks = new List<AnimationTrack>();
@@ -78,6 +92,31 @@ static partial class ModelAnimationAssets
             }
         }
 
+        var morphTracks = new List<MorphTrack>();
+        foreach (var channel in weights.Where(static c => c.Times.Length > 0))
+        {
+            var cubic = channel.Interpolation == AnimationInterpolation.CubicSpline;
+            var stride = cubic ? 3 : 1;
+            var interpolation = channel.Interpolation;
+            List<int> kept;
+            if (interpolation == AnimationInterpolation.Linear)
+            {
+                kept = Reduce(channel.Times, channel.Values, 1, weightTolerance, false);
+            }
+            else
+            {
+                kept = [.. Enumerable.Range(0, channel.Times.Length)];
+            }
+
+            morphTracks.Add(new MorphTrack(
+                channel.Node, channel.Target, interpolation, kept.Count, times.Count, values.Count));
+            foreach (var key in kept)
+            {
+                times.Add(channel.Times[key] - first);
+                values.AddRange(channel.Values.AsSpan(key * stride, stride));
+            }
+        }
+
         return new AnimationClipAsset
         {
             Id = AssetIdFactory.Derive(parentAssetId, $"animation:{index}"),
@@ -86,6 +125,7 @@ static partial class ModelAnimationAssets
             Duration = Math.Max(0f, last - first),
             Skeleton = new AssetReference<SkeletonAsset>(skeleton.Id),
             Tracks = [.. tracks],
+            MorphTracks = [.. morphTracks],
             Times = [.. times],
             Values = [.. values],
         };

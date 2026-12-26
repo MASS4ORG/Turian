@@ -9,7 +9,7 @@ namespace Gaya.Plugin.Turian;
 /// mirror, keeps it up to date, and sends what was edited in it back to the worker. One request is in flight at a time,
 /// and an answer to a request that predates an edit is dropped.
 /// </summary>
-sealed class RuntimeSceneMirror : IDisposable
+sealed partial class RuntimeSceneMirror : IDisposable
 {
     static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
 
@@ -67,6 +67,7 @@ sealed class RuntimeSceneMirror : IDisposable
             Hide(keepSelection: true);
             sessionId = session.SessionId;
             Drop();
+            DropPoses();
             (baseline, mirror, received, request, wait, failed) = ("", null, null, null, Interval, false);
         }
 
@@ -87,6 +88,8 @@ sealed class RuntimeSceneMirror : IDisposable
             request = null;
             Receive(answered);
         }
+
+        TickPoses();
 
         // A newly selected node gets its live values at once.
         if (request is null && session.IsReady
@@ -166,20 +169,29 @@ sealed class RuntimeSceneMirror : IDisposable
 
         sentSelection = [.. Selected];
         requested = Stopwatch.GetTimestamp();
-        request = RequestAsync(session, before, baseline, received, sentSelection, sceneTree.AssetLoader);
+        (Dictionary<Guid, Transform>, Dictionary<Guid, float[]>)? game = null;
+        if (!ReferenceEquals(before, baseline))
+        {
+            game = (new(streamed), new(weights));
+            Sending();
+        }
+
+        request = RequestAsync(session, before, baseline, game, received, sentSelection, sceneTree.AssetLoader);
         sendCost = Stopwatch.GetElapsedTime(started);
     }
 
     static string Text(Node root) => Encoding.UTF8.GetString(SceneMirror.Snapshot(root));
 
     // Diffing and loading touch nothing on screen, so they happen off the UI thread.
-    static async Task<Reply> RequestAsync(StudioPlayProcessSession session, string before, string sent, byte[]? last,
-        Guid[] selected, IAssetLoader loader)
+    static async Task<Reply> RequestAsync(StudioPlayProcessSession session, string before, string sent,
+        (Dictionary<Guid, Transform> Poses, Dictionary<Guid, float[]> Weights)? game, byte[]? last, Guid[] selected, IAssetLoader loader)
     {
         var playing = session.SessionId;
-        var patch = ReferenceEquals(before, sent)
+        var patch = game is null
             ? null
-            : await Task.Run(() => SceneMirror.Diff(before, sent)).ConfigureAwait(false);
+            : await Task.Run(() => PoseStream.WithoutStreamed(SceneMirror.Diff(before, sent),
+                    game.Value.Poses, game.Value.Weights))
+                .ConfigureAwait(false);
         if (session.SessionId != playing
             || await session.SyncRuntimeAsync(patch, selected).ConfigureAwait(false) is not { } answer)
         {
@@ -214,6 +226,8 @@ sealed class RuntimeSceneMirror : IDisposable
             {
                 if (mirror is null || mirror.Id != incoming.Id)
                 {
+                    streamed.Clear();
+                    weights.Clear();
                     Open(incoming);
                     baseline = Text(incoming);
                 }
@@ -222,6 +236,7 @@ sealed class RuntimeSceneMirror : IDisposable
                     if (reply.Changed is { } changed)
                     {
                         Update(mirror, incoming, changed);
+                        ReapplyPoses();
                     }
 
                     baseline = reply.Snapshot!;
@@ -277,6 +292,7 @@ sealed class RuntimeSceneMirror : IDisposable
     void Track(Node root)
     {
         trackedEdits = sceneTree.RuntimeEdits;
+        posed = null;
         foreach (var target in SceneMirror.Objects(root))
         {
             LiveValues.Track(target);
@@ -302,6 +318,11 @@ sealed class RuntimeSceneMirror : IDisposable
         foreach (var target in result.Added)
         {
             LiveValues.Track(target);
+        }
+
+        if (result.TreeChanged || result.Added.Count > 0)
+        {
+            posed = null;
         }
 
         if (!result.TreeChanged)

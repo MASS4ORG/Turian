@@ -32,10 +32,22 @@ public static partial class GltfModelReader
             builder.SkinVertices = new SkinVertex[vertexCount];
         }
 
+        var morphs = new MorphCollector();
         var vertexStart = 0;
         var indexStart = 0;
+        var mesh = 0;
+        var meshPrimitives = 0;
+        var meshVertexStart = 0;
+        var meshSubMeshStart = 0;
+        var order = GetMeshOrder(root);
         foreach (var primitive in primitives)
         {
+            if (meshPrimitives == 0)
+            {
+                meshVertexStart = vertexStart;
+                meshSubMeshStart = builder.SubMeshes.Count;
+            }
+
             var count = ReadVertices(root, primitive.GetProperty("attributes"), buffers,
                 builder.Vertices.AsSpan(vertexStart), out var bounds);
             if (IsSkinned(primitive))
@@ -53,7 +65,17 @@ public static partial class GltfModelReader
 
             vertexStart += count;
             indexStart += indices;
+            if (++meshPrimitives == meshes[order[mesh]].GetProperty("primitives").GetArrayLength())
+            {
+                morphs.Add(root, meshes[order[mesh]], buffers, meshVertexStart, vertexStart - meshVertexStart,
+                    meshSubMeshStart, builder.SubMeshes.Count - meshSubMeshStart);
+                mesh++;
+                meshPrimitives = 0;
+            }
         }
+
+        builder.Morphs = [.. morphs.Meshes];
+        builder.MorphDeltas = [.. morphs.Deltas];
         return builder;
     }
 

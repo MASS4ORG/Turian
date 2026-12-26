@@ -34,7 +34,7 @@ static class SceneServiceInjector
             [.. type.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
                 .Select(static property => (Property: property, Attribute: property.GetCustomAttribute<InjectServiceAttribute>(inherit: true)))
                 .Where(static entry => entry.Attribute is not null)
-                .Select(static entry => (entry.Property, entry.Attribute!.Optional))]);
+                .Select(static entry => (Declared(entry.Property), entry.Attribute!.Optional))]);
 
         foreach (var (property, optional) in properties)
         {
@@ -55,4 +55,10 @@ static class SceneServiceInjector
             property.SetValue(instance, service);
         }
     }
+
+    // Seen from a derived type, a property hides its private setter.
+    static PropertyInfo Declared(PropertyInfo property) => property.SetMethod is null && property.DeclaringType is { } owner
+        ? owner.GetProperty(property.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+            | BindingFlags.DeclaredOnly) ?? property
+        : property;
 }

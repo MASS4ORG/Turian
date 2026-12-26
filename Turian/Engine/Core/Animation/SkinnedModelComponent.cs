@@ -1,8 +1,8 @@
 namespace Turian.Engine.Core;
 
 /// <summary>
-/// Draws a mesh deformed by the nodes of a skeleton. The nodes are the joints, so anything that moves them — an
-/// <see cref="AnimatorComponent"/>, physics or a script — moves the mesh.
+/// Draws a mesh deformed by morph targets and by the nodes of a skeleton. The nodes are the joints, so anything that
+/// moves them — an <see cref="AnimatorComponent"/>, physics or a script — moves the mesh.
 /// </summary>
 [ComponentContextMenu("Rendering/Skinned Model")]
 [TypeId("ffc60313-e9fb-5bbe-adfb-a39408d73ab2")]
@@ -74,27 +74,40 @@ public partial class SkinnedModelComponent : ModelComponent
     }
 
     /// <summary>Gets the bounds of the posed mesh in this node's space, from the bounds each joint moves.</summary>
+    /// <param name="morphRadius">How far morph targets may move a vertex from its bind place.</param>
     /// <returns>The bounds, or <see cref="Bounds.Empty"/> when the skin records none.</returns>
-    public Bounds ComputePosedBounds()
+    public Bounds ComputePosedBounds(float morphRadius = 0)
     {
         var bounds = Bounds.Empty;
         var count = Math.Min(JointCount, skin?.JointBounds.Count ?? 0);
         var toMesh = WorldToMesh();
         for (var i = 0; i < count; i++)
         {
+            var local = skin!.JointBounds[i];
+            if (morphRadius > 0 && !local.IsEmpty && i < skin.InverseBinds.Count)
+            {
+                // Joint bounds are in joint space, so the radius is scaled into it.
+                var margin = new Vector3(morphRadius * LongestAxis(skin.InverseBinds[i]));
+                local = new Bounds(local.Min - margin, local.Max + margin);
+            }
+
             if (joints[i] is { } joint)
             {
-                bounds = bounds.Encapsulate(ModelBoundsUtility.ToWorldBounds(
-                    skin!.JointBounds[i], joint.GlobalTransform.Matrix4X4() * toMesh));
+                bounds = bounds.Encapsulate(
+                    ModelBoundsUtility.ToWorldBounds(local, joint.GlobalTransform.Matrix4X4() * toMesh));
             }
-            else if (i < skin!.InverseBinds.Count && Matrix4x4.Invert(skin.InverseBinds[i], out var bind))
+            else if (i < skin.InverseBinds.Count && Matrix4x4.Invert(skin.InverseBinds[i], out var bind))
             {
-                bounds = bounds.Encapsulate(ModelBoundsUtility.ToWorldBounds(skin.JointBounds[i], bind));
+                bounds = bounds.Encapsulate(ModelBoundsUtility.ToWorldBounds(local, bind));
             }
         }
 
         return bounds;
     }
+
+    static float LongestAxis(Matrix4x4 m) => MathF.Sqrt(MathF.Max(
+        new Vector3(m.M11, m.M12, m.M13).LengthSquared(), MathF.Max(
+            new Vector3(m.M21, m.M22, m.M23).LengthSquared(), new Vector3(m.M31, m.M32, m.M33).LengthSquared())));
 
     static Node DefaultRoot(Node node)
     {

@@ -97,17 +97,16 @@ public partial class GltfModelImporter
 
         var data = new GltfData(filePath, root);
         HashSet<string> names = [];
-        var skippedWeights = false;
         var index = 0;
         foreach (var animation in animations.EnumerateArray())
         {
             List<ModelAnimationAssets.Channel> channels = [];
+            List<ModelAnimationAssets.WeightChannel> weights = [];
             var samplers = animation.GetProperty("samplers");
             foreach (var channel in animation.GetProperty("channels").EnumerateArray())
             {
                 var target = channel.GetProperty("target");
                 var path = target.GetProperty("path").GetString();
-                skippedWeights |= path == "weights";
                 AnimationTarget? property = path switch
                 {
                     "translation" => AnimationTarget.Position,
@@ -115,7 +114,7 @@ public partial class GltfModelImporter
                     "scale" => AnimationTarget.Scale,
                     _ => null,
                 };
-                if (property is null || !target.TryGetProperty("node", out var node)
+                if ((property is null && path != "weights") || !target.TryGetProperty("node", out var node)
                     || !hierarchy.NodeIndices.TryGetValue(node.GetInt32(), out var skeletonNode))
                 {
                     continue;
@@ -123,32 +122,70 @@ public partial class GltfModelImporter
 
                 var sampler = samplers[channel.GetProperty("sampler").GetInt32()];
                 var interpolation = sampler.TryGetProperty("interpolation", out var mode) ? mode.GetString() : null;
-                channels.Add(new(
-                    skeletonNode,
-                    property.Value,
-                    interpolation switch
-                    {
-                        "STEP" => AnimationInterpolation.Step,
-                        "CUBICSPLINE" => AnimationInterpolation.CubicSpline,
-                        _ => AnimationInterpolation.Linear,
-                    },
-                    data.Floats(sampler.GetProperty("input").GetInt32()),
-                    data.Floats(sampler.GetProperty("output").GetInt32())));
+                var how = interpolation switch
+                {
+                    "STEP" => AnimationInterpolation.Step,
+                    "CUBICSPLINE" => AnimationInterpolation.CubicSpline,
+                    _ => AnimationInterpolation.Linear,
+                };
+                var input = data.Floats(sampler.GetProperty("input").GetInt32());
+                var output = data.Floats(sampler.GetProperty("output").GetInt32());
+                if (property is { } animated)
+                {
+                    channels.Add(new(skeletonNode, animated, how, input, output));
+                }
+                else
+                {
+                    weights.AddRange(WeightChannels(root, node.GetInt32(), skeletonNode, how, input, output));
+                }
             }
 
             var name = animation.TryGetProperty("name", out var value) ? value.GetString() : null;
             clips.Add(ModelAnimationAssets.Clip(
                 parentAssetId, filePath, index, ModelAnimationAssets.UniqueName(name ?? string.Empty, index, names),
-                skeleton, channels));
+                skeleton, channels, weights));
             index++;
         }
 
-        if (skippedWeights)
+        return clips;
+    }
+
+    // The output holds every target's weight for each key; cubic keys hold all in-tangents, values, out-tangents.
+    static IEnumerable<ModelAnimationAssets.WeightChannel> WeightChannels(JsonElement root, int node,
+        int skeletonNode, AnimationInterpolation interpolation, float[] times, float[] values)
+    {
+        if (!root.GetProperty("nodes")[node].TryGetProperty("mesh", out var index))
         {
-            Log.Logger.LogInformation(
-                "Skipped morph target weight animation in {Source}", Path.GetFileName(filePath));
+            yield break;
         }
 
-        return clips;
+        var mesh = root.GetProperty("meshes")[index.GetInt32()];
+        var count = TargetCount(mesh);
+        var parts = interpolation == AnimationInterpolation.CubicSpline ? 3 : 1;
+        if (count == 0)
+        {
+            yield break;
+        }
+
+        if (values.Length != (long)times.Length * count * parts)
+        {
+            Log.Logger.LogWarning("Morph weight animation does not match the targets of node {Node}; skipped", node);
+            yield break;
+        }
+
+        var names = TargetNames(mesh, count);
+        for (var target = 0; target < count; target++)
+        {
+            var track = new float[times.Length * parts];
+            for (var key = 0; key < times.Length; key++)
+            {
+                for (var part = 0; part < parts; part++)
+                {
+                    track[(key * parts) + part] = values[(((key * parts) + part) * count) + target];
+                }
+            }
+
+            yield return new(skeletonNode, names[target], interpolation, times, track);
+        }
     }
 }

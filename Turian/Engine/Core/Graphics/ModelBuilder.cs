@@ -28,12 +28,20 @@ public struct ModelBuilder
     /// </summary>
     public SkinVertex[] SkinVertices { get; set; }
 
+    /// <summary>Gets or sets the morph targets of each mesh that has them.</summary>
+    public MeshMorphs[] Morphs { get; set; }
+
+    /// <summary>Gets or sets the deltas the ranges of <see cref="Morphs"/> point into.</summary>
+    public float[] MorphDeltas { get; set; }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ModelBuilder"/> struct.
     /// </summary>
     public ModelBuilder()
     {
         SkinVertices = [];
+        Morphs = [];
+        MorphDeltas = [];
         Vertices = [];
         Indices = [];
         SubMeshes = [];

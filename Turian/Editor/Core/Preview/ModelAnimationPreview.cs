@@ -8,11 +8,19 @@ public sealed class ModelAnimationPreview
 {
     readonly AnimatorComponent animator;
     readonly List<AnimationClipAsset> clips;
+    readonly Node root;
+    readonly Node? hips;
+    Vector3 poseSize;
+    float height;
 
-    ModelAnimationPreview(AnimatorComponent animator, List<AnimationClipAsset> clips)
+    const int framingSamples = 8;
+
+    ModelAnimationPreview(Node root, AnimatorComponent animator, List<AnimationClipAsset> clips)
     {
+        this.root = root;
         this.animator = animator;
         this.clips = clips;
+        hips = FindHips(root);
         ClipNames = [.. clips.Select(static clip => clip.Name)];
 
         // Files often start with a one-frame reference pose.
@@ -24,6 +32,20 @@ public sealed class ModelAnimationPreview
 
     /// <summary>Gets the index of the clip on show.</summary>
     public int Selected { get; private set; }
+
+    /// <summary>
+    /// Gets the box to frame now: the size of the clip's largest pose, over the character's current horizontal
+    /// position, so it stays centred and at one size while it travels.
+    /// </summary>
+    public Bounds FramingBounds
+    {
+        get
+        {
+            var focus = hips?.GlobalTransform.Position ?? PosedBounds(root).Center;
+            var centre = new Vector3(focus.X, height, focus.Z);
+            return new Bounds(centre - poseSize * 0.5f, centre + poseSize * 0.5f);
+        }
+    }
 
     /// <summary>Gets whether <see cref="Advance"/> moves the clip.</summary>
     public bool IsPlaying { get; private set; }
@@ -64,7 +86,7 @@ public sealed class ModelAnimationPreview
             .OfType<AnimationClipAsset>()
             .OrderBy(static clip => clip.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return clips.Count == 0 ? null : new ModelAnimationPreview(animator, clips);
+        return clips.Count == 0 ? null : new ModelAnimationPreview(root, animator, clips);
     }
 
     /// <summary>Gets the bounds of an awake rigged preview scene as it is posed now.</summary>
@@ -101,9 +123,10 @@ public sealed class ModelAnimationPreview
     public void Select(int index)
     {
         Selected = Math.Clamp(index, 0, clips.Count - 1);
-        animator.Loop = true;
         animator.Speed = 1f;
         animator.Play(clips[Selected]);
+        MeasureClip();
+        animator.Loop = true;
         animator.Sample(0);
         if (IsPlaying)
         {
@@ -144,6 +167,47 @@ public sealed class ModelAnimationPreview
         if (IsPlaying)
         {
             animator.Advance(deltaTime);
+        }
+    }
+
+    void MeasureClip()
+    {
+        // A looping clip wraps its own end back to the start.
+        animator.Loop = false;
+        var travel = Bounds.Empty;
+        poseSize = Vector3.Zero;
+        for (var i = 0; i <= framingSamples; i++)
+        {
+            animator.Sample(Duration * i / framingSamples);
+            var pose = PosedBounds(root);
+            travel = travel.Encapsulate(pose);
+            if (pose.Size.LengthSquared() > poseSize.LengthSquared())
+            {
+                poseSize = pose.Size;
+            }
+        }
+
+        // Fixed over the clip, so a jump or a crouch reads as movement.
+        height = travel.Center.Y;
+    }
+
+    static Node? FindHips(Node root)
+    {
+        List<Node> nodes = [];
+        List<int> parents = [];
+        Add(root, -1);
+        var bones = HumanoidMapper.Detect([.. nodes.Select(static node => node.Name)], parents);
+        return bones.Count == 0 ? null : nodes[bones[(int)HumanoidBone.Hips]];
+
+        void Add(Node node, int parent)
+        {
+            var index = nodes.Count;
+            nodes.Add(node);
+            parents.Add(parent);
+            foreach (var child in node.Children)
+            {
+                Add(child, index);
+            }
         }
     }
 

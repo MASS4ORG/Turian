@@ -215,6 +215,19 @@ public static class TypeRegistry
     }
 
     /// <summary>
+    /// Returns the identity a typed key, such as a tag or an animation key, declares with
+    /// <see cref="TypeIdAttribute"/>, or its registered id when it declares none.
+    /// </summary>
+    /// <param name="key">The key type.</param>
+    public static Guid GetKeyIdOrThrow(Type key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        // Project scripts register their first type under the script asset's id, which hides the declared one.
+        return key.GetCustomAttribute<TypeIdAttribute>(inherit: false)?.Id ?? GetIdOrThrow(key);
+    }
+
+    /// <summary>
     /// Clears all registrations and re-scans currently loaded assemblies. Intended to be
     /// called after user code is recompiled and reloaded.
     /// </summary>

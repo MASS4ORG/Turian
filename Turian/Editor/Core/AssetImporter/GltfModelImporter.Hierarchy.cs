@@ -139,13 +139,14 @@ public partial class GltfModelImporter
             Rest.Add(node.Transform);
             if (source.TryGetProperty("mesh", out var mesh) && AddMesh(mesh.GetInt32()) is { } asset)
             {
+                AddMorphTargets(asset, source, meshes[mesh.GetInt32()]);
                 if (source.TryGetProperty("skin", out var skin) && HasJoints(mesh.GetInt32()))
                 {
                     skinned.Add((node, asset, skin.GetInt32()));
                 }
                 else
                 {
-                    ModelAnimationAssets.AddComponent<ModelComponent>(node, "model").Mesh = new AssetReference<MeshAsset>(asset.Id);
+                    AddUnskinned(node, asset);
                 }
             }
 
@@ -172,7 +173,7 @@ public partial class GltfModelImporter
                 var joints = root.GetProperty("skins")[skin].GetProperty("joints");
                 if (!joints.EnumerateArray().All(joint => NodeIndices.ContainsKey(joint.GetInt32())))
                 {
-                    ModelAnimationAssets.AddComponent<ModelComponent>(node, "model").Mesh = new AssetReference<MeshAsset>(mesh.Id);
+                    AddUnskinned(node, mesh);
                     continue;
                 }
 
@@ -180,6 +181,7 @@ public partial class GltfModelImporter
                 component.Mesh = new AssetReference<MeshAsset>(mesh.Id);
                 component.Skin = new AssetReference<SkinAsset>(ModelAnimationAssets.SkinId(parentAssetId, skin));
                 component.SkeletonRoot = container;
+                component.MorphWeights = [.. mesh.MorphTargetWeights];
                 if (!used.TryGetValue(skin, out var meshList))
                 {
                     used[skin] = meshList = [];
@@ -189,6 +191,36 @@ public partial class GltfModelImporter
             }
 
             return used;
+        }
+
+        static void AddUnskinned(Node node, MeshAsset mesh)
+        {
+            var reference = new AssetReference<MeshAsset>(mesh.Id);
+            if (mesh.MorphTargetNames.Count == 0)
+            {
+                ModelAnimationAssets.AddComponent<ModelComponent>(node, "model").Mesh = reference;
+                return;
+            }
+
+            var component = ModelAnimationAssets.AddComponent<SkinnedModelComponent>(node, "model");
+            component.Mesh = reference;
+            component.MorphWeights = [.. mesh.MorphTargetWeights];
+        }
+
+        static void AddMorphTargets(MeshAsset asset, JsonElement node, JsonElement mesh)
+        {
+            var count = TargetCount(mesh);
+            if (count == 0)
+            {
+                return;
+            }
+
+            asset.MorphTargetNames = TargetNames(mesh, count);
+            // A node's weights override its mesh's.
+            var weights = node.TryGetProperty("weights", out var own) || mesh.TryGetProperty("weights", out own)
+                ? own.EnumerateArray().Select(static w => w.GetSingle()).ToArray()
+                : [];
+            asset.MorphTargetWeights = [.. Enumerable.Range(0, count).Select(i => i < weights.Length ? weights[i] : 0)];
         }
 
         bool HasJoints(int meshIndex) => meshes[meshIndex].GetProperty("primitives").EnumerateArray()
@@ -232,6 +264,22 @@ public partial class GltfModelImporter
         }
 
         JsonElement Accessor(int index) => root.GetProperty("accessors")[index];
+    }
+
+    static int TargetCount(JsonElement mesh) =>
+        mesh.GetProperty("primitives")[0].TryGetProperty("targets", out var targets) ? targets.GetArrayLength() : 0;
+
+    static List<string> TargetNames(JsonElement mesh, int count)
+    {
+        var names = mesh.TryGetProperty("extras", out var extras) && extras.ValueKind == JsonValueKind.Object
+            && extras.TryGetProperty("targetNames", out var given) && given.ValueKind == JsonValueKind.Array
+                ? given
+                : default;
+        return ModelAnimationAssets.TargetNames(count, i =>
+            names.ValueKind == JsonValueKind.Array && i < names.GetArrayLength()
+                && names[i].ValueKind == JsonValueKind.String
+                    ? names[i].GetString()
+                    : null);
     }
 
     static Bounds PositionBounds(JsonElement accessor) =>

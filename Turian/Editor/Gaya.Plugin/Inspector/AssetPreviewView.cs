@@ -6,7 +6,8 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed partial class AssetPreviewView : IDisposable
 {
-    const uint previewSize = 180;
+    const uint initialSize = 256;
+    const float previewHeight = 260f;
 
     readonly Node emptyRoot = new() { Name = "__AssetPreviewEmpty" };
     readonly Vulkan vulkan;
@@ -63,8 +64,14 @@ sealed partial class AssetPreviewView : IDisposable
             return;
         }
 
-        using (gui.Node(previewSize, previewSize, "inspector/asset/preview").Enter())
+        var height = ThemeTokens.Current.Scale(previewHeight);
+        using (gui.Node(-1, height, "inspector/asset/preview").ExpandWidth().Enter())
         {
+            if (provider is IScenePreviewProvider)
+            {
+                Navigate(gui);
+            }
+
             if (gui.Pass == Pass.Pass2Render)
             {
                 Advance(gui);
@@ -84,7 +91,7 @@ sealed partial class AssetPreviewView : IDisposable
 
         try
         {
-            service = new SceneViewerService(vulkan, assets, previewSize, previewSize) { ClearColor = Vector4.Zero };
+            service = new SceneViewerService(vulkan, assets, initialSize, initialSize) { ClearColor = Vector4.Zero };
             assets.AssetReimported += OnReimported;
             return true;
         }
@@ -97,10 +104,33 @@ sealed partial class AssetPreviewView : IDisposable
     void Render(Gui gui, Rect rect, Asset asset, IAssetPreviewProvider provider, float deltaTime)
     {
         var svc = service!;
-
-        svc.OverlayTexture = provider is ITexturePreviewProvider textureProvider
+        var texture = provider is ITexturePreviewProvider textureProvider
             ? textureProvider.GetPreviewTexture(asset, vulkan, assets)
             : null;
+        if (texture is not null)
+        {
+            rect = Fit(rect, texture.Width, texture.Height);
+        }
+
+        var width = (uint)MathF.Round(rect.W);
+        var height = (uint)MathF.Round(rect.H);
+        if (width == 0 || height == 0)
+        {
+            return;
+        }
+
+        // Resize drops the overlay, so it is assigned after.
+        svc.Resize(width, height);
+        svc.OverlayTexture = texture;
+        if (scene is not null && provider is IScenePreviewProvider)
+        {
+            if (playback is { } state)
+            {
+                orbit.Frame(state.FramingBounds);
+            }
+
+            orbit.Apply(svc.Camera, (float)width / height);
+        }
 
         svc.Render(root, deltaTime);
 
@@ -119,6 +149,13 @@ sealed partial class AssetPreviewView : IDisposable
         }
     }
 
+    static Rect Fit(Rect area, uint width, uint height)
+    {
+        var scale = MathF.Min(area.W / width, area.H / height);
+        var (w, h) = (width * scale, height * scale);
+        return new Rect(area.X + (area.W - w) * 0.5f, area.Y + (area.H - h) * 0.5f, w, h);
+    }
+
     Node SceneRoot(Asset asset, IAssetPreviewProvider provider)
     {
         if (provider is not IScenePreviewProvider sceneProvider)
@@ -131,6 +168,11 @@ sealed partial class AssetPreviewView : IDisposable
         if (reimported || sceneAssetId != asset.Id || sceneProviderType != provider.GetType())
         {
             reimported = false;
+            if (sceneAssetId != asset.Id)
+            {
+                orbit.Reset();
+            }
+
             scene?.OwnedResources?.Dispose();
             var built = sceneProvider.BuildPreview(asset, vulkan, assets);
             AssetPreviewServices.Initialize(built, vulkan, assets);
@@ -139,7 +181,7 @@ sealed partial class AssetPreviewView : IDisposable
             sceneProviderType = provider.GetType();
             playback = asset is ModelAsset ? ModelAnimationPreview.Create(built.Root, assets, asset.Id) : null;
             pendingClip = null;
-            PreviewFraming.Frame(service!, built);
+            orbit.Frame(PreviewFraming.Bounds(built));
         }
 
         return scene!.Value.Root;

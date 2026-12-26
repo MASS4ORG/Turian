@@ -1,3 +1,5 @@
+using Turian.Editor.Core.Play;
+
 namespace Turian.Editor.Core;
 
 /// <summary>A validated frame received from the Play worker.</summary>
@@ -13,11 +15,11 @@ namespace Turian.Editor.Core;
 public sealed record PlayWorkerFrame(Guid SessionId, long Generation, long ProjectRevision, long Sequence,
     long CompletedTimestamp, int Width, int Height, byte[] Bgra, long AppliedInputSequence);
 
-/// <summary>Version 4 local Studio Play worker message framing.</summary>
+/// <summary>Version 5 local Studio Play worker message framing.</summary>
 public static class PlayWorkerProtocol
 {
     /// <summary>Wire protocol version.</summary>
-    public const ushort Version = 4;
+    public const ushort Version = 5;
 
     /// <summary>Maximum framed control message size.</summary>
     public const int MaximumControlLength = 1_048_576;
@@ -278,6 +280,32 @@ public static class PlayWorkerProtocol
         await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Writes a <see cref="PoseStream"/> message, empty when nothing moved, in the shared server stream.</summary>
+    public static async Task WritePosesAsync(Stream stream, Guid sessionId, long generation, long revision,
+        long sequence, ReadOnlyMemory<byte> records, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (sessionId == Guid.Empty || generation < 0 || revision < 0 || sequence <= 0 || !PoseStream.IsValid(records.Span))
+        {
+            throw new InvalidDataException("Invalid Play worker pose message.");
+        }
+
+        var header = new byte[sizeof(int) + HeaderLength];
+        BinaryPrimitives.WriteInt32LittleEndian(header, HeaderLength + records.Length);
+        var body = header.AsSpan(sizeof(int));
+        BinaryPrimitives.WriteUInt16LittleEndian(body, Version);
+        body[2] = 4;
+        sessionId.TryWriteBytes(body[3..19]);
+        BinaryPrimitives.WriteInt64LittleEndian(body[19..27], generation);
+        BinaryPrimitives.WriteInt64LittleEndian(body[27..35], revision);
+        BinaryPrimitives.WriteInt64LittleEndian(body[35..43], sequence);
+        BinaryPrimitives.WriteInt64LittleEndian(body[43..51], Stopwatch.GetTimestamp());
+        BinaryPrimitives.WriteInt32LittleEndian(body[59..63], records.Length);
+        await stream.WriteAsync(header, cancellationToken).ConfigureAwait(false);
+        await stream.WriteAsync(records, cancellationToken).ConfigureAwait(false);
+        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Reads and validates one frame or runtime snapshot response.</summary>
     public static async Task<PlayWorkerServerMessage> ReadServerMessageAsync(Stream stream, Guid expectedSessionId,
         long expectedGeneration, long expectedRevision, long previousSequence,
@@ -304,24 +332,30 @@ public static class PlayWorkerProtocol
         var height = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(55));
         var payloadLength = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(59));
         var appliedInput = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(63));
-        if (version != Version || type is not (1 or 2 or 3) || session != expectedSessionId ||
+        if (version != Version || type is not (1 or 2 or 3 or 4) || session != expectedSessionId ||
             generation != expectedGeneration || revision != expectedRevision || sequence <= previousSequence ||
             timestamp < 0 || payloadLength < 0 || bodyLength != HeaderLength + payloadLength ||
             (type == 1 && (width is 0 or > MaximumDimension || height is 0 or > MaximumDimension ||
                 payloadLength != checked((int)(width * height * 4)) || payloadLength > MaximumFrameLength)) ||
             (type == 2 && (width != 0 || height != 0 || payloadLength is <= 0 or > MaximumFrameLength)) ||
-            (type == 3 && (width != 0 || height != 0 || payloadLength > MaximumControlLength)))
+            (type == 3 && (width != 0 || height != 0 || payloadLength > MaximumControlLength)) ||
+            (type == 4 && (width != 0 || height != 0 || payloadLength > PoseStream.MaximumLength)))
         {
             throw new InvalidDataException("Invalid or out-of-order Play worker server message.");
         }
         var payload = new byte[payloadLength];
         await stream.ReadExactlyAsync(payload, cancellationToken).ConfigureAwait(false);
+        if (type == 4 && !PoseStream.IsValid(payload))
+        {
+            throw new InvalidDataException("Invalid Play worker pose message.");
+        }
         return type switch
         {
             1 => new PlayWorkerServerMessage(sequence,
                 new PlayWorkerFrame(session, generation, revision, sequence, timestamp, (int)width, (int)height,
                     payload, appliedInput), null),
             2 => new PlayWorkerServerMessage(sequence, null, payload),
+            4 => new PlayWorkerServerMessage(sequence, null, null) { Poses = payload },
             _ => new PlayWorkerServerMessage(sequence, null, null) { ClipboardText = DecodeClipboard(payload) },
         };
     }
@@ -344,4 +378,7 @@ public sealed record PlayWorkerServerMessage(long Sequence, PlayWorkerFrame? Fra
 {
     /// <summary>The text the worker copied to the clipboard, when the message is a clipboard update.</summary>
     public string? ClipboardText { get; init; }
+
+    /// <summary>The <see cref="PoseStream"/> records, when the message answers a pose request.</summary>
+    public byte[]? Poses { get; init; }
 }

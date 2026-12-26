@@ -2,11 +2,14 @@ namespace Turian.Engine.Core;
 
 /// <summary>
 /// One <see cref="SkinnedModelComponent"/>'s GPU resources: the posed vertices, drawn through <see cref="Model"/>, and
-/// the joint matrices and descriptors of each frame in flight.
+/// the joint matrices, morph weights and descriptors of each frame in flight.
 /// </summary>
 sealed class SkinnedInstance : IDisposable
 {
-    readonly Buffer[] joints = new Buffer[SwapChain.MaxFramesInFlight];
+    const float smallestWeight = 1e-6f;
+
+    // Per frame: four vectors a joint matrix, then one an active morph target.
+    readonly Buffer[] inputs = new Buffer[SwapChain.MaxFramesInFlight];
     readonly DescriptorSet[] sets = new DescriptorSet[SwapChain.MaxFramesInFlight];
     readonly DescriptorPool pool;
 
@@ -14,13 +17,16 @@ sealed class SkinnedInstance : IDisposable
     /// <param name="vulkan">The Vulkan context.</param>
     /// <param name="layout">The layout of the four storage buffers the skinning shader binds.</param>
     /// <param name="component">The component posed.</param>
-    /// <param name="source">Its model, which must have a skin buffer.</param>
+    /// <param name="source">Its model, which must have a deform buffer.</param>
+    /// <param name="morphs">The morph targets of the mesh drawn, or null.</param>
     public SkinnedInstance(Vulkan vulkan, DescriptorSetLayout layout, SkinnedModelComponent component,
-        VulkanModel source)
+        VulkanModel source, MeshMorphs? morphs)
     {
         Component = component;
         Source = source;
-        JointCount = component.JointCount;
+        Morphs = morphs;
+        JointCount = source.IsSkinned ? component.JointCount : 0;
+        var elements = (uint)Math.Max(1, (JointCount * 4) + (morphs?.Targets.Count ?? 0));
         var posed = new Buffer(vulkan, Vertex.SizeOf(), source.VertexCount,
             BufferUsageFlags.VertexBufferBit | BufferUsageFlags.StorageBufferBit | BufferUsageFlags.TransferDstBit,
             MemoryPropertyFlags.DeviceLocalBit);
@@ -28,20 +34,20 @@ sealed class SkinnedInstance : IDisposable
         vulkan.Device.CopyBuffer(source.VertexBuffer.VkBuffer, posed.VkBuffer, posed.BufferSize);
         Model = new VulkanModel(source, posed);
 
-        var frames = (uint)joints.Length;
+        var frames = (uint)inputs.Length;
         pool = new DescriptorPoolBuilder(vulkan.Vk, vulkan.Device).SetMaxSets(frames)
             .AddPoolSize(DescriptorType.StorageBuffer, frames * 4).Build();
-        for (var i = 0; i < joints.Length; i++)
+        for (var i = 0; i < inputs.Length; i++)
         {
-            joints[i] = new Buffer(vulkan, (ulong)Unsafe.SizeOf<Matrix4x4>(), (uint)JointCount,
+            inputs[i] = new Buffer(vulkan, (ulong)Unsafe.SizeOf<Vector4>(), elements,
                 BufferUsageFlags.StorageBufferBit,
                 MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit);
-            if (joints[i].Map() != Result.Success
+            if (inputs[i].Map() != Result.Success
                 || !new DescriptorSetWriter(vulkan.Vk, vulkan.Device, layout)
                     .WriteBuffer(0, source.VertexBuffer.DescriptorInfo())
-                    .WriteBuffer(1, source.SkinBuffer!.DescriptorInfo())
+                    .WriteBuffer(1, source.DeformBuffer!.DescriptorInfo())
                     .WriteBuffer(2, posed.DescriptorInfo())
-                    .WriteBuffer(3, joints[i].DescriptorInfo())
+                    .WriteBuffer(3, inputs[i].DescriptorInfo())
                     .Build(pool, layout.GetDescriptorSetLayout(), ref sets[i]))
             {
                 throw new VulkanException("Skinning buffer setup failed.");
@@ -58,8 +64,14 @@ sealed class SkinnedInstance : IDisposable
     /// <summary>The source model viewed through the posed vertices.</summary>
     public VulkanModel Model { get; }
 
+    /// <summary>The morph targets of the mesh drawn, or null.</summary>
+    public MeshMorphs? Morphs { get; }
+
     /// <summary>The number of joint matrices the buffers hold.</summary>
     public int JointCount { get; }
+
+    /// <summary>The number of targets with a weight in the latest <see cref="Upload"/>.</summary>
+    public uint ActiveTargets { get; private set; }
 
     /// <summary>The first vertex to pose.</summary>
     public uint First { get; private set; }
@@ -78,7 +90,7 @@ sealed class SkinnedInstance : IDisposable
         (First, End) = (uint.MaxValue, 0);
         for (var i = start; i < end; i++)
         {
-            var (first, last) = Source.SkinRanges[i];
+            var (first, last) = Source.VertexRanges[i];
             First = Math.Min(First, first);
             End = Math.Max(End, last);
         }
@@ -86,12 +98,49 @@ sealed class SkinnedInstance : IDisposable
         First = Math.Min(First, End);
     }
 
-    /// <summary>Writes the component's current joint matrices for one frame and returns that frame's descriptors.</summary>
+    /// <summary>Gets how far the current weights may move any vertex from its bind place.</summary>
+    /// <param name="component">The component posed.</param>
+    /// <param name="morphs">The morph targets of the mesh drawn.</param>
+    public static float MorphRadius(SkinnedModelComponent component, MeshMorphs morphs)
+    {
+        var radius = 0f;
+        for (var i = 0; i < morphs.Targets.Count; i++)
+        {
+            radius += Math.Abs(component.AppliedMorphWeight(i)) * morphs.Targets[i].Radius;
+        }
+
+        return radius;
+    }
+
+    /// <summary>
+    /// Writes the component's current joint matrices and morph weights for one frame and returns that frame's
+    /// descriptors.
+    /// </summary>
     /// <param name="frame">The frame slot, which no submitted work may still read.</param>
     public DescriptorSet Upload(int frame)
     {
-        var slot = frame % joints.Length;
-        Component.WriteJointMatrices(joints[slot].AsSpan<Matrix4x4>());
+        var slot = frame % inputs.Length;
+        var data = inputs[slot].AsSpan<Vector4>();
+        if (JointCount > 0)
+        {
+            Component.WriteJointMatrices(MemoryMarshal.Cast<Vector4, Matrix4x4>(data[..(JointCount * 4)]));
+        }
+
+        ActiveTargets = 0;
+        for (var i = 0; i < (Morphs?.Targets.Count ?? 0); i++)
+        {
+            var target = Morphs!.Targets[i];
+            var weight = Component.AppliedMorphWeight(i);
+            if (Math.Abs(weight) > smallestWeight && target.VertexCount > 0)
+            {
+                // The shader reads these as integers, so the bits are kept, not the values.
+                data[(JointCount * 4) + (int)ActiveTargets++] = new Vector4(weight,
+                    BitConverter.UInt32BitsToSingle(target.FirstVertex),
+                    BitConverter.UInt32BitsToSingle(target.VertexCount),
+                    BitConverter.UInt32BitsToSingle(target.DeltaStart));
+            }
+        }
+
         return sets[slot];
     }
 
@@ -99,7 +148,7 @@ sealed class SkinnedInstance : IDisposable
     public void Dispose()
     {
         pool.Dispose();
-        foreach (var buffer in joints)
+        foreach (var buffer in inputs)
         {
             buffer.Dispose();
         }

@@ -52,6 +52,19 @@ static partial class ModelAnimationAssets
         return unique;
     }
 
+    /// <summary>Makes morph target names unique, naming the unnamed by their position.</summary>
+    public static List<string> TargetNames(int count, Func<int, string?> name)
+    {
+        HashSet<string> taken = [];
+        List<string> names = new(count);
+        for (var i = 0; i < count; i++)
+        {
+            names.Add(UniqueName(name(i) is { Length: > 0 } given ? given : $"Target {i}", i, taken));
+        }
+
+        return names;
+    }
+
     /// <summary>Gets the stored form of a clip child.</summary>
     public static byte[] Bytes(AnimationClipAsset clip)
     {

@@ -13,7 +13,7 @@ public sealed partial class FbxModelImporter : IAssetImporter
     FbxImport? cached;
 
     /// <inheritdoc/>
-    public int Version => 6;
+    public int Version => 7;
 
     /// <inheritdoc/>
     public bool IsValid(string filePath) =>
@@ -131,6 +131,8 @@ public sealed partial class FbxModelImporter : IAssetImporter
                 SubMeshStart = mesh.SubMeshStart,
                 SubMeshCount = mesh.SubMeshCount,
                 Bounds = mesh.Bounds,
+                MorphTargetNames = [.. mesh.MorphTargets],
+                MorphTargetWeights = [.. new float[mesh.MorphTargets.Count]],
             };
         }
 
@@ -185,12 +187,19 @@ public sealed partial class FbxModelImporter : IAssetImporter
         foreach (var (node, mesh) in meshNodes)
         {
             var meshReference = new AssetReference<MeshAsset>(AssetIdFactory.Derive(parentAssetId, $"mesh:{mesh}"));
-            if (import.Rig?.MeshSkins.TryGetValue(mesh, out var skin) == true)
+            var skinned = import.Rig?.MeshSkins.ContainsKey(mesh) == true;
+            var targets = import.Meshes[mesh].MorphTargets.Count;
+            if (skinned || targets > 0)
             {
                 var component = ModelAnimationAssets.AddComponent<SkinnedModelComponent>(node, "model");
                 component.Mesh = meshReference;
-                component.Skin = new AssetReference<SkinAsset>(ModelAnimationAssets.SkinId(parentAssetId, skin));
-                component.SkeletonRoot = root;
+                component.MorphWeights = [.. new float[targets]];
+                if (skinned)
+                {
+                    component.Skin = new AssetReference<SkinAsset>(
+                        ModelAnimationAssets.SkinId(parentAssetId, import.Rig!.MeshSkins[mesh]));
+                    component.SkeletonRoot = root;
+                }
             }
             else
             {

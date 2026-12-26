@@ -6,7 +6,7 @@ namespace Turian.Engine.Core;
 /// </summary>
 sealed unsafe class InstanceBatches(Vulkan vulkan, DescriptorSetLayout layout, RetiredResources retired) : IDisposable
 {
-    readonly Dictionary<InstancedModelComponent, InstanceBatch> batches = [];
+    readonly Dictionary<InstancedModelComponent, InstanceBatch> batches = new(ReferenceEqualityComparer.Instance);
     readonly List<InstancedModelComponent> unseen = [];
     readonly Buffer?[] staging = new Buffer?[SwapChain.MaxFramesInFlight];
 

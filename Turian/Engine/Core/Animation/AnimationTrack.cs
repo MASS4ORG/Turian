@@ -40,3 +40,21 @@ public readonly record struct AnimationTrack(
     int KeyCount,
     int TimeStart,
     int ValueStart);
+
+/// <summary>
+/// The keys of one morph target's weight, held in the arrays of the <see cref="AnimationClipAsset"/> that owns it; one
+/// value a key.
+/// </summary>
+/// <param name="Node">The mesh node's index in the clip's skeleton.</param>
+/// <param name="Target">The morph target's name, which finds it on the animated mesh.</param>
+/// <param name="Interpolation">How values between keys are found.</param>
+/// <param name="KeyCount">The number of keys, at least one.</param>
+/// <param name="TimeStart">The index of the first key time in <see cref="AnimationClipAsset.Times"/>.</param>
+/// <param name="ValueStart">The index of the first key value in <see cref="AnimationClipAsset.Values"/>.</param>
+public readonly record struct MorphTrack(
+    int Node,
+    string Target,
+    AnimationInterpolation Interpolation,
+    int KeyCount,
+    int TimeStart,
+    int ValueStart);
