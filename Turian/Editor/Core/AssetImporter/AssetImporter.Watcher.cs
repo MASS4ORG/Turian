@@ -177,6 +177,12 @@ public sealed partial class AssetImporter
     {
         var assetPath = GetAssetPathFromMeta(metaFilePath);
         _ = deferredImports.Add(assetPath);
+        if (userTypesPending)
+        {
+            logger.LogDebug("{Asset} waits for the user code that defines its type", DisplayPath(assetPath));
+            return;
+        }
+
         var typeId = ex is UnresolvableTypeIdException unresolved ? unresolved
             : ex.InnerException is not null ? FindUnresolvable(ex) : null;
         var type = typeId is not null ? $"type {typeId.TypeId}" : BrokenAssemblies.MissingAssembly(ex) ?? "its type";
@@ -398,8 +404,9 @@ public sealed partial class AssetImporter
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
-            logger.LogError(
-                ex, "Failed to import asset {Source}: {Reason}", DisplaySource(sourceFilePath, asset.Id), ex.Message);
+            // Unreadable source data is the file's fault: the reason says it all, and a stack trace only hides it.
+            logger.LogError(ex is InvalidDataException ? null : ex, "Failed to import asset {Source}: {Reason}",
+                DisplaySource(sourceFilePath, asset.Id), ex.Message);
             imported = false;
             indexValid = false;
             return false;

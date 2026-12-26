@@ -6,7 +6,7 @@ public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
     static readonly SceneIndex.Category Graphics = new(HasGraphic);
     readonly Vulkan vulkan;
     readonly AssetDatabase assets;
-    readonly Dictionary<Component, Entry> entries = [];
+    readonly Dictionary<Component, Entry> entries = new(ReferenceEqualityComparer.Instance);
     readonly List<Entry> draws = [];
     readonly List<Component> stale = [];
     readonly RetiredResources retired = new();

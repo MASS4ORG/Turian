@@ -216,6 +216,16 @@
             "translation": "Um plugin do editor de {Assembly} falhou ao desativar"
         },
         {
+            "key": "Animation clip",
+            "source": "Animation clip",
+            "translation": "Clipe de animação"
+        },
+        {
+            "key": "Animation time",
+            "source": "Animation time",
+            "translation": "Tempo da animação"
+        },
+        {
             "key": "Appearance",
             "source": "Appearance",
             "translation": "Aparência"
@@ -452,6 +462,11 @@
             "note": "Lets Studio choose the runtime identifier."
         },
         {
+            "key": "Automatic ({0})",
+            "source": "Automatic ({0})",
+            "translation": "Automático ({0})"
+        },
+        {
             "key": "Available",
             "source": "Available",
             "translation": "Disponíveis",
@@ -522,6 +537,16 @@
             "key": "Blog",
             "source": "Blog",
             "translation": "Blog"
+        },
+        {
+            "key": "Body",
+            "source": "Body",
+            "translation": "Corpo"
+        },
+        {
+            "key": "Bone Map",
+            "source": "Bone Map",
+            "translation": "Mapa de ossos"
         },
         {
             "key": "Brick",
@@ -823,6 +848,11 @@
             "key": "Checking {FileCount} asset files in {FolderPath}",
             "source": "Checking {FileCount} asset files in {FolderPath}",
             "translation": "Verificando {FileCount, plural, one {# arquivo de recurso} other {# arquivos de recurso}} em {FolderPath}"
+        },
+        {
+            "key": "Chest",
+            "source": "Chest",
+            "translation": "Peito"
         },
         {
             "key": "Choose a new filename.",
@@ -1779,6 +1809,11 @@
             "translation": "Arquivo: Ir para arquivo…"
         },
         {
+            "key": "Foot",
+            "source": "Foot",
+            "translation": "Pé"
+        },
+        {
             "key": "Gaya starting",
             "source": "Gaya starting",
             "translation": "Gaya iniciando"
@@ -1794,9 +1829,44 @@
             "translation": "Ir para arquivo…"
         },
         {
+            "key": "Hand",
+            "source": "Hand",
+            "translation": "Mão"
+        },
+        {
+            "key": "Head",
+            "source": "Head",
+            "translation": "Cabeça"
+        },
+        {
+            "key": "Hips",
+            "source": "Hips",
+            "translation": "Quadril"
+        },
+        {
+            "key": "Index finger",
+            "source": "Index finger",
+            "translation": "Indicador"
+        },
+        {
             "key": "Irradiance",
             "source": "Irradiance",
             "translation": "Irradiância"
+        },
+        {
+            "key": "Left arm",
+            "source": "Left arm",
+            "translation": "Braço esquerdo"
+        },
+        {
+            "key": "Left fingers",
+            "source": "Left fingers",
+            "translation": "Dedos esquerdos"
+        },
+        {
+            "key": "Left leg",
+            "source": "Left leg",
+            "translation": "Perna esquerda"
         },
         {
             "key": "Listing the files of {Folder} failed",
@@ -1804,9 +1874,39 @@
             "translation": "Falha ao listar os arquivos de {Folder}"
         },
         {
+            "key": "Little finger",
+            "source": "Little finger",
+            "translation": "Mindinho"
+        },
+        {
+            "key": "Lower arm",
+            "source": "Lower arm",
+            "translation": "Antebraço"
+        },
+        {
+            "key": "Lower leg",
+            "source": "Lower leg",
+            "translation": "Canela"
+        },
+        {
+            "key": "Middle finger",
+            "source": "Middle finger",
+            "translation": "Dedo médio"
+        },
+        {
+            "key": "Neck",
+            "source": "Neck",
+            "translation": "Pescoço"
+        },
+        {
             "key": "Normals",
             "source": "Normals",
             "translation": "Normais"
+        },
+        {
+            "key": "Not a humanoid: required body parts are missing.",
+            "source": "Not a humanoid: required body parts are missing.",
+            "translation": "Não é um humanoide: faltam partes obrigatórias do corpo."
         },
         {
             "key": "Opening {Path} failed",
@@ -1814,14 +1914,54 @@
             "translation": "Falha ao abrir {Path}"
         },
         {
+            "key": "Reference Pose",
+            "source": "Reference Pose",
+            "translation": "Pose de referência"
+        },
+        {
             "key": "Reflections",
             "source": "Reflections",
             "translation": "Reflexos"
         },
         {
+            "key": "Right arm",
+            "source": "Right arm",
+            "translation": "Braço direito"
+        },
+        {
+            "key": "Right fingers",
+            "source": "Right fingers",
+            "translation": "Dedos direitos"
+        },
+        {
+            "key": "Right leg",
+            "source": "Right leg",
+            "translation": "Perna direita"
+        },
+        {
+            "key": "Ring finger",
+            "source": "Ring finger",
+            "translation": "Anelar"
+        },
+        {
+            "key": "Select one imported model with a skeleton to map its bones.",
+            "source": "Select one imported model with a skeleton to map its bones.",
+            "translation": "Selecione um modelo importado com esqueleto para mapear os ossos."
+        },
+        {
             "key": "Shadow cascades",
             "source": "Shadow cascades",
             "translation": "Cascatas de sombra"
+        },
+        {
+            "key": "Shoulder",
+            "source": "Shoulder",
+            "translation": "Ombro"
+        },
+        {
+            "key": "Spine",
+            "source": "Spine",
+            "translation": "Coluna"
         },
         {
             "key": "Text size",
@@ -2972,6 +3112,11 @@
             "key": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "source": "Mounted {Count} baked import(s) from bake twins instead of importing them",
             "translation": "{Count, plural, one {# importação bake montada} other {# importações bake montadas}} a partir de bake twins em vez de importá-las"
+        },
+        {
+            "key": "Motion",
+            "source": "Motion",
+            "translation": "Movimento"
         },
         {
             "key": "Move",
@@ -5277,6 +5422,11 @@
             "translation": "Este host não tem bricks do Studio."
         },
         {
+            "key": "This model is a whole humanoid.",
+            "source": "This model is a whole humanoid.",
+            "translation": "Este modelo é um humanoide completo."
+        },
+        {
             "key": "This preset has no orientation.",
             "source": "This preset has no orientation.",
             "translation": "Esta predefinição não tem orientação."
@@ -5287,6 +5437,11 @@
             "translation": "Este projeto não oferece suporte a bake twins."
         },
         {
+            "key": "Thumb",
+            "source": "Thumb",
+            "translation": "Polegar"
+        },
+        {
             "key": "Time Settings",
             "source": "Time Settings",
             "translation": "Configurações de tempo"
@@ -5295,6 +5450,11 @@
             "key": "Timestamp: {0}",
             "source": "Timestamp: {0}",
             "translation": "Data e hora: {0}"
+        },
+        {
+            "key": "Toes",
+            "source": "Toes",
+            "translation": "Dedos do pé"
         },
         {
             "key": "Toggle lock",
@@ -5500,6 +5660,21 @@
             "key": "Upgraded the project from Turian {Previous} to {Current}",
             "source": "Upgraded the project from Turian {Previous} to {Current}",
             "translation": "Projeto atualizado do Turian {Previous} para {Current}"
+        },
+        {
+            "key": "Upper arm",
+            "source": "Upper arm",
+            "translation": "Braço"
+        },
+        {
+            "key": "Upper chest",
+            "source": "Upper chest",
+            "translation": "Peito superior"
+        },
+        {
+            "key": "Upper leg",
+            "source": "Upper leg",
+            "translation": "Coxa"
         },
         {
             "key": "Upstream",
@@ -5961,6 +6136,16 @@
             "key": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "source": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "translation": "{0, plural, one {Remover # download antigo} other {Remover # downloads antigos}}"
+        },
+        {
+            "key": "{0} (missing)",
+            "source": "{0} (missing)",
+            "translation": "{0} (ausente)"
+        },
+        {
+            "key": "{0} / {1} s",
+            "source": "{0} / {1} s",
+            "translation": "{0} / {1} s"
         },
         {
             "key": "{0} (+{1} more, see the log)",

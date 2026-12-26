@@ -105,6 +105,12 @@ public sealed class UserCodeTypeManifest
             var type = FindEntryType(entry, userAssemblies, loaded);
             if (type is null)
             {
+                if (IsGeneric(entry, userAssemblies.Concat(loaded)))
+                {
+                    logger.LogDebug("User type '{Fqn}' is generic and has no instances to register", entry.FullyQualifiedName);
+                    continue;
+                }
+
                 logger.LogWarning("User type '{Fqn}' not found in assembly; skipping registration", entry.FullyQualifiedName);
                 continue;
             }
@@ -115,6 +121,12 @@ public sealed class UserCodeTypeManifest
 
         logger.LogInformation("Registered {Count}/{Total} user type(s) from manifest", registered, manifest.Types.Count);
     }
+
+    // The manifest lists a script's class by its written name, which for a generic one lacks the arity suffix.
+    static bool IsGeneric(UserCodeTypeEntry entry, IEnumerable<ReflectionAssembly> assemblies) =>
+        assemblies.Where(assembly => entry.Assembly is null || assembly.GetName().Name == entry.Assembly)
+            .Any(assembly => Enumerable.Range(1, 4)
+                .Any(arity => assembly.GetType($"{entry.FullyQualifiedName}`{arity}") is not null));
 
     static Type? FindEntryType(UserCodeTypeEntry entry, IReadOnlyCollection<ReflectionAssembly> userAssemblies,
         ReflectionAssembly[] loaded) =>

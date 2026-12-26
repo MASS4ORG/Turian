@@ -37,6 +37,31 @@ public class SceneServiceInjectionTests
         public ISceneManager? SceneManager { get; private set; }
     }
 
+    [TypeId("a4000044-0000-4000-8000-000000000005")]
+    class BaseComponent : Component
+    {
+        [InjectService, JsonIgnore]
+        public IInputSource? Input { get; private set; }
+    }
+
+    [TypeId("a4000044-0000-4000-8000-000000000006")]
+    sealed class DerivedComponent : BaseComponent;
+
+    /// <summary>A derived component receives the services its base declares with private setters.</summary>
+    [Fact]
+    public void Awake_InjectsPrivateSettersOfTheBaseComponent()
+    {
+        var input = Substitute.For<IInputSource>();
+        using var provider = new ServiceCollection().AddSingleton(input).BuildServiceProvider();
+        var root = new Node();
+        var component = new DerivedComponent();
+        root.Components.Add(component);
+
+        root.Awake(null, provider);
+
+        Assert.Same(input, component.Input);
+    }
+
     /// <summary>Scene and component services are ready before lifecycle callbacks.</summary>
     [Fact]
     public void Awake_InjectsSceneServicesBeforeCallbacksAndIntoChildren()

@@ -17,8 +17,8 @@ public partial class StandardRenderSystem
     long casterStamp;
 
     /// <summary>
-    /// Whether the last <see cref="TrackCasters"/> found a model that moved, appeared, left or looks different. Models
-    /// a vertex stage sways do not count.
+    /// Whether the last <see cref="TrackCasters"/> found a model that moved, appeared, left or looks different. A new
+    /// pose of a skinned model and the sway of a vertex stage do not count.
     /// </summary>
     internal bool GeometryChanged { get; private set; }
 
@@ -68,49 +68,66 @@ public partial class StandardRenderSystem
         var order = new DrawOrder();
         foreach (var (component, cache) in CollectionsMarshal.AsSpan(preparedBounds))
         {
-            if (component?.ModelInstance is not VulkanModel model || cache is null)
+            if (component?.ModelInstance is VulkanModel model && cache is not null)
             {
-                continue;
+                TrackModel(component, model, cache, ref order);
             }
-
-            var signature = new HashCode();
-            signature.Add(model);
-            signature.Add(cache.Version);
-            signature.Add(component.Color);
-            signature.Add(component.CustomData);
-            signature.Add(component.Node!.RenderLayer);
-            var casts = component.CastShadows;
-            signature.Add(casts);
-            var modelAssetId = component.ModelAssetId;
-            for (var i = 0; i < cache.Bounds.Length; i++)
-            {
-                var material = ResolveDrawMaterial(ref order, modelAssetId,
-                    model.SubMeshes[cache.Start + i].MaterialIndex, renderList.MaterialFor(component, i));
-                signature.Add(material);
-                if (casts && Deforms(material))
-                {
-                    CasterChanged(cache.Bounds[i]);
-                }
-            }
-
-            var hash = signature.ToHashCode();
-            ref var state = ref cache.Caster;
-            var known = state.Stamp != 0;
-            if (!known)
-            {
-                trackedCasters.Add(cache);
-            }
-
-            if (!known || state.Signature != hash)
-            {
-                GeometryChanged = true;
-                Replace(ref state, known, Union(cache.Bounds), casts);
-                state.Signature = hash;
-            }
-
-            state.Stamp = casterStamp;
         }
 
+        DropGoneModels();
+    }
+
+    void TrackModel(ModelComponent component, VulkanModel model, WorldBoundsCache cache, ref DrawOrder order)
+    {
+        var hash = ModelSignature(component, model, cache, ref order);
+        ref var state = ref cache.Caster;
+        var known = state.Stamp != 0;
+        if (!known)
+        {
+            trackedCasters.Add(cache);
+        }
+
+        var skinned = PoseCaster(component);
+        var pose = skinned?.PoseVersion ?? 0;
+        var changed = !known || state.Signature != hash;
+        GeometryChanged |= changed;
+        if (changed || state.Pose != pose)
+        {
+            Replace(ref state, known, skinned?.WorldBounds ?? Union(cache.Bounds), component.CastShadows);
+            (state.Signature, state.Pose) = (hash, pose);
+        }
+
+        state.Stamp = casterStamp;
+    }
+
+    // What the model looks like to the maps; a submesh that deforms on its own counts as changed every frame.
+    int ModelSignature(ModelComponent component, VulkanModel model, WorldBoundsCache cache, ref DrawOrder order)
+    {
+        var signature = new HashCode();
+        signature.Add(model);
+        signature.Add(cache.Version);
+        signature.Add(component.Color);
+        signature.Add(component.CustomData);
+        signature.Add(component.Node!.RenderLayer);
+        var casts = component.CastShadows;
+        signature.Add(casts);
+        var modelAssetId = component.ModelAssetId;
+        for (var i = 0; i < cache.Bounds.Length; i++)
+        {
+            var material = ResolveDrawMaterial(ref order, modelAssetId,
+                model.SubMeshes[cache.Start + i].MaterialIndex, renderList.MaterialFor(component, i));
+            signature.Add(material);
+            if (casts && Deforms(material))
+            {
+                CasterChanged(cache.Bounds[i]);
+            }
+        }
+
+        return signature.ToHashCode();
+    }
+
+    void DropGoneModels()
+    {
         for (var i = trackedCasters.Count - 1; i >= 0; i--)
         {
             var cache = trackedCasters[i];
@@ -131,43 +148,70 @@ public partial class StandardRenderSystem
         }
     }
 
+    // shortcut: a caster outside every shadow view is posed too, test the views when crowds make it show.
+    SkinnedInstance? PoseCaster(ModelComponent component)
+    {
+        if (skinning?.Current(component) is not { } skinned)
+        {
+            return null;
+        }
+
+        skinned.ReadPose();
+        skinning.Show(skinned);
+        return skinned;
+    }
+
     void TrackBatches()
     {
         foreach (var batch in batches.Gathered)
         {
-            var component = batch.Component;
-            var signature = new HashCode();
-            signature.Add(batch.Model);
-            signature.Add(component.Version);
-            signature.Add(component.Node!.GlobalTransform);
-            signature.Add(component.Node.RenderLayer);
-            signature.Add(component.CastShadows);
-            var deforms = false;
-            for (var i = 0; i < batch.Model.SubMeshes.Count; i++)
-            {
-                var material = ResolveMaterial(component.ModelAssetId, batch.Model.SubMeshes[i].MaterialIndex,
-                    component.Material);
-                signature.Add(material);
-                deforms |= Deforms(material);
-            }
-
-            var hash = signature.ToHashCode();
-            var known = trackedBatches.TryGetValue(component, out var state);
-            if (!known || state.Signature != hash)
-            {
-                GeometryChanged = true;
-                Replace(ref state, known, component.WorldBounds, component.CastShadows);
-                state.Signature = hash;
-            }
-            else if (deforms && state.Casts)
-            {
-                CasterChanged(state.Bounds);
-            }
-
-            state.Stamp = casterStamp;
-            trackedBatches[component] = state;
+            TrackBatch(batch.Component, batch.Model);
         }
 
+        DropGoneBatches();
+    }
+
+    void TrackBatch(InstancedModelComponent component, VulkanModel model)
+    {
+        var (hash, deforms) = BatchSignature(component, model);
+        var known = trackedBatches.TryGetValue(component, out var state);
+        if (!known || state.Signature != hash)
+        {
+            GeometryChanged = true;
+            Replace(ref state, known, component.WorldBounds, component.CastShadows);
+            state.Signature = hash;
+        }
+        else if (deforms && state.Casts)
+        {
+            CasterChanged(state.Bounds);
+        }
+
+        state.Stamp = casterStamp;
+        trackedBatches[component] = state;
+    }
+
+    (int Hash, bool Deforms) BatchSignature(InstancedModelComponent component, VulkanModel model)
+    {
+        var signature = new HashCode();
+        signature.Add(model);
+        signature.Add(component.Version);
+        signature.Add(component.Node!.GlobalTransform);
+        signature.Add(component.Node.RenderLayer);
+        signature.Add(component.CastShadows);
+        var deforms = false;
+        for (var i = 0; i < model.SubMeshes.Count; i++)
+        {
+            var material = ResolveMaterial(component.ModelAssetId, model.SubMeshes[i].MaterialIndex,
+                component.Material);
+            signature.Add(material);
+            deforms |= Deforms(material);
+        }
+
+        return (signature.ToHashCode(), deforms);
+    }
+
+    void DropGoneBatches()
+    {
         goneBatches.Clear();
         foreach (var (component, state) in trackedBatches)
         {

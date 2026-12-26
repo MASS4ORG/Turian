@@ -136,6 +136,32 @@ public sealed class ShadowCacheTests(VulkanFixture fixture) : IClassFixture<Vulk
         }
     }
 
+    /// <summary>A skinned caster behind the camera casts its pose, and its maps are redrawn only when it moves.</summary>
+    [Fact]
+    public void PosedCasterOutOfViewIsRedrawn()
+    {
+        Assert.SkipUnless(fixture.Available, fixture.SkipReason);
+        using var stage = new Stage(new Vector3(0f, 3f, 1f), new Vector3(0f, 0f, 4f));
+        stage.Settings.ScreenSpaceReflections = RenderQuality.Off;
+        stage.Settings.GlobalIllumination = RenderQuality.Off;
+        _ = stage.Box(new Vector3(-10f, -1f, -10f), new Vector3(10f, 0f, 10f));
+        _ = stage.Sun(Vector3.Normalize(new Vector3(0f, -1f, 1f)));
+        using var rig = new SkinnedModelRig();
+        using var strip = new VulkanModel(stage.Vulkan, SkinnedModelRig.Strip());
+        var component = rig.AddStrip(stage.Root, strip, new Vector3(0f, 4f, 0f), 4f);
+        var (still, turned) = (new Vector3(-1f, 0f, 4f), new Vector3(1.2f, 0f, 4f));
+
+        var rest = stage.Render();
+        SkinnedModelRig.Joint(component, 1).Rotation = new Vector3(0f, 0f, 90f);
+        var posed = Redrawn(stage, "pose");
+
+        Assert.Equal(1, stage.Viewer.CullingStats.Culled);
+        Assert.InRange(stage.At(posed, still), 0, stage.At(rest, still) + 2);
+        Assert.True(stage.At(posed, turned) > stage.At(rest, turned) + 20, "the shadow kept the old pose");
+        _ = stage.Render();
+        Assert.Equal(0, stage.Viewer.ShadowLayersDrawn);
+    }
+
     /// <summary>A change to a caster too small to show in any map redraws nothing; up close it does.</summary>
     [Fact]
     public void SmallCasterOnlyCountsUpClose()

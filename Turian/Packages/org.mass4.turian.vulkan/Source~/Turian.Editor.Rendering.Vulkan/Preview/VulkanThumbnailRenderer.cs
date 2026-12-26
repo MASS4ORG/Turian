@@ -78,7 +78,7 @@ public sealed class VulkanThumbnailRenderer(Vulkan vulkan, AssetDatabase assets,
 
         var scene = sceneProvider.BuildPreview(asset, vulkan, assets);
         AssetPreviewServices.Initialize(scene, vulkan, assets);
-        viewer!.FrameBounds(scene.Bounds);
+        PreviewFraming.Frame(viewer!, scene);
         return scene;
     }
 

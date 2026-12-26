@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: skeletal animation, GPU skinning, cross-fades and humanoid retargeting #49
+- Added: look-at, two-bone IK, foot placement #178
+- Added: animation preview inspector #49
+- Added: motion vectors and the Motion debug view #511
+- Fixed: metas of files removed while Studio was closed
+- Fixed: NativeAOT export with script classes split over several files #292
+
 ## [5.16.0] - 2026-12-26
 
 - Added: global illumination, reflection probes, ambient occlusion, screen-space reflections, HDR skies, tone mapping, bloom and temporal antialiasing #51

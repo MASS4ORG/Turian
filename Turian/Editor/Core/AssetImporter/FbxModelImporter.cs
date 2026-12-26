@@ -13,7 +13,7 @@ public sealed partial class FbxModelImporter : IAssetImporter
     FbxImport? cached;
 
     /// <inheritdoc/>
-    public int Version => 6;
+    public int Version => 9;
 
     /// <inheritdoc/>
     public bool IsValid(string filePath) =>
@@ -131,7 +131,14 @@ public sealed partial class FbxModelImporter : IAssetImporter
                 SubMeshStart = mesh.SubMeshStart,
                 SubMeshCount = mesh.SubMeshCount,
                 Bounds = mesh.Bounds,
+                MorphTargetNames = [.. mesh.MorphTargets],
+                MorphTargetWeights = [.. new float[mesh.MorphTargets.Count]],
             };
+        }
+
+        foreach (var asset in AnimationAssets(parentAssetId, filePath, import))
+        {
+            yield return asset;
         }
 
         yield return new Prefab
@@ -150,8 +157,18 @@ public sealed partial class FbxModelImporter : IAssetImporter
         }
 
         var import = Read(filePath);
-        return Serializer.Serialize(BuildPrefabRoot(parentAssetId, import, Path.GetFileNameWithoutExtension(filePath)));
+        var root = BuildPrefabRoot(parentAssetId, import, Path.GetFileNameWithoutExtension(filePath));
+        if (import.Rig is not null)
+        {
+            ModelAnimationAssets.AddAnimator(root, parentAssetId, Clips(parentAssetId, filePath, import));
+        }
+
+        return Serializer.Serialize(root);
     }
+
+    /// <inheritdoc/>
+    public byte[]? CreateChildAssetBinaryContent(Guid parentAssetId, Asset child, string filePath) =>
+        child is AnimationClipAsset clip ? ModelAnimationAssets.Bytes(clip) : null;
 
     /// <summary>
     /// Builds the node hierarchy the importer stores as the model's prefab child.
@@ -164,12 +181,37 @@ public sealed partial class FbxModelImporter : IAssetImporter
     static Node BuildPrefabRoot(Guid parentAssetId, FbxImport import, string rootName)
     {
         var counter = 0;
-        var root = BuildPrefabNode(parentAssetId, import.Root, ref counter);
+        List<(Node Node, int Mesh)> meshNodes = [];
+        var root = BuildPrefabNode(parentAssetId, import.Root, ref counter, meshNodes);
         root.Name = rootName;
+        foreach (var (node, mesh) in meshNodes)
+        {
+            var meshReference = new AssetReference<MeshAsset>(AssetIdFactory.Derive(parentAssetId, $"mesh:{mesh}"));
+            var skinned = import.Rig?.MeshSkins.ContainsKey(mesh) == true;
+            var targets = import.Meshes[mesh].MorphTargets.Count;
+            if (skinned || targets > 0)
+            {
+                var component = ModelAnimationAssets.AddComponent<SkinnedModelComponent>(node, "model");
+                component.Mesh = meshReference;
+                component.MorphWeights = [.. new float[targets]];
+                if (skinned)
+                {
+                    component.Skin = new AssetReference<SkinAsset>(
+                        ModelAnimationAssets.SkinId(parentAssetId, import.Rig!.MeshSkins[mesh]));
+                    component.SkeletonRoot = root;
+                }
+            }
+            else
+            {
+                ModelAnimationAssets.AddComponent<ModelComponent>(node, "model").Mesh = meshReference;
+            }
+        }
+
         return root;
     }
 
-    static Node BuildPrefabNode(Guid parentAssetId, FbxNodeInfo source, ref int counter)
+    static Node BuildPrefabNode(
+        Guid parentAssetId, FbxNodeInfo source, ref int counter, List<(Node Node, int Mesh)> meshNodes)
     {
         var node = new Node
         {
@@ -185,13 +227,12 @@ public sealed partial class FbxModelImporter : IAssetImporter
 
         if (source.MeshIndex >= 0)
         {
-            var component = node.AddComponent<ModelComponent>();
-            component.Mesh = new AssetReference<MeshAsset>(AssetIdFactory.Derive(parentAssetId, $"mesh:{source.MeshIndex}"));
+            meshNodes.Add((node, source.MeshIndex));
         }
 
         foreach (var child in source.Children)
         {
-            var childNode = BuildPrefabNode(parentAssetId, child, ref counter);
+            var childNode = BuildPrefabNode(parentAssetId, child, ref counter, meshNodes);
             childNode.Parent = node;
             node.Children.Add(childNode);
         }

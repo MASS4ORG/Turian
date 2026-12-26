@@ -48,6 +48,17 @@ public class TypeRegistryTests
         Assert.Equal(Guid.Parse("b0000000-0000-4000-8000-000000000002"), id);
     }
 
+    [TypeId("b0000000-0000-4000-8000-000000000003")]
+    sealed class ScriptKey : ITagKey;
+
+    /// <summary>A typed key keeps its declared id when its script's asset id is registered for it.</summary>
+    [Fact]
+    public void KeyIdIsTheDeclaredOne()
+    {
+        TypeRegistry.Register(Guid.Parse("b0000000-0000-4000-8000-000000000004"), typeof(ScriptKey));
+        Assert.Equal(Guid.Parse("b0000000-0000-4000-8000-000000000003"), TypeRegistry.GetKeyIdOrThrow(typeof(ScriptKey)));
+    }
+
     /// <summary>Looking up an unknown id returns false.</summary>
     [Fact]
     public void TryGetTypeReturnsFalseForUnknownId()

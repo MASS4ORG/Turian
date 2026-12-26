@@ -20,6 +20,12 @@ public class MeshAsset : Asset
     /// <summary>Gets or sets the axis-aligned bounds of the mesh in model space.</summary>
     public Bounds Bounds { get; set; }
 
+    /// <summary>Gets or sets the names of the mesh's morph targets, in weight order.</summary>
+    public List<string> MorphTargetNames { get; set; } = [];
+
+    /// <summary>Gets or sets the weight each morph target has when nothing sets one.</summary>
+    public List<float> MorphTargetWeights { get; set; } = [];
+
     /// <summary>
     /// Reads the mesh metadata registered under <paramref name="assetId"/> from <paramref name="database"/>.
     /// </summary>

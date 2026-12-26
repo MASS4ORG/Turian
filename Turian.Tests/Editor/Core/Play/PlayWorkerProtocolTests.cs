@@ -1,3 +1,5 @@
+using Turian.Editor.Core.Play;
+
 namespace Turian.Tests;
 
 /// <summary>Checks the local Play worker framing independently of Vulkan and project compilation.</summary>
@@ -76,6 +78,34 @@ public sealed class PlayWorkerProtocolTests
         Assert.Equal(pixels, frame.Frame!.Bgra);
         Assert.Equal(2, state.Sequence);
         Assert.Equal(json, state.RuntimeJson);
+    }
+
+    /// <summary>A pose message may be empty, and must hold whole records.</summary>
+    [Fact]
+    public async Task PoseMessagesHoldWholeRecords()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var session = Guid.NewGuid();
+        var face = new Node { Name = "Face" };
+        face.AddComponent(new SkinnedModelComponent { MorphWeights = [0.25f, 1f] });
+        var records = new PoseStream().Capture(face).ToArray();
+        using var stream = new MemoryStream();
+        await PlayWorkerProtocol.WritePosesAsync(stream, session, 2, 3, 1, default, cancellation);
+        await PlayWorkerProtocol.WritePosesAsync(stream, session, 2, 3, 2, records, cancellation);
+
+        stream.Position = 0;
+        var still = await PlayWorkerProtocol.ReadServerMessageAsync(stream, session, 2, 3, 0, cancellation);
+        var moved = await PlayWorkerProtocol.ReadServerMessageAsync(stream, session, 2, 3, 1, cancellation);
+
+        Assert.Empty(still.Poses!);
+        Assert.Equal(records, moved.Poses);
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            PlayWorkerProtocol.WritePosesAsync(stream, session, 2, 3, 3, new byte[3], cancellation));
+        Assert.False(PoseStream.IsValid(records.AsSpan(0, records.Length - 1)));
+        Assert.True(PoseStream.TrySplit(records, out var transforms, out var morphs));
+        Assert.Equal(PoseStream.RecordLength, transforms.Length);
+        Assert.True(PoseStream.TryReadWeights(ref morphs, out _, out var weights));
+        Assert.Equal(2 * sizeof(float), weights.Length);
     }
 
     /// <summary>Clipboard writes preserve Unicode and share the monotonically increasing server sequence.</summary>

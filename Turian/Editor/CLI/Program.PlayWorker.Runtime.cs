@@ -58,6 +58,20 @@ public static partial class Program
         }
     }
 
+    static void WriteWorkerPoses(Stream pipe, ReadOnlyMemory<byte> records, Guid session, long generation,
+        long revision, long[] outputSequence, SemaphoreSlim outputLock, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(1));
+        outputLock.Wait(timeout.Token);
+        try
+        {
+            PlayWorkerProtocol.WritePosesAsync(pipe, session, generation, revision,
+                Interlocked.Increment(ref outputSequence[0]), records, timeout.Token).GetAwaiter().GetResult();
+        }
+        finally { outputLock.Release(); }
+    }
+
     static void WriteWorkerRuntime(Stream pipe, byte[] payload, Guid session, long generation, long revision,
         long[] outputSequence, SemaphoreSlim outputLock, CancellationToken cancellationToken)
     {

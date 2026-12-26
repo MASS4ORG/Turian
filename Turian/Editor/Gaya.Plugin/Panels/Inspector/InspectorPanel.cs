@@ -17,7 +17,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     readonly StudioLocalization text = localization ?? new StudioLocalization();
     readonly ReferenceDrawer referenceDrawer = new(references, inspector, reveal);
     readonly LayerFilter layerFilter = layers ?? new LayerFilter();
-    readonly AssetPreviewView preview = new(vulkan, database, previews);
+    readonly AssetPreviewView preview = new(vulkan, database, previews, localization);
     readonly PrefabOverrideTracker overrides =
         new(id => PrefabInstances.ReadPrefabJson(database, id));
     bool trackingEdits;
@@ -121,6 +121,8 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     {
         drawers.Add(TagDrawer.Handles, new TagDrawer(layerFilter, undo));
         drawers.Add(LayerDrawer.Handles, new LayerDrawer(layerFilter, undo));
+        drawers.Add(PropertyTrackDrawer.Handles, new PropertyTrackDrawer(T));
+        drawers.Add(HumanoidBoneMapDrawer.Handles, new HumanoidBoneMapDrawer(ModelSkeleton, text));
         referenceRegistration = drawers.Add(ReferenceDrawer.Handles, referenceDrawer);
         return new FormRenderContext
         {
