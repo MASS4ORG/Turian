@@ -15,4 +15,9 @@ public enum LightType
     /// Position is ignored; only the node's orientation matters.
     /// </summary>
     Directional = 1,
+
+    /// <summary>
+    /// Emits from the node's position in a cone along its forward axis, attenuating with distance and angle.
+    /// </summary>
+    Spot = 2,
 }

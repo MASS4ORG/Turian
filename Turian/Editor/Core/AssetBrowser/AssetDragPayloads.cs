@@ -3,6 +3,30 @@ namespace Turian.Editor.Core;
 /// <summary>Creates the same reference or script payload for tree rows and grid tiles.</summary>
 public static class AssetDragPayloads
 {
+    sealed class CachedBuildAssemblies
+    {
+        public (int Bricks, IReadOnlyCollection<ReflectionAssembly> Users) Stamp = (-1, []);
+        public ReflectionAssembly[] Assemblies = [];
+    }
+
+    static readonly ConditionalWeakTable<BuildManager, CachedBuildAssemblies> buildAssemblies = [];
+
+    /// <summary>Creates a payload carrying the selection when the source belongs to it, reading assemblies from <paramref name="build"/>.</summary>
+    public static object Create(AssetEntry entry, IReadOnlyList<AssetEntry> selection, BuildManager build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        var cache = buildAssemblies.GetOrCreateValue(build);
+        var users = build.ActiveUserAssemblies;
+        var bricks = BrickAssemblies.Generation;
+        if (cache.Stamp.Bricks != bricks || !ReferenceEquals(cache.Stamp.Users, users))
+        {
+            cache.Assemblies = [.. build.LoadedAssemblies];
+            cache.Stamp = (bricks, users);
+        }
+
+        return Create(entry, selection, cache.Assemblies);
+    }
+
     /// <summary>Creates a payload carrying the selection when the source belongs to it.</summary>
     public static object Create(AssetEntry entry, IReadOnlyList<AssetEntry> selection, IEnumerable<ReflectionAssembly> assemblies)
     {

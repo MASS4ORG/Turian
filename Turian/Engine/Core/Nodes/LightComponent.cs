@@ -30,6 +30,36 @@ public class LightComponent : Component
     [ColorUsage]
     public Vector4 Color { get; set; } = new(1f);
 
+    /// <summary>
+    /// Gets or sets the maximum illumination range of a spot light, in metres.
+    /// </summary>
+    [ShowIf(nameof(IsSpot)), Range(0.01f, 1000f)]
+    public float Range
+    {
+        get;
+        set => field = float.IsFinite(value) ? MathF.Max(value, 0.01f) : 10f;
+    } = 10f;
+
+    /// <summary>
+    /// Gets or sets the full inner cone angle of a spot light, in degrees, within which intensity is unattenuated.
+    /// </summary>
+    [ShowIf(nameof(IsSpot)), Range(0f, 179f)]
+    public float InnerSpotAngle
+    {
+        get;
+        set => field = float.IsFinite(value) ? Math.Clamp(value, 0f, 179f) : 25f;
+    } = 25f;
+
+    /// <summary>
+    /// Gets or sets the full outer cone angle of a spot light, in degrees, beyond which no light is emitted.
+    /// </summary>
+    [ShowIf(nameof(IsSpot)), Range(1f, 179f)]
+    public float OuterSpotAngle
+    {
+        get;
+        set => field = float.IsFinite(value) ? Math.Clamp(value, 1f, 179f) : 45f;
+    } = 45f;
+
     /// <summary>Gets or sets whether the scene's geometry blocks this light.</summary>
     public bool CastShadows { get; set; } = true;
 
@@ -63,6 +93,8 @@ public class LightComponent : Component
 
     bool ShowsCascades => CastShadows && Type == LightType.Directional;
 
+    bool IsSpot => Type == LightType.Spot;
+
     /// <summary>
     /// Creates a configured point light component.
     /// </summary>
@@ -93,6 +125,23 @@ public class LightComponent : Component
             Type = LightType.Directional,
             Intensity = intensity,
             Color = color
+        };
+    }
+
+    /// <summary>
+    /// Creates a configured spot light component aimed along the node's forward axis.
+    /// </summary>
+    public static LightComponent CreateSpotLight(float intensity, Vector4 color,
+        float innerSpotAngle = 25f, float outerSpotAngle = 45f, float range = 10f)
+    {
+        return new LightComponent
+        {
+            Type = LightType.Spot,
+            Intensity = intensity,
+            Color = color,
+            InnerSpotAngle = innerSpotAngle,
+            OuterSpotAngle = outerSpotAngle,
+            Range = range,
         };
     }
 }

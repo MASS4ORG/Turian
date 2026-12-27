@@ -77,10 +77,14 @@ public sealed partial class GayaPlugin : IPlugin
             new FileDialogProgramPicker(sp.GetRequiredService<FileDialogChrome>()),
             sp.GetRequiredService<SettingsService>(), sp.GetService<IShellLocalization>(),
             sp.GetService<AssetWorkspace>()));
+        context.Services.AddSingleton(sp => new ExternalToolMappingsFieldEditor(
+            new FileDialogProgramPicker(sp.GetRequiredService<FileDialogChrome>()),
+            sp.GetService<IShellLocalization>()));
         context.Services.AddSingleton(sp => new ExternalEditorBridge(
             sp.GetRequiredService<ExternalEditorSettings>(), sp.GetRequiredService<ExternalEditorLauncher>(),
             sp.GetRequiredService<IEditorSettings>(), sp.GetService<ISettingsFieldEditors>(),
-            sp.GetRequiredService<ExternalEditorFieldEditor>(), sp.GetRequiredService<IExternalEditorRegistry>()));
+            sp.GetRequiredService<ExternalEditorFieldEditor>(), sp.GetRequiredService<IExternalEditorRegistry>(),
+            sp.GetService<ExternalToolHandlerRegistry>(), sp.GetService<ExternalToolMappingsFieldEditor>()));
 
         context.Services.AddSingleton(sp => new UserPanelBridge(
             sp.GetRequiredService<UserPanelCatalog>(), context.Panels, context.Commands, context.Menus, context.Logger));

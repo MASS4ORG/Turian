@@ -50,6 +50,34 @@ public sealed class InspectorComponentMenuTests
         Assert.All(ClipboardItems(panel, component), static item => Assert.True(item.Enabled));
     }
 
+    /// <summary>The Add Component menu shows incompatible components disabled rather than hiding them.</summary>
+    [Fact]
+    public void AddComponentMenuDisablesIncompatibleComponents()
+    {
+        var assets = new AssetManager();
+        var inspector = new NodeInspectorController(assets);
+        var database = new AssetDatabase();
+        var loader = Substitute.For<IAssetLoader>();
+        var sceneTree = new SceneTreeController(assets, new SettingsService(), null!, loader,
+            Substitute.For<ISceneManager>(), database);
+        var undo = new UndoService(sceneTree, inspector, assets, loader);
+        var operations = new PrefabOverrideOperations(sceneTree, undo, null!, database, loader);
+        using var panel = new InspectorPanel(inspector, assets, new ReferencePicker(null!, null!, null!), null!, null!,
+            new InspectorSettings(), null!, null!, undo, null!, operations, null!, database);
+        var node = new Node();
+        node.AddComponent(new LightComponent());
+        typeof(InspectorPanel).GetField("frameNodes", instanceMembers)!.SetValue(panel, new List<Node> { node });
+
+        var menu = new FlyoutBuilder();
+        typeof(InspectorPanel).GetMethod("BuildAddComponentMenu", instanceMembers)!.Invoke(panel, [menu]);
+        var rendering = Items(menu).Single(static item => item.Content.Label == "Rendering").Submenu!;
+        var light = rendering.Single(static item => item.Content.Label == "Light");
+        var model = rendering.Single(static item => item.Content.Label == "Model");
+
+        Assert.False(light.Enabled);
+        Assert.True(model.Enabled);
+    }
+
     /// <summary>Builds the menu the panel opens for a component, then returns the items it added.</summary>
     static List<FlyoutItem> Menu(bool added, bool overridden)
     {

@@ -106,7 +106,7 @@ public sealed partial class AssetImporter
         manifest.ImportedAtUtc = DateTimeOffset.UtcNow;
         manifest.IndexedAssetIds = null;
         Serializer.Save(Path.Combine(importDirectory, importManifestFileName), manifest);
-        mountedBakes++;
+        Interlocked.Increment(ref mountedBakes);
         return manifest;
     }
 

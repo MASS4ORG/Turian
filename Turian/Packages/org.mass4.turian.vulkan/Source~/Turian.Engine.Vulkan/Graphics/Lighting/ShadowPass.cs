@@ -201,7 +201,7 @@ sealed class ShadowPass : IDisposable
 
                 directional++;
             }
-            else if (point < PointSlots)
+            else if (light.Type == LightType.Point && point < PointSlots)
             {
                 points[point] = (node.GlobalTransform.Position, light.Intensity, light.CastShadows);
                 pointLights[point++] = light;

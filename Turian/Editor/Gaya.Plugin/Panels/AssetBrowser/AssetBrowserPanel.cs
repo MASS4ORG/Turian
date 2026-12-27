@@ -194,7 +194,6 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
             }
 
             thumbnails.Process();
-            frameAssemblies = null;
         }
         gui.CascadeMenu(ref menuOpen, menuAt, BuildContextMenu);
         LabelPrompt(gui);

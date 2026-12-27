@@ -13,7 +13,8 @@ public sealed class AssetOpenService(
     NodeInspectorController inspector,
     CodeOpener code,
     ILogger log,
-    AssetImporter? importer = null)
+    AssetImporter? importer = null,
+    ExternalToolHandlerRegistry? toolHandlers = null)
 {
     // Starts the desktop program for a file.
     internal Action<ProcessStartInfo> Launch { get; set; } = static start => Process.Start(start)?.Dispose();
@@ -49,6 +50,15 @@ public sealed class AssetOpenService(
         ArgumentException.ThrowIfNullOrWhiteSpace(absolutePath);
 
         var activation = types.ActivationFor(absolutePath);
+
+        if (!isReadOnly && workspace.KindFor(absolutePath) is null
+            && activation is not (AssetActivation.Edit or AssetActivation.Inspect)
+            && toolHandlers?.Resolve(absolutePath) is not null)
+        {
+            var projectDir = code.ContextFor()?.ProjectDirectory;
+            _ = Task.Run(() => toolHandlers.OpenAsync(absolutePath, projectDir));
+            return AssetActivation.ExternalProgram;
+        }
 
         switch (code.RouteFor(types, absolutePath, workspace.KindFor(absolutePath) is not null))
         {

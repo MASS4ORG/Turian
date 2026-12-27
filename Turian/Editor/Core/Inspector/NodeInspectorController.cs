@@ -392,14 +392,15 @@ public sealed class NodeInspectorController
     }
 
     /// <summary>
-    /// Returns filtered component types addable to the current node.
+    /// Returns filtered component types for the current node.
     /// Safe to call off the UI thread.
     /// </summary>
     /// <param name="searchText">Optional text to filter components by name or menu path.</param>
     /// <param name="targets">Nodes shown by a locked Inspector; the shared selection when omitted.</param>
+    /// <param name="includeIncompatible">Whether to include incompatible types (marked with <see cref="ComponentTypeDescriptor.IsAddable"/> = <c>false</c>).</param>
     /// <returns>An enumerable collection of component type descriptors matching the search criteria.</returns>
     public IEnumerable<ComponentTypeDescriptor> GetAvailableComponents(string? searchText = null,
-        IReadOnlyList<Node>? targets = null)
+        IReadOnlyList<Node>? targets = null, bool includeIncompatible = false)
     {
         var nodes = targets ?? SelectedNodes;
         if (nodes.Count == 0)
@@ -411,8 +412,8 @@ public sealed class NodeInspectorController
 
         return ComponentRegistry.GetAvailableTypes(LoadedAssemblies())
             .Where(t => ComponentRegistry.MatchesSearch(t, filter))
-            .Where(t => nodes.All(node => ComponentRegistry.CanAddTo(node, t)))
-            .Select(t => new ComponentTypeDescriptor(t))
+            .Select(t => new ComponentTypeDescriptor(t, nodes.All(node => ComponentRegistry.CanAddTo(node, t))))
+            .Where(d => includeIncompatible || d.IsAddable)
             .OrderBy(d => d.MenuPath, StringComparer.OrdinalIgnoreCase)
             .ThenBy(d => d.DisplayName, StringComparer.OrdinalIgnoreCase);
     }

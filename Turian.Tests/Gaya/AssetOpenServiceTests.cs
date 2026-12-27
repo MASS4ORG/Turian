@@ -93,6 +93,29 @@ public sealed class AssetOpenServiceTests : IDisposable
         Assert.Empty(editor.Opened);
     }
 
+    /// <summary>A per-extension external tool override opens matching files with its expanded command instead of the default program.</summary>
+    [Fact]
+    public async Task PerExtensionToolOverrideOpensMatchingAsset()
+    {
+        var tool = Path.Combine(harness.Project, "viewer");
+        File.WriteAllText(tool, string.Empty);
+        var started = new List<EditorCommand>();
+        harness.ToolHandlers.StartCommand = (cmd, _, _) =>
+        {
+            started.Add(cmd);
+            return Task.CompletedTask;
+        };
+        harness.ToolHandlers.ApplyRules([new ExternalToolRule("png", tool, "--open \"{file}\"")]);
+
+        var image = Path.Combine(harness.Root, "diffuse.png");
+        File.WriteAllBytes(image, [1, 2, 3]);
+
+        Assert.Equal(AssetActivation.ExternalProgram, harness.Opener.Open(image, null));
+        Assert.True(await Eventually(() => started.Count == 1));
+        Assert.Equal(tool, started[0].FileName);
+        Assert.Equal(["--open", image], started[0].Arguments);
+    }
+
     /// <summary>Materials are inspected in the studio, and are not sent to any editor.</summary>
     [Fact]
     public void MaterialIsInspected()

@@ -23,6 +23,7 @@ public sealed partial class AssetImporter : IDisposable
     const string childAssetsDirectoryName = "children";
     const int pipelineVersion = 2;
     const int importProgressInterval = 25;
+    const int parallelImportThreshold = 8;
 
     readonly ILogger logger;
     readonly AssetDatabase assetDatabase;
@@ -30,6 +31,7 @@ public sealed partial class AssetImporter : IDisposable
     List<IAssetImporter> assetImporters;
     int importerAssemblyStamp;
     readonly object syncRoot = new();
+    readonly Lock batchLock = new();
 
     AssetFolderWatcher? folderWatcher;
     List<AssetFolderWatcher> packageWatchers = [];
@@ -90,7 +92,9 @@ public sealed partial class AssetImporter : IDisposable
     /// <param name="assetFolderPath">Project or package folder to scan.</param>
     /// <param name="progress">Receives import phases and item counts.</param>
     /// <param name="force">Imports every asset again instead of reusing its cache, bar brick bakes and read-only ones.</param>
-    public void GenerateMetaFiles(string assetFolderPath, IProgressSink? progress = null, bool force = false)
+    /// <param name="cancellationToken">Cancels the scan between assets while keeping the persisted cache consistent.</param>
+    public void GenerateMetaFiles(string assetFolderPath, IProgressSink? progress = null, bool force = false,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(assetFolderPath) || !Directory.Exists(assetFolderPath))
         {
@@ -102,7 +106,7 @@ public sealed partial class AssetImporter : IDisposable
         lock (syncRoot)
         {
             InitializePaths(assetFolderPath);
-            ScanFolderBatched(assetFolderPath, progress, force);
+            ScanFolderBatched(assetFolderPath, progress, force, cancellationToken);
         }
 
         NotifyAssetsChanged();
@@ -115,14 +119,17 @@ public sealed partial class AssetImporter : IDisposable
     /// <param name="assetFolderPath">The absolute path of the project's asset folder.</param>
     /// <param name="progress">Receives import phases and item counts.</param>
     /// <param name="force">Imports every asset again instead of reusing its cache.</param>
-    public Task GenerateMetaFilesAsync(string assetFolderPath, IProgressSink? progress = null, bool force = false) =>
-        Task.Run(() => GenerateMetaFiles(assetFolderPath, progress, force));
+    /// <param name="cancellationToken">Cancels the scan between assets while keeping the persisted cache consistent.</param>
+    public Task GenerateMetaFilesAsync(string assetFolderPath, IProgressSink? progress = null, bool force = false,
+        CancellationToken cancellationToken = default) =>
+        Task.Run(() => GenerateMetaFiles(assetFolderPath, progress, force, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Starts monitoring the currently loaded project's asset folder.
     /// </summary>
     /// <param name="progress">Receives import phases and item counts when the project is scanned.</param>
-    public void StartMonitoring(IProgressSink? progress = null)
+    /// <param name="cancellationToken">Cancels the initial scan between assets while keeping the persisted cache consistent.</param>
+    public void StartMonitoring(IProgressSink? progress = null, CancellationToken cancellationToken = default)
     {
         if (settingsService.Settings is null)
         {
@@ -130,14 +137,15 @@ public sealed partial class AssetImporter : IDisposable
             return;
         }
 
-        InitializeForAssetsRoot(settingsService.Settings.AssetsAbsoluteDir, progress);
+        InitializeForAssetsRoot(settingsService.Settings.AssetsAbsoluteDir, progress, cancellationToken);
     }
 
     /// <summary>
     /// Runs <see cref="StartMonitoring"/> on a background thread so opening a project does not
     /// block the caller while its assets are imported. Progress is reported through the logger.
     /// </summary>
-    public Task StartMonitoringAsync() => Task.Run(() => StartMonitoring());
+    public Task StartMonitoringAsync(IProgressSink? progress = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => StartMonitoring(progress, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Stops monitoring the asset folder.
@@ -210,7 +218,8 @@ public sealed partial class AssetImporter : IDisposable
         }
     }
 
-    void InitializeForAssetsRoot(string assetFolderPath, IProgressSink? progress = null)
+    void InitializeForAssetsRoot(string assetFolderPath, IProgressSink? progress = null,
+        CancellationToken cancellationToken = default)
     {
         if (!HasAssetsFolder(assetFolderPath))
         {
@@ -227,7 +236,7 @@ public sealed partial class AssetImporter : IDisposable
 
             InitializePaths(assetFolderPath);
 
-            ScanFolderBatched(assetsRootPath!, progress);
+            ScanFolderBatched(assetsRootPath!, progress, cancellationToken: cancellationToken);
 
             folderWatcher?.Dispose();
             folderWatcher = new AssetFolderWatcher(logger, this);
@@ -304,7 +313,8 @@ public sealed partial class AssetImporter : IDisposable
     /// Imports every file under <paramref name="folderPath"/>, then rebuilds the database,
     /// registers the child assets and persists the catalog once for the whole scan.
     /// </summary>
-    void ScanFolderBatched(string folderPath, IProgressSink? progress = null, bool force = false)
+    void ScanFolderBatched(string folderPath, IProgressSink? progress = null, bool force = false,
+        CancellationToken cancellationToken = default)
     {
         progress ??= NullProgressSink.Instance;
         ImportTiming.Reset();
@@ -323,13 +333,17 @@ public sealed partial class AssetImporter : IDisposable
         logger.LogInformation(
             "Checking {FileCount} asset files in {FolderPath}", files.Length, DisplayPath(folderPath));
 
+        var cancelled = false;
         pendingBatch = batch;
         try
         {
             using (var phase = progress.BeginChild(BackgroundTaskKind.Scan, L("Checking assets")))
             {
-                ImportFiles(files, phase, force);
-                TrashOrphanedMetas(folderPath);
+                cancelled = !ImportFiles(files, phase, force, cancellationToken);
+                if (!cancelled)
+                {
+                    TrashOrphanedMetas(folderPath);
+                }
             }
 
             // The batch stays open here: a model reconfiguring its textures reimports them, and an
@@ -337,15 +351,21 @@ public sealed partial class AssetImporter : IDisposable
             // children registered so far. Those reimports append to the batch and are handled below.
             using (var phase = progress.BeginChild(BackgroundTaskKind.Import, L("Indexing assets")))
             {
-                IndexImportedAssets(batch, phase);
+                if (cancelled)
+                {
+                    RebuildDatabase();
+                }
+                else
+                {
+                    cancelled = !IndexImportedAssets(batch, phase, cancellationToken);
+                }
             }
         }
         finally
         {
             pendingBatch = null;
+            PersistCacheCatalog();
         }
-
-        PersistCacheCatalog();
 
         logger.LogInformation("Asset scan finished: {ChangedCount} changed or unindexed assets from {FolderPath}",
             batch.Count, DisplayPath(folderPath));
@@ -357,29 +377,87 @@ public sealed partial class AssetImporter : IDisposable
         ReportTextureCacheSize();
         ImportTiming.End("scan.total", scanStarted);
         ImportTiming.LogTable(logger);
-    }
 
-    void ImportFiles(string[] files, IProgressSink progress, bool force = false)
-    {
-        progress.Units(0, files.Length);
-        for (var i = 0; i < files.Length; i++)
+        if (cancelled)
         {
-            progress.Report(0, Path.GetFileName(files[i]));
-            EnsureAssetImported(files[i], overwriteExisting: false, force);
-            progress.Units(i + 1, files.Length);
-            if ((i + 1) % importProgressInterval == 0 || i + 1 == files.Length)
-            {
-                logger.LogDebug("Asset scan: {Checked}/{FileCount} files", i + 1, files.Length);
-            }
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new OperationCanceledException("Asset import cancelled.");
         }
     }
 
-    void IndexImportedAssets(List<(Asset Asset, string SourcePath)> batch, IProgressSink progress)
+    static bool IsCancellationRequested(IProgressSink progress, CancellationToken cancellationToken) =>
+        cancellationToken.IsCancellationRequested || progress.IsCancelled;
+
+    bool ImportFiles(string[] files, IProgressSink progress, bool force = false,
+        CancellationToken cancellationToken = default)
+    {
+        progress.Units(0, files.Length);
+        if (files.Length < parallelImportThreshold)
+        {
+            for (var i = 0; i < files.Length; i++)
+            {
+                if (IsCancellationRequested(progress, cancellationToken))
+                {
+                    return false;
+                }
+
+                progress.Report(0, Path.GetFileName(files[i]));
+                EnsureAssetImported(files[i], overwriteExisting: false, force);
+                progress.Units(i + 1, files.Length);
+                if ((i + 1) % importProgressInterval == 0 || i + 1 == files.Length)
+                {
+                    logger.LogDebug("Asset scan: {Checked}/{FileCount} files", i + 1, files.Length);
+                }
+            }
+
+            return true;
+        }
+
+        var completed = 0;
+        var cancelled = false;
+        Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, (file, loopState) =>
+        {
+            if (IsCancellationRequested(progress, cancellationToken))
+            {
+                Volatile.Write(ref cancelled, true);
+                loopState.Stop();
+                return;
+            }
+
+            var fileName = Path.GetFileName(file);
+            lock (batchLock)
+            {
+                progress.Report(0, fileName);
+            }
+
+            EnsureAssetImported(file, overwriteExisting: false, force);
+            var done = Interlocked.Increment(ref completed);
+            lock (batchLock)
+            {
+                progress.Units(done, files.Length);
+            }
+
+            if (done % importProgressInterval == 0 || done == files.Length)
+            {
+                logger.LogDebug("Asset scan: {Checked}/{FileCount} files", done, files.Length);
+            }
+        });
+
+        return !cancelled && !IsCancellationRequested(progress, cancellationToken);
+    }
+
+    bool IndexImportedAssets(List<(Asset Asset, string SourcePath)> batch, IProgressSink progress,
+        CancellationToken cancellationToken = default)
     {
         RebuildDatabase();
         progress.Units(0, batch.Count);
         for (var i = 0; i < batch.Count; i++)
         {
+            if (IsCancellationRequested(progress, cancellationToken))
+            {
+                return false;
+            }
+
             var (asset, sourcePath) = batch[i];
             progress.Report(0, Path.GetFileName(sourcePath));
             var started = ImportTiming.Begin();
@@ -389,6 +467,8 @@ public sealed partial class AssetImporter : IDisposable
             SaveIndexStamp(asset.Id);
             progress.Units(i + 1, batch.Count);
         }
+
+        return true;
     }
 
     /// <summary>

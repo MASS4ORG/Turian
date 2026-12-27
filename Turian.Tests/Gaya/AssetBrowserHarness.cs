@@ -18,6 +18,7 @@ sealed class AssetBrowserHarness : IDisposable
     internal readonly FileDialogChrome Dialog = new();
     internal readonly NodeInspectorController Inspector;
     internal readonly ExternalEditorRegistry Registry = new(NullLogger.Instance);
+    internal readonly ExternalToolHandlerRegistry ToolHandlers;
     internal readonly EditorNotifications Notifications = new();
     internal readonly ExternalEditorLauncher Launcher;
     internal readonly AssetOpenService Opener;
@@ -60,10 +61,12 @@ sealed class AssetBrowserHarness : IDisposable
         workspaceServices = new ServiceCollection().AddSingleton(Kinds).AddSingleton(types).AddSingleton(Undo)
             .AddSingleton(Notifications).BuildServiceProvider();
         var workspace = Workspace = new AssetWorkspace(assets, settings, services: workspaceServices);
+        ToolHandlers = new ExternalToolHandlerRegistry(Notifications, NullLogger.Instance);
         Launcher = new ExternalEditorLauncher(Registry, Notifications, NullLogger.Instance)
         { OpenWithSystem = static _ => Task.CompletedTask };
         Opener = new AssetOpenService(types, workspace, inspections, Inspector,
-            new CodeOpener(settings, Launcher, Notifications, NullLogger.Instance), NullLogger.Instance, Importer);
+            new CodeOpener(settings, Launcher, Notifications, NullLogger.Instance), NullLogger.Instance, Importer,
+            ToolHandlers);
         Creation = new AssetCreationCatalog(files, settings, build, NullLogger.Instance);
         Preferences.ViewMode = mode;
         Panel = new AssetBrowserPanel(files, settings, Opener, inspections, Inspector, Reveal, Creation, Preferences,

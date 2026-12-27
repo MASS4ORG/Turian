@@ -74,7 +74,7 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         return true;
     }
 
-    bool ImportAndCompile(IProgressSink? progress = null)
+    bool ImportAndCompile(IProgressSink? progress = null, CancellationToken cancellationToken = default)
     {
         progress ??= NullProgressSink.Instance;
         progress.PlanChildren(5);
@@ -92,7 +92,8 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         bool compiled;
         try
         {
-            importer.StartMonitoring(progress);
+            importer.StartMonitoring(progress, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             using var phase = progress.BeginChild(BackgroundTaskKind.Compile, L("Compiling scripts"));
             // A recovered start leaves the scripts off until the user fixes them (see RecoveredStart).
             compiled = services.GetService<RecoveredStart>() is null && CompileUserScripts();

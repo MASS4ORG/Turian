@@ -9,13 +9,18 @@ namespace Turian.Editor.Core;
 public sealed class ComponentTypeDescriptor
 {
     /// <param name="componentType">The concrete component type to describe.</param>
-    public ComponentTypeDescriptor(Type componentType)
+    /// <param name="isAddable">Whether the component can be added to the inspected node(s).</param>
+    public ComponentTypeDescriptor(Type componentType, bool isAddable = true)
     {
         ComponentType = componentType ?? throw new ArgumentNullException(nameof(componentType));
+        IsAddable = isAddable;
     }
 
     /// <summary>The reflected <see cref="Type"/>.</summary>
     public Type ComponentType { get; }
+
+    /// <summary>Whether the component can currently be added to the inspected node(s).</summary>
+    public bool IsAddable { get; }
 
     /// <summary>Short human-readable name (last menu-path segment).</summary>
     public string DisplayName => ComponentRegistry.GetDisplayName(ComponentType);
@@ -23,7 +28,7 @@ public sealed class ComponentTypeDescriptor
     /// <summary>Full assembly-qualified name, for serialisation.</summary>
     public string FullName => ComponentType.FullName ?? ComponentType.Name;
 
-    /// <summary>The <see cref="ComponentContextMenuAttribute"/> path, used for grouping/sorting.</summary>
+    /// <summary>The <see cref="AddComponentMenuAttribute"/> or <see cref="ComponentContextMenuAttribute"/> path, used for grouping/sorting.</summary>
     public string MenuPath => ComponentRegistry.GetMenuPath(ComponentType);
 
     /// <inheritdoc/>

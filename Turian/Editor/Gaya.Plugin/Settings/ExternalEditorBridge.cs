@@ -12,12 +12,18 @@ namespace Gaya.Plugin.Turian;
 /// <param name="registry">Raises <see cref="IExternalEditorRegistry.Changed"/> when an editor appears or goes.</param>
 sealed class ExternalEditorBridge(ExternalEditorSettings preference, ExternalEditorLauncher launcher,
     IEditorSettings settings, ISettingsFieldEditors? editors, ExternalEditorFieldEditor editor,
-    IExternalEditorRegistry registry) : IDisposable
+    IExternalEditorRegistry registry, ExternalToolHandlerRegistry? toolHandlers = null,
+    ExternalToolMappingsFieldEditor? fileToolsEditor = null) : IDisposable
 {
     /// <summary>Registers the row's editor and applies the stored choice.</summary>
     public void Start()
     {
         editors?.Register(ExternalEditorSettings.PageId, ExternalEditorSettings.Member, editor);
+        if (fileToolsEditor is not null)
+        {
+            editors?.Register(ExternalEditorSettings.PageId, ExternalEditorSettings.FileTypeToolsMember, fileToolsEditor);
+        }
+
         settings.Changed += Apply;
         registry.Changed += editor.Invalidate;
         Apply();
@@ -27,6 +33,7 @@ sealed class ExternalEditorBridge(ExternalEditorSettings preference, ExternalEdi
     {
         launcher.Selection = preference.Editor.ToSelection();
         launcher.PrefersBuiltInEditor = preference.Editor.UsesBuiltIn;
+        toolHandlers?.ApplyRules(preference.FileTypeTools.Rules);
     }
 
     /// <inheritdoc />
