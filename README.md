@@ -1,5 +1,7 @@
 # Turian
 
+![Turian logo](docs/turian-logo.webp)
+
 [![CI](https://github.com/MASS4ORG/Turian/actions/workflows/build-and-test.yml/badge.svg)](https://github.com/MASS4ORG/Turian/actions/workflows/build-and-test.yml)
 [![Release](https://img.shields.io/github/v/release/MASS4ORG/Turian)](https://github.com/MASS4ORG/Turian/releases/latest)
 [![License: MPL-2.0](https://img.shields.io/github/license/MASS4ORG/Turian)](docs/LICENSE.md)
@@ -12,7 +14,12 @@
 - **[Issues](https://github.com/MASS4ORG/Turian/issues)** and **[Milestones](https://github.com/MASS4ORG/Turian/milestones)**
 - **[Discord](https://discord.gg/uVmtZwkzfs)**, **[Matrix](https://matrix.to/#/#mass4:matrix.org)** and **[Mastodon](https://fosstodon.org/@turian)**
 
-![Turian Studio: scene tree, scene view, inspector and asset browser](docs/images/studio-overview.webp)
+![Turian Studio](docs/turian-studio-overview.webp)
+![Bistro](docs/turian-demo.webp)
+![Sponza](docs/turian-studio-play-mode.webp)
+![Gaya Editor](docs/gaya-editor.webp)
+![Turian Animation](docs/turian-studio-animation.webp)
+![Turian UI Editor](docs/turian-studio-ui.webp)
 
 ## Features
 
@@ -36,8 +43,6 @@
 - **`turian-cli`**: create, compile, export, play and diagnose projects headlessly, and a container image (`ghcr.io/mass4org/turian-cli`) for your own CI/CD.
 
 ### Turian Studio
-
-![A Guinevere UI document running in Play Mode inside Turian Studio](docs/images/studio-ui-showcase.webp)
 
 - In-editor **Play Mode** 
 - Hot-swap while the editor runs.
