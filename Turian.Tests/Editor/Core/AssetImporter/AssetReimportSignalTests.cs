@@ -17,7 +17,7 @@ public sealed class AssetReimportSignalTests : IDisposable
         settings.Set(new AppSettings { Title = "Game", ProjectAbsoluteDir = project });
         importer = new AssetImporter(NullLogger.Instance, database, settings);
         importer.StopMonitoring();
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
         database.AssetReimported += reimported.Add;
     }
 
@@ -52,7 +52,7 @@ public sealed class AssetReimportSignalTests : IDisposable
     {
         File.WriteAllText(Path.Combine(project, "Assets", "scanned.txt"), "one");
 
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(reimported);
     }

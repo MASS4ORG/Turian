@@ -197,7 +197,7 @@ public sealed class DataAssetVariantTests : IDisposable
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         var database = new AssetDatabase();
         var importer = new AssetImporter(NullLogger.Instance, database, settings);
-        importer.GenerateMetaFiles(assets);
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
 
         var meta = Assert.IsType<DataAssetAsset>(Asset.Load($"{variantFile}.meta"));
         var fromSource = Assert.IsType<AssemblyDefinition>(meta.GetContent(project, database));

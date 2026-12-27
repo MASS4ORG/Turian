@@ -105,7 +105,7 @@ public sealed class ImportEdgeCaseTests : IDisposable
         Directory.CreateDirectory(Path.Combine(folder, ".Cache"));
         File.WriteAllText(Path.Combine(folder, ".Cache", "Trash"), "a file where the folder goes");
 
-        importer.GenerateMetaFiles(assets);
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(meta));
     }

@@ -29,7 +29,7 @@ public sealed class AssetImporterLifetimeTests : IDisposable
         Serializer.Save<DataAsset>(source, content);
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), new SettingsService());
-        importer.GenerateMetaFiles(assets);
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
         var before = SnapshotCache();
         var notifications = 0;
         importer.AssetsChanged += () => notifications++;
@@ -110,7 +110,7 @@ public sealed class AssetImporterLifetimeTests : IDisposable
         Serializer.Save<DataAsset>(Path.Combine(assets, "Base.dataasset"), new AssemblyDefinition { Name = "Base" });
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), new SettingsService());
-        importer.GenerateMetaFiles(assets);
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
         var before = SnapshotCache();
         File.Delete(Path.Combine(assets, name));
 

@@ -30,7 +30,7 @@ public sealed class AssetPreviewViewTests(VulkanFixture fixture) : IClassFixture
             var database = new AssetDatabase();
             using var importer = new AssetImporter(NullLogger.Instance, database, settings);
             settings.Set(new AppSettings { ProjectAbsoluteDir = root });
-            importer.StartMonitoring();
+            importer.StartMonitoring(cancellationToken: TestContext.Current.CancellationToken);
             importer.StopMonitoring();
             var model = new ModelAsset
             {

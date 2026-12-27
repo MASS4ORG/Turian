@@ -217,7 +217,7 @@ public sealed class BrickBakeTests : IDisposable
         settingsService.Set(settings);
         var logger = Substitute.For<ILogger>();
         using var importer = new AssetImporter(logger, new AssetDatabase(), settingsService);
-        importer.GenerateMetaFiles(settings.AssetsAbsoluteDir);
+        importer.GenerateMetaFiles(settings.AssetsAbsoluteDir, cancellationToken: TestContext.Current.CancellationToken);
 
         // The importer says what it leaves out; the resolution failure itself names the missing link.
         Assert.Contains(logger.ReceivedCalls(), call => call.GetMethodInfo().Name == nameof(ILogger.Log)

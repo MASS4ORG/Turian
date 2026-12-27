@@ -37,7 +37,7 @@ public sealed class NativeAuthoringAssetTests : IDisposable
         var metadata = typedMetadata ? File.ReadAllBytes(source + ".meta") : null;
         var database = new AssetDatabase();
         using var importer = new AssetImporter(NullLogger.Instance, database, new SettingsService());
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(new ModelAssetImporter().IsValid(source));
         Assert.IsType<GenericAssetImporter>(importer.ImporterFor(source));

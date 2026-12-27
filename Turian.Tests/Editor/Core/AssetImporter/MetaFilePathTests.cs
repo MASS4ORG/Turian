@@ -16,7 +16,7 @@ public sealed class MetaFilePathTests : IDisposable
         ProjectPackages.OptOutOfDefault(project, ProjectPackages.RenderBrick);
         settings.Set(new AppSettings { Title = "Game", ProjectAbsoluteDir = project });
         importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), settings);
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
     }
 
     /// <inheritdoc/>
@@ -61,7 +61,7 @@ public sealed class MetaFilePathTests : IDisposable
             $$"""{ "__TypeId": "2af5e114-fb34-54c7-8f14-04aed6c7eb74", "RelativePath": "{{stored}}", "Labels": [], "Id": "{{id}}" }""");
         Source("notes.txt");
 
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("Assets/Scenes/notes.txt", StoredPath(source));
         Assert.Equal(id, Asset.Load($"{source}.meta")!.Id);

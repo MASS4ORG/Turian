@@ -29,7 +29,7 @@ public sealed class OrphanMetaTests : IDisposable
         var source = Path.Combine(Assets, "Models", name);
         await File.WriteAllTextAsync(source, "not a model", TestContext.Current.CancellationToken);
         using var importer = Importer();
-        importer.StartMonitoring();
+        importer.StartMonitoring(cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(File.Exists($"{source}.meta"));
 
         File.Move(source, Path.Combine(project, name));
@@ -57,13 +57,13 @@ public sealed class OrphanMetaTests : IDisposable
         File.WriteAllText(script, "{}");
         using (var first = Importer())
         {
-            first.GenerateMetaFiles(Assets);
+            first.GenerateMetaFiles(Assets, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         var meta = File.ReadAllText($"{source}.meta");
         File.Delete(source);
         using var second = Importer();
-        second.GenerateMetaFiles(Assets);
+        second.GenerateMetaFiles(Assets, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(File.Exists($"{source}.meta"));
         Assert.True(File.Exists($"{kept}.meta"));

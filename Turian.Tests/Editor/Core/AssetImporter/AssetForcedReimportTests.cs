@@ -137,7 +137,7 @@ public sealed class AssetForcedReimportTests : IAsyncLifetime
         var database = new AssetDatabase();
         var settings = Settings();
         using var importer = new AssetImporter(NullLogger.Instance, database, settings);
-        importer.GenerateMetaFiles(Assets);
+        importer.GenerateMetaFiles(Assets, cancellationToken: TestContext.Current.CancellationToken);
         var scene = DropSentinel(SceneSource);
         var cube = DropSentinel(CubeSource);
         var before = ImportedAt(SceneSource);
@@ -294,7 +294,7 @@ public sealed class AssetForcedReimportTests : IAsyncLifetime
         var childBefore = ImportTiming.CallsOnThisThread(ChildStage);
         var database = new AssetDatabase();
         using var importer = new AssetImporter(NullLogger.Instance, database, Settings());
-        importer.GenerateMetaFiles(Assets, progress, force);
+        importer.GenerateMetaFiles(Assets, progress, force, TestContext.Current.CancellationToken);
         return (database, ImportTiming.CallsOnThisThread(ChildStage) - childBefore);
     }
 }

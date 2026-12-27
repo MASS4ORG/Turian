@@ -19,7 +19,7 @@ public sealed class AssetBrowserPresentationIconTests
             "test.payload", "Payload", "test.missing", new Color32(255, 255, 255), "Test")
         { ImageData = data.ToArray() });
         Serializer.Save(Path.Combine(browser.Root, "payload.dataasset"), new DataAssetTest());
-        browser.Importer.GenerateMetaFiles(browser.Root);
+        browser.Importer.GenerateMetaFiles(browser.Root, cancellationToken: TestContext.Current.CancellationToken);
         browser.Invoke("Refresh");
         browser.State.SetExpanded(browser.Root, true);
         using var captured = browser.Capture();

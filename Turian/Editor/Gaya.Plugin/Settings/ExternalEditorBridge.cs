@@ -10,6 +10,8 @@ namespace Gaya.Plugin.Turian;
 /// <param name="editors">Where the row's editor is registered; <c>null</c> when the host has no custom editors.</param>
 /// <param name="editor">The row's editor.</param>
 /// <param name="registry">Raises <see cref="IExternalEditorRegistry.Changed"/> when an editor appears or goes.</param>
+/// <param name="toolHandlers">Applies per-extension external tool rules from the preference.</param>
+/// <param name="fileToolsEditor">The editor for the per-extension tool mappings row.</param>
 sealed class ExternalEditorBridge(ExternalEditorSettings preference, ExternalEditorLauncher launcher,
     IEditorSettings settings, ISettingsFieldEditors? editors, ExternalEditorFieldEditor editor,
     IExternalEditorRegistry registry, ExternalToolHandlerRegistry? toolHandlers = null,
