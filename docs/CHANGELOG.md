@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: Build Insights panel and asset dependency inspector.
+
 ## [5.17.0] - 2026-12-27
 
 - Added: skeletal animation, GPU skinning, cross-fades and humanoid retargeting #49

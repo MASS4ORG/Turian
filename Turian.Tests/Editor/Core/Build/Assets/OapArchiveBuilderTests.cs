@@ -116,6 +116,8 @@ public sealed class OapArchiveBuilderTests : IDisposable
         var result = new OapArchiveBuilder(logger).Build(projectRoot, outputRoot, new OapPackOptions { Name = "game" });
 
         Assert.True(File.Exists(result.OapFilePath));
+        Assert.True(File.Exists(outputRoot + ".build-manifest.json"));
+        Assert.False(File.Exists(Path.Combine(outputRoot, "build-manifest.json")));
         Assert.EndsWith(Path.Combine("Content", "game.oap"), result.OapFilePath, StringComparison.Ordinal);
 
         var runtimeCatalog = Serializer.Load<AssetCatalog>(result.CatalogFilePath)!;
@@ -193,6 +195,65 @@ public sealed class OapArchiveBuilderTests : IDisposable
         Assert.Throws<DirectoryNotFoundException>(() => builder.BuildPackage(projectRoot, output));
         Directory.CreateDirectory(projectRoot);
         Assert.Throws<FileNotFoundException>(() => builder.BuildPackage(projectRoot, output));
+    }
+
+    /// <summary>The sidecar reflects actual index sizes, references, roots and deterministic ordering.</summary>
+    [Fact]
+    public void BuildPackageWritesDeterministicManifestWithPackageAndProjectEdges()
+    {
+        var root = AddCachedAsset("Assets/root.prefab", "root.json", "Prefab", [1, 2, 3]);
+        var child = AddCachedAsset("Assets/child.prefab", "child.json", "Prefab", [4, 5, 6]);
+        var missing = Guid.NewGuid();
+        var unpacked = new AssetRecord { AssetId = Guid.NewGuid(), SourceRelativePath = "Assets/missing.prefab" };
+        child.ParentAssetId = root.AssetId;
+        Directory.CreateDirectory(Path.Combine(projectRoot, "Assets"));
+        File.WriteAllText(Path.Combine(projectRoot, root.SourceRelativePath),
+            $$"""{ "Next": { "AssetId": "{{child.AssetId}}" }, "Missing": { "$ref": "{{missing}}" } }""");
+        WriteCatalog(child, unpacked, root);
+        var path = Path.Combine(projectRoot, "game.oap");
+        var options = new OapPackOptions { Name = "game", Passphrase = "test" };
+        options.StartupRoots.Add(root.AssetId);
+        var builder = new OapArchiveBuilder(logger);
+        builder.BuildPackage(projectRoot, path, options);
+        var manifestPath = Path.ChangeExtension(path, ".build-manifest.json");
+        var first = File.ReadAllBytes(manifestPath);
+        var manifest = BuildManifest.Load(manifestPath);
+        using (var reader = OapReader.OpenFile(path))
+        {
+            var package = Assert.Single(manifest.Packages);
+            Assert.Equal(new FileInfo(path).Length, package.TotalPackagedBytes);
+            Assert.Equal(reader.Count, package.AssetCount);
+            var actual = Assert.Single(manifest.Assets, a => a.Id == root.AssetId);
+            var entry = reader.FindById(root.AssetId)!.Value;
+            Assert.Equal((long)entry.StoredSize, actual.PackagedBytes);
+            Assert.Equal(entry.ContentCrc32, actual.Crc32);
+            Assert.True(actual.Encrypted);
+            var expectedDigest = SHA256.HashData([1, 2, 3]);
+            Assert.Equal(Convert.ToHexStringLower(expectedDigest), actual.ContentDigest);
+            Assert.Equal(new[] { child.AssetId }, actual.OapDependencies);
+            Assert.Contains(child.AssetId, actual.DirectDependencies);
+            Assert.Contains(missing, actual.DirectDependencies);
+            var dependency = Assert.Single(manifest.Assets, a => a.Id == child.AssetId);
+            Assert.Equal(BuildIncludeReason.DependencyOf, dependency.Reason);
+            Assert.Equal(new[] { root.AssetId, child.AssetId }, dependency.WitnessPath);
+            Assert.Contains(root.AssetId, dependency.DirectDependents);
+            Assert.Empty(Assert.Single(manifest.Assets, a => a.Id == unpacked.AssetId).Packages);
+        }
+        builder.BuildPackage(projectRoot, path, options);
+        Assert.Equal(first, File.ReadAllBytes(manifestPath));
+    }
+
+    /// <summary>Missing and unsupported schema versions cannot be interpreted as current manifests.</summary>
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"FormatVersion\":999}")]
+    [InlineData("{\"FormatVersion\":1,\"Assets\":null}")]
+    public void LoadRejectsInvalidManifest(string json)
+    {
+        Directory.CreateDirectory(projectRoot);
+        var path = Path.Combine(projectRoot, "bad.json");
+        File.WriteAllText(path, json);
+        Assert.ThrowsAny<Exception>(() => BuildManifest.Load(path));
     }
 
     AssetRecord AddCachedAsset(string sourceRelative, string artifactName, string typeName, byte[] payload)

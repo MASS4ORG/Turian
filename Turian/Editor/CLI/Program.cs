@@ -60,6 +60,7 @@ public static partial class Program
             OapCommand(projectArg),
             BrickCommand(),
             VariantCommand(),
+            InsightsCommand(),
         };
 
         root.Options.Add(new Option<DirectoryInfo?>("--cli-project")

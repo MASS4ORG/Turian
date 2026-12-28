@@ -40,6 +40,15 @@ public sealed class OapPackOptions
 
     /// <summary>Gets the names of other packages this one requires, written into the manifest.</summary>
     public IList<string> Requires { get; } = [];
+
+    /// <summary>Gets or sets the explicit build profile identifier, if any.</summary>
+    public string ProfileId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the source revision when supplied by the build environment.</summary>
+    public string? SourceRevision { get; set; }
+
+    /// <summary>Gets the explicitly configured startup asset IDs.</summary>
+    public IList<Guid> StartupRoots { get; } = [];
 }
 
 /// <summary>
@@ -87,7 +96,16 @@ public sealed class OapArchiveBuilder(ILogger logger)
         var oapFilePath = Path.Combine(contentDirectory, packageName + OapFormat.FileExtension);
         var runtimeCatalogPath = Path.Combine(contentDirectory, runtimeCatalogFileName);
 
-        var packed = Pack(projectRoot, oapFilePath, packageName, options);
+        var manifestPath = outputRoot.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + ".build-manifest.json";
+        if (Path.GetRelativePath(Path.Combine(projectRoot, cacheDirectoryName), outputRoot) is var cacheRelative &&
+            cacheRelative != ".." && !cacheRelative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
+            !Path.IsPathRooted(cacheRelative))
+        {
+            manifestPath = string.Empty;
+        }
+
+        var packed = Pack(projectRoot, oapFilePath, packageName, options, manifestPath);
 
         var oapRelativePath = Path.Combine(contentDirectoryName, packageName + OapFormat.FileExtension);
         Serializer.Save(runtimeCatalogPath, CreateRuntimeCatalog(packed, outputRoot, oapRelativePath));
@@ -119,7 +137,8 @@ public sealed class OapArchiveBuilder(ILogger logger)
             options.Name ?? Path.GetFileNameWithoutExtension(target),
             projectRoot);
 
-        var packed = Pack(projectRoot, target, packageName, options);
+        var packed = Pack(projectRoot, target, packageName, options,
+            Path.ChangeExtension(target, ".build-manifest.json"));
 
         logger.LogInformation(
             "OAP package created with {EntryCount} asset(s) at {OapFilePath}",
@@ -129,13 +148,15 @@ public sealed class OapArchiveBuilder(ILogger logger)
         return new OapArchiveBuildResult(target, string.Empty, packed.Count);
     }
 
-    List<AssetRecord> Pack(string projectRoot, string oapFilePath, string packageName, OapPackOptions options)
+    List<AssetRecord> Pack(string projectRoot, string oapFilePath, string packageName, OapPackOptions options,
+        string manifestPath)
     {
         var sourceCatalog = LoadSourceCatalog(projectRoot);
         var (writer, encryption) = CreateWriter(options);
         var childrenByParent = ChildrenByParent(sourceCatalog.Records);
 
         var packed = new List<AssetRecord>();
+        var digests = new Dictionary<Guid, string>();
         foreach (var record in LoadOrder(sourceCatalog.Records))
         {
             if (record.AssetId == Guid.Empty || IsSourceCodeRecord(record))
@@ -144,14 +165,25 @@ public sealed class OapArchiveBuilder(ILogger logger)
             }
 
             var deps = childrenByParent.TryGetValue(record.AssetId, out var children) ? children : [];
-            if (TryAdd(writer, record, projectRoot, options, encryption, deps))
+            if (TryAdd(writer, record, projectRoot, options, encryption, deps, digests))
             {
                 packed.Add(record);
             }
         }
 
         writer.SetManifest(BuildManifest(packageName, options));
+        if (manifestPath.Length != 0)
+        {
+            File.Delete(manifestPath);
+        }
+
         writer.WriteToFile(oapFilePath);
+        if (manifestPath.Length != 0)
+        {
+            BuildManifestEmitter.Write(projectRoot, manifestPath, oapFilePath, packageName, sourceCatalog.Records,
+                packed, options, digests);
+        }
+
         return packed;
     }
 
@@ -191,7 +223,7 @@ public sealed class OapArchiveBuilder(ILogger logger)
     }
 
     bool TryAdd(OapWriter writer, AssetRecord record, string projectRoot, OapPackOptions options,
-        OapEncryption encryption, Guid[] deps)
+        OapEncryption encryption, Guid[] deps, Dictionary<Guid, string> digests)
     {
         var payloadPath = ResolvePayloadPath(record, projectRoot, options.Target);
         if (string.IsNullOrWhiteSpace(payloadPath) || !File.Exists(payloadPath))
@@ -204,6 +236,7 @@ public sealed class OapArchiveBuilder(ILogger logger)
         }
 
         var payload = File.ReadAllBytes(payloadPath);
+        digests.Add(record.AssetId, Convert.ToHexStringLower(SHA256.HashData(payload)));
         var assetType = ClassifyAssetType(record.AssetTypeName, payloadPath);
         writer.Add(
             record.AssetId,

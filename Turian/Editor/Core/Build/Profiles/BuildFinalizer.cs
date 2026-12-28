@@ -100,15 +100,27 @@ static class BuildFinalizer
         }
 
         var packBuilder = new OapArchiveBuilder(context.Logger);
+        var options = new OapPackOptions
+        {
+            Name = context.Settings.TitleToPathFriendly,
+            Version = "1.0.0",
+            Target = BuildPlatforms.For(context.Profile).TextureTarget,
+            ProfileId = context.Profile?.Id.ToString("D") ?? string.Empty,
+        };
+        foreach (var source in ProjectSettingsLoader.EffectiveSources(context.Settings.AssetsAbsoluteDir, context.Profile))
+        {
+            options.StartupRoots.Add(source.AssetId);
+        }
+
+        if (context.Settings.Get<PlayerSettings>().StartupScene is { IsEmpty: false } startup)
+        {
+            options.StartupRoots.Add(startup.AssetId);
+        }
+
         var packResult = packBuilder.Build(
             context.Settings.ProjectAbsoluteDir,
             context.OutputDirectory,
-            new OapPackOptions
-            {
-                Name = context.Settings.TitleToPathFriendly,
-                Version = "1.0.0",
-                Target = BuildPlatforms.For(context.Profile).TextureTarget,
-            });
+            options);
 
         context.Logger.LogInformation(
             "Packaged {Count} assets → {PackPath}",
