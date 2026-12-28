@@ -23,7 +23,6 @@ public sealed partial class AssetImporter : IDisposable
     const string childAssetsDirectoryName = "children";
     const int pipelineVersion = 2;
     const int importProgressInterval = 25;
-    const int parallelImportThreshold = 8;
 
     readonly ILogger logger;
     readonly AssetDatabase assetDatabase;
@@ -392,58 +391,23 @@ public sealed partial class AssetImporter : IDisposable
         CancellationToken cancellationToken = default)
     {
         progress.Units(0, files.Length);
-        if (files.Length < parallelImportThreshold)
-        {
-            for (var i = 0; i < files.Length; i++)
-            {
-                if (IsCancellationRequested(progress, cancellationToken))
-                {
-                    return false;
-                }
-
-                progress.Report(0, Path.GetFileName(files[i]));
-                EnsureAssetImported(files[i], overwriteExisting: false, force);
-                progress.Units(i + 1, files.Length);
-                if ((i + 1) % importProgressInterval == 0 || i + 1 == files.Length)
-                {
-                    logger.LogDebug("Asset scan: {Checked}/{FileCount} files", i + 1, files.Length);
-                }
-            }
-
-            return true;
-        }
-
-        var completed = 0;
-        var cancelled = false;
-        Parallel.ForEach(files, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, (file, loopState) =>
+        for (var i = 0; i < files.Length; i++)
         {
             if (IsCancellationRequested(progress, cancellationToken))
             {
-                Volatile.Write(ref cancelled, true);
-                loopState.Stop();
-                return;
+                return false;
             }
 
-            var fileName = Path.GetFileName(file);
-            lock (batchLock)
+            progress.Report(0, Path.GetFileName(files[i]));
+            EnsureAssetImported(files[i], overwriteExisting: false, force);
+            progress.Units(i + 1, files.Length);
+            if ((i + 1) % importProgressInterval == 0 || i + 1 == files.Length)
             {
-                progress.Report(0, fileName);
+                logger.LogDebug("Asset scan: {Checked}/{FileCount} files", i + 1, files.Length);
             }
+        }
 
-            EnsureAssetImported(file, overwriteExisting: false, force);
-            var done = Interlocked.Increment(ref completed);
-            lock (batchLock)
-            {
-                progress.Units(done, files.Length);
-            }
-
-            if (done % importProgressInterval == 0 || done == files.Length)
-            {
-                logger.LogDebug("Asset scan: {Checked}/{FileCount} files", done, files.Length);
-            }
-        });
-
-        return !cancelled && !IsCancellationRequested(progress, cancellationToken);
+        return true;
     }
 
     bool IndexImportedAssets(List<(Asset Asset, string SourcePath)> batch, IProgressSink progress,
