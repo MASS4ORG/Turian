@@ -35,7 +35,7 @@ public sealed class MissingTypeMetaTests : IDisposable
         settings.Set(new AppSettings { Title = "Game", ProjectAbsoluteDir = project });
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), settings);
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(original, File.ReadAllText(meta));
 
         // What the folder watcher runs when the file is edited.
@@ -57,7 +57,7 @@ public sealed class MissingTypeMetaTests : IDisposable
         File.WriteAllText(meta, original);
 
         using var importer = Importer();
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
         Invoke(importer, "EnsureAssetImported", asset, true, false);
 
         Assert.Equal(original, File.ReadAllText(meta));
@@ -74,7 +74,7 @@ public sealed class MissingTypeMetaTests : IDisposable
         using var importer = new AssetImporter(logs.CreateLogger("Import"), new AssetDatabase(), new SettingsService());
 
         importer.ExpectUserTypes();
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
         Assert.Empty(logs.At(LogLevel.Warning));
 
         importer.UserTypesSettled();
@@ -91,7 +91,7 @@ public sealed class MissingTypeMetaTests : IDisposable
         File.WriteAllText(meta, "{ not json");
 
         using var importer = Importer();
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(Asset.Load(meta));
     }
@@ -128,7 +128,7 @@ public sealed class MissingTypeMetaTests : IDisposable
         var database = new AssetDatabase();
         using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
         using var importer = new AssetImporter(NullLogger.Instance, database, settings, build);
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(database.Assets.ContainsKey(id));
         Assert.Equal(0, importer.ImportDeferredAssets());
 
@@ -161,7 +161,7 @@ public sealed class MissingTypeMetaTests : IDisposable
         var settings = new SettingsService();
         settings.Set(new AppSettings { Title = "Game", ProjectAbsoluteDir = project });
         using var importer = new AssetImporter(logger, new AssetDatabase(), settings);
-        importer.GenerateMetaFiles(Path.Combine(project, "Assets"));
+        importer.GenerateMetaFiles(Path.Combine(project, "Assets"), cancellationToken: TestContext.Current.CancellationToken);
 
         var warning = Assert.Single(logger.Entries, static entry => entry.Level == LogLevel.Warning);
         Assert.Null(warning.Exception);

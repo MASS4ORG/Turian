@@ -122,6 +122,7 @@ sealed class SceneRenderer : IDisposable
         }
 
         shadows.Prepare(frame, ref block);
+        StandardRenderSystem.UpdateSpotLights(frame.Lights, ref block);
         probes.Prepare(frame, ref block);
         hasShadows = HasShadows(block);
         // Shadow filtering and probe volumes make a shaded pixel cost far more than its depth alone.

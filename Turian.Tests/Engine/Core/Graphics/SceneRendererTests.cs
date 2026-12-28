@@ -20,15 +20,15 @@ public sealed class SceneRendererTests(VulkanFixture fixture) : IClassFixture<Vu
             ref Unsafe.As<T, byte>(ref field));
 
         Assert.Equal(
-            [0, 64, 128, 192, 512, 592, 608, 768, 784, 800, 816, 832, 848, 1232],
+            [0, 64, 128, 192, 512, 592, 608, 768, 784, 800, 816, 832, 848, 1232, 1488],
             [
                 Offset(ref ubo.ViewProjection), Offset(ref ubo.InverseViewProjection),
                 Offset(ref ubo.PreviousViewProjection), Offset(ref ubo.CascadeMatrices), Offset(ref ubo.CascadeInfo),
                 Offset(ref ubo.DirectionalShadow), Offset(ref ubo.PointShadows), Offset(ref ubo.CameraPosition),
                 Offset(ref ubo.Viewport), Offset(ref ubo.Features), Offset(ref ubo.Environment),
-                Offset(ref ubo.ShadowMaps), Offset(ref ubo.Probes), Offset(ref ubo.Volumes),
+                Offset(ref ubo.ShadowMaps), Offset(ref ubo.Probes), Offset(ref ubo.Volumes), Offset(ref ubo.Spots),
             ]);
-        Assert.Equal(1488, Unsafe.SizeOf<LightingUbo>());
+        Assert.Equal(2000, Unsafe.SizeOf<LightingUbo>());
     }
 
     byte[] Render(Vulkan vulkan, Node root, Vector4 background, AssetDatabase? database = null,

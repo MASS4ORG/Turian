@@ -26,7 +26,7 @@ public sealed class AssetCatalogMigrationTests : IDisposable
         var database = new AssetDatabase();
         using (var importer = new AssetImporter(NullLogger.Instance, database, new SettingsService()))
         {
-            importer.GenerateMetaFiles(assets);
+            importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         var parent = database.GetAssetsSnapshot().Single(static record => record.ParentAssetId == Guid.Empty);
@@ -82,7 +82,7 @@ public sealed class AssetCatalogMigrationTests : IDisposable
         var database = new AssetDatabase();
         using var importer = new AssetImporter(NullLogger.Instance, database, settings);
         settings.Set(new AppSettings { ProjectAbsoluteDir = root });
-        importer.StartMonitoring();
+        importer.StartMonitoring(cancellationToken: TestContext.Current.CancellationToken);
         importer.StopMonitoring();
         var record = Assert.Single(database.GetAssetsSnapshot());
         var contentPath = record.ResolveContentPath();
@@ -91,7 +91,7 @@ public sealed class AssetCatalogMigrationTests : IDisposable
         database.LoadCatalogFromProject(root);
         File.WriteAllText(source, "updated");
 
-        importer.StartMonitoring();
+        importer.StartMonitoring(cancellationToken: TestContext.Current.CancellationToken);
         importer.StopMonitoring();
 
         Assert.Equal(contentPath, database.Assets[record.AssetId].ResolveContentPath());

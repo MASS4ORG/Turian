@@ -23,6 +23,35 @@ public class GltfModelImporterTests
         finally { directory.Delete(recursive: true); }
     }
 
+    /// <summary>External buffers are copied into cache, whereas external images stay at their own asset paths.</summary>
+    [Fact]
+    public void ImportToCache_CopiesBuffersWithoutCopyingExternalImages()
+    {
+        var directory = Directory.CreateTempSubdirectory("turian-gltf-cache-");
+        try
+        {
+            var sourceDir = Directory.CreateDirectory(Path.Combine(directory.FullName, "src")).FullName;
+            var cache = Directory.CreateDirectory(Path.Combine(directory.FullName, "cache")).FullName;
+            var source = Path.Combine(sourceDir, "model.gltf");
+            File.WriteAllBytes(Path.Combine(sourceDir, "mesh.bin"), [1, 2, 3, 4]);
+            File.WriteAllBytes(Path.Combine(sourceDir, "albedo.png"), [5, 6, 7, 8]);
+            File.WriteAllText(source, """
+                {
+                    "asset": {"version": "2.0"},
+                    "buffers": [{"uri": "mesh.bin", "byteLength": 4}],
+                    "images": [{"uri": "albedo.png"}]
+                }
+                """);
+
+            var artifacts = importer.ImportToCache(importer.CreateAsset(source), source, cache);
+
+            Assert.Equal(["primary.gltf", "mesh.bin"], artifacts);
+            Assert.True(File.Exists(Path.Combine(cache, "mesh.bin")));
+            Assert.False(File.Exists(Path.Combine(cache, "albedo.png")));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
     /// <summary>Verifies that IsValid correctly recognises supported and unsupported extensions.</summary>
     [Theory]
     [InlineData("model.gltf", true)]

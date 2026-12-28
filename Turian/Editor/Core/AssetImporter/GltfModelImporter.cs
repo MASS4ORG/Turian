@@ -448,29 +448,27 @@ public partial class GltfModelImporter : IAssetImporter
     static HashSet<string> CollectReferencedUris(JsonElement root)
     {
         var uris = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var prop in new[] { "buffers", "images" })
+        if (!root.TryGetProperty("buffers", out var arr))
         {
-            if (!root.TryGetProperty(prop, out var arr))
+            return uris;
+        }
+
+        foreach (var item in arr.EnumerateArray())
+        {
+            if (!item.TryGetProperty("uri", out var uriElem))
             {
                 continue;
             }
 
-            foreach (var item in arr.EnumerateArray())
+            var uri = uriElem.GetString();
+            if (string.IsNullOrEmpty(uri) || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
             {
-                if (!item.TryGetProperty("uri", out var uriElem))
-                {
-                    continue;
-                }
-
-                var uri = uriElem.GetString();
-                if (string.IsNullOrEmpty(uri) || uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                uris.Add(uri);
+                continue;
             }
+
+            uris.Add(uri);
         }
+
         return uris;
     }
 }

@@ -176,27 +176,30 @@ public sealed partial class AssetImporter
     void WarnUnavailableType(string metaFilePath, Exception ex)
     {
         var assetPath = GetAssetPathFromMeta(metaFilePath);
-        _ = deferredImports.Add(assetPath);
-        if (userTypesPending)
+        lock (batchLock)
         {
-            logger.LogDebug("{Asset} waits for the user code that defines its type", DisplayPath(assetPath));
-            return;
-        }
+            _ = deferredImports.Add(assetPath);
+            if (userTypesPending)
+            {
+                logger.LogDebug("{Asset} waits for the user code that defines its type", DisplayPath(assetPath));
+                return;
+            }
 
-        var typeId = ex is UnresolvableTypeIdException unresolved ? unresolved
-            : ex.InnerException is not null ? FindUnresolvable(ex) : null;
-        var type = typeId is not null ? $"type {typeId.TypeId}" : BrokenAssemblies.MissingAssembly(ex) ?? "its type";
-        // Every asset of one missing type fails the same way; one warning names it and the rest are counted as skipped.
-        if (!warnedUnavailableTypes.Add(type))
-        {
-            return;
-        }
+            var typeId = ex is UnresolvableTypeIdException unresolved ? unresolved
+                : ex.InnerException is not null ? FindUnresolvable(ex) : null;
+            var type = typeId is not null ? $"type {typeId.TypeId}" : BrokenAssemblies.MissingAssembly(ex) ?? "its type";
+            // Every asset of one missing type fails the same way; one warning names it and the rest are counted as skipped.
+            if (!warnedUnavailableTypes.Add(type))
+            {
+                return;
+            }
 
-        logger.LogWarning(
-            "{Asset} is skipped because {Type} is not loaded. Other assets of that type are skipped too. " +
-            "Compile the user code or install the brick that defines it, then reimport.",
-            DisplayPath(assetPath),
-            type);
+            logger.LogWarning(
+                "{Asset} is skipped because {Type} is not loaded. Other assets of that type are skipped too. " +
+                "Compile the user code or install the brick that defines it, then reimport.",
+                DisplayPath(assetPath),
+                type);
+        }
     }
 
     static UnresolvableTypeIdException? FindUnresolvable(Exception ex)
@@ -220,7 +223,11 @@ public sealed partial class AssetImporter
     {
         if (pendingBatch is not null)
         {
-            pendingBatch.Add((asset, sourceFilePath));
+            lock (batchLock)
+            {
+                pendingBatch.Add((asset, sourceFilePath));
+            }
+
             return;
         }
 

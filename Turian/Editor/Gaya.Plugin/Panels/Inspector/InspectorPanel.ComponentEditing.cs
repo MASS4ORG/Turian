@@ -93,7 +93,8 @@ sealed partial class InspectorPanel
         gui.CascadeMenu(ref addOpen, addMenuAt, BuildAddComponentMenu);
 
     void BuildAddComponentMenu(FlyoutBuilder menu) =>
-        BuildComponentLevel(menu, [.. inspector.GetAvailableComponents(targets: frameNodes)], depth: 0);
+        BuildComponentLevel(menu, [.. inspector.GetAvailableComponents(targets: frameNodes, includeIncompatible: true)],
+            depth: 0);
 
     /// <summary>
     /// Emits one level of the component menu: types whose path ends here become items, and the rest are
@@ -112,7 +113,7 @@ sealed partial class InspectorPanel
                      .OrderBy(c => c.DisplayName, StringComparer.OrdinalIgnoreCase))
         {
             var type = candidate.ComponentType;
-            menu.Item(T(candidate.DisplayName), () => AddComponent(type));
+            menu.Item(T(candidate.DisplayName), () => AddComponent(type), enabled: candidate.IsAddable);
         }
     }
 

@@ -76,7 +76,8 @@ public static class ComponentRegistry
 
         return !IsEngineType(type)
                || type.GetCustomAttributes(false)
-                   .Any(static a => a.GetType().Name == nameof(ComponentContextMenuAttribute));
+                   .Any(static a => a.GetType().Name is nameof(ComponentContextMenuAttribute)
+                       or nameof(AddComponentMenuAttribute));
     }
 
     static bool IsEngineType(Type type) =>
@@ -112,13 +113,15 @@ public static class ComponentRegistry
     }
 
     /// <summary>
-    /// Returns the <see cref="ComponentContextMenuAttribute.Path"/> for
-    /// <paramref name="type"/>, or the type name as fallback.
+    /// Returns the <see cref="AddComponentMenuAttribute.MenuName"/> or
+    /// <see cref="ComponentContextMenuAttribute.Path"/> for <paramref name="type"/>, or the type name as fallback.
     /// </summary>
     public static string GetMenuPath(Type type)
     {
         ArgumentNullException.ThrowIfNull(type);
-        return type.GetCustomAttribute<ComponentContextMenuAttribute>(false)?.Path ?? type.Name;
+        return type.GetCustomAttribute<AddComponentMenuAttribute>(false)?.MenuName
+               ?? type.GetCustomAttribute<ComponentContextMenuAttribute>(false)?.Path
+               ?? type.Name;
     }
 
     /// <summary>
@@ -129,5 +132,39 @@ public static class ComponentRegistry
         var path = GetMenuPath(type);
         var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return segments.Length > 0 ? segments[^1] : type.Name;
+    }
+
+    static readonly Lock registeredLock = new();
+    static (int Assemblies, int Bricks) registeredStamp = (-1, -1);
+    static (Guid Id, string Label)[] registeredComponents = [];
+
+    /// <summary>
+    /// Returns every registered, inspectable component type paired with its menu path, cached across frames until
+    /// another assembly loads or brick visibility changes.
+    /// </summary>
+    public static IReadOnlyList<(Guid Id, string Label)> GetRegisteredComponents()
+    {
+        var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+        var stamp = (assemblies.Length, BrickAssemblies.Generation);
+        lock (registeredLock)
+        {
+            if (stamp == registeredStamp)
+            {
+                return registeredComponents;
+            }
+
+            var found = new Dictionary<Guid, string>();
+            foreach (var type in GetAvailableTypes(assemblies.Where(static assembly => !BrickAssemblies.IsRetired(assembly))))
+            {
+                if (TypeRegistry.TryGetId(type, out var id))
+                {
+                    found[id] = GetMenuPath(type);
+                }
+            }
+
+            registeredStamp = stamp;
+            return registeredComponents = [.. found.Select(static pair => (pair.Key, pair.Value))
+                .OrderBy(static item => item.Value, StringComparer.Ordinal)];
+        }
     }
 }

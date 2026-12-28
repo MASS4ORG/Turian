@@ -4,8 +4,6 @@ namespace Gaya.Plugin.Turian;
 sealed class PropertyTrackDrawer(Func<string, string> translate) : IPropertyDrawer
 {
     readonly Dictionary<string, int> frameSelections = new(StringComparer.Ordinal);
-    (Guid Id, string Label)[] components = [];
-    int assemblyCount;
 
     /// <summary>Whether the field is one of a property track's picked values.</summary>
     public static bool Handles(FormField field) => field.Target is PropertyTrack && field.Name
@@ -72,33 +70,9 @@ sealed class PropertyTrackDrawer(Func<string, string> translate) : IPropertyDraw
             [.. members.Select(static member => (object)member.Name)]);
     }
 
-    (string[] Labels, object?[] Values) ComponentChoices()
+    static (string[] Labels, object?[] Values) ComponentChoices()
     {
-        var offered = Components();
+        var offered = ComponentRegistry.GetRegisteredComponents();
         return ([.. offered.Select(static item => item.Label)], [.. offered.Select(static item => (object)item.Id)]);
-    }
-
-    // Scanned again only when an assembly was loaded, such as after the project's code is compiled.
-    (Guid Id, string Label)[] Components()
-    {
-        var assemblies = AppDomain.CurrentDomain.GetAssemblies();
-        if (assemblies.Length == assemblyCount)
-        {
-            return components;
-        }
-
-        assemblyCount = assemblies.Length;
-        var found = new Dictionary<Guid, string>();
-        foreach (var type in ComponentRegistry.GetAvailableTypes(assemblies))
-        {
-            // The newest assembly wins, so a recompiled component is listed once.
-            if (TypeRegistry.TryGetId(type, out var id))
-            {
-                found[id] = ComponentRegistry.GetMenuPath(type);
-            }
-        }
-
-        return components = [.. found.Select(static pair => (pair.Key, pair.Value))
-            .OrderBy(static item => item.Value, StringComparer.Ordinal)];
     }
 }

@@ -39,9 +39,10 @@ public sealed partial class ProjectSession
                 Label = L("Opening project"),
                 Locks = EditorLocks.Assets | EditorLocks.Scripts | EditorLocks.Scene | EditorLocks.Project,
                 BlocksUi = true,
-            }, async (progress, _) =>
+            }, async (progress, cancellationToken) =>
             {
-                var compiled = await Task.Run(() => ImportAndCompile(progress)).ConfigureAwait(false);
+                var compiled = await Task.Run(() => ImportAndCompile(progress, cancellationToken), cancellationToken)
+                    .ConfigureAwait(false);
                 progress.Report(1, compiled ? L("Project ready") : L("Project opened with script errors; see Output"));
             });
         }

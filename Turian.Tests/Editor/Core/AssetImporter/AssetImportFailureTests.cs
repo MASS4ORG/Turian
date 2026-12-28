@@ -28,7 +28,7 @@ public sealed class AssetImportFailureTests : IDisposable
         var database = new AssetDatabase();
         using var importer = new AssetImporter(NullLogger.Instance, database, new SettingsService());
 
-        importer.GenerateMetaFiles(assets);
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(metadata, File.ReadAllBytes(failingSource + ".meta"));
         Assert.Equal(model.Id, Asset.Load(failingSource + ".meta")!.Id);
@@ -49,7 +49,7 @@ public sealed class AssetImportFailureTests : IDisposable
         var metadata = File.ReadAllBytes(source + ".meta");
         using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), new SettingsService());
 
-        Assert.Throws<OperationCanceledException>(() => importer.GenerateMetaFiles(assets));
+        Assert.Throws<OperationCanceledException>(() => importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(metadata, File.ReadAllBytes(source + ".meta"));
     }
@@ -65,7 +65,7 @@ public sealed class AssetImportFailureTests : IDisposable
         var database = new AssetDatabase();
         using var importer = new AssetImporter(NullLogger.Instance, database, new SettingsService());
 
-        importer.GenerateMetaFiles(assets);
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
 
         var metadata = Assert.IsType<Asset>(Asset.Load(source + ".meta"));
         Assert.Equal("healthy", File.ReadAllText(database.Assets[metadata.Id].ResolveContentPath()));
@@ -84,7 +84,7 @@ public sealed class AssetImportFailureTests : IDisposable
         TypeRegistry.ScanAssembly(typeof(SetterFailsOnLoadAsset).Assembly);
         using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), new SettingsService());
 
-        importer.GenerateMetaFiles(assets);
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(metadata, File.ReadAllBytes(source + ".meta"));
     }

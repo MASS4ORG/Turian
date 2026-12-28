@@ -8,6 +8,7 @@ static const int uboDirectionalLights = 4;
 static const int viewCascades = 4;       // cascades fitted to the camera; the one after them covers the probe captures
 static const int maxReflectionProbes = 8;
 static const int maxIrradianceVolumes = 4;
+static const int maxSpotLights = 8;
 static const float PI = 3.14159265359;
 
 // Prefiltered cubes: mips 0..4 hold GGX lobes of roughness mip/4, mip 5 holds the cosine-convolved diffuse radiance.
@@ -52,6 +53,13 @@ struct IrradianceVolume {
     int4 baseCell;   // xyz = grid cell of the first probe; a probe is stored at cell modulo counts
 };
 
+struct SpotLight {
+    float4 position;   // xyz = world position, w = bits of the layer mask the light reaches
+    float4 direction;  // xyz = normalized forward direction, w = range
+    float4 color;      // rgb = colour, w = intensity
+    float4 angles;     // x = cos(inner half-angle), y = cos(outer half-angle), zw = unused
+};
+
 struct LightingUbo {
     column_major float4x4 viewProjection;
     column_major float4x4 inverseViewProjection;
@@ -67,6 +75,7 @@ struct LightingUbo {
     float4 shadowMaps;                 // x = 1 / cascade map size, y = 1 / point map size, z = point map near plane, w = unused
     ReflectionProbe probes[maxReflectionProbes];
     IrradianceVolume volumes[maxIrradianceVolumes];
+    SpotLight spots[maxSpotLights];
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<GlobalUbo> ubo;
@@ -457,6 +466,28 @@ float3 shadeSurface(Surface s) {
         if (dot(s.normal, L) <= 0.0) continue;
         float visibility = i == int(lighting.directionalShadow.x) ? directionalVisibility(s, L) : 1.0;
         direct += shadeLight(s, V, L, F0, light.color.rgb * light.color.w * visibility);
+    }
+
+    // Spot lights attenuate over range and smoothstep between inner and outer cone angles.
+    for (int i = 0; i < maxSpotLights; i++) {
+        SpotLight light = lighting.spots[i];
+        if ((asuint(light.position.w) & s.layerMask) == 0u || light.color.w <= 1e-4) continue;
+        float3 toLight = light.position.xyz - s.position;
+        float distSq = max(dot(toLight, toLight), 1e-4);
+        float distance = sqrt(distSq);
+        float range = light.direction.w;
+        if (distance >= range) continue;
+        float3 L = toLight / distance;
+        if (dot(s.normal, L) <= 0.0) continue;
+        float ratio = distance / range;
+        float window = saturate(1.0 - ratio * ratio * ratio * ratio);
+        float attenuation = (window * window) / distSq;
+        if (attenuation * light.color.w < 0.001) continue;
+        float cosTheta = dot(-L, normalize(light.direction.xyz));
+        float cone = saturate((cosTheta - light.angles.y) / max(light.angles.x - light.angles.y, 1e-4));
+        cone *= cone;
+        if (cone <= 0.0) continue;
+        direct += shadeLight(s, V, L, F0, light.color.rgb * light.color.w * attenuation * cone);
     }
 
     float NdotV = saturate(dot(s.normal, V));

@@ -35,6 +35,23 @@ struct IrradianceVolumes
     IrradianceVolumeData first;
 }
 
+/// <summary>The spot lights a frame can apply.</summary>
+[InlineArray(LightingUbo.MaxSpotLights)]
+struct SpotLights
+{
+    SpotLightData first;
+}
+
+/// <summary><c>SpotLight</c> of lighting.slang.</summary>
+[StructLayout(LayoutKind.Sequential)]
+struct SpotLightData
+{
+    public Vector4 Position;
+    public Vector4 Direction;
+    public Vector4 Color;
+    public Vector4 Angles;
+}
+
 /// <summary><c>ReflectionProbe</c> of lighting.slang.</summary>
 [StructLayout(LayoutKind.Sequential)]
 struct ReflectionProbeData
@@ -68,6 +85,9 @@ struct LightingUbo
     /// <summary>The camera cascades and the capture one.</summary>
     public const int Cascades = 5;
 
+    /// <summary>Maximum number of spot lights passed to lighting shaders.</summary>
+    public const int MaxSpotLights = 8;
+
     public Matrix4x4 ViewProjection;
     public Matrix4x4 InverseViewProjection;
     public Matrix4x4 PreviousViewProjection;
@@ -82,6 +102,7 @@ struct LightingUbo
     public Vector4 ShadowMaps;
     public ReflectionProbes Probes;
     public IrradianceVolumes Volumes;
+    public SpotLights Spots;
 
     /// <summary>A block with every feature off: no light has a shadow and there is nothing to reflect.</summary>
     public static LightingUbo Disabled()
