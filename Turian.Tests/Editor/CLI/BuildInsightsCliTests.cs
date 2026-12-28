@@ -10,6 +10,8 @@ public sealed class BuildInsightsCliTests : IDisposable
     static readonly Guid RootId = Guid.Parse("a1000000-0000-4000-8000-000000000001");
     static readonly Guid DependencyId = Guid.Parse("a1000000-0000-4000-8000-000000000002");
     static readonly Guid UnusedId = Guid.Parse("a1000000-0000-4000-8000-000000000003");
+    static readonly Guid RenamedFromId = Guid.Parse("a1000000-0000-4000-8000-000000000004");
+    static readonly Guid RenamedToId = Guid.Parse("a1000000-0000-4000-8000-000000000005");
     readonly string root = Directory.CreateTempSubdirectory("turian-insights-cli-").FullName;
     readonly string manifestPath;
 
@@ -100,6 +102,93 @@ public sealed class BuildInsightsCliTests : IDisposable
         Assert.Contains($"\"{RootId:D}\" -> \"{DependencyId:D}\"", dot);
     }
 
+    /// <summary>Compare reports content, package and dependency changes with separate size totals.</summary>
+    [Fact]
+    public async Task CompareReportsDeterministicAssetAndPackageDeltas()
+    {
+        var firstPath = Path.Combine(root, "before.json");
+        var secondPath = Path.Combine(root, "after.json");
+        var before = SampleManifest();
+        before.SourceRevision = "a-revision";
+        before.Packages[0].TotalPackagedBytes = 320;
+        before.Assets[1].ContentDigest = "unchanged";
+        before.Assets[1].RawBytes = 50;
+        before.Assets[1].PackagedBytes = 40;
+        before.Assets[1].Packages = ["main"];
+        before.Assets[1].DirectDependencies = [];
+        before.Assets[2].ContentDigest = "stable-orphan";
+        before.Assets.Add(new BuildManifestAsset
+        {
+            Id = RenamedFromId,
+            ProjectRelativePath = "Assets/old-name.bin",
+            AssetType = "data",
+            RawBytes = 12,
+            PackagedBytes = 9,
+            ContentDigest = "same-payload",
+            Packages = ["main"]
+        });
+        before.Packages[0].AssetCount = before.Assets.Count;
+
+        var after = SampleManifest();
+        after.ProfileId = "console";
+        after.SourceRevision = "b-revision";
+        after.Packages =
+        [
+            new BuildManifestPackage { PackageId = "base", FileName = "Content/base.oap", TotalPackagedBytes = 360 },
+            new BuildManifestPackage { PackageId = "audio", FileName = "Content/audio.oap", TotalPackagedBytes = 25 }
+        ];
+        after.Assets[0].DirectDependencies = [UnusedId];
+        after.Assets[0].OapDependencies = [UnusedId];
+        after.Assets[1].ContentDigest = "changed-payload";
+        after.Assets[1].PackagedBytes = 70;
+        after.Assets[1].Packages = ["audio"];
+        after.Assets[1].PackageMetrics = new Dictionary<string, long> { ["audio"] = 65 };
+        after.Assets[2].Packages = ["base"];
+        after.Assets[2].ContentDigest = "stable-orphan";
+        after.Assets[2].PackagedBytes = 105;
+        after.Assets.Add(new BuildManifestAsset
+        {
+            Id = RenamedToId,
+            ProjectRelativePath = "Assets/new-name.bin",
+            AssetType = "data",
+            RawBytes = 12,
+            PackagedBytes = 9,
+            ContentDigest = "same-payload",
+            Packages = ["base"]
+        });
+        after.Packages[0].AssetCount = after.Assets.Count - 1;
+        after.Packages[1].AssetCount = 1;
+        File.WriteAllText(firstPath, JsonSerializer.Serialize(before));
+        File.WriteAllText(secondPath, JsonSerializer.Serialize(after));
+
+        var (jsonCode, jsonText) = await InvokeCompare(firstPath, secondPath, "json");
+
+        Assert.Equal(0, jsonCode);
+        using var json = JsonDocument.Parse(jsonText);
+        var report = json.RootElement;
+        Assert.True(report.GetProperty("crossProfile").GetBoolean());
+        Assert.Equal("a-revision", report.GetProperty("before").GetProperty("sourceRevision").GetString());
+        Assert.Equal(2, report.GetProperty("changed").GetArrayLength());
+        Assert.Equal(25, report.GetProperty("changed")[0].GetProperty("packagedBytesDelta").GetInt64());
+        Assert.False(report.GetProperty("changed")[1].GetProperty("contentChanged").GetBoolean());
+        Assert.True(report.GetProperty("changed")[1].GetProperty("packagedSizeChanged").GetBoolean());
+        Assert.Equal(1, report.GetProperty("possibleRenames").GetArrayLength());
+        Assert.Equal(RenamedFromId, report.GetProperty("possibleRenames")[0].GetProperty("from")
+            .GetProperty("id").GetGuid());
+        Assert.Equal(["audio"], report.GetProperty("packageMoves")[0].GetProperty("afterPackages")
+            .EnumerateArray().Select(static item => item.GetString()).ToArray());
+        Assert.Equal(UnusedId, report.GetProperty("dependencyChanges")[0].GetProperty("directAdded")[0].GetGuid());
+        Assert.Equal(DependencyId, report.GetProperty("dependencyChanges")[0].GetProperty("oapRemoved")[0].GetGuid());
+        Assert.Equal(30, report.GetProperty("sizeDelta").GetProperty("assetPackagedBytes").GetInt64());
+        Assert.Equal(35, report.GetProperty("sizeDelta").GetProperty("archiveOverheadBytesDelta").GetInt64());
+
+        var (textCode, text) = await InvokeCompare(firstPath, secondPath, "text");
+        Assert.Equal(0, textCode);
+        Assert.Contains("possible-rename", text);
+        Assert.Contains("package-move", text);
+        Assert.Contains("Archive bytes:", text);
+    }
+
     static BuildManifest SampleManifest()
     {
         var root = new BuildManifestAsset
@@ -164,6 +253,26 @@ public sealed class BuildInsightsCliTests : IDisposable
         {
             Console.SetOut(output);
             var code = await new RootCommand { command }.Parse(["insights", .. arguments])
+                .InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
+            return (code, output.ToString());
+        }
+        finally
+        {
+            Console.SetOut(previous);
+        }
+    }
+
+    static async Task<(int Code, string Output)> InvokeCompare(string first, string second, string format)
+    {
+        var factory = typeof(Program).GetMethod("CompareInsightsCommand",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+        var command = (Command)factory.Invoke(null, null)!;
+        using var output = new StringWriter();
+        var previous = Console.Out;
+        try
+        {
+            Console.SetOut(output);
+            var code = await new RootCommand { command }.Parse(["compare", first, second, "--format", format])
                 .InvokeAsync(cancellationToken: TestContext.Current.CancellationToken);
             return (code, output.ToString());
         }

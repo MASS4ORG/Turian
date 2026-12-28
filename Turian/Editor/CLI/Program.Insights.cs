@@ -4,9 +4,10 @@ public static partial class Program
 {
     static Command InsightsCommand()
     {
-        var cmd = new Command("insights", "Read-only build manifest reports and dependency queries")
+        var cmd = new Command("insights", "Inspect, compare and validate asset builds")
         {
-            ReportCommand(), WhyCommand(), UnusedCommand(), GraphCommand(), PackagesCommand(), ValidateInsightsCommand()
+            ReportCommand(), WhyCommand(), UnusedCommand(), GraphCommand(),
+            PackagesCommand(), ValidateInsightsCommand(), CompareInsightsCommand(), PatchInsightsCommand()
         };
         return cmd;
     }

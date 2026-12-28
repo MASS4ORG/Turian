@@ -17,18 +17,57 @@ public sealed class OapMountSet : IDisposable
     readonly IContentDirectory directory;
     readonly IReadOnlyList<string> packages;
     readonly IReadOnlyList<ContentIdentity> identities;
+    readonly bool explicitSelection;
 
     OapMountSet(IReadOnlyList<OapReader> readers, IContentDirectory directory, IReadOnlyList<string> packages,
-        IReadOnlyList<ContentIdentity> identities)
+        IReadOnlyList<ContentIdentity> identities, bool explicitSelection = false)
     {
         Readers = readers;
         this.directory = directory;
         this.packages = packages;
         this.identities = identities;
+        this.explicitSelection = explicitSelection;
     }
 
     /// <summary>Gets the mounted readers, highest priority first.</summary>
     public IReadOnlyList<OapReader> Readers { get; }
+
+    /// <summary>Mounts only the supplied packages in base-first, last-match-wins order.</summary>
+    /// <param name="directory">The content location containing the packages.</param>
+    /// <param name="baseFirstPackages">The explicitly selected package paths.</param>
+    /// <returns>A mount owned by the caller.</returns>
+    public static OapMountSet ForPackages(IContentDirectory directory, IReadOnlyList<string> baseFirstPackages)
+    {
+        ArgumentNullException.ThrowIfNull(directory);
+        ArgumentNullException.ThrowIfNull(baseFirstPackages);
+        if (baseFirstPackages.Count == 0 || baseFirstPackages.Any(string.IsNullOrWhiteSpace) ||
+            baseFirstPackages.Distinct(StringComparer.Ordinal).Count() != baseFirstPackages.Count)
+        {
+            throw new ArgumentException("Select distinct package paths in base-first order.", nameof(baseFirstPackages));
+        }
+
+        var packages = baseFirstPackages.Reverse().ToArray();
+        var (readers, identities) = OpenReaders(directory, packages);
+        try
+        {
+            var ordered = OrderByRequirements(readers);
+            if (!ordered.SequenceEqual(readers))
+            {
+                throw new InvalidOperationException("Package requirements conflict with the selected mount order.");
+            }
+
+            WarnAboutConflicts(ordered);
+            return new OapMountSet(ordered, directory, packages, identities, explicitSelection: true);
+        }
+        catch
+        {
+            foreach (var reader in readers)
+            {
+                reader.Dispose();
+            }
+            throw;
+        }
+    }
 
     /// <summary>
     /// Gets or resolves the mount set for a base package file, layering any overlay packages
@@ -102,7 +141,7 @@ public sealed class OapMountSet : IDisposable
     /// content from two builds.</summary>
     public void EnsureUnchanged()
     {
-        if (!IsCurrent(directory, DiscoverPackages(directory, packages[^1])))
+        if (!IsCurrent(directory, explicitSelection ? packages : DiscoverPackages(directory, packages[^1])))
         {
             throw new InvalidDataException(
                 $"OAP content changed during the active session at '{identities[^1].Id}'; start a new content session.");

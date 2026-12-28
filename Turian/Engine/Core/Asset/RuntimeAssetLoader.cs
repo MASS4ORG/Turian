@@ -24,6 +24,21 @@ public sealed class RuntimeAssetLoader : IAssetLoader
     {
     }
 
+    /// <summary>Creates a loader using an explicitly selected package mount for one catalog package.</summary>
+    /// <param name="assetDatabase">The database with the runtime catalog.</param>
+    /// <param name="basePackage">The package path named by catalog records.</param>
+    /// <param name="mount">The caller-owned package mount for this session.</param>
+    public RuntimeAssetLoader(AssetDatabase assetDatabase, string basePackage, OapMountSet mount)
+        : this(assetDatabase, (DataAssetSession?)null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(basePackage);
+        ArgumentNullException.ThrowIfNull(mount);
+        sessionMounts = new Dictionary<string, OapMountSet?>(StringComparer.OrdinalIgnoreCase)
+        {
+            [basePackage] = mount
+        };
+    }
+
     /// <summary>Creates a loader that attaches hydrated DataAssets to whichever gameplay session is running.</summary>
     /// <param name="assetDatabase">The catalog assets are read from.</param>
     /// <param name="dataAssets">Returns the running session's DataAssets, or <c>null</c> between sessions.</param>
