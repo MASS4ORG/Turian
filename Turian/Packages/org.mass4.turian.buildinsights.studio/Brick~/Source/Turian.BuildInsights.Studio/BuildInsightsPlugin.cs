@@ -20,11 +20,10 @@ public sealed class BuildInsightsPlugin : IPlugin
         context.Panels.Register(new PanelDescriptor(PanelId, "Build Insights", PanelPlacement.Center,
             static sp => new BuildInsightsPanel(sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<IFileDialogService>(), id => RevealAsset(sp, id)))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
         context.Commands.Register(new CommandDescriptor(PanelId, "View: Build Insights",
             static sp => sp.GetRequiredService<IShellHost>().ShowPanel(PanelId))
         { MenuLabel = "Build Insights" });
-        context.Menus.Add(new MenuItemDescriptor(MenuIds.View, PanelId, "8"));
     }
 
     static void RevealAsset(IServiceProvider services, Guid id)

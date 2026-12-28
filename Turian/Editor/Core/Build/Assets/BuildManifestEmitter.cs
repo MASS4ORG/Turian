@@ -2,6 +2,61 @@ namespace Turian.Editor.Core;
 
 static class BuildManifestEmitter
 {
+    internal static BuildManifest Inventory(string projectRoot, IReadOnlyList<AssetRecord> records, OapPackOptions options)
+    {
+        var byId = records.Where(static r => r.AssetId != Guid.Empty).GroupBy(static r => r.AssetId)
+            .ToDictionary(static g => g.Key, static g => g.First());
+        var children = byId.Values.Where(static r => r.ParentAssetId != Guid.Empty)
+            .GroupBy(static r => r.ParentAssetId)
+            .ToDictionary(static g => g.Key, static g => g.Select(static r => r.AssetId).ToArray());
+        var assets = byId.Values.OrderBy(static r => r.AssetId).Select(record => new BuildManifestAsset
+        {
+            Id = record.AssetId,
+            SourceGuid = SourceGuid(record, byId),
+            ProjectRelativePath = SafeRelative(projectRoot, record.SourceRelativePath),
+            AssetType = record.AssetTypeName,
+            Labels = [.. record.Labels.Order(StringComparer.Ordinal)],
+            DirectDependencies = [.. ProjectReferences(projectRoot, record, options.Target)
+                .Union(children.GetValueOrDefault(record.AssetId) ?? []).Order()],
+        }).ToList();
+        var indexed = assets.ToDictionary(static a => a.Id);
+        foreach (var asset in assets)
+        {
+            foreach (var id in asset.DirectDependencies)
+            {
+                if (indexed.TryGetValue(id, out var target))
+                {
+                    target.DirectDependents.Add(asset.Id);
+                }
+            }
+        }
+        AttributeRoots(indexed, options.StartupRoots);
+        return new BuildManifest
+        {
+            EngineVersion = ProjectSettingsFiles.EngineVersionStamp,
+            ProfileId = options.ProfileId,
+            SourceRevision = options.SourceRevision ?? Environment.GetEnvironmentVariable("CI_COMMIT_SHA")
+                ?? Environment.GetEnvironmentVariable("GITHUB_SHA"),
+            Assets = assets,
+        };
+    }
+
+    internal static void Save(string manifestPath, BuildManifest manifest)
+    {
+        var temporary = manifestPath + ".tmp";
+        try
+        {
+            using (var stream = File.Create(temporary))
+            {
+                JsonSerializer.Serialize(stream, manifest, new JsonSerializerOptions { WriteIndented = true });
+            }
+            File.Move(temporary, manifestPath, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
     internal static void Write(string projectRoot, string manifestPath, string packagePath, string packageId,
         IReadOnlyList<AssetRecord> records, IReadOnlyList<AssetRecord> packed, OapPackOptions options,
         IReadOnlyDictionary<Guid, string> digests)

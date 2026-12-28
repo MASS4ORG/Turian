@@ -278,7 +278,7 @@ public static class PluginHost
                     });
                     services.GetService<IShellHost>()?.ShowPanel(BricksPanel.PanelId);
                 }))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace"] });
 
         commands.Register(new CommandDescriptor(ShellCommands.Settings, L("Edit: Settings…"),
             services => services.GetRequiredService<IShellHost>().ShowPanel(ShellPanels.Settings))
@@ -303,7 +303,7 @@ public static class PluginHost
 
         panels.Register(new PanelDescriptor(BricksPanel.PanelId, L("Bricks"), PanelPlacement.Center,
             sp => sp.GetRequiredService<BricksPanel>())
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace"] });
 
         commands.Register(new CommandDescriptor(ShellCommands.Bricks, L("View: Bricks"),
             sp => sp.GetRequiredService<IShellHost>().ShowPanel(BricksPanel.PanelId)));
@@ -316,7 +316,8 @@ public static class PluginHost
         panels.Register(new PanelDescriptor(WorkspaceExplorerPanel.PanelId, L("Files"), PanelPlacement.Left,
             static provider => new WorkspaceExplorerPanel(provider.GetRequiredService<WorkspaceExplorerModel>(),
                 provider.GetService<ISourceOpener>(), provider.GetRequiredService<ILogger>(),
-                provider.GetService<IFileIcons>(), provider.GetService<ITerminals>())));
+                provider.GetService<IFileIcons>(), provider.GetService<ITerminals>()))
+        { ViewMenuPath = ["Workspace"] });
         commands.Register(new CommandDescriptor(WorkspaceExplorerPanel.PanelId, L("View: Files"),
             static provider => provider.GetRequiredService<IShellHost>().ShowPanel(WorkspaceExplorerPanel.PanelId)));
     }

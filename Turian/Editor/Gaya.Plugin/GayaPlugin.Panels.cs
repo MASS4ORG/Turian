@@ -42,7 +42,8 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<FileDialogChrome>(),
                 fileIcons: sp.GetService<IFileIcons>(),
-                terminals: sp.GetService<ITerminals>())));
+                terminals: sp.GetService<ITerminals>()))
+        { ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             OutputPanelId, L("Output"), PanelPlacement.Bottom,
@@ -55,13 +56,14 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<StudioLocalization>(),
                 sp.GetRequiredService<OutputRevealService>(),
                 sp.GetRequiredService<FileDialogChrome>(),
-                sp.GetRequiredService<ISourceOpener>())));
+                sp.GetRequiredService<ISourceOpener>()))
+        { ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             TasksPanelId, L("Background Tasks"), PanelPlacement.Bottom,
             static sp => new BackgroundTasksPanel(
                 sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             ShortcutsPanelId, L("Shortcuts"), PanelPlacement.Center,
@@ -70,7 +72,7 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<ICommandCatalog>(),
                 sp.GetRequiredService<IPanelAccessor>(),
                 sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             BuildProfilesPanelId, L("Build Profiles"), PanelPlacement.Center,
@@ -87,7 +89,7 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<BackgroundTaskRunner>(),
                 sp.GetRequiredService<UnsavedWork>(),
                 sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
     }
 
     static void RegisterTestPanel(IPluginContext context) => context.Panels.Register(new PanelDescriptor(
@@ -96,5 +98,5 @@ public sealed partial class GayaPlugin
             sp.GetRequiredService<BackgroundTaskRunner>(), sp.GetRequiredService<PlayModeService>(),
             sp.GetRequiredService<BuildManager>(), sp.GetRequiredService<UnsavedWork>(),
             sp.GetRequiredService<ILogger>(), sp.GetRequiredService<StudioLocalization>()))
-    { OpenByDefault = false });
+    { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
 }

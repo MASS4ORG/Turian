@@ -49,6 +49,12 @@ public sealed class OapPackOptions
 
     /// <summary>Gets the explicitly configured startup asset IDs.</summary>
     public IList<Guid> StartupRoots { get; } = [];
+
+    /// <summary>Gets or sets the authored package selection policy.</summary>
+    public BuildDelivery? Delivery { get; set; }
+
+    /// <summary>Gets or sets the platform identifier used by delivery rules.</summary>
+    public string? Platform { get; set; }
 }
 
 /// <summary>
@@ -57,13 +63,17 @@ public sealed class OapPackOptions
 /// <param name="OapFilePath">The generated <c>.oap</c> file path.</param>
 /// <param name="CatalogFilePath">The generated runtime catalog path, or empty when none was written.</param>
 /// <param name="EntryCount">The number of packed assets.</param>
-public sealed record OapArchiveBuildResult(string OapFilePath, string CatalogFilePath, int EntryCount);
+public sealed record OapArchiveBuildResult(string OapFilePath, string CatalogFilePath, int EntryCount)
+{
+    /// <summary>Gets the authored delivery manifest when one was built.</summary>
+    public BuildManifest? Manifest { get; init; }
+}
 
 /// <summary>
 /// Builds an Open Asset Package, and optionally a matching runtime catalog, from a
 /// project's imported asset cache.
 /// </summary>
-public sealed class OapArchiveBuilder(ILogger logger)
+public sealed partial class OapArchiveBuilder(ILogger logger)
 {
     const string cacheDirectoryName = ".Cache";
     const string cacheCatalogFileName = "assetCatalog.json";
@@ -105,6 +115,13 @@ public sealed class OapArchiveBuilder(ILogger logger)
             manifestPath = string.Empty;
         }
 
+        if (options.Delivery is not null)
+        {
+            return BuildDeliveryPackages(projectRoot, outputRoot, contentDirectory, packageName, manifestPath, options);
+        }
+
+        RemovePreviousDelivery(manifestPath, contentDirectory);
+
         var packed = Pack(projectRoot, oapFilePath, packageName, options, manifestPath);
 
         var oapRelativePath = Path.Combine(contentDirectoryName, packageName + OapFormat.FileExtension);
@@ -130,6 +147,11 @@ public sealed class OapArchiveBuilder(ILogger logger)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(oapFilePath);
         options ??= new OapPackOptions();
+
+        if (options.Delivery is not null)
+        {
+            throw new NotSupportedException("Delivery packages require the export content layout.");
+        }
 
         var projectRoot = Path.GetFullPath(projectRootPath);
         var target = Path.GetFullPath(oapFilePath);
@@ -360,7 +382,7 @@ public sealed class OapArchiveBuilder(ILogger logger)
         return string.IsNullOrWhiteSpace(name) ? OapAssetType.Unknown : OapAssetType.Other;
     }
 
-    static byte[] BuildManifest(string name, OapPackOptions options)
+    static byte[] BuildManifest(string name, OapPackOptions options, IEnumerable<string>? requires = null)
     {
         using var stream = new MemoryStream();
         using (var json = new Utf8JsonWriter(stream))
@@ -370,7 +392,7 @@ public sealed class OapArchiveBuilder(ILogger logger)
             json.WriteString("version", options.Version);
             json.WriteString("generator", $"{generatorName} {typeof(OapArchiveBuilder).Assembly.GetName().Version}");
             json.WriteStartArray("requires");
-            foreach (var required in options.Requires)
+            foreach (var required in requires ?? options.Requires)
             {
                 json.WriteStringValue(required);
             }

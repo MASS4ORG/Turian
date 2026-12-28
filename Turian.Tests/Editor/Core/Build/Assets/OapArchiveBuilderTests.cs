@@ -3,6 +3,57 @@ namespace Turian.Tests;
 /// <summary>Tests for <see cref="OapArchiveBuilder"/> packing a project's imported cache.</summary>
 public sealed class OapArchiveBuilderTests : IDisposable
 {
+    /// <summary>Delivery planning and actual archives agree on selection, duplication and catalog paths.</summary>
+    [Fact]
+    public void DeliveryBuildMatchesInventoryPlanAndCatalog()
+    {
+        var first = AddCachedAsset("Assets/first.bin", "one.bin", "Asset", [1, 2, 3]);
+        var second = AddCachedAsset("Assets/second.bin", "two.bin", "Asset", [4, 5, 6]);
+        var excluded = AddCachedAsset("Assets/unused.bin", "three.bin", "Asset", [7]);
+        first.Labels.Add("chosen");
+        WriteCatalog(first, second, excluded);
+        var delivery = new BuildDelivery
+        {
+            LegacyShipUntracked = false,
+            Packages =
+        [
+            new BuildPackageDefinition { Id = "a", Labels = ["chosen"], Roots = [second.AssetId] },
+            new BuildPackageDefinition { Id = "b", Roots = [second.AssetId] },
+        ]
+        };
+        var options = new OapPackOptions { Delivery = delivery };
+        var builder = new OapArchiveBuilder(logger);
+        var plan = BuildPackagePlanner.Plan(builder.Inventory(projectRoot, options), delivery, "game");
+        var result = builder.Build(projectRoot, Path.Combine(projectRoot, "Export"), options);
+        var manifest = result.Manifest!;
+        Assert.Contains(excluded.AssetId, plan.ExcludedAssetIds);
+        foreach (var package in plan.Packages)
+        {
+            using var reader = OapReader.OpenFile(Path.Combine(projectRoot, "Export", "Content", package.PackageId + ".oap"));
+            Assert.Equal(package.AssetIds.Count, reader.Count);
+            Assert.All(package.AssetIds, id => Assert.NotNull(reader.FindById(id)));
+            Assert.Equal(reader.Count, manifest.Packages.Single(p => p.PackageId == package.PackageId).AssetCount);
+        }
+        var catalog = Serializer.Load<AssetCatalog>(result.CatalogFilePath)!;
+        Assert.Equal(2, catalog.Records.Count);
+        Assert.All(catalog.Records, record => Assert.True(File.Exists(Path.Combine(projectRoot, "Export", record.ImportedRelativePath))));
+        Assert.Equal(2, manifest.Assets.Single(a => a.Id == second.AssetId).PackageMetrics!.Count);
+        delivery.Packages.RemoveAt(1);
+        builder.Build(projectRoot, Path.Combine(projectRoot, "Export"), options);
+        Assert.False(File.Exists(Path.Combine(projectRoot, "Export", "Content", "b.oap")));
+        delivery.Packages.Add(new BuildPackageDefinition { Id = "optional", Role = BuildPackageRole.Expansion });
+        Assert.Throws<NotSupportedException>(() => builder.Build(projectRoot, Path.Combine(projectRoot, "Export"), options));
+        Assert.True(File.Exists(Path.Combine(projectRoot, "Export.build-manifest.json")));
+        Assert.True(File.Exists(Path.Combine(projectRoot, "Export", "Content", "a.oap")));
+        delivery.Packages.RemoveAt(1);
+        var archive = Path.Combine(projectRoot, "Export", "Content", "a.oap");
+        var before = File.ReadAllBytes(archive);
+        delivery.Gate = BuildValidationGate.Fail;
+        delivery.Budgets.TotalBytes = 1;
+        Assert.Throws<InvalidOperationException>(() => builder.Build(projectRoot, Path.Combine(projectRoot, "Export"), options));
+        Assert.Equal(before, File.ReadAllBytes(archive));
+    }
+
     readonly string projectRoot =
         Path.Combine(Path.GetTempPath(), $"TurianOapTest_{Guid.NewGuid():N}");
 

@@ -122,6 +122,64 @@ public sealed class BuildInsightsTests : IDisposable
         Assert.Equal(source.ProjectRelativePath, finding.ProjectRelativePath);
     }
 
+    /// <summary>Fail mode gates configured byte limits and missing references without gating graph divergence warnings.</summary>
+    [Fact]
+    public void DeliveryValidatorUsesPackageFileBytesRulesAndGateSemantics()
+    {
+        var source = Asset("Assets/source.asset", BuildIncludeReason.Untracked, "base");
+        var missing = Guid.Parse("00000000-0000-0000-0000-000000000010");
+        source.DirectDependencies = [missing];
+        var packageDirectory = Path.Combine(root, "Content");
+        Directory.CreateDirectory(packageDirectory);
+        var packagePath = Path.Combine(packageDirectory, "base.oap");
+        File.WriteAllBytes(packagePath, new byte[32]);
+        var manifestPath = Path.Combine(root, "manifest.json");
+        var manifest = new BuildManifest
+        {
+            Packages = [new BuildManifestPackage { PackageId = "base", FileName = "Content/base.oap", TotalPackagedBytes = 2 }],
+            Assets = [source]
+        };
+        var delivery = new BuildDelivery
+        {
+            Gate = BuildValidationGate.Fail,
+            Budgets = new BuildDeliveryBudgets { TotalBytes = 20 },
+            Rules = ["BI1001", "BI1004", "BI1005", "BI1012"]
+        };
+
+        var result = BuildDeliveryValidator.Validate(manifest, delivery, manifestPath);
+
+        Assert.True(result.Failed);
+        Assert.Contains(result.Findings, static finding => finding.Code == "total_budget_exceeded"
+            && finding.Severity == "error");
+        Assert.Equal(32, Assert.Single(result.BudgetUsage).ActualBytes);
+        Assert.Contains(result.Findings, static finding => finding.Code == "missing_project_reference"
+            && finding.Severity == "error");
+        Assert.Contains(result.Findings, static finding => finding.Code == "untracked_asset"
+            && finding.Severity == "warning");
+        Assert.Contains(result.Findings, static finding => finding.RuleId == "BI1001"
+            && finding.Severity == "warning");
+
+        delivery.Gate = BuildValidationGate.Warn;
+        delivery.Rules = ["BI1012"];
+        var warning = Assert.Single(BuildDeliveryValidator.Validate(manifest, delivery, manifestPath).Findings);
+        Assert.Equal("warning", warning.Severity);
+    }
+
+    /// <summary>Duplicate checks use the SHA-256 digest and size, not CRC-32 alone.</summary>
+    [Fact]
+    public void DeliveryValidatorDoesNotTreatCrcCollisionAsExactDuplicate()
+    {
+        var first = Asset("Assets/source.asset", BuildIncludeReason.ShippedRoot, "base");
+        var second = Asset("Assets/shared.asset", BuildIncludeReason.ShippedRoot, "base");
+        first.Crc32 = second.Crc32 = 17;
+        first.ContentDigest = "digest-a";
+        second.ContentDigest = "digest-b";
+
+        var findings = BuildDeliveryValidator.Validate(new BuildManifest { Assets = [first, second] }, new BuildDelivery()).Findings;
+
+        Assert.DoesNotContain(findings, static finding => finding.RuleId == "BI1014");
+    }
+
     static BuildManifestAsset Asset(string path, BuildIncludeReason reason, string? package = null) => new()
     {
         Id = IdFor(path),

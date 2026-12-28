@@ -77,6 +77,9 @@ public sealed record PanelDescriptor(
     /// </summary>
     public bool OpenByDefault { get; init; } = true;
 
+    /// <summary>Ordered localizable View menu group labels; empty places the panel at the top level.</summary>
+    public IReadOnlyList<string> ViewMenuPath { get; init; } = [];
+
     /// <summary>
     /// The document kinds a document-bound panel belongs to; empty for a global panel, which has one instance and may
     /// join the layout of any kind. A document-bound panel joins only the layouts of these kinds and has one instance

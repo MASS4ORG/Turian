@@ -79,7 +79,7 @@ static class TaskRegistration
             static sp => new TasksPanel(sp.GetRequiredService<TaskRunner>(), sp.GetService<ISourceOpener>(),
                 sp.GetRequiredService<ILogger>(), sp.GetService<IShellLocalization>(),
                 sp.GetService<ICommandDispatcher>(), sp.GetService<INotifications>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace"] });
         chrome.Register(new ChromeDescriptor(PickerChromeId, ChromeSlot.Overlay,
             static sp => sp.GetRequiredService<TaskPicker>()));
         chrome.Register(new ChromeDescriptor(TaskSelectorChrome.ChromeId, ChromeSlot.MenuBar,

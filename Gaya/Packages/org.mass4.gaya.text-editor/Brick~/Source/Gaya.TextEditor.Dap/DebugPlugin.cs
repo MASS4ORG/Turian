@@ -91,25 +91,26 @@ public sealed class DebugPlugin : IPlugin
     {
         panels.Register(new PanelDescriptor(DebugPanelIds.RunAndDebug, "Run and Debug", PanelPlacement.Right,
             static provider => new RunDebugPanel(provider.GetRequiredService<DebugController>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace", "Debug"] });
         panels.Register(new PanelDescriptor(DebugPanelIds.CallStack, "Call Stack", PanelPlacement.Right,
             static provider => new CallStackPanel(provider.GetRequiredService<DebugController>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace", "Debug"] });
         panels.Register(new PanelDescriptor(DebugPanelIds.Variables, "Variables", PanelPlacement.Right,
             static provider => new VariablesPanel(provider.GetRequiredService<DebugController>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace", "Debug"] });
         panels.Register(new PanelDescriptor(DebugPanelIds.Watch, "Watch", PanelPlacement.Right,
             static provider => new WatchPanel(provider.GetRequiredService<DebugController>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace", "Debug"] });
         panels.Register(new PanelDescriptor(DebugPanelIds.Breakpoints, "Breakpoints", PanelPlacement.Right,
             static provider => new BreakpointsPanel(provider.GetRequiredService<DebugController>(),
                 provider.GetService<ISourceOpener>(),
                 (ILogger?)provider.GetService<ILogger<BreakpointsPanel>>() ?? NullLogger.Instance))
         {
             OpenByDefault = false,
+            ViewMenuPath = ["Workspace", "Debug"],
         });
         panels.Register(new PanelDescriptor(DebugPanelIds.Console, "Debug Console", PanelPlacement.Bottom,
             static provider => new DebugConsolePanel(provider.GetRequiredService<DebugController>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace", "Debug"] });
     }
 }

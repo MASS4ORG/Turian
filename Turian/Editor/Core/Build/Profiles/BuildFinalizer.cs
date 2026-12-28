@@ -95,6 +95,10 @@ static class BuildFinalizer
         var cacheCatalogPath = Path.Combine(context.Settings.ProjectAbsoluteDir, ".Cache", "assetCatalog.json");
         if (!File.Exists(cacheCatalogPath))
         {
+            if (context.Profile?.Delivery is not null)
+            {
+                throw new InvalidOperationException("Asset catalog is required for delivery packaging.");
+            }
             context.Logger.LogWarning("Asset catalog not found at {Path}. Skipping asset packaging", cacheCatalogPath);
             return;
         }
@@ -106,6 +110,8 @@ static class BuildFinalizer
             Version = "1.0.0",
             Target = BuildPlatforms.For(context.Profile).TextureTarget,
             ProfileId = context.Profile?.Id.ToString("D") ?? string.Empty,
+            Delivery = context.Profile?.Delivery,
+            Platform = context.Profile?.Platform,
         };
         foreach (var source in ProjectSettingsLoader.EffectiveSources(context.Settings.AssetsAbsoluteDir, context.Profile))
         {

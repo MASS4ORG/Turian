@@ -65,8 +65,8 @@ public sealed class BuildInsightsPanelTests : IDisposable
 
         using var services = new ServiceCollection().AddSingleton(settings).AddSingleton(database)
             .AddSingleton(reveal).AddSingleton(shell).AddSingleton(accessor).AddSingleton(picker).BuildServiceProvider();
-        var menu = Assert.Single(menus.ItemsFor(MenuIds.View));
-        Assert.True(commands.TryGet(menu.CommandId, out var command));
+        Assert.Empty(menus.ItemsFor(MenuIds.View));
+        Assert.True(commands.TryGet(panelId, out var command));
         command.Execute(services);
         shell.Received(1).ShowPanel(panelId);
         var panel = descriptor.Factory(services);

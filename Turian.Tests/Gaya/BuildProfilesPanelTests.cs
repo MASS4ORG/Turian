@@ -78,6 +78,32 @@ public sealed class BuildProfilesPanelTests : IDisposable
 
     void AddClient() => AddTarget(0);
 
+    /// <summary>Applies authored delivery settings through the profile editor and saves them to the profile asset.</summary>
+    [Fact]
+    public void SavesDeliverySettingsThroughTheProfileEditor()
+    {
+        AddClient();
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/edit"));
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/json"));
+        input.IsKeyDown(GKey.LeftControl).Returns(true);
+        input.IsKeyPressed(GKey.A).Returns(true);
+        Frame();
+        input.IsKeyDown(GKey.LeftControl).Returns(false);
+        input.IsKeyPressed(GKey.A).Returns(false);
+        input.GetTypedCharacters().Returns("""{"legacyShipUntracked":false,"gate":"fail","budgets":{"totalBytes":1024}}""");
+        Frame();
+        input.GetTypedCharacters().Returns(string.Empty);
+        Frame();
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/apply"));
+        autoSave.Flush(force: true);
+
+        var delivery = Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile.Delivery;
+        Assert.NotNull(delivery);
+        Assert.False(delivery.LegacyShipUntracked);
+        Assert.Equal(BuildValidationGate.Fail, delivery.Gate);
+        Assert.Equal(1024L, delivery.Budgets.TotalBytes);
+    }
+
     /// <summary>Device profiles expose a separate runnable action and both build buttons defer work until after rendering.</summary>
     [Theory]
     [InlineData(false)]

@@ -27,7 +27,7 @@ public sealed class TerminalPlugin : IPlugin
             sp => new TerminalPanel(sp.GetRequiredService<TerminalService>(), sp.GetService<ISourceOpener>(), logger,
                 sp.GetService<IShellLocalization>(), sp.GetService<INotifications>(),
                 sp.GetService<IShortcutService>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace"] });
 
         var commands = context.Commands;
         commands.Register(new CommandDescriptor(NewCommand, L("Terminal: New Terminal"), static sp =>

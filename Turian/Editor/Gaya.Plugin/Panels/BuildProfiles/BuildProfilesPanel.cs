@@ -90,6 +90,8 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
     {
         autoSave.Flush(force: true);
         selected = id;
+        deliveryDraft = null;
+        deliveryError = null;
         inspection = profiles.FirstOrDefault(p => p.Id == id) is { } listing
             ? inspections.Inspect(listing.Profile.Path)
             : null;
@@ -246,6 +248,11 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
                 var fields = model.Sections[s].BodyFields;
                 for (var f = 0; f < fields.Count; f++)
                 {
+                    if (fields[f].Name == nameof(BuildProfile.Delivery))
+                    {
+                        continue;
+                    }
+
                     if (fields[f].Name is nameof(BuildProfile.Platform) or nameof(BuildProfile.Target)
                         or nameof(BuildProfile.RuntimeIdentifier))
                     {
@@ -255,6 +262,11 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
 
                     gui.FormField(fields[f], $"buildProfiles/{selected}/section{s}/field{f}", FormContext);
                 }
+            }
+
+            if (inspection.Target is BuildProfile profile)
+            {
+                Delivery(gui, profile);
             }
         }
     }

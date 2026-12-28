@@ -50,7 +50,7 @@ public sealed class AiPlugin : IPlugin
         context.Panels.Register(new PanelDescriptor(ChatPanel.PanelId, L("Agent"), PanelPlacement.Right, static sp =>
             new ChatPanel(sp.GetRequiredService<ChatModel>(), sp.GetService<ISourceOpener>(),
                 sp.GetRequiredService<ILogger>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace"] });
     }
 
     static void Commands(ICommandRegistry commands)

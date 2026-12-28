@@ -41,7 +41,7 @@ public sealed class BuildManifest
         if (manifest.EngineVersion is null || manifest.ProfileId is null || manifest.Packages is null || manifest.Assets is null ||
             manifest.Packages.Any(static p => p is null || p.PackageId is null || p.FileName is null ||
                 p.TotalPackagedBytes < 0 || p.AssetCount < 0) ||
-            manifest.Assets.Any(static a => a is null || a.Packages is null || a.DirectDependencies is null ||
+            manifest.Assets.Any(static a => a is null || a.Packages is null || a.Labels is null || a.DirectDependencies is null ||
                 a.DirectDependents is null || a.WitnessPath is null || a.OapDependencies is null ||
                 a.ProjectRelativePath is null || a.AssetType is null || a.ContentDigest is null ||
                 a.CompressionMethod is null || a.RawBytes < 0 || a.PackagedBytes < 0 ||
@@ -58,6 +58,15 @@ public sealed class BuildManifest
 [PublicAPI]
 public sealed class BuildManifestPackage
 {
+    /// <summary>Gets or sets the delivery role.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public BuildPackageRole Role { get; set; }
+    /// <summary>Gets or sets package IDs required before mounting.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Requires { get; set; }
+    /// <summary>Gets or sets intentionally shadowed asset IDs.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Guid>? Overrides { get; set; }
     /// <summary>Gets or sets the package identifier.</summary>
     public string PackageId { get; set; } = string.Empty;
     /// <summary>Gets or sets the path relative to the manifest.</summary>
@@ -109,6 +118,14 @@ public sealed class BuildManifestAsset
     public string ContentDigest { get; set; } = string.Empty;
     /// <summary>Gets or sets package identifiers containing the asset.</summary>
     public List<string> Packages { get; set; } = [];
+    /// <summary>Gets or sets the stored size of each package placement.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, long>? PackageMetrics { get; set; }
+    /// <summary>Gets or sets the planner's inclusion reason for each package placement.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? PackageAttribution { get; set; }
+    /// <summary>Gets or sets the labels available for package selection.</summary>
+    public List<string> Labels { get; set; } = [];
     /// <summary>Gets or sets the inclusion reason.</summary>
     public BuildIncludeReason Reason { get; set; } = BuildIncludeReason.Untracked;
     /// <summary>Gets or sets direct project references, including missing IDs.</summary>
