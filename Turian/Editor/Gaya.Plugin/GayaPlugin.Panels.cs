@@ -78,10 +78,10 @@ public sealed partial class GayaPlugin
             BuildProfilesPanelId, L("Build Profiles"), PanelPlacement.Center,
             static sp => new BuildProfilesPanel(
                 sp.GetRequiredService<SettingsService>(),
-                sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<AssetInspectionService>(),
                 sp.GetRequiredService<AssetAutoSave>(),
                 sp.GetRequiredService<UndoService>(),
+                sp.GetRequiredService<BuildDeliverySession>(),
                 new ReferenceDrawer(
                     sp.GetRequiredService<ReferencePicker>(),
                     sp.GetRequiredService<NodeInspectorController>(),
@@ -89,7 +89,23 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<BuildManager>(),
                 sp.GetRequiredService<BackgroundTaskRunner>(),
                 sp.GetRequiredService<UnsavedWork>(),
+                () => sp.GetRequiredService<IShellHost>().ShowPanel(AssetPackagesPanelId),
                 sp.GetRequiredService<StudioLocalization>()))
+        { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
+
+        context.Panels.Register(new PanelDescriptor(
+            AssetPackagesPanelId, L("Asset Packages"), PanelPlacement.Center,
+            static sp => new AssetPackagesPanel(
+                sp.GetRequiredService<SettingsService>(),
+                sp.GetRequiredService<BuildDeliverySession>(),
+                sp.GetRequiredService<BuildManager>(),
+                sp.GetRequiredService<BackgroundTaskRunner>(),
+                sp.GetRequiredService<UnsavedWork>(),
+                sp.GetRequiredService<AssetRevealService>(),
+                id => sp.GetRequiredService<IShellHost>().ShowPanel(id),
+                sp.GetRequiredService<ILogger>(),
+                sp.GetRequiredService<StudioLocalization>(),
+                sp.GetService<IFileIcons>()))
         { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
     }
 

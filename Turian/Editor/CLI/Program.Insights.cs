@@ -208,7 +208,7 @@ public static partial class Program
             var fromCache = explicitManifest is null && settings is not null &&
                 File.Exists(Path.Combine(settings.CacheAbsoluteDir, "assetCatalog.json"));
             var buildManifest = fromCache
-                ? ReadDeliveryInventory(settings!, selected)
+                ? BuildAssetInventory.Read(settings!, selected, Log.Logger)
                 : BuildManifest.Load(ResolveInsightsManifest(explicitManifest, projectDir.FullName));
             var defaultPackage = settings?.TitleToPathFriendly ?? buildManifest.Packages
                 .FirstOrDefault(static package => package.Role == BuildPackageRole.Base)?.PackageId ?? "base";
@@ -347,23 +347,6 @@ public static partial class Program
         return profileName is null ? null : throw new ArgumentException("Pass --project to select a build profile.");
     }
 
-    static BuildManifest ReadDeliveryInventory(BuildAppSettings settings, BuildProfile? profile)
-    {
-        ProjectSettingsLoader.LoadFromSources(settings, profile);
-        var options = new OapPackOptions { Target = BuildPlatforms.For(profile).TextureTarget };
-        foreach (var source in ProjectSettingsLoader.EffectiveSources(settings.AssetsAbsoluteDir, profile))
-        {
-            options.StartupRoots.Add(source.AssetId);
-        }
-
-        if (settings.Get<PlayerSettings>().StartupScene is { IsEmpty: false } startup)
-        {
-            options.StartupRoots.Add(startup.AssetId);
-        }
-
-        return new OapArchiveBuilder(Log.Logger).Inventory(settings.ProjectAbsoluteDir, options);
-    }
-
     static string ResolveInsightsManifest(FileInfo? explicitManifest, string projectRoot)
     {
         if (explicitManifest is not null)
@@ -372,9 +355,7 @@ public static partial class Program
         }
 
         var candidates = new[] { Path.Combine(projectRoot, "build-manifest.json") }
-            .Concat(Directory.Exists(Path.Combine(projectRoot, "Output"))
-                ? Directory.EnumerateFiles(Path.Combine(projectRoot, "Output"), "*.build-manifest.json", SearchOption.AllDirectories)
-                : [])
+            .Concat(BuildAssetInventory.FindBuilds(projectRoot).Select(static build => build.Path))
             .Where(File.Exists).Order(StringComparer.Ordinal).ToArray();
         return candidates.Length switch
         {

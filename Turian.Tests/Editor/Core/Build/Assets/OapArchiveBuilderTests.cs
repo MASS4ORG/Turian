@@ -294,6 +294,75 @@ public sealed class OapArchiveBuilderTests : IDisposable
         Assert.Equal(first, File.ReadAllBytes(manifestPath));
     }
 
+    /// <summary>Any mention of an asset in a text source is a reference, and code keeps what it names.</summary>
+    [Fact]
+    public void ManifestFindsReferencesInTextAndScripts()
+    {
+        var scene = AddCachedAsset("Assets/scene.prefab", "scene.json", "Prefab", "{}"u8.ToArray());
+        var material = AddCachedAsset("Assets/a.mat", "a.json", "Material", [1]);
+        var marker = AddCachedAsset("Assets/b.prefab", "b.json", "Prefab", [2]);
+        var icon = AddCachedAsset("Assets/c.png", "c.bin", "Texture", [3]);
+        var coded = AddCachedAsset("Assets/d.mat", "d.json", "Material", [4]);
+        var unused = AddCachedAsset("Assets/e.mat", "e.json", "Material", [5]);
+        var menu = AddCachedAsset("Assets/menu.ui", "menu.ui", "Document", "<i/>"u8.ToArray());
+        var script = AddCachedAsset("Assets/Game.cs", "game.bin", "Script", [6]);
+        var idle = AddCachedAsset("Assets/Idle.cs", "idle.bin", "Script", [7]);
+        var assembly = AddCachedAsset("Assets/Assembly.dataasset", "assembly.json", "DataAssetAsset", [8]);
+        assembly.DataAssetPayloadTypeId = Guid.Parse(AssemblyDefinition.TypeIdValue);
+        var sheet = AddCachedAsset("Assets/UI/menu.pss", "menu.pss", "UiStyleSheetAsset", [11]);
+        var picture = AddCachedAsset("Assets/UI/logo.png", "logo.bin", "Texture", [12]);
+        var table = AddCachedAsset("Assets/pt.l10n.json", "pt.json", "Turian.Engine.Localization.StringTableAsset",
+            "{}"u8.ToArray());
+        var profile = AddCachedAsset("Assets/Client.dataasset", "profile.json", "DataAssetAsset", [13]);
+        profile.DataAssetPayloadTypeId = Guid.Parse(BuildProfile.TypeIdValue);
+        menu.SourceRelativePath = "Assets/UI/menu.ui";
+        var brick = AddCachedAsset(
+            "../../store/org.sample.ui@sha256-0123456789abcdef/Runtime/Font.ttf", "font.bin", "Font", [9]);
+        var outside = AddCachedAsset("../../elsewhere/Loose.ttf", "loose.bin", "Font", [10]);
+        Directory.CreateDirectory(Path.Combine(projectRoot, "Assets", "UI"));
+        File.WriteAllText(Path.Combine(projectRoot, scene.SourceRelativePath),
+            $$"""
+            { "SceneId": "{{menu.AssetId}}", "Looks": { "park": "{{material.AssetId:N}}" },
+              "{{marker.AssetId}}": 1, "Script": "{{script.AssetId}}", "Asm": "{{assembly.AssetId}}" }
+            """);
+        File.WriteAllText(Path.Combine(projectRoot, menu.SourceRelativePath),
+            $"<Style src=\"menu.pss\"/><img src=\"asset://{icon.AssetId}\" image=\"Assets/UI/logo.png\"/>");
+        File.WriteAllText(Path.Combine(projectRoot, script.SourceRelativePath),
+            $"var a = \"{coded.AssetId}\"; var b = \"{material.AssetId}\";");
+        File.WriteAllText(Path.Combine(projectRoot, idle.SourceRelativePath), "class Idle;");
+        WriteCatalog(scene, material, marker, icon, coded, unused, menu, script, idle, assembly, brick, outside,
+            sheet, picture, table, profile);
+        var options = new OapPackOptions { Name = "game" };
+        options.StartupRoots.Add(scene.AssetId);
+        var path = Path.Combine(projectRoot, "game.oap");
+
+        new OapArchiveBuilder(logger).BuildPackage(projectRoot, path, options);
+        var manifest = BuildManifest.Load(Path.ChangeExtension(path, ".build-manifest.json"));
+        var assets = manifest.Assets.ToDictionary(static a => a.Id);
+
+        Assert.Equal(BuildIncludeReason.ShippedRoot, assets[table.AssetId].Reason);
+        Assert.DoesNotContain(profile.AssetId, assets.Keys);
+        Assert.All([menu, material, marker, icon, sheet, picture],
+            record => Assert.Equal(BuildIncludeReason.DependencyOf, assets[record.AssetId].Reason));
+        Assert.Equal(BuildIncludeReason.ShippedRoot, assets[coded.AssetId].Reason);
+        Assert.Equal([script.AssetId, coded.AssetId], assets[coded.AssetId].WitnessPath);
+        Assert.Equal(BuildIncludeReason.Untracked, assets[unused.AssetId].Reason);
+        Assert.Empty(assets[script.AssetId].Packages);
+        Assert.Contains(coded.AssetId, assets[script.AssetId].DirectDependencies);
+        Assert.DoesNotContain(idle.AssetId, assets.Keys);
+        Assert.DoesNotContain(assembly.AssetId, assets.Keys);
+        Assert.DoesNotContain(script.AssetId, assets[scene.AssetId].DirectDependencies);
+        Assert.DoesNotContain(assembly.AssetId, assets[scene.AssetId].DirectDependencies);
+        Assert.Equal("Packages/org.sample.ui/Runtime/Font.ttf", assets[brick.AssetId].ProjectRelativePath);
+        Assert.Equal("Loose.ttf", assets[outside.AssetId].ProjectRelativePath);
+        using var reader = OapReader.OpenFile(path);
+        Assert.Null(reader.FindById(assembly.AssetId));
+
+        var inventory = new OapArchiveBuilder(logger).Inventory(projectRoot, options);
+        Assert.Equal(assets.Keys.Order(), inventory.Assets.Select(static a => a.Id));
+        Assert.Empty(inventory.Assets.Single(a => a.Id == script.AssetId).Packages);
+    }
+
     /// <summary>Missing and unsupported schema versions cannot be interpreted as current manifests.</summary>
     [Theory]
     [InlineData("{}")]

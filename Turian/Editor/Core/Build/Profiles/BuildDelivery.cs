@@ -30,6 +30,11 @@ public sealed class BuildDelivery
     public bool LegacyShipUntracked { get; set; } = true;
     /// <summary>Package definitions; an empty list uses an implicit base package.</summary>
     public List<BuildPackageDefinition> Packages { get; set; } = [];
+    /// <summary>
+    /// Package that receives startup assets, settings and everything not assigned elsewhere; the first base package
+    /// when empty.
+    /// </summary>
+    public string? DefaultPackage { get; set; }
     /// <summary>Assets that must be included in the base package.</summary>
     public List<Guid> AlwaysInclude { get; set; } = [];
     /// <summary>Assets explicitly excluded when no selected closure needs them.</summary>

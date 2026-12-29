@@ -60,7 +60,7 @@ public static class BuildInsightReport
         {
             var project = asset.DirectDependencies.ToHashSet();
             var oap = asset.OapDependencies.ToHashSet();
-            if (project.SetEquals(oap))
+            if (oap.IsSubsetOf(project))
             {
                 continue;
             }

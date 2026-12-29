@@ -42,6 +42,7 @@ public sealed class BuildInsightsTests : IDisposable
         duplicated.Packages.Add("dlc");
         rootAsset.DirectDependencies = [dependency.Id];
         dependency.DirectDependents = [rootAsset.Id];
+        rootAsset.OapDependencies = [untracked.Id];
         var manifest = new BuildManifest
         {
             EngineVersion = "5.0",
@@ -129,6 +130,7 @@ public sealed class BuildInsightsTests : IDisposable
         var source = Asset("Assets/source.asset", BuildIncludeReason.Untracked, "base");
         var missing = Guid.Parse("00000000-0000-0000-0000-000000000010");
         source.DirectDependencies = [missing];
+        source.OapDependencies = [IdFor("Assets/shared.asset")];
         var packageDirectory = Path.Combine(root, "Content");
         Directory.CreateDirectory(packageDirectory);
         var packagePath = Path.Combine(packageDirectory, "base.oap");
@@ -178,6 +180,20 @@ public sealed class BuildInsightsTests : IDisposable
         var findings = BuildDeliveryValidator.Validate(new BuildManifest { Assets = [first, second] }, new BuildDelivery()).Findings;
 
         Assert.DoesNotContain(findings, static finding => finding.RuleId == "BI1014");
+    }
+
+    /// <summary>A reference the package index does not carry is normal; only the opposite is reported.</summary>
+    [Fact]
+    public void EdgeDivergenceReportsOnlyPackageOnlyEdges()
+    {
+        var source = Asset("Assets/source.asset", BuildIncludeReason.ShippedRoot, "base");
+        var target = Asset("Assets/shared.asset", BuildIncludeReason.DependencyOf, "base");
+        source.DirectDependencies = [target.Id];
+        var manifest = new BuildManifest { Assets = [source, target] };
+        Assert.Empty(BuildInsightReport.Create(manifest).Findings);
+
+        target.OapDependencies = [source.Id];
+        Assert.Equal("BI1001", Assert.Single(BuildInsightReport.Create(manifest).Findings).RuleId);
     }
 
     static BuildManifestAsset Asset(string path, BuildIncludeReason reason, string? package = null) => new()

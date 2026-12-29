@@ -58,15 +58,7 @@ public static partial class Program
                 Passphrase = result.GetValue(keyOption),
                 Target = result.GetValue(targetOption)
             };
-            if (settings.Get<PlayerSettings>().StartupScene is { IsEmpty: false } startup)
-            {
-                options.StartupRoots.Add(startup.AssetId);
-            }
-
-            foreach (var source in ProjectSettingsLoader.EffectiveSources(settings.AssetsAbsoluteDir))
-            {
-                options.StartupRoots.Add(source.AssetId);
-            }
+            BuildAssetInventory.AddStartupRoots(options, settings);
 
             foreach (var required in result.GetValue(requiresOption) ?? [])
             {

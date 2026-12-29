@@ -21,6 +21,11 @@
             "state": "translated"
         },
         {
+            "key": "+ New Package",
+            "source": "+ New Package",
+            "translation": "+ 新規パッケージ"
+        },
+        {
             "key": "16:10",
             "source": "16:10",
             "translation": "16:10",
@@ -233,10 +238,25 @@
             "state": "unsupported"
         },
         {
+            "key": "Also ships {0, plural, one {# unused asset} other {# unused assets}}, listed below.",
+            "source": "Also ships {0, plural, one {# unused asset} other {# unused assets}}, listed below.",
+            "translation": "未使用の{0, plural, other {# アセット}}も含まれます（下に表示）。"
+        },
+        {
+            "key": "Always Include",
+            "source": "Always Include",
+            "translation": "常に含める"
+        },
+        {
             "key": "Always a new window",
             "source": "Always a new window",
             "translation": "常に新しいウィンドウ",
             "state": "translated"
+        },
+        {
+            "key": "Always included",
+            "source": "Always included",
+            "translation": "常に含める"
         },
         {
             "key": "Ambient occlusion",
@@ -352,6 +372,26 @@
             "state": "translated"
         },
         {
+            "key": "Asset Packages",
+            "source": "Asset Packages",
+            "translation": "アセットパッケージ"
+        },
+        {
+            "key": "Asset Packages: Remove Assignment",
+            "source": "Asset Packages: Remove Assignment",
+            "translation": "アセットパッケージ: 割り当てを解除"
+        },
+        {
+            "key": "Asset Packages: Rename Package",
+            "source": "Asset Packages: Rename Package",
+            "translation": "アセットパッケージ: パッケージ名を変更"
+        },
+        {
+            "key": "Asset Packages…",
+            "source": "Asset Packages…",
+            "translation": "アセットパッケージ…"
+        },
+        {
             "key": "Asset catalog not found at {Path}. Skipping asset packaging",
             "source": "Asset catalog not found at {Path}. Skipping asset packaging",
             "translation": "{Path}にアセットカタログがありません。アセットのパッケージ化をスキップします",
@@ -404,6 +444,11 @@
             "source": "Asset monitoring requested before project settings were loaded",
             "translation": "プロジェクト設定の読み込み前にアセット監視が要求されました",
             "state": "translated"
+        },
+        {
+            "key": "Asset packages: {0}, {1}",
+            "source": "Asset packages: {0}, {1}",
+            "translation": "アセットパッケージ: {0}、{1}"
         },
         {
             "key": "Asset scan finished: {ChangedCount} changed or unindexed assets from {FolderPath}",
@@ -508,6 +553,11 @@
             "state": "translated"
         },
         {
+            "key": "Assigned",
+            "source": "Assigned",
+            "translation": "割り当て済み"
+        },
+        {
             "key": "Author",
             "source": "Author",
             "translation": null,
@@ -532,6 +582,11 @@
             "source": "Automatic",
             "translation": "自動",
             "state": "translated"
+        },
+        {
+            "key": "Automatic (remove assignment)",
+            "source": "Automatic (remove assignment)",
+            "translation": "自動（割り当てを解除）"
         },
         {
             "key": "Automatic ({0})",
@@ -1126,6 +1181,11 @@
             "state": "unsupported"
         },
         {
+            "key": "Comma separated",
+            "source": "Comma separated",
+            "translation": "カンマ区切り"
+        },
+        {
             "key": "Command Palette",
             "source": "Command Palette",
             "translation": "コマンドパレット",
@@ -1649,6 +1709,16 @@
             "state": "translated"
         },
         {
+            "key": "Default package",
+            "source": "Default package",
+            "translation": "既定のパッケージ"
+        },
+        {
+            "key": "Default · {0, plural, one {# asset} other {# assets}}",
+            "source": "Default · {0, plural, one {# asset} other {# assets}}",
+            "translation": "既定 · {0, plural, other {# アセット}}"
+        },
+        {
             "key": "Definition",
             "source": "Definition",
             "translation": null,
@@ -1666,6 +1736,11 @@
             "source": "Delete Node",
             "translation": "ノードを削除",
             "state": "translated"
+        },
+        {
+            "key": "Delete Package",
+            "source": "Delete Package",
+            "translation": "パッケージを削除"
         },
         {
             "key": "Dependencies",
@@ -1852,6 +1927,16 @@
             "source": "Downloads",
             "translation": "ダウンロード",
             "state": "translated"
+        },
+        {
+            "key": "Drag a folder onto the package to add one.",
+            "source": "Drag a folder onto the package to add one.",
+            "translation": "フォルダーをパッケージにドラッグすると追加できます。"
+        },
+        {
+            "key": "Drag assets or folders from the Assets panel onto a package.",
+            "source": "Drag assets or folders from the Assets panel onto a package.",
+            "translation": "Assets パネルからアセットやフォルダーをパッケージにドラッグします。"
         },
         {
             "key": "Dropped: {0}",
@@ -2046,6 +2131,11 @@
             "state": "translated"
         },
         {
+            "key": "Enter a size in MiB, or leave it empty for no limit.",
+            "source": "Enter a size in MiB, or leave it empty for no limit.",
+            "translation": "MiB でサイズを入力するか、上限なしの場合は空にします。"
+        },
+        {
             "key": "Entitlement",
             "source": "Entitlement",
             "translation": null,
@@ -2059,6 +2149,26 @@
             "state": "translated"
         },
         {
+            "key": "Every asset with this label goes to {0}.oap.",
+            "source": "Every asset with this label goes to {0}.oap.",
+            "translation": "このラベルを持つすべてのアセットは {0}.oap に入ります。"
+        },
+        {
+            "key": "Everything an asset needs comes with it.",
+            "source": "Everything an asset needs comes with it.",
+            "translation": "アセットが必要とするものはすべて一緒に含まれます。"
+        },
+        {
+            "key": "Everything in this folder goes to {0}.oap, including assets added later.",
+            "source": "Everything in this folder goes to {0}.oap, including assets added later.",
+            "translation": "このフォルダー内のすべては、後で追加するアセットも含めて {0}.oap に入ります。"
+        },
+        {
+            "key": "Fail the build",
+            "source": "Fail the build",
+            "translation": "ビルドを失敗させる"
+        },
+        {
             "key": "File: Close Document",
             "source": "File: Close Document",
             "translation": "ファイル: ドキュメントを閉じる",
@@ -2069,6 +2179,16 @@
             "source": "File: Go to File…",
             "translation": "ファイル: ファイルへ移動…",
             "state": "translated"
+        },
+        {
+            "key": "Folder rule",
+            "source": "Folder rule",
+            "translation": "フォルダールール"
+        },
+        {
+            "key": "Folder rules",
+            "source": "Folder rules",
+            "translation": "フォルダールール"
         },
         {
             "key": "Foot",
@@ -2109,6 +2229,21 @@
             "translation": "腰"
         },
         {
+            "key": "Include again",
+            "source": "Include again",
+            "translation": "再び含める"
+        },
+        {
+            "key": "Include it again",
+            "source": "Include it again",
+            "translation": "再び含める"
+        },
+        {
+            "key": "Include them again",
+            "source": "Include them again",
+            "translation": "すべて再び含める"
+        },
+        {
             "key": "Index finger",
             "source": "Index finger",
             "translation": "人差し指"
@@ -2117,6 +2252,26 @@
             "key": "Irradiance",
             "source": "Irradiance",
             "translation": "放射照度"
+        },
+        {
+            "key": "Label rule",
+            "source": "Label rule",
+            "translation": "ラベルルール"
+        },
+        {
+            "key": "Leave Out of Build",
+            "source": "Leave Out of Build",
+            "translation": "ビルドから除外"
+        },
+        {
+            "key": "Leave out",
+            "source": "Leave out",
+            "translation": "除外"
+        },
+        {
+            "key": "Leave them all out",
+            "source": "Leave them all out",
+            "translation": "すべて除外"
         },
         {
             "key": "Left arm",
@@ -2132,6 +2287,26 @@
             "key": "Left leg",
             "source": "Left leg",
             "translation": "左脚"
+        },
+        {
+            "key": "Left out",
+            "source": "Left out",
+            "translation": "除外"
+        },
+        {
+            "key": "Left out by you",
+            "source": "Left out by you",
+            "translation": "除外に指定"
+        },
+        {
+            "key": "Left out of the build",
+            "source": "Left out of the build",
+            "translation": "ビルドから除外"
+        },
+        {
+            "key": "Left out of the build ({0})",
+            "source": "Left out of the build ({0})",
+            "translation": "ビルドから除外 ({0})"
         },
         {
             "key": "Listing the files of {Folder} failed",
@@ -2160,9 +2335,34 @@
             "translation": "中指"
         },
         {
+            "key": "Move to",
+            "source": "Move to",
+            "translation": "移動先"
+        },
+        {
             "key": "Neck",
             "source": "Neck",
             "translation": "首"
+        },
+        {
+            "key": "Needed by the build!",
+            "source": "Needed by the build!",
+            "translation": "ビルドに必要です"
+        },
+        {
+            "key": "New Package",
+            "source": "New Package",
+            "translation": "新規パッケージ"
+        },
+        {
+            "key": "New Package from Selection",
+            "source": "New Package from Selection",
+            "translation": "選択から新規パッケージ"
+        },
+        {
+            "key": "No limit",
+            "source": "No limit",
+            "translation": "上限なし"
         },
         {
             "key": "Normals",
@@ -2175,10 +2375,60 @@
             "translation": "ヒューマノイドではありません: 必須の部位が不足しています。"
         },
         {
+            "key": "Not something a package can hold: {0}. Scripts are compiled into the game instead.",
+            "source": "Not something a package can hold: {0}. Scripts are compiled into the game instead.",
+            "translation": "パッケージに入れられません: {0}。スクリプトはゲームにコンパイルされます。"
+        },
+        {
+            "key": "Not used",
+            "source": "Not used",
+            "translation": "未使用"
+        },
+        {
+            "key": "Not used by anything",
+            "source": "Not used by anything",
+            "translation": "どこからも未使用"
+        },
+        {
+            "key": "Not used by anything ({0})",
+            "source": "Not used by anything ({0})",
+            "translation": "どこからも未使用 ({0})"
+        },
+        {
+            "key": "Nothing refers to unused assets. Keep them if your game loads them by name, else leave them out.",
+            "source": "Nothing refers to unused assets. Keep them if your game loads them by name, else leave them out.",
+            "translation": "未使用アセットはどこからも参照されていません。名前で読み込む場合は残し、そうでなければ除外します。"
+        },
+        {
+            "key": "Nothing uses it, and unused assets are left out.",
+            "source": "Nothing uses it, and unused assets are left out.",
+            "translation": "どこからも使われておらず、未使用アセットは除外されます。"
+        },
+        {
             "key": "Opening {Path} failed",
             "source": "Opening {Path} failed",
             "translation": "{Path}を開けませんでした",
             "state": "translated"
+        },
+        {
+            "key": "Packages belong to a build profile. Add one first.",
+            "source": "Packages belong to a build profile. Add one first.",
+            "translation": "パッケージはビルドプロファイルに属します。先に追加してください。"
+        },
+        {
+            "key": "Pulled in automatically",
+            "source": "Pulled in automatically",
+            "translation": "自動的に追加"
+        },
+        {
+            "key": "Pulled in automatically ({0})",
+            "source": "Pulled in automatically ({0})",
+            "translation": "自動的に追加 ({0})"
+        },
+        {
+            "key": "Reading assets…",
+            "source": "Reading assets…",
+            "translation": "アセットを読み込み中…"
         },
         {
             "key": "Reference Pose",
@@ -2189,6 +2439,26 @@
             "key": "Reflections",
             "source": "Reflections",
             "translation": "反射"
+        },
+        {
+            "key": "Remove Assignment",
+            "source": "Remove Assignment",
+            "translation": "割り当てを解除"
+        },
+        {
+            "key": "Remove Rule",
+            "source": "Remove Rule",
+            "translation": "ルールを削除"
+        },
+        {
+            "key": "Remove from package",
+            "source": "Remove from package",
+            "translation": "パッケージから削除"
+        },
+        {
+            "key": "Rename Package",
+            "source": "Rename Package",
+            "translation": "パッケージ名を変更"
         },
         {
             "key": "Right arm",
@@ -2211,9 +2481,24 @@
             "translation": "薬指"
         },
         {
+            "key": "Run: Asset Packages…",
+            "source": "Run: Asset Packages…",
+            "translation": "実行: アセットパッケージ…"
+        },
+        {
+            "key": "Search assets…",
+            "source": "Search assets…",
+            "translation": "アセットを検索…"
+        },
+        {
             "key": "Select one imported model with a skeleton to map its bones.",
             "source": "Select one imported model with a skeleton to map its bones.",
             "translation": "ボーンを割り当てるには、スケルトンを持つインポート済みモデルを1つ選択してください。"
+        },
+        {
+            "key": "Set as Default Package",
+            "source": "Set as Default Package",
+            "translation": "既定のパッケージにする"
         },
         {
             "key": "Shadow cascades",
@@ -2221,14 +2506,49 @@
             "translation": "シャドウカスケード"
         },
         {
+            "key": "Ship them in {0}.oap",
+            "source": "Ship them in {0}.oap",
+            "translation": "{0}.oap に含める"
+        },
+        {
+            "key": "Ships in {0}.oap",
+            "source": "Ships in {0}.oap",
+            "translation": "{0}.oap に含まれる"
+        },
+        {
             "key": "Shoulder",
             "source": "Shoulder",
             "translation": "肩"
         },
         {
+            "key": "Show in Assets",
+            "source": "Show in Assets",
+            "translation": "Assets で表示"
+        },
+        {
+            "key": "Size budget (MiB)",
+            "source": "Size budget (MiB)",
+            "translation": "サイズ上限 (MiB)"
+        },
+        {
+            "key": "Sizes marked ~ are estimates until the profile is built.",
+            "source": "Sizes marked ~ are estimates until the profile is built.",
+            "translation": "~ 付きのサイズは、プロファイルをビルドするまでの推定値です。"
+        },
+        {
+            "key": "Something here needs these assets, so they come with it. Assign one elsewhere to move it.",
+            "source": "Something here needs these assets, so they come with it. Assign one elsewhere to move it.",
+            "translation": "ここで必要とされるため、一緒に含まれます。移動するには別の場所に割り当てます。"
+        },
+        {
             "key": "Spine",
             "source": "Spine",
             "translation": "脊椎"
+        },
+        {
+            "key": "Startup",
+            "source": "Startup",
+            "translation": "起動"
         },
         {
             "key": "Text size",
@@ -6047,6 +6367,11 @@
             "state": "translated"
         },
         {
+            "key": "The assets could not be read: {0}",
+            "source": "The assets could not be read: {0}",
+            "translation": "アセットを読み込めませんでした: {0}"
+        },
+        {
             "key": "The baked import of {Source} does not match its source, settings or importer; importing it",
             "source": "The baked import of {Source} does not match its source, settings or importer; importing it",
             "translation": "{Source}のベイク済みインポートがソース、設定、またはインポーターと一致しません。再インポートします",
@@ -6083,6 +6408,31 @@
             "state": "translated"
         },
         {
+            "key": "The build fails: a package lists {0}, which cannot be packaged.",
+            "source": "The build fails: a package lists {0}, which cannot be packaged.",
+            "translation": "ビルドに失敗します: パッケージに含まれる {0} はパッケージ化できません。"
+        },
+        {
+            "key": "The build fails: {0} is left out, but a package still asks for it.",
+            "source": "The build fails: {0} is left out, but a package still asks for it.",
+            "translation": "ビルドに失敗します: {0} は除外されていますが、パッケージがまだ要求しています。"
+        },
+        {
+            "key": "The build fails: {0} is left out, but {1} needs it.",
+            "source": "The build fails: {0} is left out, but {1} needs it.",
+            "translation": "ビルドに失敗します: {0} は除外されていますが、{1} が必要としています。"
+        },
+        {
+            "key": "The build fails: {0} needs {1}, which cannot be packaged.",
+            "source": "The build fails: {0} needs {1}, which cannot be packaged.",
+            "translation": "ビルドに失敗します: {0} が必要とする {1} はパッケージ化できません。"
+        },
+        {
+            "key": "The build profile could not be saved.",
+            "source": "The build profile could not be saved.",
+            "translation": "ビルドプロファイルを保存できませんでした。"
+        },
+        {
             "key": "The built-in CJK font pack could not be loaded: {Problem}",
             "source": "The built-in CJK font pack could not be loaded: {Problem}",
             "translation": "組み込みCJKフォントパックを読み込めませんでした: {Problem}",
@@ -6099,6 +6449,11 @@
             "source": "The change was taken back: the document is read-only",
             "translation": "変更を取り消しました: ドキュメントは読み取り専用です",
             "state": "translated"
+        },
+        {
+            "key": "The default package takes startup assets, settings and everything not assigned elsewhere.",
+            "source": "The default package takes startup assets, settings and everything not assigned elsewhere.",
+            "translation": "既定のパッケージには、起動アセット、設定、ほかに割り当てていないすべてが入ります。"
         },
         {
             "key": "The editor Studio opens scripts and the project in.",
@@ -6141,6 +6496,11 @@
             "source": "The open project",
             "translation": "開いているプロジェクト",
             "state": "translated"
+        },
+        {
+            "key": "The packages cannot be planned: {0}",
+            "source": "The packages cannot be planned: {0}",
+            "translation": "パッケージを構成できません: {0}"
         },
         {
             "key": "The project asset {Path} could not be read",
@@ -6412,6 +6772,11 @@
             "state": "translated"
         },
         {
+            "key": "Unassigned assets go to the default package, {0}.oap.",
+            "source": "Unassigned assets go to the default package, {0}.oap.",
+            "translation": "未割り当てのアセットは既定のパッケージ {0}.oap に入ります。"
+        },
+        {
             "key": "Unconsumed gameplay wait {Kind} on {Component} on {Node}: {CreationStack}",
             "source": "Unconsumed gameplay wait {Kind} on {Component} on {Node}: {CreationStack}",
             "translation": "{Node}上の{Component}に未消費のゲームプレイ待機{Kind}があります: {CreationStack}",
@@ -6579,6 +6944,21 @@
             "state": "translated"
         },
         {
+            "key": "Used by",
+            "source": "Used by",
+            "translation": "使用元"
+        },
+        {
+            "key": "Used by a script",
+            "source": "Used by a script",
+            "translation": "スクリプトが使用"
+        },
+        {
+            "key": "Used by {0}",
+            "source": "Used by {0}",
+            "translation": "{0} が使用"
+        },
+        {
             "key": "User menu: could not read the attributes on {Method}",
             "source": "User menu: could not read the attributes on {Method}",
             "translation": "ユーザーメニュー: {Method}の属性を読み取れませんでした",
@@ -6691,6 +7071,11 @@
             "source": "User-code type manifest not found at {Path}. User-defined types will not be polymorphically serializable",
             "translation": "{Path}にユーザーコード型マニフェストがありません。ユーザー定義型はポリモーフィックにシリアル化できません",
             "state": "translated"
+        },
+        {
+            "key": "Uses",
+            "source": "Uses",
+            "translation": "使用先"
         },
         {
             "key": "Uses Id",
@@ -6853,6 +7238,11 @@
             "state": "translated"
         },
         {
+            "key": "Warn",
+            "source": "Warn",
+            "translation": "警告"
+        },
+        {
             "key": "Warning",
             "source": "Warning",
             "translation": "警告",
@@ -6863,6 +7253,26 @@
             "source": "Warnings",
             "translation": "警告",
             "state": "translated"
+        },
+        {
+            "key": "When over budget",
+            "source": "When over budget",
+            "translation": "上限を超えた場合"
+        },
+        {
+            "key": "Why",
+            "source": "Why",
+            "translation": "理由"
+        },
+        {
+            "key": "Why it is not in the build",
+            "source": "Why it is not in the build",
+            "translation": "ビルドに含まれない理由"
+        },
+        {
+            "key": "Why it ships",
+            "source": "Why it ships",
+            "translation": "ビルドに含まれる理由"
         },
         {
             "key": "Width",
@@ -6940,6 +7350,11 @@
             "state": "translated"
         },
         {
+            "key": "You left it out.",
+            "source": "You left it out.",
+            "translation": "除外に指定されています。"
+        },
+        {
             "key": "Z Axis Color",
             "source": "Z Axis Color",
             "translation": "Z軸の色",
@@ -6988,6 +7403,26 @@
             "state": "translated"
         },
         {
+            "key": "a package",
+            "source": "a package",
+            "translation": "パッケージ"
+        },
+        {
+            "key": "a script refers to it",
+            "source": "a script refers to it",
+            "translation": "スクリプトが参照している"
+        },
+        {
+            "key": "always included",
+            "source": "always included",
+            "translation": "常に含める"
+        },
+        {
+            "key": "and {0} more",
+            "source": "and {0} more",
+            "translation": "ほか {0} 件"
+        },
+        {
             "key": "csproj generation returned an empty path",
             "source": "csproj generation returned an empty path",
             "translation": "csproj生成で空のパスが返されました",
@@ -7006,6 +7441,21 @@
             "state": "translated"
         },
         {
+            "key": "its folder is a rule of the package",
+            "source": "its folder is a rule of the package",
+            "translation": "フォルダーがパッケージのルールに指定されている"
+        },
+        {
+            "key": "its label is a rule of the package",
+            "source": "its label is a rule of the package",
+            "translation": "ラベルがパッケージのルールに指定されている"
+        },
+        {
+            "key": "loaded at startup",
+            "source": "loaded at startup",
+            "translation": "起動時に読み込まれる"
+        },
+        {
             "key": "newest",
             "source": "newest",
             "translation": "最新",
@@ -7018,6 +7468,21 @@
             "state": "translated"
         },
         {
+            "key": "nothing uses it, but unused assets are included",
+            "source": "nothing uses it, but unused assets are included",
+            "translation": "どこからも使われていないが、未使用アセットは含まれる"
+        },
+        {
+            "key": "something in the package needs it",
+            "source": "something in the package needs it",
+            "translation": "パッケージ内のものが必要としている"
+        },
+        {
+            "key": "you assigned it",
+            "source": "you assigned it",
+            "translation": "割り当て済み"
+        },
+        {
             "key": "{0, plural, one {# Asset} other {# Assets}}",
             "source": "{0, plural, one {# Asset} other {# Assets}}",
             "translation": "アセット{0, plural, other {#件}}",
@@ -7028,6 +7493,21 @@
             "source": "{0, plural, one {# Object} other {# Objects}}",
             "translation": "オブジェクト{0, plural, other {#個}}",
             "state": "translated"
+        },
+        {
+            "key": "{0, plural, one {# asset} other {# assets}}",
+            "source": "{0, plural, one {# asset} other {# assets}}",
+            "translation": "{0, plural, other {# アセット}}"
+        },
+        {
+            "key": "{0, plural, one {# asset} other {# assets}} · {1}",
+            "source": "{0, plural, one {# asset} other {# assets}} · {1}",
+            "translation": "{0, plural, other {# アセット}} · {1}"
+        },
+        {
+            "key": "{0, plural, one {# assigned asset} other {# assigned assets}}",
+            "source": "{0, plural, one {# assigned asset} other {# assigned assets}}",
+            "translation": "{0, plural, other {# 個の割り当て済みアセット}}"
         },
         {
             "key": "{0, plural, one {# change waiting} other {# changes waiting}}",
@@ -7054,6 +7534,11 @@
             "state": "translated"
         },
         {
+            "key": "{0, plural, one {# package} other {# packages}}",
+            "source": "{0, plural, one {# package} other {# packages}}",
+            "translation": "{0, plural, other {# 個のパッケージ}}"
+        },
+        {
             "key": "{0, plural, one {# test} other {# tests}}; {1} failed",
             "source": "{0, plural, one {# test} other {# tests}}; {1} failed",
             "translation": "テスト{0, plural, other {#件}}; {1}件失敗",
@@ -7070,6 +7555,11 @@
             "source": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "translation": "{0, plural, other {古いダウンロードを#件削除}}",
             "state": "translated"
+        },
+        {
+            "key": "{0, plural, one {a deleted asset} other {# deleted assets}}",
+            "source": "{0, plural, one {a deleted asset} other {# deleted assets}}",
+            "translation": "{0, plural, other {# 個の削除済みアセット}}"
         },
         {
             "key": "{0} (missing)",
@@ -7134,6 +7624,16 @@
             "source": "{0} already exists and is not empty.",
             "translation": "{0}はすでに存在し、空ではありません。",
             "state": "translated"
+        },
+        {
+            "key": "{0} and {1} more",
+            "source": "{0} and {1} more",
+            "translation": "{0} ほか {1} 件"
+        },
+        {
+            "key": "{0} assets selected · {1}",
+            "source": "{0} assets selected · {1}",
+            "translation": "{0} 個のアセットを選択中 · {1}"
         },
         {
             "key": "{0} could not be opened.",

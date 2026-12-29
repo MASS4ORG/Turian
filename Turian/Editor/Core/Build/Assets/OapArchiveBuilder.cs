@@ -181,7 +181,7 @@ public sealed partial class OapArchiveBuilder(ILogger logger)
         var digests = new Dictionary<Guid, string>();
         foreach (var record in LoadOrder(sourceCatalog.Records))
         {
-            if (record.AssetId == Guid.Empty || IsSourceCodeRecord(record))
+            if (record.AssetId == Guid.Empty || BuildManifestEmitter.IsBuildOnlyRecord(record))
             {
                 continue;
             }
@@ -293,15 +293,6 @@ public sealed partial class OapArchiveBuilder(ILogger logger)
 
         var cleaned = new string([.. name.Trim().Select(static c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)]);
         return string.IsNullOrWhiteSpace(cleaned) ? "assets" : cleaned;
-    }
-
-    static bool IsSourceCodeRecord(AssetRecord record)
-    {
-        var path = string.IsNullOrWhiteSpace(record.SourceRelativePath)
-            ? record.ImportedRelativePath
-            : record.SourceRelativePath;
-
-        return !string.IsNullOrWhiteSpace(path) && path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
     }
 
     static string ResolvePayloadPath(AssetRecord record, string projectRoot, string? target)

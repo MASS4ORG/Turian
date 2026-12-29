@@ -233,11 +233,8 @@ public static class BuildDeliveryValidator
             }
         }
 
-        if (package.Role == BuildPackageRole.Expansion)
-        {
-            mounted.UnionWith(packages.Values.Where(static item => item.Role == BuildPackageRole.Base)
-                .Select(static item => item.Id));
-        }
+        mounted.UnionWith(packages.Values.Where(static item => item.Role == BuildPackageRole.Base)
+            .Select(static item => item.Id));
 
         return mounted;
     }

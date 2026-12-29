@@ -12,6 +12,8 @@ public sealed class BuildProfilesPanelTests : IDisposable
     readonly UndoService undo;
     readonly AssetAutoSave autoSave;
     readonly BuildProfilesPanel panel;
+    readonly BuildDeliverySession deliveries;
+    int opened;
     readonly AssetWorkspace documents;
     readonly BackgroundTaskManager tasks = new();
     readonly Gui gui;
@@ -42,9 +44,10 @@ public sealed class BuildProfilesPanelTests : IDisposable
             loader, NullLogger.Instance);
         autoSave = new AssetAutoSave(inspections, TimeSpan.FromHours(1));
         documents = new AssetWorkspace(assets, settings, [new FakeDocumentKind()]);
-        panel = new BuildProfilesPanel(settings, database, inspections, autoSave, undo,
+        deliveries = new BuildDeliverySession(settings, inspections, autoSave, undo);
+        panel = new BuildProfilesPanel(settings, inspections, autoSave, undo, deliveries,
             new ReferenceDrawer(new ReferencePicker(database, tree, loader), selection, new AssetRevealService()),
-            build, new BackgroundTaskRunner(tasks, NullLogger.Instance), new UnsavedWork(documents, autoSave));
+            build, new BackgroundTaskRunner(tasks, NullLogger.Instance), new UnsavedWork(documents, autoSave), () => opened++);
         input.MousePosition.Returns(new Vector2(-1));
         input.GetTypedCharacters().Returns(string.Empty);
         gui = new Gui { Input = input };
@@ -78,77 +81,69 @@ public sealed class BuildProfilesPanelTests : IDisposable
 
     void AddClient() => AddTarget(0);
 
-    /// <summary>Applies authored delivery settings through the profile editor and saves them to the profile asset.</summary>
+    /// <summary>The profile only says what its packages hold and opens the packages window on itself.</summary>
     [Fact]
-    public void SavesDeliverySettingsThroughTheProfileEditor()
+    public void AssetPackagesAreOpenedInTheirOwnWindow()
     {
         AddClient();
-        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/open"));
-        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/advanced"));
-        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/edit"));
-        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/json"));
-        input.IsKeyDown(GKey.LeftControl).Returns(true);
-        input.IsKeyPressed(GKey.A).Returns(true);
-        Frame();
-        input.IsKeyDown(GKey.LeftControl).Returns(false);
-        input.IsKeyPressed(GKey.A).Returns(false);
-        input.GetTypedCharacters().Returns("""{"legacyShipUntracked":false,"gate":"fail","budgets":{"totalBytes":1024}}""");
-        Frame();
-        input.GetTypedCharacters().Returns(string.Empty);
-        Frame();
-        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/apply"));
-        autoSave.Flush(force: true);
+        var id = Assert.Single(BuildProfiles.List(settings.Settings!)).Id;
+        Assert.DoesNotContain(Nodes(), static node => node.Id.StartsWith("buildProfiles/delivery", StringComparison.Ordinal));
 
-        var delivery = Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile.Delivery;
-        Assert.NotNull(delivery);
-        Assert.False(delivery.LegacyShipUntracked);
-        Assert.Equal(BuildValidationGate.Fail, delivery.Gate);
-        Assert.Equal(1024L, delivery.Budgets.TotalBytes);
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/assetPackages"));
+
+        Assert.Equal(1, opened);
+        Assert.Equal(id, deliveries.RequestedProfile);
     }
 
-    /// <summary>Creates a base package, assigns a searched project asset, and saves the root through the panel.</summary>
+    /// <summary>Delivery edits from another window and from here both survive, and undo restores the first.</summary>
     [Fact]
-    public void SavesAssetPackageRootThroughTheEditor()
+    public void KeepsDeliveryEditsOfAnotherWindow()
     {
         AddClient();
-        var assetPath = Path.Combine(root, "Assets", "Scenes", "menu.prefab");
-        Directory.CreateDirectory(Path.GetDirectoryName(assetPath)!);
-        var assetId = Guid.NewGuid();
-        Serializer.Save(assetPath, new Node { Name = "Menu" });
-        Assert.True(database.RegisterAsset(new Prefab { Id = assetId, RelativePath = assetPath }));
+        var id = Assert.Single(BuildProfiles.List(settings.Settings!)).Id;
+        var changes = 0;
+        deliveries.Changed += () => changes++;
 
-        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/open"));
-        CreatePackage("base");
-        CreatePackage("menus");
-        EnterText("buildProfiles/delivery/search", "menu");
-        Click(Nodes().Single(node => node.Id == $"buildProfiles/delivery/add/menus/{assetId:N}"));
+        Assert.True(deliveries.Edit(id, "New Package", static delivery => delivery.AddPackage("menus", "game")));
+        Frame();
+        var model = (FormModel)typeof(BuildProfilesPanel)
+            .GetField("model", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
+        var name = model.Sections.SelectMany((section, s) => section.BodyFields.Select((field, f) => (field, s, f)))
+            .Single(static entry => entry.field.Name == nameof(BuildProfile.Name));
+        EnterText($"buildProfiles/{id}/section{name.s}/field{name.f}/text", " edited");
         autoSave.Flush(force: true);
 
         var profile = Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile;
-        var delivery = profile.Delivery;
-        Assert.NotNull(delivery);
-        Assert.Empty(Assert.Single(delivery.Packages, static candidate => candidate.Id == "base").Roots);
-        var package = Assert.Single(delivery.Packages, static candidate => candidate.Id == "menus");
-        Assert.Equal(BuildPackageRole.Base, package.Role);
-        Assert.Equal([assetId], package.Roots);
-
-        var plan = BuildPackagePlanner.Plan(new BuildManifest
-        {
-            Assets = [new BuildManifestAsset { Id = assetId, Packages = ["imported"] }],
-        }, delivery, "game");
-        Assert.Equal([assetId], Assert.Single(plan.Packages, static item => item.PackageId == "menus").AssetIds);
-        Assert.Empty(Assert.Single(plan.Packages, static item => item.PackageId == "base").AssetIds);
-
-        Click(Nodes().Single(node => node.Id == $"buildProfiles/delivery/remove/menus/{assetId:N}"));
-        autoSave.Flush(force: true);
-        profile = Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile;
-        Assert.Empty(Assert.Single(profile.Delivery!.Packages, static candidate => candidate.Id == "menus").Roots);
+        Assert.Contains("edited", profile.Name);
+        Assert.Equal(["game", "menus"], profile.Delivery!.Packages.Select(static package => package.Id));
+        Assert.Equal("game", deliveries.Read(id)!.DefaultPackage);
+        Assert.Equal(1, deliveries.Version);
+        Assert.Equal(1, changes);
+        Assert.Throws<ArgumentException>(() =>
+            deliveries.Edit(id, "New Package", static delivery => delivery.AddPackage("MENUS")));
+        Assert.False(deliveries.Edit(Guid.NewGuid(), "New Package", static delivery => delivery.AddPackage("a")));
     }
 
-    void CreatePackage(string id)
+    /// <summary>One edit is one undo step, and undo and redo are saved and announced.</summary>
+    [Fact]
+    public void UndoesAndRedoesADeliveryEdit()
     {
-        EnterText("buildProfiles/delivery/package-id", id);
-        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/create"));
+        AddClient();
+        var id = Assert.Single(BuildProfiles.List(settings.Settings!)).Id;
+        Assert.True(deliveries.Edit(id, "New Package", static delivery => delivery.AddPackage("menus", "game")));
+        Assert.True(deliveries.Edit(id, "Set Default", static delivery => delivery.SetDefault("menus")));
+        Frame();
+        Frame();
+
+        undo.Undo();
+        Assert.Equal("game", deliveries.Read(id)!.DefaultPackage);
+        Frame();
+        undo.Undo();
+        Assert.Null(deliveries.Read(id));
+        Frame();
+        undo.Redo();
+        Assert.Equal(["game", "menus"], deliveries.Read(id)!.Packages.Select(static package => package.Id));
+        Assert.Equal(5, deliveries.Version);
     }
 
     void EnterText(string id, string value)
@@ -405,6 +400,7 @@ public sealed class BuildProfilesPanelTests : IDisposable
     public void Dispose()
     {
         panel.Dispose();
+        deliveries.Dispose();
         documents.Dispose();
         undo.Dispose();
         importer.Dispose();

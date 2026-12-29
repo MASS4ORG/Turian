@@ -39,30 +39,35 @@ public sealed partial class OapArchiveBuilder
         File.Delete(manifestPath);
     }
 
-    /// <summary>Collects the currently packable imported assets and their project references.</summary>
+    /// <summary>Describes the imported assets and their project references, as delivery planning reads them.</summary>
     /// <param name="projectRootPath">The project root.</param>
     /// <param name="options">The target and startup roots used by the build.</param>
-    /// <returns>A manifest suitable for delivery planning.</returns>
+    /// <returns>A manifest whose packable assets are in one candidate package.</returns>
     public DeliveryManifest Inventory(string projectRootPath, OapPackOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         var root = Path.GetFullPath(projectRootPath);
-        return CreateInventory(root, Candidates(root, options), options);
+        var records = LoadSourceCatalog(root).Records;
+        return CreateInventory(root, records, Candidates(root, records, options), options);
     }
 
-    static List<AssetRecord> Candidates(string root, OapPackOptions options) =>
-        [.. LoadOrder(LoadSourceCatalog(root).Records).Where(r => r.AssetId != Guid.Empty && !IsSourceCodeRecord(r) &&
+    static List<AssetRecord> Candidates(string root, IEnumerable<AssetRecord> records, OapPackOptions options) =>
+        [.. LoadOrder(records).Where(r => r.AssetId != Guid.Empty && !BuildManifestEmitter.IsBuildOnlyRecord(r) &&
             File.Exists(ResolvePayloadPath(r, root, options.Target))).GroupBy(static r => r.AssetId)
             .Select(static g => g.First())];
 
-    static DeliveryManifest CreateInventory(string root, List<AssetRecord> candidates, OapPackOptions options)
+    static DeliveryManifest CreateInventory(string root, IEnumerable<AssetRecord> records, List<AssetRecord> candidates,
+        OapPackOptions options)
     {
-        var manifest = BuildManifestEmitter.Inventory(root, candidates, options);
-        var records = candidates.ToDictionary(static r => r.AssetId);
+        var manifest = BuildManifestEmitter.Inventory(root, candidates.Concat(records), options);
+        var packable = candidates.ToDictionary(static r => r.AssetId);
         foreach (var asset in manifest.Assets)
         {
-            asset.Packages.Add("candidate");
-            asset.RawBytes = new FileInfo(ResolvePayloadPath(records[asset.Id], root, options.Target)).Length;
+            if (packable.TryGetValue(asset.Id, out var record))
+            {
+                asset.Packages.Add("candidate");
+                asset.RawBytes = new FileInfo(ResolvePayloadPath(record, root, options.Target)).Length;
+            }
         }
         return manifest;
     }
@@ -85,8 +90,9 @@ public sealed partial class OapArchiveBuilder
             }
         }
         var catalogPath = Path.Combine(contentDirectory, runtimeCatalogFileName);
-        var candidates = Candidates(root, options);
-        var manifest = CreateInventory(root, candidates, options);
+        var sourceRecords = LoadSourceCatalog(root).Records;
+        var candidates = Candidates(root, sourceRecords, options);
+        var manifest = CreateInventory(root, sourceRecords, candidates, options);
         var delivery = options.Delivery!;
         var plan = BuildPackagePlanner.Plan(manifest, delivery, defaultId, options.Platform);
         if (plan.Packages.Any(static p => p.Role != BuildPackageRole.Base))
@@ -203,18 +209,25 @@ public sealed partial class OapArchiveBuilder
             }
 
             var validation = BuildDeliveryValidator.Validate(manifest, delivery, Path.Combine(staging, "manifest.json"));
+            var issues = BuildIssues.Find(manifest, delivery, Path.Combine(staging, "manifest.json"));
             for (var i = 0; i < paths.Length; i++)
             {
                 manifest.Packages[i].FileName = paths[i];
             }
 
-            foreach (var finding in validation.Findings)
+            foreach (var issue in issues.Where(static i => i.Severity != BuildIssueSeverity.Info))
             {
-                logger.LogWarning("Delivery validation {Rule}: {Code} {Path}", finding.RuleId, finding.Code, finding.ProjectRelativePath);
+                logger.LogWarning("{Issue}. Open Build Insights to fix it.", issue.Title);
             }
 
             if (validation.Failed)
             {
+                foreach (var finding in validation.Findings)
+                {
+                    logger.LogError("Delivery validation {Rule}: {Code} {Path}", finding.RuleId, finding.Code,
+                        finding.ProjectRelativePath);
+                }
+
                 throw new InvalidOperationException("Delivery validation failed; the build was not completed.");
             }
 

@@ -113,15 +113,7 @@ static class BuildFinalizer
             Delivery = context.Profile?.Delivery,
             Platform = context.Profile?.Platform,
         };
-        foreach (var source in ProjectSettingsLoader.EffectiveSources(context.Settings.AssetsAbsoluteDir, context.Profile))
-        {
-            options.StartupRoots.Add(source.AssetId);
-        }
-
-        if (context.Settings.Get<PlayerSettings>().StartupScene is { IsEmpty: false } startup)
-        {
-            options.StartupRoots.Add(startup.AssetId);
-        }
+        BuildAssetInventory.AddStartupRoots(options, context.Settings, context.Profile);
 
         var packResult = packBuilder.Build(
             context.Settings.ProjectAbsoluteDir,

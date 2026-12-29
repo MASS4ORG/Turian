@@ -229,6 +229,9 @@ public sealed partial class GayaPlugin : IPlugin
     /// <summary>The Build Profiles window's id, which the Project menu's entry brings to the front.</summary>
     public const string BuildProfilesPanelId = "gaya.turian.buildProfiles";
 
+    /// <summary>The Asset Packages window's id.</summary>
+    public const string AssetPackagesPanelId = "gaya.turian.assetPackages";
+
     /// <summary>The component test runner panel's id.</summary>
     public const string TestRunnerPanelId = "gaya.turian.tests";
 
