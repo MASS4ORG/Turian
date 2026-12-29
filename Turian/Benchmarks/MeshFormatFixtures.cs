@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+namespace Turian.Benchmarks;
+
 /// <summary>Creates identical uncompressed geometry in each measured container and buffer layout.</summary>
 static class MeshFormatFixtures
 {

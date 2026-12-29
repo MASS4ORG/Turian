@@ -1,3 +1,5 @@
+namespace Turian.Benchmarks;
+
 /// <summary>Measures scene-wide component queries over a large hierarchy, as render systems run them each frame.</summary>
 static class TraversalBenchmarks
 {

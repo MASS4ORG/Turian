@@ -1,3 +1,5 @@
+namespace Turian.Benchmarks;
+
 static class ServiceBenchmarks
 {
     const int componentCount = 10_000;
