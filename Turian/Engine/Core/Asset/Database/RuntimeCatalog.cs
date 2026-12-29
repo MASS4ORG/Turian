@@ -3,7 +3,7 @@ namespace Turian.Engine.Core;
 /// <summary>
 /// What a game knows about the assets of one package, stored inside that package as the entry <see cref="EntryId"/>
 /// and so compressed and encrypted like the assets themselves. It names no file, folder or importer: assets the game
-/// finds by path are matched through <see cref="HashPath"/>.
+/// finds by path are matched through <see cref="HashPath(string)"/>.
 /// </summary>
 public sealed class RuntimeCatalog
 {
