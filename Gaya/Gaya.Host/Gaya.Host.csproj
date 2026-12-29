@@ -36,7 +36,10 @@
 
     <!-- External libraries -->
     <ItemGroup>
+        <!-- The fixed version of the transitive dependency pulled in by IdentityModel. -->
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(ExtensionsVersion)" />
+        <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
         <PackageReference Include="MASS4.Guinevere.Excalibur" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="MASS4.Autoformers.Excalibur" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />
         <PackageReference Include="MASS4.Guinevere.Styling" Version="$(GuinevereVersion)" Condition="'$(GuinevereLocalPath)' == ''" />

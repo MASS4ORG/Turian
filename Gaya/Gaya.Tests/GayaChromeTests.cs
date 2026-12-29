@@ -23,6 +23,30 @@ public sealed class GayaChromeTests
         Assert.True(trailing.Rect.X > leading.Rect.X + leading.Rect.W);
     }
 
+    /// <summary>The account control opens its menu at the right edge, with either decoration setting.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AccountMenuOpensAtRight(bool nativeTitlebar)
+    {
+        using var frame = new WorkbenchFrame();
+        frame.Workbench.NativeTitlebar = nativeTitlebar;
+        frame.Draw();
+        var button = WorkbenchFrame.Descendants(frame.Gui.RootNode!).Single(static node => node.Id == "account/button");
+        Assert.True(button.Rect.Center.X > frame.Gui.ScreenRect.Center.X);
+
+        frame.Input.MousePosition.Returns(button.Rect.Center);
+        frame.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+        frame.Input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+        frame.Draw();
+        frame.Input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+        frame.Input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
+        frame.Input.IsMouseButtonUp(GMouseButton.Left).Returns(true);
+        frame.Draw();
+        frame.Draw();
+        Assert.Contains(WorkbenchFrame.Descendants(frame.Gui.RootNode!), static node => node.Id == "account/sign-in");
+    }
+
     sealed class Item(Action<Gui>? render = null, Action? dispose = null) : IChromeItem, IDisposable
     {
         /// <summary>Counts invocations across the build and render passes.</summary>
