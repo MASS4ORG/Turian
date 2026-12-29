@@ -1,8 +1,8 @@
 namespace Turian.Editor.Core;
 
 /// <summary>
-/// Saves edits to authored assets — data assets, materials, project settings — without an Apply step, the way Unity
-/// saves a ScriptableObject. An edit is written once the user pauses, so dragging a value does not rewrite the file
+/// Saves edits to authored assets — data assets, materials, project settings — without an Apply step.
+/// An edit is written once the user pauses, so dragging a value does not rewrite the file
 /// every frame. Import settings are not saved here: applying them reimports the file, so they keep Apply and Revert.
 /// </summary>
 /// <param name="inspections">Writes an edited asset back and reimports it.</param>

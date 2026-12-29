@@ -9,13 +9,16 @@ namespace Turian.BuildInsights.Studio;
 
 /// <summary>Shows a read-only build report and lets the user inspect manifest assets and their references.</summary>
 [PublicAPI]
-public sealed class BuildInsightsPanel : IPanel
+public sealed partial class BuildInsightsPanel : IPanel
 {
+    static readonly string[] scopes = ["All", "Largest", "Untracked", "Duplicates", "Broken refs", "Project only"];
+    static readonly Content[] scopeOptions = [.. scopes];
     const string openManifestId = "buildInsights/open-manifest";
     const string jumpToAssetId = "buildInsights/jump-to-asset";
     readonly SettingsService settings;
     readonly IFileDialogService dialogs;
     readonly Action<Guid> revealAsset;
+    readonly Action? managePackages;
     readonly TableState tableState = new();
     readonly TableColumns<AssetRow> columns;
     readonly TableOptions<AssetRow> tableOptions;
@@ -27,6 +30,8 @@ public sealed class BuildInsightsPanel : IPanel
     int neighborhoodDepth = 1;
     bool showAllRoots;
     bool showReportDetails;
+    bool showMetadata;
+    bool showDependencies;
     BuildManifest? manifest;
     BuildInsightReportData? report;
     BuildInsightGraph? graph;
@@ -43,21 +48,25 @@ public sealed class BuildInsightsPanel : IPanel
     /// <param name="settings">Provides the current project and its Output folder.</param>
     /// <param name="dialogs">Opens a build manifest file.</param>
     /// <param name="revealAsset">Navigates to a live project asset by its manifest asset ID.</param>
-    public BuildInsightsPanel(SettingsService settings, IFileDialogService dialogs, Action<Guid> revealAsset)
+    /// <param name="managePackages">Opens package configuration when available.</param>
+    public BuildInsightsPanel(SettingsService settings, IFileDialogService dialogs, Action<Guid> revealAsset,
+        Action? managePackages = null)
     {
         this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
         this.dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
         this.revealAsset = revealAsset ?? throw new ArgumentNullException(nameof(revealAsset));
+        this.managePackages = managePackages;
         columns = new TableColumns<AssetRow>(
         [
-            TableColumn<AssetRow>.Of("Asset", static row => row.Asset.ProjectRelativePath, id: "asset",
+            TableColumn<AssetRow>.Of("Asset", static row => AssetName(row.Asset), id: "asset",
                 width: TableLength.Star(), comparer: StringComparer.OrdinalIgnoreCase),
-            TableColumn<AssetRow>.Of("Type", static row => row.Asset.AssetType, id: "type",
+            TableColumn<AssetRow>.Of("Type", static row => ShortType(row.Asset.AssetType), id: "type",
                 width: TableLength.Pixels(110), comparer: StringComparer.OrdinalIgnoreCase),
-            TableColumn<AssetRow>.Of("Reason", static row => row.Asset.Reason.ToString(), id: "reason",
+            TableColumn<AssetRow>.Of("Reason", static row => Reason(row.Asset), id: "reason",
                 width: TableLength.Pixels(120), comparer: StringComparer.OrdinalIgnoreCase),
-            TableColumn<AssetRow>.Of("Packaged", static row => row.Asset.PackagedBytes, id: "size",
-                width: TableLength.Pixels(100), classes: ["end"], comparer: Comparer<long>.Default),
+            TableColumn<AssetRow>.Of("Stored size", static row => new StoredSize(row.Asset.PackagedBytes,
+                    row.Asset.Packages.Count > 0), id: "size",
+                width: TableLength.Pixels(110), comparer: Comparer<StoredSize>.Default),
         ]);
         tableOptions = new TableOptions<AssetRow>
         {
@@ -97,6 +106,11 @@ public sealed class BuildInsightsPanel : IPanel
             }
         }
 
+        if (gui.Pass == Pass.Pass1Build && selected is not null && gui.Input.IsKeyPressed(KeyboardKey.Escape))
+        {
+            CloseInspector();
+        }
+
         using (gui.Node().Expand().Direction(Axis.Vertical).Gap(6f).Padding(8f).Enter())
         {
             Header(gui);
@@ -112,31 +126,35 @@ public sealed class BuildInsightsPanel : IPanel
                 return;
             }
 
-            Summary(gui, report);
-            ReportDetails(gui, report);
-            Filters(gui);
-            Assets(gui);
-            Inspector(gui);
+            if (selected is not null)
+            {
+                Inspector(gui);
+            }
+            else
+            {
+                Summary(gui, report);
+                Filters(gui);
+                ReportDetails(gui, report);
+                Assets(gui);
+            }
         }
     }
 
     void Header(Gui gui)
     {
         using (gui.Node(-1, ThemeTokens.Current.Scale(32f), "buildInsights/header").ExpandWidth()
-                   .Direction(Axis.Horizontal).Gap(8f).AlignContentY(0.5f).Enter())
+                   .Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
         {
             gui.DrawText("Build Insights", ThemeTokens.Current.Text(15f), ThemeTokens.Current.Ink,
                 centerInRect: false);
             using (gui.Node().Expand().Enter()) { }
+            if (managePackages is not null && gui.Button("Manage packages", id: "buildInsights/manage-packages").Clicked)
+            {
+                managePackages();
+            }
             if (gui.Button("Open manifest", id: openManifestId).Clicked)
             {
                 OpenManifest();
-            }
-
-            if (manifestPath is not null)
-            {
-                gui.DrawText(Path.GetFileName(manifestPath), ThemeTokens.Current.Text(11f),
-                    ThemeTokens.Current.InkDim, centerInRect: false);
             }
         }
     }
@@ -144,46 +162,41 @@ public sealed class BuildInsightsPanel : IPanel
     void Summary(Gui gui, BuildInsightReportData data)
     {
         var value = data.Summary;
-        using (gui.Node(-1, ThemeTokens.Current.Scale(52f), "buildInsights/summary").ExpandWidth()
-                   .Direction(Axis.Vertical).Gap(3f).Enter())
+        using (gui.Node(-1, ThemeTokens.Current.Scale(44f), "buildInsights/summary").ExpandWidth()
+                   .Direction(Axis.Vertical).Enter())
         {
-            Line(gui, $"{value.AssetCount:N0} assets · {value.PackageCount:N0} packages · " +
-                $"{Bytes(value.RawBytes)} raw · {Bytes(value.AssetPackagedBytes)} packaged · " +
+            Line(gui, $"{value.AssetCount:N0} shipped {(value.AssetCount == 1 ? "asset" : "assets")} · " +
+                $"{value.PackageCount:N0} OAP {(value.PackageCount == 1 ? "file" : "files")} · " +
                 $"{Bytes(value.PackageFileBytes)} on disk", ThemeTokens.Current.Ink);
-            Line(gui, $"Engine {value.EngineVersion} · Profile {value.ProfileId} · " +
-                $"Revision {value.SourceRevision ?? "unknown"}", ThemeTokens.Current.InkDim);
-            var untracked = data.IncludeReasons.FirstOrDefault(static item => item.Reason == "Untracked");
-            Line(gui, $"Untracked: {untracked?.AssetCount ?? 0:N0} assets, " +
-                $"{Bytes(untracked?.PackagedBytes ?? 0)} · Findings: {data.Findings.Count:N0}",
-                ThemeTokens.Current.InkDim);
+            Line(gui, $"{Path.GetFileName(manifestPath)} · {data.Findings.Count:N0} " +
+                (data.Findings.Count == 1 ? "finding" : "findings"), ThemeTokens.Current.InkDim);
         }
     }
 
     void Filters(Gui gui)
     {
-        using (gui.Node(-1, ThemeTokens.Current.Scale(34f), "buildInsights/filters").ExpandWidth()
+        using (gui.Node(-1, ThemeTokens.Current.Scale(32f), "buildInsights/filters").ExpandWidth()
                    .Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
         {
-            gui.TextInput(ref filter, placeholder: "Filter assets", id: "buildInsights/filter").Width(220f);
-            foreach (var option in new[] { "All", "Largest", "Untracked", "Duplicates", "Broken refs" })
+            gui.TextInput(ref filter, placeholder: "Search assets", id: "buildInsights/filter").ExpandWidth();
+            var index = Array.IndexOf(scopes, scope);
+            var previous = index;
+            gui.Dropdown(scopeOptions, ref index, id: "buildInsights/scope").Width(ThemeTokens.Current.Scale(118f));
+            if (index != previous)
             {
-                if (gui.Button(option, id: $"buildInsights/scope/{option}").Clicked && scope != option)
-                {
-                    scope = option;
-                    projectionKey = null;
-                }
+                scope = scopes[index];
+                projectionKey = null;
+            }
+            if (gui.Button(showReportDetails ? "Hide build summary" : "Build summary",
+                    id: "buildInsights/report-details").Clicked)
+            {
+                showReportDetails = !showReportDetails;
             }
         }
     }
 
     void ReportDetails(Gui gui, BuildInsightReportData data)
     {
-        if (gui.Button(showReportDetails ? "Hide report details" : "Show report details",
-                id: "buildInsights/report-details").Clicked)
-        {
-            showReportDetails = !showReportDetails;
-        }
-
         if (!showReportDetails)
         {
             return;
@@ -193,7 +206,7 @@ public sealed class BuildInsightsPanel : IPanel
                    .ExpandWidth().Direction(Axis.Vertical).Gap(2f).Padding(4f).Enter())
         {
             gui.ScrollY();
-            Line(gui, "Categories", ThemeTokens.Current.Ink);
+            if (data.Categories.Count > 0) { Line(gui, "Categories", ThemeTokens.Current.Ink); }
             foreach (var category in data.Categories)
             {
                 Line(gui, $"{category.AssetType} · {category.AssetCount:N0} assets · " +
@@ -201,14 +214,14 @@ public sealed class BuildInsightsPanel : IPanel
                     ThemeTokens.Current.InkDim);
             }
 
-            Line(gui, "Packages", ThemeTokens.Current.Ink);
+            if (data.PackageRollups.Count > 0) { Line(gui, "Packages", ThemeTokens.Current.Ink); }
             foreach (var package in data.PackageRollups)
             {
                 Line(gui, $"{package.PackageId} · {package.MatchedAssetCount:N0} assets · " +
                     $"{Bytes(package.PackageFileBytes)} · {package.FileName}", ThemeTokens.Current.InkDim);
             }
 
-            Line(gui, "Findings", ThemeTokens.Current.Ink);
+            if (data.Findings.Count > 0) { Line(gui, "Findings", ThemeTokens.Current.Ink); }
             foreach (var finding in data.Findings)
             {
                 var path = finding.ProjectRelativePath is { Length: > 0 } relativePath ? $" · {relativePath}" : string.Empty;
@@ -222,7 +235,7 @@ public sealed class BuildInsightsPanel : IPanel
         var rows = ProjectRows();
         if (rows.Count == 0)
         {
-            Line(gui, "No assets match this filter.", ThemeTokens.Current.InkDim);
+            Line(gui, "No assets match the current filters.", ThemeTokens.Current.InkDim);
             return;
         }
 
@@ -248,26 +261,67 @@ public sealed class BuildInsightsPanel : IPanel
             return;
         }
 
-        using (gui.Node(-1, -1, "buildInsights/inspector").ExpandWidth().Direction(Axis.Vertical).Gap(4f)
-                   .Padding(4f, 6f).Enter())
+        using (gui.Node(-1, ThemeTokens.Current.Scale(30f)).ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(6f).AlignContentY(0.5f).Enter())
         {
-            gui.ScrollY();
-            Line(gui, selected.ProjectRelativePath, ThemeTokens.Current.Ink);
-            Line(gui, $"{selected.Id:D} · source {selected.SourceGuid:D} · {selected.AssetType} · " +
-                $"{Bytes(selected.RawBytes)} raw / {Bytes(selected.PackagedBytes)} packaged",
-                ThemeTokens.Current.InkDim);
-            Line(gui, $"{selected.Reason} · {selected.CompressionMethod} · " +
-                $"{(selected.Encrypted ? "encrypted" : "not encrypted")} · " +
-                $"packages: {string.Join(", ", selected.Packages)}", ThemeTokens.Current.InkDim);
-            if (gui.Button("Jump to Asset", id: jumpToAssetId).Clicked)
+            if (gui.Button("Back to assets", id: "buildInsights/close").Clicked)
+            {
+                CloseInspector();
+                return;
+            }
+            if (gui.Button("Reveal in Assets", id: jumpToAssetId).Clicked)
             {
                 revealAsset(selected.Id);
             }
+        }
 
-            Witness(gui);
-            Roots(gui);
-            Neighborhood(gui, up: true, "Callers");
-            Neighborhood(gui, up: false, "Callees");
+        using (gui.Node(-1, -1, "buildInsights/inspector").Expand().Direction(Axis.Vertical).Gap(4f)
+                   .Padding(4f, 6f).Enter())
+        {
+            gui.ScrollY();
+            using (gui.Node(-1, ThemeTokens.Current.Scale(26f)).ExpandWidth().AlignContentY(0.5f).Enter())
+            {
+                gui.DrawText(AssetName(selected), ThemeTokens.Current.Text(14f), ThemeTokens.Current.Ink, centerInRect: false);
+            }
+            Line(gui, $"{ShortType(selected.AssetType)} · {Reason(selected)}", ThemeTokens.Current.InkDim);
+            if (selected.Packages.Count > 0)
+            {
+                Line(gui, $"Stored {Bytes(selected.PackagedBytes)} · raw {Bytes(selected.RawBytes)}", ThemeTokens.Current.InkDim);
+                Line(gui, $"Packages · {string.Join(", ", selected.Packages)}", ThemeTokens.Current.InkDim);
+            }
+
+            using (gui.Node(-1, ThemeTokens.Current.Scale(28f)).ExpandWidth()
+                       .Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
+            {
+                if (gui.Button(showMetadata ? "Hide metadata" : "Show metadata", id: "buildInsights/metadata").Clicked)
+                {
+                    showMetadata = !showMetadata;
+                }
+                if (gui.Button(showDependencies ? "Hide references" : "Show references", id: "buildInsights/references").Clicked)
+                {
+                    showDependencies = !showDependencies;
+                }
+            }
+            if (showMetadata)
+            {
+                Line(gui, $"Asset ID: {selected.Id:D}", ThemeTokens.Current.InkDim);
+                if (selected.SourceGuid != Guid.Empty && selected.SourceGuid != selected.Id)
+                {
+                    Line(gui, $"Source ID: {selected.SourceGuid:D}", ThemeTokens.Current.InkDim);
+                }
+                if (selected.Packages.Count > 0 && !string.IsNullOrEmpty(selected.CompressionMethod))
+                {
+                    Line(gui, $"{selected.CompressionMethod} · {(selected.Encrypted ? "encrypted" : "not encrypted")}",
+                        ThemeTokens.Current.InkDim);
+                }
+            }
+            if (showDependencies)
+            {
+                Witness(gui);
+                Roots(gui);
+                Neighborhood(gui, up: true, "Callers");
+                Neighborhood(gui, up: false, "Callees");
+            }
         }
     }
 
@@ -347,48 +401,6 @@ public sealed class BuildInsightsPanel : IPanel
         }
     }
 
-    List<AssetRow> ProjectRows()
-    {
-        var key = $"{scope}\n{filter}\n{manifest!.Assets.Count}";
-        if (string.Equals(projectionKey, key, StringComparison.Ordinal) && cachedRows is not null)
-        {
-            return cachedRows;
-        }
-
-        projectionKey = key;
-        IEnumerable<BuildManifestAsset> assets = manifest!.Assets;
-        if (scope == "Largest")
-        {
-            assets = assets.OrderByDescending(static asset => asset.PackagedBytes)
-                .ThenBy(static asset => asset.ProjectRelativePath, StringComparer.Ordinal).Take(50);
-        }
-        else if (scope == "Untracked")
-        {
-            var unused = graph!.Unused().Select(static asset => asset.Id).ToHashSet();
-            assets = assets.Where(asset => unused.Contains(asset.Id));
-        }
-        else if (scope == "Duplicates")
-        {
-            var duplicateIds = report!.Duplicates.Select(static item => item.Id).ToHashSet();
-            assets = assets.Where(asset => duplicateIds.Contains(asset.Id));
-        }
-        else if (scope == "Broken refs")
-        {
-            var known = manifest.Assets.Select(static asset => asset.Id).ToHashSet();
-            assets = assets.Where(asset => asset.DirectDependencies.Any(id => !known.Contains(id)));
-        }
-
-        if (!string.IsNullOrWhiteSpace(filter))
-        {
-            assets = assets.Where(asset => asset.ProjectRelativePath.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                || asset.AssetType.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                || asset.Id.ToString("D").Contains(filter, StringComparison.OrdinalIgnoreCase));
-        }
-
-        cachedRows = [.. assets.Select(static asset => new AssetRow(asset))];
-        return cachedRows;
-    }
-
     void OpenManifest()
     {
         var start = settings.Settings is { } project ? Path.Combine(project.ProjectAbsoluteDir, "Output") : null;
@@ -446,6 +458,15 @@ public sealed class BuildInsightsPanel : IPanel
         selected = graph?.Find(id);
     }
 
+    void CloseInspector()
+    {
+        selected = null;
+        tableState.Selection.Clear();
+        showMetadata = false;
+        showDependencies = false;
+        showAllRoots = false;
+    }
+
     static void Line(Gui gui, string text, GuiColor color)
     {
         using (gui.Node(-1, ThemeTokens.Current.Scale(22f), $"buildInsights/line/{text}").ExpandWidth()
@@ -454,8 +475,4 @@ public sealed class BuildInsightsPanel : IPanel
             gui.DrawText(text, ThemeTokens.Current.Text(11f), color, centerInRect: false);
         }
     }
-
-    static string Bytes(long value) => $"{value:N0} B";
-
-    sealed record AssetRow(BuildManifestAsset Asset);
 }

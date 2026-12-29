@@ -5,7 +5,8 @@ namespace Gaya.Plugin.Turian;
 /// marked, and the selected profile's properties on the right, edited through the inspector's forms and saved as they
 /// change. Profiles are added, switched to and built from here.
 /// </summary>
-sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectionService inspections, AssetAutoSave autoSave,
+sealed partial class BuildProfilesPanel(SettingsService settings, AssetDatabase assets, AssetInspectionService inspections,
+    AssetAutoSave autoSave,
     UndoService undo, ReferenceDrawer references, BuildManager build, BackgroundTaskRunner tasks, UnsavedWork unsaved,
     StudioLocalization? localization = null)
     : IPanel, IDisposable
@@ -90,8 +91,12 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
     {
         autoSave.Flush(force: true);
         selected = id;
-        deliveryDraft = null;
-        deliveryError = null;
+        CloseDelivery();
+        selectedPackage = null;
+        packageIdDraft = string.Empty;
+        packageError = null;
+        assetSearch = string.Empty;
+        packageAssets = null;
         inspection = profiles.FirstOrDefault(p => p.Id == id) is { } listing
             ? inspections.Inspect(listing.Profile.Path)
             : null;
@@ -243,6 +248,11 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
                 undo.RecordInspections([inspection], undoLabel);
             }
 
+            if (inspection.Target is BuildProfile profile)
+            {
+                Delivery(gui, profile);
+            }
+
             for (var s = 0; s < model.Sections.Count; s++)
             {
                 var fields = model.Sections[s].BodyFields;
@@ -262,11 +272,6 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
 
                     gui.FormField(fields[f], $"buildProfiles/{selected}/section{s}/field{f}", FormContext);
                 }
-            }
-
-            if (inspection.Target is BuildProfile profile)
-            {
-                Delivery(gui, profile);
             }
         }
     }

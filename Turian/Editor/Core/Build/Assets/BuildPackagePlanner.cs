@@ -42,7 +42,7 @@ public static class BuildPackagePlanner
         ValidateLists(manifest, delivery);
         var candidates = manifest.Assets.Where(static a => a.Packages.Count > 0).ToDictionary(static a => a.Id);
         List<BuildPackageDefinition> definitions = delivery.Packages.Count == 0
-            ? [new BuildPackageDefinition { Id = SafeId(defaultPackageId) ? defaultPackageId : "base", Role = BuildPackageRole.Base }]
+            ? [new BuildPackageDefinition { Id = IsValidPackageId(defaultPackageId) ? defaultPackageId : "base", Role = BuildPackageRole.Base }]
             : [.. delivery.Packages.Where(p => p.Platforms.Count == 0 || platform is null ||
                 p.Platforms.Contains(platform, StringComparer.OrdinalIgnoreCase))];
         var basePackage = definitions.Where(static p => p.Role == BuildPackageRole.Base)
@@ -161,7 +161,8 @@ public static class BuildPackagePlanner
         var portableIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var package in definitions)
         {
-            if (!SafeId(package.Id) || !Enum.IsDefined(package.Role) || !portableIds.Add(package.Id) || !byId.TryAdd(package.Id, package))
+            if (!IsValidPackageId(package.Id) || !Enum.IsDefined(package.Role) ||
+                !portableIds.Add(package.Id) || !byId.TryAdd(package.Id, package))
             {
                 throw new InvalidOperationException($"Invalid or duplicate package ID '{package.Id}'. Use letters, digits, '.', '_' or '-'.");
             }
@@ -206,7 +207,8 @@ public static class BuildPackagePlanner
         return result;
     }
 
-    static bool SafeId(string? id)
+    /// <summary>Checks whether an ID can be used as an OAP filename on supported platforms.</summary>
+    public static bool IsValidPackageId(string? id)
     {
         if (string.IsNullOrWhiteSpace(id) || id.EndsWith('.') ||
             !id.All(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))

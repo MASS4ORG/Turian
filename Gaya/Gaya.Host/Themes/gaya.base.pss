@@ -6,7 +6,7 @@ $base = #232323;
 $accent = #8c8c8c;
 $contrast = 0.3;
 
-// Elevation ladder (Godot): positive offsets darken, negative ones brighten, scaled by $contrast
+// Elevation ladder: positive offsets darken, negative ones brighten, scaled by $contrast
 $surface-lowest = shade($base, 1.7, 0.9);
 $surface-lower = shade($base, 1.1, 0.9);
 $surface-low = shade($base, 0.8);

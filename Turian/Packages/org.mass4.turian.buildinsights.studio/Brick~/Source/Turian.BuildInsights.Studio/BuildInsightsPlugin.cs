@@ -12,6 +12,7 @@ public sealed class BuildInsightsPlugin : IPlugin
 {
     const string PanelId = "gaya.turian.buildInsights";
     const string AssetsPanelId = "gaya.turian.assets";
+    const string BuildProfilesPanelId = "gaya.turian.buildProfiles";
 
     /// <inheritdoc />
     public void Configure(IPluginContext context)
@@ -19,7 +20,8 @@ public sealed class BuildInsightsPlugin : IPlugin
         ArgumentNullException.ThrowIfNull(context);
         context.Panels.Register(new PanelDescriptor(PanelId, "Build Insights", PanelPlacement.Center,
             static sp => new BuildInsightsPanel(sp.GetRequiredService<SettingsService>(),
-                sp.GetRequiredService<IFileDialogService>(), id => RevealAsset(sp, id)))
+                sp.GetRequiredService<IFileDialogService>(), id => RevealAsset(sp, id),
+                () => sp.GetRequiredService<IShellHost>().ShowPanel(BuildProfilesPanelId)))
         { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
         context.Commands.Register(new CommandDescriptor(PanelId, "View: Build Insights",
             static sp => sp.GetRequiredService<IShellHost>().ShowPanel(PanelId))

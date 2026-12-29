@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: asset assignment to OAP packages in Build Profiles.
 - Added: Build Insights panel and asset dependency inspector.
 
 ## [5.17.0] - 2026-12-27

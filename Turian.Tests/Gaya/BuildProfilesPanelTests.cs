@@ -6,6 +6,7 @@ public sealed class BuildProfilesPanelTests : IDisposable
 {
     readonly string root = Directory.CreateTempSubdirectory("turian-profile-panel-").FullName;
     readonly SettingsService settings = new();
+    readonly AssetDatabase database = new();
     readonly AssetImporter importer;
     readonly BuildManager build;
     readonly UndoService undo;
@@ -27,7 +28,6 @@ public sealed class BuildProfilesPanelTests : IDisposable
         ProjectSettingsFiles.CreateProjectAsset(project, [], []);
         ProjectPackages.OptOutOfDefault(root, ProjectPackages.RenderBrick);
         build = new BuildManager(project, NullLogger.Instance);
-        var database = new AssetDatabase();
         importer = new AssetImporter(NullLogger.Instance, database, settings, build);
         importer.StopMonitoring();
         var loader = Substitute.For<IAssetLoader>();
@@ -42,7 +42,7 @@ public sealed class BuildProfilesPanelTests : IDisposable
             loader, NullLogger.Instance);
         autoSave = new AssetAutoSave(inspections, TimeSpan.FromHours(1));
         documents = new AssetWorkspace(assets, settings, [new FakeDocumentKind()]);
-        panel = new BuildProfilesPanel(settings, inspections, autoSave, undo,
+        panel = new BuildProfilesPanel(settings, database, inspections, autoSave, undo,
             new ReferenceDrawer(new ReferencePicker(database, tree, loader), selection, new AssetRevealService()),
             build, new BackgroundTaskRunner(tasks, NullLogger.Instance), new UnsavedWork(documents, autoSave));
         input.MousePosition.Returns(new Vector2(-1));
@@ -83,6 +83,8 @@ public sealed class BuildProfilesPanelTests : IDisposable
     public void SavesDeliverySettingsThroughTheProfileEditor()
     {
         AddClient();
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/open"));
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/advanced"));
         Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/edit"));
         Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/json"));
         input.IsKeyDown(GKey.LeftControl).Returns(true);
@@ -102,6 +104,60 @@ public sealed class BuildProfilesPanelTests : IDisposable
         Assert.False(delivery.LegacyShipUntracked);
         Assert.Equal(BuildValidationGate.Fail, delivery.Gate);
         Assert.Equal(1024L, delivery.Budgets.TotalBytes);
+    }
+
+    /// <summary>Creates a base package, assigns a searched project asset, and saves the root through the panel.</summary>
+    [Fact]
+    public void SavesAssetPackageRootThroughTheEditor()
+    {
+        AddClient();
+        var assetPath = Path.Combine(root, "Assets", "Scenes", "menu.prefab");
+        Directory.CreateDirectory(Path.GetDirectoryName(assetPath)!);
+        var assetId = Guid.NewGuid();
+        Serializer.Save(assetPath, new Node { Name = "Menu" });
+        Assert.True(database.RegisterAsset(new Prefab { Id = assetId, RelativePath = assetPath }));
+
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/open"));
+        CreatePackage("base");
+        CreatePackage("menus");
+        EnterText("buildProfiles/delivery/search", "menu");
+        Click(Nodes().Single(node => node.Id == $"buildProfiles/delivery/add/menus/{assetId:N}"));
+        autoSave.Flush(force: true);
+
+        var profile = Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile;
+        var delivery = profile.Delivery;
+        Assert.NotNull(delivery);
+        Assert.Empty(Assert.Single(delivery.Packages, static candidate => candidate.Id == "base").Roots);
+        var package = Assert.Single(delivery.Packages, static candidate => candidate.Id == "menus");
+        Assert.Equal(BuildPackageRole.Base, package.Role);
+        Assert.Equal([assetId], package.Roots);
+
+        var plan = BuildPackagePlanner.Plan(new BuildManifest
+        {
+            Assets = [new BuildManifestAsset { Id = assetId, Packages = ["imported"] }],
+        }, delivery, "game");
+        Assert.Equal([assetId], Assert.Single(plan.Packages, static item => item.PackageId == "menus").AssetIds);
+        Assert.Empty(Assert.Single(plan.Packages, static item => item.PackageId == "base").AssetIds);
+
+        Click(Nodes().Single(node => node.Id == $"buildProfiles/delivery/remove/menus/{assetId:N}"));
+        autoSave.Flush(force: true);
+        profile = Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile;
+        Assert.Empty(Assert.Single(profile.Delivery!.Packages, static candidate => candidate.Id == "menus").Roots);
+    }
+
+    void CreatePackage(string id)
+    {
+        EnterText("buildProfiles/delivery/package-id", id);
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/delivery/create"));
+    }
+
+    void EnterText(string id, string value)
+    {
+        Click(Nodes().Single(node => node.Id == id));
+        input.GetTypedCharacters().Returns(value);
+        Frame();
+        input.GetTypedCharacters().Returns(string.Empty);
+        Frame();
     }
 
     /// <summary>Device profiles expose a separate runnable action and both build buttons defer work until after rendering.</summary>

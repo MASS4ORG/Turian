@@ -1,6 +1,6 @@
 namespace Gaya.Tests;
 
-/// <summary>Ctrl+S inside a focused text field commits the field and then saves, the way Unity and Godot behave.</summary>
+/// <summary>Ctrl+S inside a focused text field commits the field and then saves.</summary>
 [Collection(SerialTests.Name)]
 public sealed class TextFieldShortcutTests
 {

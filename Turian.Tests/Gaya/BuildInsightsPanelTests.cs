@@ -23,6 +23,9 @@ public sealed class BuildInsightsPanelTests : IDisposable
         var root = Asset("Scene.prefab", BuildIncludeReason.ShippedRoot);
         var model = Asset("Model.glb", BuildIncludeReason.DependencyOf);
         var mesh = Asset("Model.glb", BuildIncludeReason.DependencyOf);
+        root.Packages = ["base.oap"];
+        model.Packages = ["base.oap"];
+        mesh.Packages = ["base.oap"];
         root.WitnessPath = [root.Id];
         root.DirectDependencies = [model.Id];
         model.WitnessPath = [root.Id, model.Id];
@@ -103,6 +106,10 @@ public sealed class BuildInsightsPanelTests : IDisposable
         Assert.NotNull(Find("buildInsights/report-details/content"));
         Click("buildInsights/report-details");
         Click($"table/row{root.Id:D}");
+        Assert.Null(Find("buildInsights/assets"));
+        Assert.NotNull(Find("buildInsights/close"));
+        Assert.Null(Find($"buildInsights/callees/{model.Id:D}"));
+        Click("buildInsights/references");
         Assert.NotNull(Find($"buildInsights/callees/{model.Id:D}"));
         Assert.Null(Find($"buildInsights/callees/{mesh.Id:D}"));
         Click("buildInsights/Callees/depth/2");
@@ -116,6 +123,18 @@ public sealed class BuildInsightsPanelTests : IDisposable
         Assert.Equal([model.Id], revealed);
         accessor.Received(1).Panel(GayaPlugin.AssetsPanelId);
         shell.Received(1).ShowPanel(GayaPlugin.AssetsPanelId);
+
+        Click("buildInsights/close");
+        Assert.Null(Find(jumpId));
+        Assert.NotNull(Find("buildInsights/assets"));
+        Click($"table/row{root.Id:D}");
+        Assert.NotNull(Find(jumpId));
+        input.IsKeyPressed(GKey.Escape).Returns(true);
+        Frame();
+        input.IsKeyPressed(GKey.Escape).Returns(false);
+        Assert.NotNull(Find("buildInsights/assets"));
+        Click("buildInsights/manage-packages");
+        shell.Received(1).ShowPanel(GayaPlugin.BuildProfilesPanelId);
 
         settings.Set(new AppSettings { ProjectAbsoluteDir = Path.Combine(directory, "another-project") });
         Frame();

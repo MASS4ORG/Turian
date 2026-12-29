@@ -78,6 +78,7 @@ public sealed partial class GayaPlugin
             BuildProfilesPanelId, L("Build Profiles"), PanelPlacement.Center,
             static sp => new BuildProfilesPanel(
                 sp.GetRequiredService<SettingsService>(),
+                sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<AssetInspectionService>(),
                 sp.GetRequiredService<AssetAutoSave>(),
                 sp.GetRequiredService<UndoService>(),
