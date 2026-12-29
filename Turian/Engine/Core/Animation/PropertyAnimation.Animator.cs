@@ -89,7 +89,7 @@ public partial class AnimatorComponent
 
     internal string NameOf(DataAsset asset) =>
         Assets is { } assets && assets.TryGetAsset(asset.Id, out var record) && record is not null
-            ? record.SourceRelativePath
+            ? record.LogName
             : asset.Id.ToString();
 }
 

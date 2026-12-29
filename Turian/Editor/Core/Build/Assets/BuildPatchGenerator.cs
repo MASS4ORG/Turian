@@ -10,10 +10,9 @@ public static class BuildPatchGenerator
     /// <param name="current">The current release manifest.</param>
     /// <param name="currentRoot">The current package root.</param>
     /// <param name="outputPath">A new output file, outside both package roots.</param>
-    /// <param name="catalogOutputPath">A new runtime catalog path, required when adding assets.</param>
     /// <returns>The number of patch entries.</returns>
     public static int Generate(BuildManifest baseline, string baselineRoot, BuildManifest current, string currentRoot,
-        string outputPath, string? catalogOutputPath = null)
+        string outputPath)
     {
         ArgumentNullException.ThrowIfNull(baseline);
         ArgumentNullException.ThrowIfNull(current);
@@ -31,6 +30,8 @@ public static class BuildPatchGenerator
 
         using var baseReader = OapReader.OpenFile(basePath);
         using var currentReader = OapReader.OpenFile(currentPath);
+        SetKey(baseReader, baseline);
+        SetKey(currentReader, current);
         var baseAssets = ReadRelease(baseline, baseReader);
         var currentAssets = ReadRelease(current, currentReader);
         if (baseAssets.Keys.Except(currentAssets.Keys).Any())
@@ -42,10 +43,6 @@ public static class BuildPatchGenerator
             !string.Equals(previous.Record.ContentDigest, asset.Record.ContentDigest, StringComparison.OrdinalIgnoreCase))
             .OrderBy(static asset => asset.Record.Id).ToArray();
         var changedIds = changed.Select(static asset => asset.Record.Id).ToHashSet();
-        if (catalogOutputPath is null && currentAssets.Keys.Except(baseAssets.Keys).Any())
-        {
-            throw new InvalidOperationException("New assets require a generated runtime catalog.");
-        }
         foreach (var asset in currentAssets.Values)
         {
             if (!changedIds.Contains(asset.Record.Id) &&
@@ -79,90 +76,80 @@ public static class BuildPatchGenerator
             throw new InvalidDataException("The baseline package must have a valid name.");
         }
         var writer = new OapWriter();
+        var encryption = OapEncryption.None;
+        if (current.ContentKey is { } passphrase)
+        {
+            writer.SetKey(OapCrypto.DeriveKey(passphrase));
+            encryption = OapEncryption.ChaCha20;
+        }
         foreach (var asset in changed)
         {
             writer.Add(asset.Record.Id, currentReader.ReadAsset(asset.Entry), assetType: asset.Entry.AssetType,
-                compression: OapCompressChoice.Fixed(OapCompression.Store), dependencies: asset.Dependencies);
+                compression: OapCompressChoice.Fixed(OapCompression.Store), encryption: encryption,
+                dependencies: asset.Dependencies);
         }
+        writer.Add(RuntimeCatalog.EntryId, PatchCatalog(baseReader, baseAssets.Keys, currentReader, currentAssets.Keys,
+            changedIds).ToBytes(), encryption: encryption);
         writer.SetManifest(JsonSerializer.Serialize(new { name = baseName + "-patch", requires = new[] { baseName } }));
-        var catalogOutput = catalogOutputPath is null ? null : Path.GetFullPath(catalogOutputPath);
-        string? catalogJson = null;
-        if (catalogOutput is not null)
-        {
-            if (IsWithin(baselineRoot, catalogOutput) || IsWithin(currentRoot, catalogOutput) || catalogOutput == output)
-            {
-                throw new InvalidOperationException("The catalog output must be outside both release roots and the patch.");
-            }
-            catalogJson = MakeCatalog(basePath, currentPath, baseAssets, currentAssets);
-        }
-        var createdCatalog = false;
-        var createdPatch = false;
+        var created = false;
         try
         {
-            if (catalogOutput is not null)
-            {
-                using var catalogStream = new FileStream(catalogOutput, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                createdCatalog = true;
-                using var text = new StreamWriter(catalogStream);
-                text.Write(catalogJson);
-            }
             using var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            createdPatch = true;
+            created = true;
             writer.WriteTo(stream);
         }
         catch
         {
-            if (createdPatch)
+            if (created)
             {
                 File.Delete(output);
-            }
-            if (createdCatalog)
-            {
-                File.Delete(catalogOutput!);
             }
             throw;
         }
         return changed.Length;
     }
 
-    static string MakeCatalog(string basePath, string currentPath, IReadOnlyDictionary<Guid, PatchAsset> baseline,
-        IReadOnlyDictionary<Guid, PatchAsset> current)
+    static void SetKey(OapReader reader, BuildManifest manifest)
     {
-        var oldCatalog = LoadCatalog(basePath, baseline.Keys);
-        var newCatalog = LoadCatalog(currentPath, current.Keys);
-        var baseRoute = oldCatalog.Records.Select(static record => record.ImportedRelativePath).Distinct().Single();
-        var oldRecords = oldCatalog.Records.ToDictionary(static record => record.AssetId);
-        foreach (var record in newCatalog.Records)
+        if (manifest.ContentKey is { } passphrase)
         {
-            if (oldRecords.TryGetValue(record.AssetId, out var previous) &&
-                (record.AssetTypeName != previous.AssetTypeName || record.DataAssetPayloadTypeId != previous.DataAssetPayloadTypeId))
-            {
-                throw new InvalidDataException($"Runtime type changed for asset {record.AssetId}.");
-            }
-            record.ImportedRelativePath = baseRoute;
-            record.Artifacts = [baseRoute];
+            reader.SetKey(OapCrypto.DeriveKey(passphrase));
         }
-        return Serializer.Serialize(newCatalog);
     }
 
-    static AssetCatalog LoadCatalog(string packagePath, IEnumerable<Guid> ids)
+    // Describes what the patch carries, and assets only moved or relabeled: the game reads the rest from the base
+    // package's own catalog.
+    static RuntimeCatalog PatchCatalog(OapReader baseReader, IEnumerable<Guid> baseIds, OapReader currentReader,
+        IEnumerable<Guid> currentIds, HashSet<Guid> changed)
     {
-        var path = Path.Combine(Path.GetDirectoryName(packagePath)!, "assetCatalog.json");
-        if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+        var previous = ReadCatalog(baseReader, baseIds).Assets.ToDictionary(static asset => asset.Id);
+        var catalog = ReadCatalog(currentReader, currentIds);
+        foreach (var asset in catalog.Assets)
         {
-            throw new InvalidDataException("Runtime catalog cannot be a symbolic link.");
+            if (previous.TryGetValue(asset.Id, out var old) && (asset.Type != old.Type || asset.PayloadType != old.PayloadType))
+            {
+                throw new InvalidDataException($"Runtime type changed for asset {asset.Id}.");
+            }
         }
-        var catalog = Serializer.Load<AssetCatalog>(path) ?? throw new InvalidDataException("Runtime catalog is missing.");
-        if (catalog.Version != AssetCatalog.CurrentVersion || catalog.Records is null ||
-            catalog.Records.Select(static record => record.AssetId).Distinct().Count() != catalog.Records.Count ||
-            !catalog.Records.Select(static record => record.AssetId).Order().SequenceEqual(ids.Order()) ||
-            catalog.Records.Any(record => record.StorageKind != AssetStorageKind.Oap ||
-                string.IsNullOrWhiteSpace(record.AssetTypeName) ||
-                (record.AssetTypeName == typeof(DataAssetAsset).FullName && record.DataAssetPayloadTypeId == Guid.Empty) ||
-                record.PrimaryContentKey != AssetRecord.CreatePrimaryContentKey(record.AssetId) ||
-                Path.IsPathRooted(record.ImportedRelativePath) ||
-                record.ImportedRelativePath.Replace('\\', '/').Split('/').Any(static part => part is "" or "." or "..") ||
-                Path.GetFileName(record.ImportedRelativePath) != Path.GetFileName(packagePath)))
+
+        return new RuntimeCatalog
+        {
+            Assets =
+            [
+                .. catalog.Assets.Where(asset => changed.Contains(asset.Id)
+                    || asset.Path != previous[asset.Id].Path
+                    || !(asset.Labels ?? []).SequenceEqual(previous[asset.Id].Labels ?? [])),
+            ],
+        };
+    }
+
+    static RuntimeCatalog ReadCatalog(OapReader reader, IEnumerable<Guid> ids)
+    {
+        var catalog = RuntimeCatalog.Read(reader)
+            ?? throw new InvalidDataException("The package has no runtime catalog; export the release again.");
+        if (!catalog.Assets.Select(static asset => asset.Id).Order().SequenceEqual(ids.Order()) ||
+            catalog.Assets.Any(static asset => string.IsNullOrWhiteSpace(asset.Type) ||
+                (asset.Type == typeof(DataAssetAsset).FullName && asset.PayloadType == Guid.Empty)))
         {
             throw new InvalidDataException("Runtime catalog does not match the selected package.");
         }
@@ -211,7 +198,7 @@ public static class BuildPatchGenerator
         var package = manifest.Packages[0];
         var records = manifest.Assets.Where(static asset => asset.Packages.Count > 0).ToArray();
         if (records.Any(asset => asset.Id == Guid.Empty || asset.Packages.Count != 1 ||
-                asset.Packages[0] != package.PackageId) || records.Length != reader.Entries.Count ||
+                asset.Packages[0] != package.PackageId) || records.Length != reader.Entries.Count(static entry => entry.AssetId != RuntimeCatalog.EntryId) ||
             records.Select(static asset => asset.Id).Distinct().Count() != records.Length)
         {
             throw new InvalidDataException("Package entries and manifest ownership do not match.");
@@ -220,9 +207,9 @@ public static class BuildPatchGenerator
         foreach (var record in records)
         {
             var entry = reader.FindById(record.Id) ?? throw new InvalidDataException($"Missing asset {record.Id}.");
-            if (entry.IsTombstone || entry.Encryption != OapEncryption.None)
+            if (entry.IsTombstone || entry.Encryption != OapEncryption.None && manifest.ContentKey is null)
             {
-                throw new NotSupportedException("Encrypted entries and tombstones are not supported by patch generation.");
+                throw new NotSupportedException("Tombstones, and encrypted entries without the manifest's key, are not supported by patch generation.");
             }
             var bytes = reader.ReadAsset(entry);
             var digest = Convert.ToHexStringLower(SHA256.HashData(bytes));

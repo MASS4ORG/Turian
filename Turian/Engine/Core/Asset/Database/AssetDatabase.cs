@@ -10,9 +10,6 @@ public sealed partial class AssetDatabase
     const string cacheDirectoryName = ".Cache";
     const string cacheCatalogFileName = "assetCatalog.json";
 
-    /// <summary>Where a built game's runtime catalog lives, relative to its content root.</summary>
-    public const string RuntimeCatalogPath = "Content/assetCatalog.json";
-
     readonly object syncRoot = new();
 
     IReadOnlyList<string> packageRoots = [];
@@ -141,35 +138,6 @@ public sealed partial class AssetDatabase
         }
 
         return status;
-    }
-
-    /// <summary>
-    /// Loads the runtime catalog from an exported game output and replaces the current database contents.
-    /// </summary>
-    /// <param name="runtimeRootPath">The absolute exported runtime root path.</param>
-    public void LoadRuntimeCatalog(string runtimeRootPath)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(runtimeRootPath);
-        LoadRuntimeCatalog(new FileContentDirectory(runtimeRootPath));
-    }
-
-    /// <summary>
-    /// Loads the runtime catalog from a built game's content and replaces the current database contents; the
-    /// records' payloads are then read through <paramref name="content"/>.
-    /// </summary>
-    /// <param name="content">The game's content root, holding <see cref="RuntimeCatalogPath"/>.</param>
-    public void LoadRuntimeCatalog(IContentDirectory content)
-    {
-        ArgumentNullException.ThrowIfNull(content);
-
-        var catalog = ReadCatalog(content, RuntimeCatalogPath);
-        var loadedAssets = NormalizeCatalogRecords(content.Id, catalog.Records);
-
-        lock (syncRoot)
-        {
-            Assets = loadedAssets;
-            Content = content;
-        }
     }
 
     /// <summary>

@@ -251,7 +251,7 @@ public sealed class RuntimeAssetLoader : IAssetLoader
         {
             if (assetDatabase.TryGetAsset(assetId, out var record) && record is not null)
             {
-                ex.SourcePath = record.SourceRelativePath;
+                ex.SourcePath = record.LogName;
             }
             lock (gate)
             {
@@ -276,8 +276,7 @@ public sealed class RuntimeAssetLoader : IAssetLoader
             return null;
         }
 
-        var asset = assetDatabase.Content is { } content ? LoadMeta(content, record) : LoadMeta(record);
-        asset ??= CreateFromRecord(record);
+        var asset = LoadMeta(record) ?? CreateFromRecord(record);
         if (asset is not null)
         {
             asset.RelativePath = record.SourceRelativePath;
@@ -287,19 +286,6 @@ public sealed class RuntimeAssetLoader : IAssetLoader
     }
 
     static Asset? LoadMeta(AssetRecord record) => MetaPath(record) is { } metaPath ? Asset.Load(metaPath) : null;
-
-    // A built game normally ships without meta files; one present in its content still describes the asset.
-    static Asset? LoadMeta(IContentDirectory content, AssetRecord record)
-    {
-        if (string.IsNullOrWhiteSpace(record.MetaRelativePath) || Path.IsPathRooted(record.MetaRelativePath)
-            || record.MetaRelativePath.StartsWith("..", StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        var metaPath = AssetDatabase.ContentPath(record.MetaRelativePath);
-        return content.Exists(metaPath) ? Serializer.LoadData<Asset>(content.ReadAllText(metaPath)) : null;
-    }
 
     // The record's existing meta file, or null when the game ships without it.
     static string? MetaPath(AssetRecord record)

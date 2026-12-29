@@ -78,14 +78,9 @@ static class SdfTextRasterizer
         {
             return FromAsset(id, assets);
         }
-        var record = assets.GetAssetsSnapshot().FirstOrDefault(record =>
-            string.Equals(record.SourceRelativePath.Replace('\\', '/'), reference.Replace('\\', '/'),
-                StringComparison.OrdinalIgnoreCase));
-        if (record is not null)
-        {
-            return FromAsset(record.AssetId, assets);
-        }
-        return SKTypeface.FromFamilyName(reference);
+        return assets.FindByPath(reference) is { } record
+            ? FromAsset(record.AssetId, assets)
+            : SKTypeface.FromFamilyName(reference);
     }
 
     static SKTypeface FromAsset(Guid id, AssetDatabase assets)

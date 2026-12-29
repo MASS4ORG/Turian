@@ -180,7 +180,6 @@ public sealed class OapMountSet : IDisposable
     static (List<OapReader> Readers, ContentIdentity[] Identities) OpenReaders(IContentDirectory directory,
         IReadOnlyList<string> packages)
     {
-        var key = OapRuntimeKey.Current;
         var readers = new List<OapReader>(packages.Count);
         var identities = new ContentIdentity[packages.Count];
         try
@@ -189,13 +188,7 @@ public sealed class OapMountSet : IDisposable
             {
                 var source = directory.Open(packages[i]);
                 identities[i] = source.Identity;
-                var reader = OpenReader(source);
-                if (key is not null && (reader.Header.Flags & OapFlags.Encrypted) != 0)
-                {
-                    reader.SetKey(key);
-                }
-
-                readers.Add(reader);
+                readers.Add(OpenReader(source));
             }
         }
         catch
@@ -211,11 +204,20 @@ public sealed class OapMountSet : IDisposable
         return (readers, identities);
     }
 
-    static OapReader OpenReader(IContentSource source)
+    /// <summary>Opens a package with the game's key; the reader owns the source.</summary>
+    /// <param name="source">The package content.</param>
+    /// <returns>An open reader.</returns>
+    internal static OapReader OpenReader(IContentSource source)
     {
         try
         {
-            return OapReader.Open(source, ownsSource: true);
+            var reader = OapReader.Open(source, ownsSource: true);
+            if ((reader.Header.Flags & OapFlags.Encrypted) != 0 && OapRuntimeKey.Current is { } key)
+            {
+                reader.SetKey(key);
+            }
+
+            return reader;
         }
         catch
         {
@@ -269,13 +271,17 @@ public sealed class OapMountSet : IDisposable
 
     static List<string> DiscoverPackages(IContentDirectory directory, string basePackage)
     {
-        var folder = basePackage.LastIndexOf('/') is var slash and >= 0 ? basePackage[..slash] + "/" : "";
-
         // Later-named overlays win, so they must appear first (highest priority).
-        var packages = directory.List(folder + OverlayFolder, OapFormat.FileExtension).Reverse().ToList();
+        var packages = directory.List(OverlaysOf(basePackage), OapFormat.FileExtension).Reverse().ToList();
         packages.Add(basePackage);
         return packages;
     }
+
+    /// <summary>The folder whose packages mount over a base package.</summary>
+    /// <param name="basePackage">The base package path.</param>
+    /// <returns>The folder, relative to the same location.</returns>
+    internal static string OverlaysOf(string basePackage) =>
+        basePackage[..(basePackage.LastIndexOf('/') + 1)] + OverlayFolder;
 
     static List<OapReader> OrderByRequirements(IReadOnlyList<OapReader> readers)
     {
@@ -431,9 +437,10 @@ public sealed class OapMountSet : IDisposable
         }
     }
 
-    // An asset another mount already holds; tombstones remove rather than override, so they never count.
+    // An asset another mount already holds; tombstones remove rather than override, and every package has its own
+    // catalog, so neither counts.
     static bool IsOverride(Dictionary<Guid, int> owners, OapIndexEntry entry, int mount) =>
-        !entry.IsTombstone && !owners.TryAdd(entry.AssetId, mount) && owners[entry.AssetId] != mount;
+        !entry.IsTombstone && entry.AssetId != RuntimeCatalog.EntryId && !owners.TryAdd(entry.AssetId, mount) && owners[entry.AssetId] != mount;
 
 }
 

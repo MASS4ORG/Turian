@@ -391,6 +391,8 @@ public static partial class CsProjectGenerator
             }
             // A build profile passes its script symbols, such as TURIAN_SERVER, as the TurianDefines property.
             group.AddProperty("DefineConstants", "$(DefineConstants);$(TurianDefines)");
+            // Without it the assembly, and so the exported game, names the folder its symbols were built in.
+            group.AddProperty("Features", "$(Features);pdb-path-determinism");
             // The XML docs feed inspector tooltips; they are optional, so undocumented members are not warned about.
             group.AddProperty("NoWarn", "$(NoWarn);CS1591");
 

@@ -89,10 +89,11 @@ public sealed partial class OapArchiveBuilder
                 }
             }
         }
-        var catalogPath = Path.Combine(contentDirectory, runtimeCatalogFileName);
+        var catalogPath = Path.Combine(contentDirectory, looseCatalogFileName);
         var sourceRecords = LoadSourceCatalog(root).Records;
         var candidates = Candidates(root, sourceRecords, options);
         var manifest = CreateInventory(root, sourceRecords, candidates, options);
+        manifest.ContentKey = options.Passphrase;
         var delivery = options.Delivery!;
         var plan = BuildPackagePlanner.Plan(manifest, delivery, defaultId, options.Platform);
         if (plan.Packages.Any(static p => p.Role != BuildPackageRole.Base))
@@ -106,7 +107,6 @@ public sealed partial class OapArchiveBuilder
         var records = candidates.ToDictionary(static r => r.AssetId);
         var assets = manifest.Assets.ToDictionary(static a => a.Id);
         var children = ChildrenByParent(candidates);
-        var catalogRecords = new Dictionary<Guid, (AssetRecord Record, string Path)>();
         var written = new List<string>();
         var staging = Path.Combine(outputRoot, ".turian-delivery-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
@@ -129,12 +129,13 @@ public sealed partial class OapArchiveBuilder
                 foreach (var record in LoadOrder(package.AssetIds.Select(id => records[id])))
                 {
                     var deps = children.GetValueOrDefault(record.AssetId, []).Where(selected.Contains).ToArray();
-                    if (!TryAdd(writer, record, root, options, encryption, deps, digests))
+                    if (!TryAdd(writer, record, root, options, encryption, deps, digests, shipping: true))
                     {
                         throw new IOException($"Imported payload for {record.AssetId} is no longer available.");
                     }
                 }
-                writer.SetManifest(BuildManifest(package.PackageId, options, package.Requires));
+                AddCatalog(writer, package.AssetIds.Select(id => records[id]), root, options, encryption);
+                writer.SetManifest(BuildManifest(package.PackageId, options, package.Requires, shipping: true));
                 var stagedPath = Path.Combine(staging, Path.GetFileName(path));
                 writer.WriteToFile(stagedPath);
                 using var reader = OapReader.OpenFile(stagedPath);
@@ -148,7 +149,7 @@ public sealed partial class OapArchiveBuilder
                     FileName = manifestPath.Length == 0 ? Path.GetFileName(path) :
                         Path.GetRelativePath(Path.GetDirectoryName(manifestPath)!, path).Replace('\\', '/'),
                     TotalPackagedBytes = new FileInfo(stagedPath).Length,
-                    AssetCount = reader.Count,
+                    AssetCount = package.AssetIds.Count,
                 });
                 foreach (var id in package.AssetIds)
                 {
@@ -178,7 +179,6 @@ public sealed partial class OapArchiveBuilder
                         asset.Reason = BuildIncludeReason.PackageContents;
                         asset.WitnessPath = [id];
                     }
-                    catalogRecords.TryAdd(id, (records[id], Path.Combine(contentDirectoryName, Path.GetFileName(path))));
                 }
             }
             var queue = new Queue<BuildManifestAsset>(manifest.Assets.Where(static a => a.Packages.Count > 0 && a.WitnessPath.Count > 0));
@@ -194,14 +194,6 @@ public sealed partial class OapArchiveBuilder
                     }
                 }
             }
-            var catalog = CreateRuntimeCatalog([], outputRoot, string.Empty);
-            foreach (var placement in catalogRecords.Values.OrderBy(static p => p.Record.AssetId))
-            {
-                var record = CreateRuntimeCatalog([placement.Record], outputRoot, placement.Path).Records[0];
-                record.Labels = [.. placement.Record.Labels];
-                catalog.Records.Add(record);
-            }
-            Serializer.Save(Path.Combine(staging, runtimeCatalogFileName), catalog);
             var paths = manifest.Packages.Select(static p => p.FileName).ToArray();
             foreach (var package in manifest.Packages)
             {
@@ -260,13 +252,13 @@ public sealed partial class OapArchiveBuilder
                 File.Move(Path.Combine(staging, file), path);
                 written.Add(path);
             }
-            Serializer.Save(catalogPath, catalog);
             if (manifestPath.Length != 0)
             {
                 BuildManifestEmitter.Save(manifestPath, manifest);
             }
 
-            return new OapArchiveBuildResult(written.FirstOrDefault() ?? string.Empty, catalogPath, catalogRecords.Count)
+            return new OapArchiveBuildResult(written.FirstOrDefault() ?? string.Empty,
+                manifest.Assets.Count(static a => a.Packages.Count > 0))
             { Manifest = manifest };
         }
         catch

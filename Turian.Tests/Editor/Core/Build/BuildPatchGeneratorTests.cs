@@ -1,6 +1,7 @@
 namespace Turian.Tests;
 
 /// <summary>Patch generation and explicitly selected runtime mounts.</summary>
+[Collection(SerialTests.Name)]
 public sealed class BuildPatchGeneratorTests : IDisposable
 {
     [TypeId("a5afc593-2523-42a5-98aa-6f9e843c858f")]
@@ -8,6 +9,8 @@ public sealed class BuildPatchGeneratorTests : IDisposable
     {
         public int Value { get; [UsedImplicitly] set; }
     }
+
+    const string contentKey = "patch test";
 
     readonly string root = Path.Combine(Path.GetTempPath(), $"turian-patch-{Guid.NewGuid():N}");
     readonly Guid changed = Guid.NewGuid();
@@ -24,19 +27,19 @@ public sealed class BuildPatchGeneratorTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => Directory.Delete(root, recursive: true);
 
-    /// <summary>The new catalog and explicit mount load changed and new payloads in a fresh session.</summary>
+    /// <summary>An encrypted patch carries the catalog of what it changes and adds, and loads in a fresh session.</summary>
     [Fact]
     public async Task PatchLoadsChangedAndAddedThroughRuntime()
     {
         var baseline = Release("base", (changed, 1), (stable, 3));
         var current = Release("current", (changed, 2), (stable, 3), (added, 4));
         var output = Path.Combine(root, "patch.oap");
-        var catalogOutput = Path.Combine(root, "catalog.json");
         Assert.Equal(2, BuildPatchGenerator.Generate(baseline, Path.Combine(root, "base"), current,
-            Path.Combine(root, "current"), output, catalogOutput));
+            Path.Combine(root, "current"), output));
         using (var patch = OapReader.OpenFile(output))
         {
-            Assert.Equal(2, patch.Entries.Count);
+            Assert.Equal(3, patch.Entries.Count);
+            Assert.All(patch.Entries, static entry => Assert.Equal(OapEncryption.ChaCha20, entry.Encryption));
             Assert.Null(patch.FindById(stable));
         }
 
@@ -44,14 +47,22 @@ public sealed class BuildPatchGeneratorTests : IDisposable
         content.Add("Content/game.oap", File.ReadAllBytes(Path.Combine(root, "base", "game.oap")));
         content.Add("Content/patch.oap", File.ReadAllBytes(output));
         content.Add("Content/overlays/unselected.oap", [1, 2, 3]);
-        content.Add(AssetDatabase.RuntimeCatalogPath, File.ReadAllText(catalogOutput));
-        var database = new AssetDatabase();
-        database.LoadRuntimeCatalog(content);
-        using var mounts = OapMountSet.ForPackages(content, ["Content/game.oap", "Content/patch.oap"]);
-        var loader = new RuntimeAssetLoader(database, "Content/game.oap", mounts);
-        Assert.Equal(2, (await loader.LoadContentAsync<PatchData>(changed))!.Value);
-        Assert.Equal(4, (await loader.LoadContentAsync<PatchData>(added))!.Value);
-        Assert.Equal(3, (await loader.LoadContentAsync<PatchData>(stable))!.Value);
+        string[] selected = ["Content/game.oap", "Content/patch.oap"];
+        try
+        {
+            OapRuntimeKey.SetPassphrase(contentKey);
+            var database = new AssetDatabase();
+            database.LoadRuntimeCatalog(content, selected);
+            using var mounts = OapMountSet.ForPackages(content, selected);
+            var loader = new RuntimeAssetLoader(database, "Content/game.oap", mounts);
+            Assert.Equal(2, (await loader.LoadContentAsync<PatchData>(changed))!.Value);
+            Assert.Equal(4, (await loader.LoadContentAsync<PatchData>(added))!.Value);
+            Assert.Equal(3, (await loader.LoadContentAsync<PatchData>(stable))!.Value);
+        }
+        finally
+        {
+            OapRuntimeKey.Set(null);
+        }
     }
 
     /// <summary>Missing project edges and unsupported deletions prevent patch publication.</summary>
@@ -74,35 +85,34 @@ public sealed class BuildPatchGeneratorTests : IDisposable
     BuildManifest Release(string folder, params (Guid Id, int Value)[] items)
     {
         var writer = new OapWriter();
+        writer.SetKey(OapCrypto.DeriveKey(contentKey));
         var manifest = new BuildManifest
         {
+            ContentKey = contentKey,
             Packages = [new BuildManifestPackage { PackageId = "game", FileName = "game.oap" }]
         };
-        var catalog = new AssetCatalog { Version = AssetCatalog.CurrentVersion };
+        var catalog = new RuntimeCatalog();
         var type = TypeRegistry.GetIdOrThrow(typeof(PatchData));
         foreach (var (id, value) in items)
         {
             var bytes = Encoding.UTF8.GetBytes($$"""{ "__TypeId": "{{type}}", "Id": "{{id}}", "Value": {{value}} }""");
-            writer.Add(id, bytes);
+            writer.Add(id, bytes, encryption: OapEncryption.ChaCha20);
             manifest.Assets.Add(new BuildManifestAsset
             {
                 Id = id,
                 ContentDigest = Convert.ToHexStringLower(SHA256.HashData(bytes)),
                 Packages = ["game"]
             });
-            catalog.Records.Add(new AssetRecord
+            catalog.Add(new AssetRecord
             {
                 AssetId = id,
                 AssetTypeName = typeof(DataAssetAsset).FullName!,
                 DataAssetPayloadTypeId = type,
-                PrimaryContentKey = AssetRecord.CreatePrimaryContentKey(id),
-                ImportedRelativePath = "Content/game.oap",
-                StorageKind = AssetStorageKind.Oap
-            });
+            }, $"Assets/{id:N}.dataasset");
         }
+        writer.Add(RuntimeCatalog.EntryId, catalog.ToBytes(), encryption: OapEncryption.ChaCha20);
         writer.SetManifest("""{"name":"game"}""");
         writer.WriteToFile(Path.Combine(root, folder, "game.oap"));
-        File.WriteAllText(Path.Combine(root, folder, "assetCatalog.json"), Serializer.Serialize(catalog));
         return manifest;
     }
 }

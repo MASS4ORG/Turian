@@ -124,7 +124,8 @@ public sealed class AssetRecord
 
     /// <summary>
     /// Gets or sets the source asset path relative to the project root.
-    /// Example: <c>Assets/Models/ship.glb</c>.
+    /// Example: <c>Assets/Models/ship.glb</c>. A built game ships no paths: only the extension is left there, and
+    /// <see cref="AssetDatabase.FindByPath"/> finds assets by path in both.
     /// </summary>
     public string SourceRelativePath { get; set; } = string.Empty;
 
@@ -187,11 +188,15 @@ public sealed class AssetRecord
 
     /// <summary>
     /// Gets or sets the fully-qualified names of Component types present in the asset content.
-    /// Only meaningful for prefab-like assets; empty for other asset kinds. Populated at import
-    /// time so editor pickers and runtime lookups can filter prefabs by component shape without
-    /// re-parsing their content.
+    /// Only meaningful for prefab-like assets; empty for other asset kinds and in a built game. Populated
+    /// at import time so editor pickers can filter prefabs by component shape without re-parsing their content.
     /// </summary>
     public List<string> ComponentTypes { get; set; } = [];
+
+    /// <summary>What log lines call the asset: its source path, or its id in a built game.</summary>
+    internal string LogName => Path.GetFileNameWithoutExtension(SourceRelativePath).Length > 0
+        ? SourceRelativePath
+        : AssetId.ToString();
 
     /// <summary>
     /// Creates the default primary content key for the specified asset identifier.

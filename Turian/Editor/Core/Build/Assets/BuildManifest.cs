@@ -14,6 +14,12 @@ public sealed class BuildManifest
     [JsonRequired] public string ProfileId { get; set; } = string.Empty;
     /// <summary>Gets or sets the source revision when known.</summary>
     public string? SourceRevision { get; set; }
+    /// <summary>
+    /// Gets or sets the passphrase of an exported game's packages, for <c>turian-cli oap --key</c> and patches. This
+    /// is one reason the manifest never ships.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ContentKey { get; set; }
     /// <summary>Gets or sets the packages in the build.</summary>
     [JsonRequired] public List<BuildManifestPackage> Packages { get; set; } = [];
     /// <summary>Gets or sets the project assets.</summary>
@@ -73,7 +79,7 @@ public sealed class BuildManifestPackage
     public string FileName { get; set; } = string.Empty;
     /// <summary>Gets or sets the complete on-disk package size.</summary>
     public long TotalPackagedBytes { get; set; }
-    /// <summary>Gets or sets the number of index entries.</summary>
+    /// <summary>Gets or sets the number of packed assets.</summary>
     public int AssetCount { get; set; }
 }
 

@@ -20,25 +20,6 @@ public sealed partial class AssetDatabase
     /// <returns>The content path.</returns>
     public static string ContentPath(string relativePath) => relativePath.Replace('\\', '/');
 
-    static AssetCatalog ReadCatalog(IContentDirectory content, string path)
-    {
-        if (!content.Exists(path))
-        {
-            return new AssetCatalog();
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize(content.ReadAllText(path), AssetCatalogJsonContext.Default.AssetCatalog)
-                   ?? new AssetCatalog();
-        }
-        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
-        {
-            Log.Logger.LogError(exception, "Runtime asset catalog {Path} in {Content} is unreadable", path, content.Id);
-            return new AssetCatalog();
-        }
-    }
-
     static IAssetFileProvider? CreateLooseFileProvider(AssetRecord record)
     {
         var resolvedPath = record.ResolveContentPath();

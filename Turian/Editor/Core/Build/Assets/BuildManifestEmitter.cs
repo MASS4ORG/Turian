@@ -2,8 +2,8 @@ namespace Turian.Editor.Core;
 
 static partial class BuildManifestEmitter
 {
-    // The localization runtime loads every string table of the game by its type.
-    const string stringTableType = "Turian.Engine.Localization.StringTableAsset";
+    // The localization runtime loads every asset of its own types without a reference.
+    const string localizationTypes = "Turian.Engine.Localization.";
 
     // Data assets only the editor and the build read.
     static readonly Guid[] BuildOnlyTypeIds =
@@ -108,8 +108,9 @@ static partial class BuildManifestEmitter
             }
         }
 
-        var tables = listed.Where(static r => r.AssetTypeName == stringTableType).Select(static r => r.AssetId);
-        AttributeRoots(indexed, options.StartupRoots.Concat(tables), scripts);
+        var localized = listed.Where(static r => r.AssetTypeName.StartsWith(localizationTypes, StringComparison.Ordinal))
+            .Select(static r => r.AssetId);
+        AttributeRoots(indexed, options.StartupRoots.Concat(localized), scripts);
         return new BuildManifest
         {
             EngineVersion = ProjectSettingsFiles.EngineVersionStamp,
@@ -137,12 +138,10 @@ static partial class BuildManifestEmitter
         }
     }
 
-    internal static void Write(string projectRoot, string manifestPath, string packagePath, string packageId,
-        IReadOnlyList<AssetRecord> records, IReadOnlyList<AssetRecord> packed, OapPackOptions options,
-        IReadOnlyDictionary<Guid, string> digests)
+    internal static void Write(string manifestPath, string packagePath, string packageId,
+        BuildManifest manifest, IReadOnlyDictionary<Guid, string> digests)
     {
         using var reader = OapReader.OpenFile(packagePath);
-        var manifest = Inventory(projectRoot, packed.Concat(records), options);
         foreach (var asset in manifest.Assets)
         {
             if (reader.FindById(asset.Id) is { } entry)
@@ -164,7 +163,7 @@ static partial class BuildManifestEmitter
             PackageId = packageId,
             FileName = Path.GetRelativePath(Path.GetDirectoryName(manifestPath)!, packagePath).Replace('\\', '/'),
             TotalPackagedBytes = new FileInfo(packagePath).Length,
-            AssetCount = reader.Count,
+            AssetCount = digests.Count,
         });
         Save(manifestPath, manifest);
     }
@@ -182,7 +181,7 @@ static partial class BuildManifestEmitter
     }
 
     // A path that names neither the machine nor the brick version.
-    static string ManifestPath(string root, string path)
+    internal static string ManifestPath(string root, string path)
     {
         if (string.IsNullOrWhiteSpace(path))
         {

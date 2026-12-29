@@ -28,6 +28,44 @@ public sealed class CompilerBaseTests : IDisposable
         Assert.True(File.Exists(Path.Combine(directory, "obj", "project.assets.json")));
     }
 
+    /// <summary>A script that asks for its own path does not put the builder's folders in an exported assembly.</summary>
+    [Fact]
+    public async Task ExportArgumentsHideSourceFolders()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(directory, "My, Game=1")).FullName;
+        var project = Path.Combine(folder, "Paths.csproj");
+        File.WriteAllText(project, """
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
+              <TargetFramework>net11.0</TargetFramework><NuGetAudit>false</NuGetAudit>
+            </PropertyGroup></Project>
+            """);
+        File.WriteAllText(Path.Combine(folder, "NuGet.Config"),
+            "<configuration><packageSources><clear /></packageSources></configuration>");
+        File.WriteAllText(Path.Combine(folder, "Script.cs"), """
+            public static class Script
+            {
+                public static readonly string Path = Of();
+                static string Of([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+            }
+            """);
+        await Compiler().Setup(project);
+
+        var start = new ProcessStartInfo(DotnetLocator.Find()) { RedirectStandardOutput = true };
+        foreach (var argument in new[] { "build", project, "--no-restore", ExportUserCode.PathMapArgument(folder, []) })
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using var build = Process.Start(start)!;
+        var output = await build.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await build.WaitForExitAsync(TestContext.Current.CancellationToken);
+        Assert.True(build.ExitCode == 0, output);
+
+        var assembly = File.ReadAllBytes(
+            Directory.GetFiles(Path.Combine(folder, "bin"), "Paths.dll", SearchOption.AllDirectories).Single());
+        Assert.True(assembly.AsSpan().IndexOf(Encoding.Unicode.GetBytes("/_/Script.cs")) >= 0);
+        Assert.Equal(-1, assembly.AsSpan().IndexOf(Encoding.Unicode.GetBytes(folder)));
+    }
+
     /// <summary>A deleted assets file forces a restore even though the stamp says the inputs are unchanged.</summary>
     [Fact]
     public async Task MissingAssetsFileForcesRestore()

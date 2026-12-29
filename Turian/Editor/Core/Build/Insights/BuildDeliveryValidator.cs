@@ -164,10 +164,7 @@ public static class BuildDeliveryValidator
             }
         }
 
-        // The legacy catalog leaks authoring paths. Gate this rule when the profile explicitly enables it.
         var normalized = findings.Where(finding => IsEnabled(finding.RuleId))
-            .Select(finding => enabled is null && finding.RuleId == "BI1002"
-                ? finding with { Severity = "warning" } : finding)
             .OrderBy(static finding => finding.RuleId, StringComparer.Ordinal)
             .ThenBy(static finding => finding.ProjectRelativePath, StringComparer.Ordinal)
             .ThenBy(static finding => finding.AssetId)

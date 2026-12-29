@@ -1,6 +1,7 @@
 namespace Turian.Tests;
 
 /// <summary>Tests for <see cref="OapArchiveBuilder"/> packing a project's imported cache.</summary>
+[Collection(SerialTests.Name)]
 public sealed class OapArchiveBuilderTests : IDisposable
 {
     /// <summary>Delivery planning and actual archives agree on selection, duplication and catalog paths.</summary>
@@ -30,13 +31,16 @@ public sealed class OapArchiveBuilderTests : IDisposable
         foreach (var package in plan.Packages)
         {
             using var reader = OapReader.OpenFile(Path.Combine(projectRoot, "Export", "Content", package.PackageId + ".oap"));
-            Assert.Equal(package.AssetIds.Count, reader.Count);
+            Assert.Equal(package.AssetIds.Order(), RuntimeCatalog.Read(reader)!.Assets.Select(static a => a.Id).Order());
+            Assert.Equal(package.AssetIds.Count + 1, reader.Count);
             Assert.All(package.AssetIds, id => Assert.NotNull(reader.FindById(id)));
-            Assert.Equal(reader.Count, manifest.Packages.Single(p => p.PackageId == package.PackageId).AssetCount);
+            Assert.Equal(package.AssetIds.Count, manifest.Packages.Single(p => p.PackageId == package.PackageId).AssetCount);
         }
-        var catalog = Serializer.Load<AssetCatalog>(result.CatalogFilePath)!;
-        Assert.Equal(2, catalog.Records.Count);
-        Assert.All(catalog.Records, record => Assert.True(File.Exists(Path.Combine(projectRoot, "Export", record.ImportedRelativePath))));
+        var game = new AssetDatabase();
+        game.LoadRuntimeCatalog(Path.Combine(projectRoot, "Export"));
+        Assert.Equal(new[] { first.AssetId, second.AssetId }.Order(), game.Assets.Keys.Order());
+        Assert.Equal(["chosen"], game.Assets[first.AssetId].Labels);
+        Assert.All(game.Assets.Values, record => Assert.True(File.Exists(Path.Combine(projectRoot, "Export", record.ImportedRelativePath))));
         Assert.Equal(2, manifest.Assets.Single(a => a.Id == second.AssetId).PackageMetrics!.Count);
         delivery.Packages.RemoveAt(1);
         builder.Build(projectRoot, Path.Combine(projectRoot, "Export"), options);
@@ -119,7 +123,7 @@ public sealed class OapArchiveBuilderTests : IDisposable
         var result = new OapArchiveBuilder(logger).BuildPackage(projectRoot, outputPath);
 
         Assert.Equal(2, result.EntryCount);
-        Assert.Equal(string.Empty, result.CatalogFilePath);
+        Assert.Null(RuntimeCatalog.Read(OapReader.OpenFile(outputPath)));
 
         var reader = OapReader.OpenFile(outputPath);
         Assert.Equal(2, reader.Count);
@@ -171,11 +175,71 @@ public sealed class OapArchiveBuilderTests : IDisposable
         Assert.False(File.Exists(Path.Combine(outputRoot, "build-manifest.json")));
         Assert.EndsWith(Path.Combine("Content", "game.oap"), result.OapFilePath, StringComparison.Ordinal);
 
-        var runtimeCatalog = Serializer.Load<AssetCatalog>(result.CatalogFilePath)!;
-        var record = Assert.Single(runtimeCatalog.Records);
+        var runtime = new AssetDatabase();
+        runtime.LoadRuntimeCatalog(outputRoot);
+        var record = Assert.Single(runtime.Assets.Values);
         Assert.Equal(AssetStorageKind.Oap, record.StorageKind);
         Assert.Equal(asset.DataAssetPayloadTypeId, record.DataAssetPayloadTypeId);
-        Assert.Equal(Path.Combine("Content", "game.oap"), record.ImportedRelativePath);
+        Assert.Equal("Content/game.oap", record.ImportedRelativePath);
+    }
+
+    /// <summary>
+    /// An export names no file or folder of the project or the build machine, in clear or once decrypted, and removes
+    /// the readable catalog of an earlier version; the game still finds assets by path.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExportShipsNoPaths(bool delivery)
+    {
+        var menu = AddCachedAsset("Assets/UI/menu.ui", "menu.bin", "Document", [1, 1, 1]);
+        var sheet = AddCachedAsset("Assets/UI/menu.pss", "sheet.bin", "Sheet", [2, 2, 2]);
+        var sound = AddCachedAsset("Assets/Sounds/hit.wav", "hit.bin", "Sound", [3, 3, 3]);
+        var part = AddCachedAsset("Assets/UI/menu.ui", "part.bin", "Part", [4, 4, 4]);
+        part.ParentAssetId = menu.AssetId;
+        WriteCatalog(menu, sheet, sound, part);
+        var output = Path.Combine(projectRoot, "Export");
+        Directory.CreateDirectory(Path.Combine(output, "Content"));
+        File.WriteAllText(Path.Combine(output, "Content", "assetCatalog.json"), projectRoot);
+
+        var result = new OapArchiveBuilder(logger).Build(projectRoot, output, new OapPackOptions
+        {
+            Name = "game",
+            Passphrase = "sealed",
+            Delivery = delivery ? new BuildDelivery { LegacyShipUntracked = true } : null,
+        });
+
+        Assert.Equal([result.OapFilePath], Directory.GetFiles(output, "*", SearchOption.AllDirectories));
+        Assert.Equal("sealed", BuildManifest.Load(output + ".build-manifest.json").ContentKey);
+        var secrets = new[] { projectRoot, ".Cache", "by-guid", "menu", "Sounds", "Turian" };
+        var shipped = Encoding.Latin1.GetString(File.ReadAllBytes(result.OapFilePath));
+        using (var reader = OapReader.OpenFile(result.OapFilePath))
+        {
+            Assert.All(reader.Entries, static entry => Assert.Equal(OapEncryption.ChaCha20, entry.Encryption));
+            Assert.Throws<OapKeyRequiredException>(() => RuntimeCatalog.Read(reader));
+            reader.SetKey(OapCrypto.DeriveKey("sealed"));
+            shipped += Encoding.UTF8.GetString(reader.ReadAsset(reader.FindById(RuntimeCatalog.EntryId)!.Value));
+        }
+
+        Assert.All(secrets, secret => Assert.DoesNotContain(secret, shipped, StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            OapRuntimeKey.SetPassphrase("sealed");
+            var game = new AssetDatabase();
+            game.LoadRuntimeCatalog(output);
+            Assert.Equal(menu.AssetId, game.FindByPath("assets\\ui\\MENU.ui")!.AssetId);
+            Assert.Equal(sheet.AssetId, game.FindBeside(menu.AssetId, "menu.pss")!.AssetId);
+            Assert.Null(game.FindByPath("menu.pss"));
+            Assert.Null(game.FindBeside(sound.AssetId, "menu.pss"));
+            Assert.Equal(".wav", game.Assets[sound.AssetId].SourceRelativePath);
+            Assert.True(game.TryGetAssetProvider(sound.AssetId, out var provider));
+            using var stream = provider!.GetAssetStream();
+            Assert.Equal(3, stream.ReadByte());
+        }
+        finally
+        {
+            OapRuntimeKey.Set(null);
+        }
     }
 
     /// <summary>An encrypted package cannot be read without the passphrase, and can with it.</summary>

@@ -10,6 +10,8 @@
         <!-- The same everywhere: a build that passes locally passes on CI. -->
         <WarningsAsErrors>$(WarningsAsErrors);$(Mass4EnforcedDiagnostics)</WarningsAsErrors>
         <AnalysisLevel>10.0</AnalysisLevel>
+        <!-- Assemblies ship inside exported games: they name their symbol file without the folder it was built in. -->
+        <Features>$(Features);pdb-path-determinism</Features>
     </PropertyGroup>
 
     <!-- Package metadata. The repository properties name the repository that hosts Gaya today. -->

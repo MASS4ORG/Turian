@@ -108,6 +108,7 @@ static class BuildFinalizer
         {
             Name = context.Settings.TitleToPathFriendly,
             Version = "1.0.0",
+            Passphrase = ContentKey.PassphraseFor(context.Settings, context.Profile),
             Target = BuildPlatforms.For(context.Profile).TextureTarget,
             ProfileId = context.Profile?.Id.ToString("D") ?? string.Empty,
             Delivery = context.Profile?.Delivery,

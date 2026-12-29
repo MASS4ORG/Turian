@@ -11,6 +11,7 @@ public sealed class PackagedContentRuntimeTests
 
     readonly Guid dataId = Guid.NewGuid();
     readonly Guid settingsId = Guid.NewGuid();
+    readonly Guid addedId = Guid.NewGuid();
     readonly MemoryContentDirectory content = new();
 
     /// <summary>Builds the content of a game exported with one package, one overlay and a settings index.</summary>
@@ -23,18 +24,22 @@ public sealed class PackagedContentRuntimeTests
         game.Add(settingsId, Payload($$"""
             { "__TypeId": "{{settingsType}}", "Id": "{{settingsId}}", "ProductName": "Packaged" }
             """), "player.dataasset");
+        var catalog = new RuntimeCatalog();
+        catalog.Add(Record(dataId, dataType), "Assets/a.dataasset");
+        catalog.Add(Record(settingsId, settingsType), "Assets/player.dataasset");
+        game.Add(RuntimeCatalog.EntryId, catalog.ToBytes());
         game.SetManifest("""{"name":"game"}""");
         content.Add("Content/game.oap", game.Serialize());
 
         var overlay = new OapWriter();
         overlay.Add(dataId, Payload($$"""{ "__TypeId": "{{dataType}}", "Id": "{{dataId}}", "Value": 2 }"""), "a.dataasset");
+        overlay.Add(addedId, Payload($$"""{ "__TypeId": "{{dataType}}", "Id": "{{addedId}}", "Value": 3 }"""));
+        var added = new RuntimeCatalog();
+        added.Add(Record(addedId, dataType), "Assets/added.dataasset");
+        overlay.Add(RuntimeCatalog.EntryId, added.ToBytes());
         overlay.SetManifest("""{"name":"mod","requires":["game"]}""");
         content.Add("Content/overlays/mod.oap", overlay.Serialize());
 
-        var catalog = new AssetCatalog { Version = AssetCatalog.CurrentVersion };
-        catalog.Records.Add(Record(dataId, dataType));
-        catalog.Records.Add(Record(settingsId, settingsType));
-        content.Add(AssetDatabase.RuntimeCatalogPath, Serializer.Serialize(catalog));
         content.Add(ProjectSettingsLoader.IndexFileName, $$"""{ "Settings": ["{{settingsId}}"] }""");
     }
 
@@ -49,27 +54,12 @@ public sealed class PackagedContentRuntimeTests
         Assert.Equal(content.Id, database.Assets[dataId].ProjectRootPath);
         var loaded = await new RuntimeAssetLoader(database).LoadContentAsync<Packaged>(dataId);
         Assert.Equal(2, loaded!.Value);
+        Assert.Equal(3, (await new RuntimeAssetLoader(database).LoadContentAsync<Packaged>(addedId))!.Value);
 
         Assert.True(database.TryGetAssetProvider(dataId, out var provider));
         Assert.True(provider!.Exists);
         using var reader = new StreamReader(provider.GetAssetStream());
         Assert.Contains("\"Value\": 2", reader.ReadToEnd(), StringComparison.Ordinal);
-    }
-
-    /// <summary>A meta file shipped in the content describes its asset in place of the catalog type.</summary>
-    [Fact]
-    public async Task MetaShippedInContentIsRead()
-    {
-        content.Add("Assets/a.dataasset.meta", $$"""
-            { "__TypeId": "{{TypeRegistry.GetIdOrThrow(typeof(DataAssetAsset))}}", "Id": "{{dataId}}",
-              "Labels": ["shipped"] }
-            """);
-        var database = new AssetDatabase();
-        database.LoadRuntimeCatalog(content);
-
-        var asset = await new RuntimeAssetLoader(database).LoadAsync<DataAssetAsset>(dataId);
-
-        Assert.Equal(["shipped"], asset!.Labels);
     }
 
     /// <summary>The settings index at the content root lists the settings a built game uses.</summary>
@@ -85,7 +75,7 @@ public sealed class PackagedContentRuntimeTests
         Assert.Equal("Packaged", settings.Get<PlayerSettings>().ProductName);
     }
 
-    /// <summary>A missing or unreadable runtime catalog leaves the database empty.</summary>
+    /// <summary>Content without packages, a damaged package and an unknown catalog format load nothing.</summary>
     [Fact]
     public void UnreadableCatalogLoadsNothing()
     {
@@ -93,8 +83,12 @@ public sealed class PackagedContentRuntimeTests
         database.LoadRuntimeCatalog(new MemoryContentDirectory());
         Assert.Empty(database.Assets);
 
-        content.Add(AssetDatabase.RuntimeCatalogPath, "{ not json");
-        database.LoadRuntimeCatalog(content);
+        var damaged = new MemoryContentDirectory();
+        damaged.Add("Content/damaged.oap", [1, 2, 3]);
+        var newer = new OapWriter();
+        newer.Add(RuntimeCatalog.EntryId, Payload("""{"Version":99}"""));
+        damaged.Add("Content/newer.oap", newer.Serialize());
+        database.LoadRuntimeCatalog(damaged);
         Assert.Empty(database.Assets);
     }
 
@@ -108,15 +102,10 @@ public sealed class PackagedContentRuntimeTests
 
     static byte[] Payload(string json) => Encoding.UTF8.GetBytes(json);
 
-    AssetRecord Record(Guid id, Guid payloadType) => new()
+    static AssetRecord Record(Guid id, Guid payloadType) => new()
     {
         AssetId = id,
         AssetTypeName = typeof(DataAssetAsset).FullName!,
         DataAssetPayloadTypeId = payloadType,
-        SourceRelativePath = "Assets/a.dataasset",
-        MetaRelativePath = "Assets/a.dataasset.meta",
-        PrimaryContentKey = AssetRecord.CreatePrimaryContentKey(id),
-        ImportedRelativePath = "Content/game.oap",
-        StorageKind = AssetStorageKind.Oap,
     };
 }
