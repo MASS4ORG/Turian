@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: MASS4 account sign-in
+
 ## [5.18.0] - 2026-12-28
 
 - Added: missing scope #6 #10 #13 #15 #16 #36
