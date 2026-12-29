@@ -11,6 +11,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Changed: exports encrypt their packages and embed a minimal catalog
 - Fixed: exported games no longer contain folders of the build machine.
 
+## [5.19.0] - 2026-12-29
+
+- Added: MASS4 account sign-in
+
+## [5.18.0] - 2026-12-28
+
+- Added: missing scope #6 #10 #13 #15 #16 #36
+
 ## [5.17.0] - 2026-12-27
 
 - Added: skeletal animation, GPU skinning, cross-fades and humanoid retargeting #49
@@ -362,7 +370,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.17.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.19.0...HEAD
+[5.19.0]: https://github.com/MASS4ORG/Turian/compare/v5.18.0...v5.19.0
+[5.18.0]: https://github.com/MASS4ORG/Turian/compare/v5.17.0...v5.18.0
 [5.17.0]: https://github.com/MASS4ORG/Turian/compare/v5.16.0...v5.17.0
 [5.16.0]: https://github.com/MASS4ORG/Turian/compare/v5.15.0...v5.16.0
 [5.15.0]: https://github.com/MASS4ORG/Turian/compare/v5.14.0...v5.15.0

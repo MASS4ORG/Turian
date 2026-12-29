@@ -9,6 +9,7 @@ namespace Gaya.Host;
 /// </summary>
 public sealed partial class Workbench
 {
+    readonly AccountChrome accountChrome = new();
     bool frameNativeTitlebar;
     string? refocusAfterCommand;
     readonly HashSet<(string PanelId, string Message)> panelFailures = [];
@@ -279,6 +280,7 @@ public sealed partial class Workbench
             MenuBarChrome(gui, height, ChromeSlot.MenuBarStart);
             gui.Node().ExpandWidth();
             MenuBarChrome(gui, height, ChromeSlot.MenuBar);
+            accountChrome.Render(gui, Shell);
         }
     }
 

@@ -192,6 +192,7 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
         SaveLayoutIfChanged();
         app.Settings.Save();
         appearanceBridge.Dispose();
+        accountChrome.Dispose();
 
         foreach (var panel in panelInstances.Values.OfType<IDisposable>())
         {
