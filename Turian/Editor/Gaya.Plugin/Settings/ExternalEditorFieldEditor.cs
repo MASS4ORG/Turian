@@ -15,8 +15,10 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
     IProgramPicker picker, SettingsService project, IShellLocalization? localization,
     AssetWorkspace? workspace = null) : ISettingsFieldEditor
 {
-    const float controlWidth = 280f;
     const float inputPadding = 5f;
+
+    /// <summary>Tall enough for an editor with several options, so the Test button stays above the next field.</summary>
+    public float Rows => 11f;
 
     static readonly TimeSpan discoveryAge = TimeSpan.FromSeconds(10);
     static readonly TimeSpan existenceAge = TimeSpan.FromSeconds(1);
@@ -29,7 +31,7 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
 
     static ThemeTokens Theme => ThemeTokens.Current;
 
-    static float InputHeight => Theme.Scale(Theme.RowHeight + 4f);
+    static float InputHeight => Theme.RowHeight + Theme.Spacing;
 
     string T(string source) => localization?.T(source) ?? source;
 
@@ -83,15 +85,15 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
         var current = entries.FindIndex(entry => Selected(entry, choice));
         var labels = entries.Select(static entry => entry.Label).ToArray();
 
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight), $"{field.Id}/choice").Direction(Axis.Horizontal).Gap(4f)
+        using (gui.Node(-1, Theme.RowHeight, $"{field.Id}/choice").Direction(Axis.Horizontal).Gap(4f)
                    .AlignContentY(0.5f).Enter())
         {
             var next = current;
             gui.Dropdown([.. labels], ref next,
-                maxVisibleItems: 12, id: $"{field.Id}/choice").Width(Theme.Scale(controlWidth)).Height(Theme.Scale(Theme.RowHeight));
+                maxVisibleItems: 12, id: $"{field.Id}/choice").Width(Theme.MenuWidth).Height(Theme.RowHeight);
             Choose(gui, field, choice, entries, next, current);
 
-            if (gui.Button(T("Rescan"), id: $"{field.Id}/rescan").Width(Theme.Scale(60f)).Height(Theme.Scale(Theme.RowHeight)).Clicked)
+            if (gui.Button(T("Rescan"), id: $"{field.Id}/rescan").Width(Theme.LabelWidth).Height(Theme.RowHeight).Clicked)
             {
                 Invalidate();
             }
@@ -238,7 +240,7 @@ sealed partial class ExternalEditorFieldEditor(IExternalEditorRegistry registry,
     {
         if (text.Length > 0)
         {
-            gui.DrawText(text, Theme.Text(11f), color, centerInRect: false);
+            gui.DrawText(text, Theme.FontSizeSmall, color, centerInRect: false);
         }
     }
 

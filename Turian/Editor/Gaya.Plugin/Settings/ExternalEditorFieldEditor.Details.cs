@@ -13,13 +13,13 @@ sealed partial class ExternalEditorFieldEditor
         {
             var program = choice.Executable;
             gui.TextInput(ref program, placeholder: T("Path to the program"),
-                id: $"{field.Id}/program/text").Width(Theme.Scale(controlWidth)).Height(InputHeight).Padding(inputPadding);
+                id: $"{field.Id}/program/text").Width(Theme.MenuWidth).Height(InputHeight).Padding(inputPadding);
             if (program != choice.Executable)
             {
                 field.SetValue(choice with { Executable = program });
             }
 
-            if (gui.Button(T("Browse…"), id: $"{field.Id}/program/browse").Width(Theme.Scale(70f)).Height(Theme.Scale(Theme.RowHeight)).Clicked)
+            if (gui.Button(T("Browse…"), id: $"{field.Id}/program/browse").Width(Theme.LabelWidth).Height(Theme.RowHeight).Clicked)
             {
                 Browse(field, keepEditor: true);
             }
@@ -30,7 +30,7 @@ sealed partial class ExternalEditorFieldEditor
         {
             var template = choice.Arguments;
             gui.TextInput(ref template, placeholder: CustomEditor.DefaultTemplate,
-                id: $"{field.Id}/arguments/text").Width(Theme.Scale(controlWidth)).Height(InputHeight).Padding(inputPadding);
+                id: $"{field.Id}/arguments/text").Width(Theme.MenuWidth).Height(InputHeight).Padding(inputPadding);
             if (template != choice.Arguments)
             {
                 field.SetValue(choice with { Arguments = template });
@@ -51,10 +51,10 @@ sealed partial class ExternalEditorFieldEditor
         }
 
         var missing = status == ExternalEditorStatus.ExecutableMissing;
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight), $"{field.Id}/warning").Direction(Axis.Horizontal).Gap(6f)
+        using (gui.Node(-1, Theme.RowHeight, $"{field.Id}/warning").Direction(Axis.Horizontal).Gap(6f)
                    .AlignContentY(0.5f).Enter())
         {
-            if (gui.Button(missing ? T("Choose again…") : T("Use system default"), id: $"{field.Id}/fix").Width(Theme.Scale(120f)).Height(Theme.Scale(Theme.RowHeight)).Clicked)
+            if (gui.Button(missing ? T("Choose again…") : T("Use system default"), id: $"{field.Id}/fix").Width(Theme.FieldWidth).Height(Theme.RowHeight).Clicked)
             {
                 if (missing)
                 {
@@ -66,7 +66,7 @@ sealed partial class ExternalEditorFieldEditor
                 }
             }
 
-            gui.DrawText(WarningText(choice, missing), Theme.Text(11f), Theme.Warning, centerInRect: false);
+            gui.DrawText(WarningText(choice, missing), Theme.FontSizeSmall, Theme.Warning, centerInRect: false);
         }
     }
 
@@ -126,14 +126,14 @@ sealed partial class ExternalEditorFieldEditor
         var values = option.Choices ?? [];
         var id = $"{field.Id}/option/{option.Key}";
         var current = values.ToList().FindIndex(value => string.Equals(value.Value, stored, StringComparison.OrdinalIgnoreCase));
-        gui.DrawText(T(option.Label), Theme.Text(12f), Theme.Ink, centerInRect: false);
+        gui.DrawText(T(option.Label), color: Theme.Ink, centerInRect: false);
 
         int next;
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight), id).Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.RowHeight, id).Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
         {
             next = current;
             gui.Dropdown([.. values.Select(value => T(value.Label))], ref next,
-                maxVisibleItems: 12, id: id).Width(Theme.Scale(controlWidth)).Height(Theme.Scale(Theme.RowHeight));
+                maxVisibleItems: 12, id: id).Width(Theme.MenuWidth).Height(Theme.RowHeight);
         }
 
         if (gui.Pass == Pass.Pass1Build)
@@ -152,8 +152,8 @@ sealed partial class ExternalEditorFieldEditor
 
     string TextOption(Gui gui, SettingsFieldContext field, ExternalEditorOption option, string stored)
     {
-        gui.DrawText(T(option.Label), Theme.Text(12f), Theme.Ink, centerInRect: false);
-        gui.TextInput(ref stored, id: $"{field.Id}/option/{option.Key}").Width(Theme.Scale(controlWidth)).Height(InputHeight).Padding(inputPadding);
+        gui.DrawText(T(option.Label), color: Theme.Ink, centerInRect: false);
+        gui.TextInput(ref stored, id: $"{field.Id}/option/{option.Key}").Width(Theme.MenuWidth).Height(InputHeight).Padding(inputPadding);
         return stored;
     }
 
@@ -174,7 +174,7 @@ sealed partial class ExternalEditorFieldEditor
 
         var settings = project.Settings;
         if (gui.Button(T("Test"), enabled: settings is not null,
-            id: $"{field.Id}/test").Width(Theme.Scale(60f)).Height(Theme.Scale(Theme.RowHeight)).Clicked && settings is not null)
+            id: $"{field.Id}/test").Width(Theme.LabelWidth).Height(Theme.RowHeight).Clicked && settings is not null)
         {
             _ = Task.Run(() => launcher.OpenAsync(CodeOpener.ContextFor(settings)));
         }

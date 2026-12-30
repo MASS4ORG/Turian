@@ -59,8 +59,8 @@ public sealed partial class ChatPanel : IPanel
             return;
         }
 
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap))
-                   .Padding(Theme.Scale(Theme.Padding)).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Gap)
+                   .Padding(Theme.Padding).Enter())
         {
             Toolbar(gui);
             switch (view)
@@ -82,7 +82,7 @@ public sealed partial class ChatPanel : IPanel
 
     void TurnedOff(Gui gui)
     {
-        using (gui.Node(-1, -1, PanelId + "/off").Expand().Padding(Theme.Scale(16f)).Enter())
+        using (gui.Node(-1, -1, PanelId + "/off").Expand().Padding(Theme.Padding * 2f).Enter())
         {
             ChatUi.Note(gui, T(L("AI is turned off. Settings > AI > Disable AI turns it on again.")));
         }
@@ -141,8 +141,8 @@ public sealed partial class ChatPanel : IPanel
 
     void Toolbar(Gui gui)
     {
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight + 4f), PanelId + "/toolbar").ExpandWidth()
-                   .Direction(Axis.Horizontal).Gap(Theme.Scale(Theme.Spacing)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.RowHeight + Theme.Spacing, PanelId + "/toolbar").ExpandWidth()
+                   .Direction(Axis.Horizontal).Gap(Theme.Spacing).AlignContentY(0.5f).Enter())
         {
             ChatsButton(gui);
 
@@ -340,7 +340,7 @@ public sealed partial class ChatPanel : IPanel
             {
                 done = true;
             }
-        }, id: $"{PanelId}/{key}Dialog").Width(Theme.Scale(420f));
+        }, id: $"{PanelId}/{key}Dialog").Width(Theme.DialogWidth);
         if (!open || done)
         {
             target = null;

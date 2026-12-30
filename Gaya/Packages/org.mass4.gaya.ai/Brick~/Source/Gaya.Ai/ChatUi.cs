@@ -5,15 +5,15 @@ static class ChatUi
 {
     static ThemeTokens Theme => ThemeTokens.Current;
 
-    public static float BodySize => Theme.Text(Theme.FontSize);
+    public static float BodySize => Theme.FontSize;
 
-    public static float SmallSize => Theme.Text(Theme.FontSizeSmall);
+    public static float SmallSize => Theme.FontSizeSmall;
 
     /// <summary>A button with only an icon, told by its tooltip.</summary>
     public static bool IconButton(Gui gui, string icon, string label, string id, bool enabled = true,
         Color? color = null)
     {
-        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
+        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
         var glyph = gui.ResolveIcon(icon);
         var shown = color is { } tint && glyph is not null ? glyph with { Color = tint } : glyph;
         var button = gui.Button(((Content)shown).Labeled(label), enabled, id: id);
@@ -22,12 +22,12 @@ static class ChatUi
     }
 
     /// <summary>The padding of a text field as low as a toolbar, which keeps its text in the middle.</summary>
-    public static LayoutNode Low(LayoutNode field) => field.Padding(Theme.Scale(6f), Theme.Scale(3f));
+    public static LayoutNode Low(LayoutNode field) => field.Padding(Theme.Padding, Theme.Spacing);
 
     /// <summary>A text button at the height of the toolbar.</summary>
     public static bool Button(Gui gui, Content content, string id, bool enabled = true, bool primary = false)
     {
-        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
+        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
         return gui.Button(content, enabled, classes: primary ? ["primary"] : null, id: id).Clicked;
     }
 
@@ -37,15 +37,15 @@ static class ChatUi
     /// </summary>
     public static bool FittedButton(Gui gui, string label, string id, float? width, string icon, string tip)
     {
-        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
-        var shown = width is { } wide ? Fit(gui, label, wide - ButtonPadding - Theme.Scale(20f)) : label;
+        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
+        var shown = width is { } wide ? Fit(gui, label, wide - ButtonPadding - Theme.RowHeight) : label;
         var button = gui.Button(Content.Row(gui.ResolveIcon(icon), shown), id: id);
-        gui.Tooltip(button, shown == label ? tip : $"{label}\n{tip}", maxWidth: Theme.Scale(360f), id: id + "/tip");
+        gui.Tooltip(button, shown == label ? tip : $"{label}\n{tip}", maxWidth: Theme.DialogWidth, id: id + "/tip");
         return button.Clicked;
     }
 
     /// <summary>The width a button needs beside its label.</summary>
-    public static float ButtonPadding => Theme.Scale(32f);
+    public static float ButtonPadding => Theme.RowHeight + Theme.Gap * 2f;
 
     /// <summary>The text, cut with an ellipsis where it is wider than <c>width</c>.</summary>
     public static string Fit(Gui gui, string text, float width)
@@ -66,19 +66,20 @@ static class ChatUi
     }
 
     /// <summary>A theme icon at text size.</summary>
-    public static void Icon(Gui gui, string icon, Color color, float size = 13f)
+    public static void Icon(Gui gui, string icon, Color color, float? size = null)
     {
         var glyph = gui.ResolveIcon(icon);
-        gui.Icon(glyph, Theme.Scale(size), color);
+        gui.Icon(glyph, size ?? Theme.FontSizeLarge, color);
     }
 
     /// <summary>The logo of an agent in a box as tall as the row, told by its tooltip.</summary>
-    public static void Logo(Gui gui, IAgentProvider? provider, string id, float size = 15f)
+    public static void Logo(Gui gui, IAgentProvider? provider, string id, float? size = null)
     {
-        using (gui.Node(Theme.Scale(size + 2f), Theme.Scale(size + 2f), id).AlignContent(0.5f, 0.5f).Enter())
+        var side = size ?? Theme.FontSizeSubtitle;
+        using (gui.Node(side + Theme.FocusRingWidth, side + Theme.FocusRingWidth, id).AlignContent(0.5f, 0.5f).Enter())
         {
             var glyph = gui.ResolveIcon(provider?.Icon ?? Icons.Chat);
-            gui.Icon(glyph, Theme.Scale(size), glyph?.Color ?? Theme.Ink);
+            gui.Icon(glyph, side, glyph?.Color ?? Theme.Ink);
             if (provider is not null)
             {
                 gui.Tooltip(gui.CurrentNode, provider.Name, id: id + "/tip");
@@ -98,7 +99,7 @@ static class ChatUi
 
         if (hot && tint)
         {
-            gui.DrawBackgroundRect(Theme.Hover, Theme.Scale(Theme.Radius));
+            gui.DrawBackgroundRect(Theme.Hover, Theme.Radius);
         }
 
         return hot && interactable.OnClick(button);

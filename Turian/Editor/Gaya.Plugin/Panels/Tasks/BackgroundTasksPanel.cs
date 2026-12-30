@@ -59,7 +59,7 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks, StudioLocalizatio
 
         using (gui.Node(-1, 20).ExpandWidth().Direction(Axis.Horizontal).Gap(8).AlignContentY(0.5f).Enter())
         {
-            Label(gui, text.T("{0} running, {1} finished", BackgroundTaskTree.ActiveRoots(snapshot), finished), Theme.InkDim, 11);
+            Label(gui, text.T("{0} running, {1} finished", BackgroundTaskTree.ActiveRoots(snapshot), finished), Theme.InkDim, Theme.FontSizeSmall);
 
             // Completed tasks retire on their own; failures stay until read, and this dismisses them.
             if (finished > 0 && TextButton(gui, text.T("Clear finished"), "tasks/clear"))
@@ -78,8 +78,8 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks, StudioLocalizatio
             using (gui.Node(-1, 18).ExpandWidth().Direction(Axis.Horizontal).Gap(8).AlignContentY(0.5f).Enter())
             {
                 Label(gui, TaskText.Label(text, root), StatusInk(rollup.Status));
-                Label(gui, TaskText.Status(text, rollup.Status), Theme.InkDim, 11);
-                Label(gui, Elapsed(root), Theme.InkDim, 11);
+                Label(gui, TaskText.Status(text, rollup.Status), Theme.InkDim, Theme.FontSizeSmall);
+                Label(gui, Elapsed(root), Theme.InkDim, Theme.FontSizeSmall);
 
                 if (root is { IsActive: true, CancelRequested: false }
                     && TextButton(gui, text.T("Cancel"), $"tasks/{root.Id}/cancel"))
@@ -95,7 +95,7 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks, StudioLocalizatio
 
             if (root.Note.Length > 0)
             {
-                Label(gui, text.T(root.Note), StatusInk(rollup.Status), 11);
+                Label(gui, text.T(root.Note), StatusInk(rollup.Status), Theme.FontSizeSmall);
             }
 
             foreach (var child in BackgroundTaskTree.ChildrenOf(snapshot, root.Id))
@@ -111,7 +111,7 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks, StudioLocalizatio
                    .ExpandWidth().Direction(Axis.Horizontal).Gap(8).PaddingLeft(14).AlignContentY(0.5f).Enter())
         {
             var detail = TaskText.Phase(text, child);
-            Label(gui, detail, Theme.InkDim, 11);
+            Label(gui, detail, Theme.InkDim, Theme.FontSizeSmall);
             if (child.IsActive)
             {
                 gui.ProgressBar(child.Fraction).Width(70).Height(4);
@@ -119,11 +119,11 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks, StudioLocalizatio
         }
     }
 
-    static void Label(Gui gui, string text, GuiColor color, float size = 12)
+    static void Label(Gui gui, string text, GuiColor color, float? size = null)
     {
         if (text.Length > 0)
         {
-            gui.DrawText(text, Theme.Text(size), color);
+            gui.DrawText(text, size ?? Theme.FontSize, color);
         }
     }
 
@@ -132,7 +132,7 @@ sealed class BackgroundTasksPanel(BackgroundTaskManager tasks, StudioLocalizatio
         using (gui.Node(-1, 16, id).Enter())
         {
             var interactable = gui.GetInteractable();
-            gui.DrawText(text, Theme.Text(11), interactable.OnHover() ? Theme.Ink : Theme.InkDim);
+            gui.DrawText(text, Theme.FontSizeSmall, interactable.OnHover() ? Theme.Ink : Theme.InkDim);
             return interactable.OnClick();
         }
     }

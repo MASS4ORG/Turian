@@ -32,8 +32,8 @@ sealed class LastLogChrome(OutputRevealService requests, IShellHost shell, Studi
                 gui.DrawBackgroundRect(Theme.Hover, 3f);
             }
 
-            _ = gui.ThemedIcon(OutputPanel.LevelIcon(line.Level), Theme.Scale(14f));
-            _ = gui.DrawText(FirstLine(localization?.TranslatedLog(line) ?? line.Text), Theme.Text(12), hot ? Theme.Ink : Theme.InkDim,
+            _ = gui.ThemedIcon(OutputPanel.LevelIcon(line.Level), Theme.FontSizeLarge);
+            _ = gui.DrawText(FirstLine(localization?.TranslatedLog(line) ?? line.Text), color: hot ? Theme.Ink : Theme.InkDim,
                 centerInRect: false, clip: true).ExpandWidth();
 
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())

@@ -119,7 +119,7 @@ public sealed partial class ProblemsPanel : IPanel
         }
 
         List(gui, split);
-        gui.Splitter(ref split, Axis.Horizontal, min: 0.25f).Width(Theme.Scale(Theme.Gap));
+        gui.Splitter(ref split, Axis.Horizontal, min: 0.25f).Width(Theme.Gap);
         using (gui.Node(-1, -1, PanelId + "/details").ExpandWidth(1f - split).ExpandHeight().Enter())
         {
             details.Draw(gui);
@@ -201,7 +201,7 @@ public sealed partial class ProblemsPanel : IPanel
         }
 
         var icon = IconOf(value);
-        return gui => gui.StyledIcon(icon, Theme.Scale(14f));
+        return gui => gui.StyledIcon(icon, Theme.FontSizeLarge);
     }
 
     ProblemRow? Selected => rows.FirstOrDefault(row => row.Id == tree.SelectedId);

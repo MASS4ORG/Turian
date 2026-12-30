@@ -31,7 +31,6 @@ sealed partial class OutputPanel(
     const string clearId = "gaya.turian.output/clear";
     const string toggleId = "gaya.turian.output/toggle";
     const string rowPrefix = "gaya.turian.output/row/";
-    const float rowHeight = 16f;
     const float defaultSplit = 0.68f;
 
     string filter = "";
@@ -65,6 +64,9 @@ sealed partial class OutputPanel(
     bool scrollToSelected;
 
     static ThemeTokens Theme => ThemeTokens.Current;
+
+    // The panel's own text size, proportional to the appearance text size like the rest of the interface.
+    float LogSize => settings.TextSize * Theme.FontSize / ThemeTokens.Default.FontSize;
 
     /// <inheritdoc />
     public void Render(Gui gui)
@@ -101,7 +103,7 @@ sealed partial class OutputPanel(
                     Entries(gui);
                 }
 
-                gui.Splitter(ref split, Axis.Vertical, min: 0.25f).Height(Theme.Scale(Theme.Gap));
+                gui.Splitter(ref split, Axis.Vertical, min: 0.25f).Height(Theme.Gap);
 
                 Rect below;
                 using (gui.Node().ExpandWidth().ExpandHeight(1f - split).Enter())
@@ -135,7 +137,7 @@ sealed partial class OutputPanel(
         }
 
         gui.DrawRect(track, Theme.Background);
-        var grip = new Vector2(Theme.Scale(28f), Theme.Scale(2f));
+        var grip = new Vector2(Theme.RowHeight + Theme.Gap, Theme.Spacing / 2f);
         gui.DrawRect(new Rect(track.X + (track.W - grip.X) / 2f, track.Y + (track.H - grip.Y) / 2f, grip.X, grip.Y),
             Theme.InkFaint);
     }
@@ -151,15 +153,15 @@ sealed partial class OutputPanel(
     /// </summary>
     void Header(Gui gui)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
+        var height = Theme.RowHeight + Theme.Spacing;
 
         using (gui.Node(-1, height, $"{headerId}/filters").ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f)
                    .Enter())
         {
             gui.CurrentNodeScope.Set(new ILayoutNodeScopeValue[]
             {
-                ControlStyles.Value<ControlCompactHeight, float>(Theme.Scale(16f)),
-                ControlStyles.Value<ControlSpacing, float>(Theme.Scale(3f)),
+                ControlStyles.Value<ControlCompactHeight, float>(Theme.RowHeight),
+                ControlStyles.Value<ControlSpacing, float>(Theme.Spacing),
                 ControlStyles.Value<ControlFieldHeight, float>(height),
             });
             gui.Toggle(ref collapse, localization.T("Collapse"), id: $"{headerId}/collapse");
@@ -168,12 +170,12 @@ sealed partial class OutputPanel(
 
             if (dropped > 0)
             {
-                gui.DrawText(localization.T("Dropped: {0}", dropped), Theme.Text(11f), Theme.InkDim);
+                gui.DrawText(localization.T("Dropped: {0}", dropped), Theme.FontSizeSmall, Theme.InkDim);
             }
 
             SeverityGroup(gui, height);
 
-            if (gui.Button(localization.T("Clear"), id: clearId).Width(Theme.Scale(62f)).Height(height).Clicked)
+            if (gui.Button(localization.T("Clear"), id: clearId).Width(Theme.LabelWidth).Height(height).Clicked)
             {
                 LogBuffer.Clear();
                 ClearSelection();
@@ -365,7 +367,7 @@ sealed partial class OutputPanel(
     /// <summary>The height one list entry occupies: its timestamp/text block, clamped to the minimum row.</summary>
     float RowHeight(LogRow row)
     {
-        var size = Theme.Text(settings.TextSize);
+        var size = LogSize;
         var shownLines = 1;
         var lineLimit = Math.Max(1, settings.EntryLines);
         foreach (var character in Shown(row.Line))
@@ -380,7 +382,7 @@ sealed partial class OutputPanel(
                 shownLines++;
             }
         }
-        return Math.Max(Theme.Scale(rowHeight), Theme.Scale(size * 1.2f * shownLines));
+        return Math.Max(Theme.RowHeight, size * 1.2f * shownLines);
     }
 
     /// <summary>How many rows a full page of the list shows, for Page up/down.</summary>
@@ -398,11 +400,11 @@ sealed partial class OutputPanel(
 
     void Row(Gui gui, LogRow row, int index)
     {
-        var size = Theme.Text(settings.TextSize);
+        var size = LogSize;
         var text = LogView.FirstLines(Shown(row.Line), Math.Max(1, settings.EntryLines));
         var shownLines = text.Count(character => character == '\n') + 1;
         var lineHeight = size * 1.2f;
-        var height = Math.Max(Theme.Scale(rowHeight), Theme.Scale(lineHeight * shownLines));
+        var height = Math.Max(Theme.RowHeight, lineHeight * shownLines);
         var font = settings.Monospace ? Mono(size) : null;
         var id = $"{rowPrefix}{row.Id}";
 
@@ -421,7 +423,7 @@ sealed partial class OutputPanel(
 
             using (gui.Node(-1, height).ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0f).Enter())
             {
-                _ = gui.ThemedIcon(LevelIcon(row.Line.Level), Theme.Scale(size + 3f));
+                _ = gui.ThemedIcon(LevelIcon(row.Line.Level), size + 3f);
 
                 if (settings.ShowTimestamp)
                 {
@@ -434,7 +436,7 @@ sealed partial class OutputPanel(
                 {
                     foreach (var line in text.Split('\n'))
                     {
-                        using (gui.Node(-1, Theme.Scale(lineHeight)).ExpandWidth().AlignContentX(0f).Enter())
+                        using (gui.Node(-1, lineHeight).ExpandWidth().AlignContentX(0f).Enter())
                         {
                             gui.DrawText(line, size, TextColor(row.Line.Level), font);
                         }
@@ -457,7 +459,7 @@ sealed partial class OutputPanel(
     /// <summary>The number of duplicates a collapsed row stands for, in a small badge over the right edge.</summary>
     static void CountBadge(Gui gui, int count, float height)
     {
-        using (gui.Node(Theme.Scale(22f), Math.Max(Theme.Scale(13f), height - Theme.Scale(3f)))
+        using (gui.Node(Theme.RowHeight, Math.Max(Theme.Gap * 2f, height - Theme.Spacing))
                    .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
@@ -465,7 +467,7 @@ sealed partial class OutputPanel(
                 gui.DrawBackgroundRect(Theme.Chrome, 3f);
             }
 
-            gui.DrawText(count.ToString(CultureInfo.InvariantCulture), Theme.Text(10f), Theme.InkDim);
+            gui.DrawText(count.ToString(CultureInfo.InvariantCulture), Theme.FontSizeTiny, Theme.InkDim);
         }
     }
 

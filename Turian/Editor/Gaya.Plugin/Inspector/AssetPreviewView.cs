@@ -7,7 +7,6 @@ namespace Gaya.Plugin.Turian;
 sealed partial class AssetPreviewView : IDisposable
 {
     const uint initialSize = 256;
-    const float previewHeight = 260f;
 
     readonly Node emptyRoot = new() { Name = "__AssetPreviewEmpty" };
     readonly Vulkan vulkan;
@@ -48,7 +47,7 @@ sealed partial class AssetPreviewView : IDisposable
             return;
         }
 
-        var height = ThemeTokens.Current.Scale(previewHeight);
+        var height = ThemeTokens.Current.ListHeight * 0.8f;
         using (gui.Node(-1, height, "inspector/asset/preview").ExpandWidth().Enter())
         {
             if (provider is IScenePreviewProvider)

@@ -48,8 +48,8 @@ sealed class ProjectSwitcherChrome(
     Vector2 popupPosition;
 
     static ThemeTokens Theme => ThemeTokens.Current;
-    static float RowHeight => Theme.Scale(26);
-    static float MenuWidth => Theme.Scale(340);
+    static float RowHeight => Theme.RowHeight + Theme.Gap;
+    static float MenuWidth => Theme.MenuWidth;
 
     /// <inheritdoc />
     public void Render(Gui gui)
@@ -63,7 +63,7 @@ sealed class ProjectSwitcherChrome(
 
         var close = false;
         gui.Popup(ref open, () => close = RenderMenu(gui),
-            position: popupPosition).Width(MenuWidth).Height((frameProjects.Length + 1) * RowHeight + Theme.Scale(22));
+            position: popupPosition).Width(MenuWidth).Height((frameProjects.Length + 1) * RowHeight + Theme.RowHeight);
         if (close)
         {
             open = false;
@@ -79,8 +79,8 @@ sealed class ProjectSwitcherChrome(
         {
             var anchor = gui.CurrentNode.Rect;
             DrawCurrentIcon(gui, project);
-            gui.DrawText(label, Theme.Text(12), centerInRect: false);
-            gui.ThemedIcon(Icons.CaretDown, Theme.Text(9), 0.7f);
+            gui.DrawText(label, centerInRect: false);
+            gui.ThemedIcon(Icons.CaretDown, Theme.FontSizeTiny, 0.7f);
             if (gui.Pass != Pass.Pass2Render)
             {
                 return;
@@ -152,7 +152,7 @@ sealed class ProjectSwitcherChrome(
                 close |= RenderProjectRow(gui, project);
             }
 
-            using (gui.Node(-1, Theme.Scale(6)).ExpandWidth().Enter())
+            using (gui.Node(-1, Theme.Gap).ExpandWidth().Enter())
             {
                 gui.DrawBackgroundRect(Theme.Border);
             }
@@ -160,7 +160,7 @@ sealed class ProjectSwitcherChrome(
             using (gui.Node(-1, RowHeight, "project-switcher/open").ExpandWidth()
                        .Padding(8, 0).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(text.T("Open Project…"), Theme.Text(12), Theme.Ink, centerInRect: false);
+                gui.DrawText(text.T("Open Project…"), color: Theme.Ink, centerInRect: false);
                 if (ActivateMenuItem(gui))
                 {
                     commands.Execute("gaya.turian.openProject");
@@ -186,7 +186,7 @@ sealed class ProjectSwitcherChrome(
                     gui.Image(icon, RowHeight, RowHeight);
                 }
 
-                gui.DrawText(project.Title, Theme.Text(12), Theme.Ink, centerInRect: false);
+                gui.DrawText(project.Title, color: Theme.Ink, centerInRect: false);
                 if (ActivateMenuItem(gui))
                 {
                     SwitchProject(project.Path);
@@ -243,7 +243,7 @@ sealed class ProjectSwitcherChrome(
     {
         using (gui.Node(RowHeight, RowHeight, id).AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
-            gui.ThemedIcon(icon, Theme.Text(11), 0.7f);
+            gui.ThemedIcon(icon, Theme.FontSizeSmall, 0.7f);
             return ActivateMenuItem(gui);
         }
     }

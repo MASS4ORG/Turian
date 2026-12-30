@@ -14,7 +14,7 @@ sealed partial class AssetPackagesPanel
 
         if (notice is { } message)
         {
-            gui.DrawText(message, Theme.Text(11f), Theme.Warning, centerInRect: false,
+            gui.DrawText(message, Theme.FontSizeSmall, Theme.Warning, centerInRect: false,
                 wrapWidth: TextLayoutOptions.FillWidth);
         }
     }
@@ -32,7 +32,7 @@ sealed partial class AssetPackagesPanel
 
             using (gui.Node().ExpandWidth().Enter())
             {
-                gui.DrawText(Message(problem), Theme.Text(12f), Theme.Ink, centerInRect: false,
+                gui.DrawText(Message(problem), color: Theme.Ink, centerInRect: false,
                     wrapWidth: TextLayoutOptions.FillWidth);
             }
 

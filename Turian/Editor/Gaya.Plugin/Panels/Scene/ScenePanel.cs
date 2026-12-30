@@ -12,7 +12,7 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
 {
     static ThemeTokens Theme => ThemeTokens.Current;
 
-    static float ToolbarHeight => Theme.Scale(26f);
+    static float ToolbarHeight => Theme.RowHeight + Theme.Gap;
     readonly SceneToolbar toolbar = new(viewport, () =>
     {
         if (inspector.SelectedNode is { } selected)
@@ -91,9 +91,9 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
             return;
         }
 
-        gui.DrawText(document.Wrapper.DisplayTitle, Theme.Text(14), Theme.Ink, centerInRect: false);
-        gui.DrawText(asset.RelativePath, Theme.Text(11), Theme.InkDim, centerInRect: false);
-        gui.DrawText(asset is Prefab ? viewport.Text.T("Loading the scene…") : viewport.Text.T("Asset editor (S4)"), Theme.Text(11),
+        gui.DrawText(document.Wrapper.DisplayTitle, Theme.FontSizeSubtitle, Theme.Ink, centerInRect: false);
+        gui.DrawText(asset.RelativePath, Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
+        gui.DrawText(asset is Prefab ? viewport.Text.T("Loading the scene…") : viewport.Text.T("Asset editor (S4)"), Theme.FontSizeSmall,
             Theme.InkDim, centerInRect: false);
     }
 
@@ -115,11 +115,11 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
                     returnTo = i;
                 }
 
-                gui.ThemedIcon(Icons.CaretRight, Theme.Text(10), 0.5f);
+                gui.ThemedIcon(Icons.CaretRight, Theme.FontSizeTiny, 0.5f);
             }
 
-            gui.ThemedIcon(Icons.SceneNode, Theme.Text(11));
-            gui.DrawText(document.Title, Theme.Text(11), Theme.Ink, centerInRect: false);
+            gui.ThemedIcon(Icons.SceneNode, Theme.FontSizeSmall);
+            gui.DrawText(document.Title, Theme.FontSizeSmall, Theme.Ink, centerInRect: false);
         }
 
         if (returnTo >= 0)
@@ -136,8 +136,8 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
                    .Padding(6f, 3f).Gap(8f).AlignContentY(0.5f).Enter())
         {
             gui.DrawBackgroundRect(Theme.Panel);
-            gui.ThemedIcon(Icons.LogWarning, Theme.Text(11));
-            gui.DrawText(viewport.Text.T(conflict), Theme.Text(11), Theme.Ink, centerInRect: false);
+            gui.ThemedIcon(Icons.LogWarning, Theme.FontSizeSmall);
+            gui.DrawText(viewport.Text.T(conflict), Theme.FontSizeSmall, Theme.Ink, centerInRect: false);
             overwrite = Button(gui, viewport.Text.T("Overwrite"), "scene/conflict/overwrite", selected: false);
             reload = Button(gui, viewport.Text.T("Reload"), "scene/conflict/reload", selected: false);
         }
@@ -154,7 +154,7 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
 
     static bool Button(Gui gui, string label, string id, bool selected)
     {
-        using (gui.Node(Theme.Scale((label.Length * 7f) + 14f), Theme.Scale(20f), id)
+        using (gui.Node(gui.MeasureTextWidth(label, Theme.FontSizeSmall) + Theme.Padding * 2f, Theme.RowHeight, id)
                    .AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -169,7 +169,7 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
                 gui.DrawBackgroundRect(Theme.Hover, 3f);
             }
 
-            gui.DrawText(label, Theme.Text(11), selected ? Theme.Ink : Theme.InkDim);
+            gui.DrawText(label, Theme.FontSizeSmall, selected ? Theme.Ink : Theme.InkDim);
             return hot && interactable.OnClick();
         }
     }

@@ -7,8 +7,6 @@ namespace Gaya.TextEditor;
 /// <param name="search">The state of the box.</param>
 public sealed class WorkspaceSymbolPicker(WorkspaceSymbolSearch search) : IChromeItem
 {
-    const float DialogWidth = 640f;
-    const float ListHeight = 360f;
 
     readonly List<TreeItem> rows = [];
     readonly TreeViewState list = new();
@@ -39,7 +37,7 @@ public sealed class WorkspaceSymbolPicker(WorkspaceSymbolSearch search) : IChrom
 
             var theme = ThemeTokens.Current;
             gui.Dialog(ref open, "Go to Symbol in Workspace", () => Body(gui), id: "gaya.text.symbols")
-                .Width(theme.Scale(DialogWidth));
+                .Width(theme.DialogWidthLarge);
             if (!open && search.IsOpen)
             {
                 search.Close();
@@ -69,7 +67,7 @@ public sealed class WorkspaceSymbolPicker(WorkspaceSymbolSearch search) : IChrom
     void Body(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Gap).Enter())
         {
             var text = search.Query;
             var field = gui.TextInput(ref text, "Type the name of a symbol", grabFocus: focus,
@@ -83,7 +81,7 @@ public sealed class WorkspaceSymbolPicker(WorkspaceSymbolSearch search) : IChrom
             }
 
             gui.Label(Status(), id: "gaya.text.symbols/status");
-            using (gui.Node(Size.Expand(), theme.Scale(ListHeight)).Enter())
+            using (gui.Node(Size.Expand(), theme.ListHeight).Enter())
             {
                 list.SelectedId = selected < rows.Count ? rows[selected].Id : null;
                 gui.TreeView(list, rows, OnClick, id: "gaya.text.symbols/list");

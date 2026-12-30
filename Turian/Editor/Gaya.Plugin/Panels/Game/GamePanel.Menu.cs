@@ -3,7 +3,6 @@ namespace Gaya.Plugin.Turian;
 sealed partial class GamePanel
 {
     // The menu's width beyond its label column: the control column and the popup's padding.
-    const float menuWidth = 300f;
 
     bool menuOpen;
     Vector2 menuPosition;
@@ -22,12 +21,12 @@ sealed partial class GamePanel
         var rows = fields.Count + (toolbar.StatsInMenu ? 1 : 0);
         // The label column fits the longest translated label, so no label runs under its control.
         var labelWidth = Math.Clamp(
-            fields.Select(RowTitle).Append(localization.T("Stats")).Max(label => gui.MeasureTextWidth(label, theme.Text(12f)))
-            + theme.Scale(10f), theme.Scale(96f), theme.Scale(240f));
-        var width = labelWidth + theme.Scale(menuWidth);
-        var contentHeight = theme.Scale((rows * (theme.RowHeight + 2f)) + 16f);
-        var titleBar = theme.Scale(24f);
-        using (gui.Node(theme.Scale(28f), -1, $"{context.PanelId}/more").ExpandHeight().BlockInput()
+            fields.Select(RowTitle).Append(localization.T("Stats")).Max(label => gui.MeasureTextWidth(label))
+            + theme.Gap, theme.LabelWidth, theme.MenuWidth);
+        var width = labelWidth + theme.MenuWidth;
+        var contentHeight = rows * (theme.RowHeight + theme.Spacing / 2f) + theme.Padding * 3f;
+        var titleBar = theme.HeaderHeight;
+        using (gui.Node(theme.RowHeight, -1, $"{context.PanelId}/more").ExpandHeight().BlockInput()
                    .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -52,7 +51,7 @@ sealed partial class GamePanel
         var presets = Picker(context.Services);
         gui.Popup(ref menuOpen, () =>
             {
-                using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Scale(2f)).Enter())
+                using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Spacing / 2f).Enter())
                 {
                     TurianForms.ApplyStyle(gui);
                     gui.CurrentNodeScope.Set(ControlStyles.Value<FormLabelWidth, float>(labelWidth));

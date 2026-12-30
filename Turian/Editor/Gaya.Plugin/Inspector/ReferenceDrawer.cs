@@ -17,7 +17,7 @@ sealed class ReferenceDrawer(ReferencePicker picker, NodeInspectorController ins
 
     static ThemeTokens Theme => ThemeTokens.Current;
 
-    static float RowHeight => Theme.Scale(18f);
+    static float RowHeight => Theme.RowHeight;
 
     readonly StudioLocalization text = localization ?? new StudioLocalization();
     string? openFieldId;
@@ -192,10 +192,10 @@ sealed class ReferenceDrawer(ReferencePicker picker, NodeInspectorController ins
                 gui.DrawBackgroundRect(Theme.AccentFill, 2);
             }
 
-            gui.DrawText(name, Theme.Text(12), Theme.Ink, centerInRect: false);
+            gui.DrawText(name, color: Theme.Ink, centerInRect: false);
             if (detail.Length > 0)
             {
-                gui.DrawText(detail, Theme.Text(10), Theme.InkDim, centerInRect: false);
+                gui.DrawText(detail, Theme.FontSizeTiny, Theme.InkDim, centerInRect: false);
             }
 
             return interactable.OnClick();

@@ -56,7 +56,7 @@ sealed partial class OutputPanel
             }
         }
         else if (geometryLines != settings.EntryLines
-            || MathF.Abs(geometryScale - Theme.Scale(Theme.Text(settings.TextSize))) > 0.01f)
+            || MathF.Abs(geometryScale - LogSize + Theme.RowHeight) > 0.01f)
         {
             UpdateGeometry(0, 0);
         }
@@ -64,7 +64,7 @@ sealed partial class OutputPanel
 
     void UpdateGeometry(int removed, int changed)
     {
-        var scale = Theme.Scale(Theme.Text(settings.TextSize));
+        var scale = LogSize + Theme.RowHeight;
         if (geometryLines != settings.EntryLines || MathF.Abs(scale - geometryScale) > 0.01f)
         {
             removed = 0;
@@ -137,7 +137,7 @@ sealed partial class OutputPanel
         }
 
         viewportFirst = Math.Max(0, RowAt(offset) - 3);
-        viewportEnd = Math.Min(rows.Count, RowAt(offset + MathF.Max(height, Theme.Scale(200f))) + 4);
+        viewportEnd = Math.Min(rows.Count, RowAt(offset + MathF.Max(height, Theme.FieldWidth)) + 4);
     }
 
     void ViewportRows(Gui gui)

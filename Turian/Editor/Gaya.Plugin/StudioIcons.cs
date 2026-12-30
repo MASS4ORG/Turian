@@ -14,7 +14,7 @@ static class StudioIcons
         /// <param name="opacity">Fades the icon, such as for a disabled or unselected control.</param>
         /// <param name="tint">Overrides the theme's color for single-color icons.</param>
         /// <returns>The node the icon occupies.</returns>
-        public LayoutNode ThemedIcon(string id, float size, float opacity = 1f, GuiColor? tint = null) =>
+        public LayoutNode ThemedIcon(string id, float size = 0, float opacity = 1f, GuiColor? tint = null) =>
             gui.Icon(gui.ResolveIcon(id), size, tint, opacity);
     }
 }

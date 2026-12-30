@@ -34,7 +34,7 @@ sealed partial class InspectorPanel
             var conflict = autoSave?.ConflictOf(inspection.AbsolutePath);
             if (conflict is not null)
             {
-                gui.DrawText(T(conflict), Theme.Text(12), Theme.Ink, centerInRect: false);
+                gui.DrawText(T(conflict), color: Theme.Ink, centerInRect: false);
             }
 
             if (!inspection.IsPayload || conflict is not null)
@@ -104,12 +104,12 @@ sealed partial class InspectorPanel
     void RenderAssetName(Gui gui, AssetInspection inspection)
     {
         var single = frameAssets.Count == 1;
-        using (gui.Node(-1, Theme.Scale(24f), "inspector/asset/name").ExpandWidth()
+        using (gui.Node(-1, Theme.HeaderHeight, "inspector/asset/name").ExpandWidth()
                    .Padding(6, 2).Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f).Enter())
         {
             if (!single)
             {
-                gui.DrawText(text.T("{0, plural, one {# Asset} other {# Assets}}", frameAssets.Count), Theme.Text(13),
+                gui.DrawText(text.T("{0, plural, one {# Asset} other {# Assets}}", frameAssets.Count), Theme.FontSizeLarge,
                     Theme.Ink, centerInRect: false);
                 return;
             }
@@ -117,14 +117,14 @@ sealed partial class InspectorPanel
             var interactable = gui.GetInteractable();
             var hot = interactable.OnHover();
             gui.CurrentNode.Cursor(PointerCursor.Hand);
-            using (gui.Node(Theme.Scale(16f), Theme.Scale(16f), "inspector/asset/icon").Enter())
+            using (gui.Node(Theme.Gap * 2f, Theme.RowHeight, "inspector/asset/icon").Enter())
             {
-                DrawKindIcon(gui, inspection, Theme.Text(13), hot ? 1f : 0.85f);
+                DrawKindIcon(gui, inspection, Theme.FontSizeLarge, hot ? 1f : 0.85f);
             }
 
             using (gui.Node().Expand().Enter())
             {
-                gui.DrawText(AssetHeading(inspection, text), Theme.Text(13), hot ? Theme.AccentHover : Theme.Info,
+                gui.DrawText(AssetHeading(inspection, text), Theme.FontSizeLarge, hot ? Theme.AccentHover : Theme.Info,
                     centerInRect: false);
             }
 
@@ -196,7 +196,7 @@ sealed partial class InspectorPanel
 
     void RenderAssetFields(Gui gui, AssetInspection inspection)
     {
-        using (gui.Node(-1, Theme.Scale(22f), "inspector/asset/header").ExpandWidth()
+        using (gui.Node(-1, Theme.RowHeight, "inspector/asset/header").ExpandWidth()
                    .Padding(6, 0).AlignContentY(0.5f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
@@ -204,7 +204,7 @@ sealed partial class InspectorPanel
                 gui.DrawBackgroundRect(Theme.Panel, 3);
             }
 
-            gui.DrawText(AssetTitle(inspection.Title), Theme.Text(12), Theme.Ink, centerInRect: false);
+            gui.DrawText(AssetTitle(inspection.Title), color: Theme.Ink, centerInRect: false);
         }
 
         using (gui.Node(-1, -1, "inspector/asset/fields").ExpandWidth().Direction(Axis.Vertical)
@@ -275,7 +275,7 @@ sealed partial class InspectorPanel
     /// <summary>Apply writes the edit and reimports; revert re-reads what is on disk.</summary>
     void RenderAssetActions(Gui gui, bool enabled)
     {
-        using (gui.Node(-1, Theme.Scale(28f), "inspector/asset/actions").ExpandWidth()
+        using (gui.Node(-1, Theme.MenuHeight, "inspector/asset/actions").ExpandWidth()
                    .Direction(Axis.Horizontal).Padding(8, 4).Gap(6f).Enter())
         {
             using (gui.Node().Expand().Enter()) { }

@@ -4,7 +4,7 @@ namespace Gaya.Plugin.Turian;
 sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
 {
     static ThemeTokens Theme => ThemeTokens.Current;
-    static float Height => Theme.Scale(28f);
+    static float Height => Theme.MenuHeight;
 
     string T(string source) => viewport.Text.T(source);
 
@@ -84,13 +84,13 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
     void Coordinates(Gui gui)
     {
         var center = viewport.Settings.Tools.CenterPivot;
-        if (Button(gui, center ? T("Center") : T("Pivot"), "pivot", T("Switch selection centre / active object pivot"), width: 54f))
+        if (Button(gui, center ? T("Center") : T("Pivot"), "pivot", T("Switch selection centre / active object pivot")))
         {
             viewport.Settings.Tools.CenterPivot = !center;
             Changed("sceneTransform");
         }
         var world = viewport.Gizmo.Space == TransformGizmoSpace.World;
-        if (Button(gui, world ? T("Global") : T("Local"), "space", T("Switch global / local axes"), width: 54f))
+        if (Button(gui, world ? T("Global") : T("Local"), "space", T("Switch global / local axes")))
         {
             viewport.Gizmo.Space = world ? TransformGizmoSpace.Local : TransformGizmoSpace.World;
         }
@@ -106,8 +106,7 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
             settings.SnapEnabled = !settings.SnapEnabled;
             Changed("sceneTransform");
         }
-        if (IconButton(gui, Icons.CaretDown, "snapOptions", T("Translation, rotation and scale snap intervals"),
-                width: 18f))
+        if (IconButton(gui, Icons.CaretDown, "snapOptions", T("Translation, rotation and scale snap intervals")))
         {
             OpenOptions(gui, camera: false);
         }
@@ -115,27 +114,34 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
 
     internal static void Divider(Gui gui, string id, string idPrefix = "scene/toolbar/")
     {
-        using (gui.Node(1f, Theme.Scale(16f), idPrefix + "divider/" + id).Margin(5f, 0).Enter())
+        using (gui.Node(1f, Theme.RowHeight, idPrefix + "divider/" + id).Margin(5f, 0).Enter())
         {
             gui.DrawBackgroundRect(Theme.Border);
         }
     }
 
-    static bool Button(Gui gui, string label, string id, string hint, bool selected = false, float width = 24f) =>
-        Button(gui, label, null, id, hint, selected, width);
+    static bool Button(Gui gui, string label, string id, string hint, bool selected = false) =>
+        Button(gui, label, null, id, hint, selected);
 
-    static bool IconButton(Gui gui, string icon, string id, string hint, bool selected = false, float width = 24f) =>
-        Button(gui, "", icon, id, hint, selected, width);
+    static bool IconButton(Gui gui, string icon, string id, string hint, bool selected = false) =>
+        Button(gui, "", icon, id, hint, selected);
+
+    /// <summary>The width of a toolbar button holding this label; an empty label is an icon button.</summary>
+    internal static float Width(Gui gui, string label, bool trailingIcon = false) => Math.Max(Theme.HeaderHeight,
+        label.Length == 0
+            ? 0f
+            : gui.MeasureTextWidth(label, Theme.FontSizeSmall) + (trailingIcon ? Theme.FontSizeTiny : 0f)
+                + Theme.Gap * 2f);
 
     /// <summary>
     /// A toolbar button: an icon or a label, accent-filled while selected, dimmed and inert while disabled. Other
     /// panels' toolbars share it, giving their own id prefix.
     /// </summary>
-    internal static bool Button(Gui gui, string label, string? icon, string id, string hint, bool selected, float width,
+    internal static bool Button(Gui gui, string label, string? icon, string id, string hint, bool selected,
         string? trailingIcon = null, bool enabled = true, string idPrefix = "scene/toolbar/")
     {
-        using (gui.Node(Theme.Scale(width), Theme.Scale(22f), idPrefix + id).BlockInput()
-                   .Direction(Axis.Horizontal).Gap(Theme.Scale(3f)).AlignContentX(0.5f).AlignContentY(0.5f).Enter())
+        using (gui.Node(Width(gui, label, trailingIcon is not null), Theme.RowHeight, idPrefix + id).BlockInput()
+                   .Direction(Axis.Horizontal).Gap(Theme.Spacing).AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             var inputPass = gui.Pass == Pass.Pass2Render;
             var hot = enabled && inputPass && gui.GetInteractable().OnHover();
@@ -151,18 +157,18 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
             var opacity = !enabled ? 0.35f : selected || hot ? 1f : 0.75f;
             if (icon is not null)
             {
-                gui.ThemedIcon(icon, Theme.Text(13f), opacity);
+                gui.ThemedIcon(icon, Theme.FontSizeLarge, opacity);
             }
             else
             {
                 using (gui.Node().Enter())
                 {
-                    gui.DrawText(label, Theme.Text(width > 30f ? 11f : 13f), selected ? Theme.Ink : Theme.InkDim);
+                    gui.DrawText(label, Theme.FontSizeSmall, selected ? Theme.Ink : Theme.InkDim);
                 }
 
                 if (trailingIcon is not null)
                 {
-                    gui.ThemedIcon(trailingIcon, Theme.Text(9f), opacity);
+                    gui.ThemedIcon(trailingIcon, Theme.FontSizeTiny, opacity);
                 }
             }
             gui.Tooltip(gui.CurrentNode, hint);
@@ -173,14 +179,14 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
     void MenuButton(Gui gui, string title, ref bool open, ref Vector2 position)
     {
         var label = T(title);
-        if (!Button(gui, label, null, title, viewport.Text.T("{0} options", label), false, label.Length * 7f + 24f,
+        if (!Button(gui, label, null, title, viewport.Text.T("{0} options", label), false,
                 Icons.CaretDown))
         {
             return;
         }
 
         open = !open;
-        position = new Vector2(gui.CurrentNode.Rect.BottomRight.X - Theme.Scale(210f), gui.CurrentNode.Rect.BottomRight.Y);
+        position = new Vector2(gui.CurrentNode.Rect.BottomRight.X - Theme.FieldWidth, gui.CurrentNode.Rect.BottomRight.Y);
         if (title == "Transform")
         {
             viewMenu = false;
@@ -315,7 +321,7 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
         cameraOptions = camera;
         var rect = toolbarBounds;
         optionsAt = new Vector2(Math.Clamp(gui.Input.MousePosition.X, rect.X,
-            Math.Max(rect.X, rect.BottomRight.X - Theme.Scale(250f))), rect.BottomRight.Y + 2f);
+            Math.Max(rect.X, rect.BottomRight.X - Theme.MenuWidth)), rect.BottomRight.Y + 2f);
         transformMenu = viewMenu = false;
     }
 
@@ -333,7 +339,7 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
         }
 
         var camera = frameCameraOptions;
-        using (gui.Node(Theme.Scale(250f), Theme.Scale(camera ? 216f : 221f), "scene/options")
+        using (gui.Node(Size.Pixels(Theme.MenuWidth), Size.FitContent(), "scene/options")
                    .AbsoluteScreen(frameOptionsAt.X, frameOptionsAt.Y).BlockInput().Direction(Axis.Vertical)
                    .Padding(10f).Gap(5f).Enter())
         {
@@ -344,10 +350,10 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
             {
                 using (gui.Node().ExpandWidth().Enter())
                 {
-                    gui.DrawText(camera ? T("Camera") : T("Snapping"), Theme.Text(12), Theme.Ink);
+                    gui.DrawText(camera ? T("Camera") : T("Snapping"), color: Theme.Ink);
                 }
 
-                if (IconButton(gui, Icons.Close, "closeOptions", T("Close options"), width: 18f))
+                if (IconButton(gui, Icons.Close, "closeOptions", T("Close options")))
                 {
                     snapOptions = cameraOptions = false;
                 }
@@ -389,7 +395,7 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
 
     void Check(Gui gui, string label, string id, bool value, Action<bool> change)
     {
-        using (gui.Node(-1, Theme.Scale(24f), "scene/options/" + id).ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.HeaderHeight, "scene/options/" + id).ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Enter())
         {
             var edited = value;
@@ -404,20 +410,20 @@ sealed class SceneToolbar(SceneViewport viewport, Action frameSelected)
 
     void Field(Gui gui, string label, string id, float value, Action<float> change)
     {
-        using (gui.Node(-1, Theme.Scale(24f), "scene/options/" + id).ExpandWidth()
+        using (gui.Node(-1, Theme.HeaderHeight, "scene/options/" + id).ExpandWidth()
                    .Direction(Axis.Horizontal).AlignContentY(0.5f).Enter())
         {
             using (gui.Node().ExpandWidth().Enter())
             {
-                gui.DrawText(label, Theme.Text(11), Theme.InkDim);
+                gui.DrawText(label, Theme.FontSizeSmall, Theme.InkDim);
             }
 
             var text = value.ToString("0.####", CultureInfo.InvariantCulture);
             string edited;
-            using (gui.Node(Theme.Scale(80f), Theme.Scale(22f), "scene/options/value/" + id).Enter())
+            using (gui.Node(Theme.LabelWidth, Theme.RowHeight, "scene/options/value/" + id).Enter())
             {
                 edited = text;
-                gui.TextInput(ref edited, id: "scene/options/input/" + id).Width(Theme.Scale(80f)).Height(Theme.Scale(22f)).Padding(4).AlignContentX(1f);
+                gui.TextInput(ref edited, id: "scene/options/input/" + id).Width(Theme.LabelWidth).Height(Theme.RowHeight).Padding(4).AlignContentX(1f);
             }
 
             if (gui.Pass == Pass.Pass2Render && edited != text

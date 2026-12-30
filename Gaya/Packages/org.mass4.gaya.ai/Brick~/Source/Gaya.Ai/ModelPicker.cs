@@ -52,7 +52,7 @@ sealed class ModelPicker(ChatModel model, Action<string> openLink)
         // Drawn while closed too, so it knows it closed. It writes its own state back over the flag, which would
         // undo a choice made inside it; hence the copy.
         var shown = open;
-        gui.ModalPopup(ref shown, () => Body(gui), T(L("Model")), id: Id + "/popup").Width(Theme.Scale(560f));
+        gui.ModalPopup(ref shown, () => Body(gui), T(L("Model")), id: Id + "/popup").Width(Theme.DialogWidthLarge);
         if (open && !shown)
         {
             Done(gui);
@@ -88,13 +88,13 @@ sealed class ModelPicker(ChatModel model, Action<string> openLink)
             Keys(gui, field, [.. groups.SelectMany(static g => g.Choices)]);
         }
 
-        using (gui.Node(-1, Theme.Scale(380f)).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(8f)).Enter())
+        using (gui.Node(-1, Theme.ListHeight).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap).Enter())
         {
             using (gui.Node(-1, -1, ListId).Expand().Enter())
             {
                 gui.ScrollY();
                 view = gui.CurrentNode.Rect;
-                using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(1f)).Enter())
+                using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.BorderWidth).Enter())
                 {
                     var index = 0;
                     foreach (var group in groups)
@@ -111,11 +111,11 @@ sealed class ModelPicker(ChatModel model, Action<string> openLink)
     // Belongs to the model in use, which a click on another one changes at once.
     void Reasoning(Gui gui)
     {
-        using (gui.Node(Theme.Scale(150f), -1, Id + "/reasoning").ExpandHeight().Direction(Axis.Vertical)
-                   .Gap(Theme.Scale(3f)).Enter())
+        using (gui.Node(Theme.FieldWidth, -1, Id + "/reasoning").ExpandHeight().Direction(Axis.Vertical)
+                   .Gap(Theme.Spacing).Enter())
         {
             gui.ScrollY();
-            using (gui.Node(-1, Theme.Scale(24f)).ExpandWidth().AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, Theme.HeaderHeight).ExpandWidth().AlignContentY(0.5f).Enter())
             {
                 gui.DrawText(T(L("Reasoning")), ChatUi.BodySize, Theme.InkDim, centerInRect: false);
             }
@@ -361,7 +361,7 @@ sealed class ModelPicker(ChatModel model, Action<string> openLink)
 
             if (entry?.Description is { Length: > 0 } description)
             {
-                gui.Tooltip(gui.CurrentNode, description, maxWidth: Theme.Scale(360f),
+                gui.Tooltip(gui.CurrentNode, description, maxWidth: Theme.DialogWidth,
                     id: $"{Id}/tip/{provider.Id}/{key}");
             }
         }
@@ -378,7 +378,7 @@ sealed class ModelPicker(ChatModel model, Action<string> openLink)
         var row = gui.CurrentNode.Rect;
         if (current)
         {
-            gui.DrawBackgroundRect(Theme.AccentFill, Theme.Scale(Theme.RadiusSmall));
+            gui.DrawBackgroundRect(Theme.AccentFill, Theme.RadiusSmall);
         }
 
         if (!highlighted)
@@ -386,7 +386,7 @@ sealed class ModelPicker(ChatModel model, Action<string> openLink)
             return;
         }
 
-        gui.DrawRectBorder(row, Theme.Accent, Theme.Scale(1f), Theme.Scale(Theme.RadiusSmall));
+        gui.DrawRectBorder(row, Theme.Accent, Theme.BorderWidth, Theme.RadiusSmall);
         if (reveal && row.H > 0)
         {
             reveal = false;
@@ -396,8 +396,8 @@ sealed class ModelPicker(ChatModel model, Action<string> openLink)
         }
     }
 
-    static LayoutNode Row(Gui gui, string id) => gui.Node(-1, Theme.Scale(24f), id).ExpandWidth()
-        .Direction(Axis.Horizontal).Gap(Theme.Scale(6f)).Padding(Theme.Scale(4f), 0).AlignContentY(0.5f);
+    static LayoutNode Row(Gui gui, string id) => gui.Node(-1, Theme.HeaderHeight, id).ExpandWidth()
+        .Direction(Axis.Horizontal).Gap(Theme.Gap).Padding(Theme.Spacing, 0).AlignContentY(0.5f);
 
     bool Star(Gui gui, bool favorite, string id) => ChatUi.IconButton(gui,
         favorite ? Icons.Favorited : Icons.Favorite, favorite ? T(L("Unfavorite")) : T(L("Favorite")), id,

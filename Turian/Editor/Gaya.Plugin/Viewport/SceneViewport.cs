@@ -183,7 +183,7 @@ sealed partial class SceneViewport : IDisposable
 
         if (failure is not null)
         {
-            gui.DrawText(Text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            gui.DrawText(Text.T(failure), color: ThemeTokens.Current.Error, centerInRect: false);
             return;
         }
 
@@ -207,7 +207,7 @@ sealed partial class SceneViewport : IDisposable
         {
             log.LogError(ex, "The scene viewport failed to render");
             failure = L("Scene rendering failed — see the log.");
-            gui.DrawText(Text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            gui.DrawText(Text.T(failure), color: ThemeTokens.Current.Error, centerInRect: false);
         }
         // The real model is the preview, so the indicator draws only the border and leaves the picture untinted.
         gui.DrawDropIndicator(drop, style: new DropIndicatorStyle(FillAlpha: 0));
@@ -228,7 +228,7 @@ sealed partial class SceneViewport : IDisposable
             ? $"{Gizmo.RotationDegrees:0.#}°" : string.Empty;
         using (gui.Node(120f, 24f, "scene/rotationFeedback").Absolute(12f, 12f).Enter())
         {
-            gui.DrawText(text, ThemeTokens.Current.Text(13), ThemeTokens.Current.Ink, centerInRect: false);
+            gui.DrawText(text, ThemeTokens.Current.FontSizeLarge, ThemeTokens.Current.Ink, centerInRect: false);
         }
 
         var pointer = gui.Input.MousePosition;
@@ -237,7 +237,7 @@ sealed partial class SceneViewport : IDisposable
         {
             if (showGizmoCursor)
             {
-                gui.ThemedIcon(Icons.SceneMove, ThemeTokens.Current.Text(18));
+                gui.ThemedIcon(Icons.SceneMove, ThemeTokens.Current.FontSizeDisplay);
             }
         }
     }

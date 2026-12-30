@@ -118,12 +118,12 @@ sealed class ProblemDetails(OpenTextDocuments? documents, TextEditorPreferences 
 
         var theme = ThemeTokens.Current;
         var problem = selected.Problem;
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap))
-                   .Padding(theme.Scale(theme.Gap), 0f).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Gap)
+                   .Padding(theme.Gap, 0f).Enter())
         {
-            gui.DrawText(problem.Message, theme.Text(12f), theme.Ink, wrapWidth: TextLayoutOptions.FillWidth, centerInRect: false);
+            gui.DrawText(problem.Message, color: theme.Ink, wrapWidth: TextLayoutOptions.FillWidth, centerInRect: false);
             gui.DrawText(string.Create(CultureInfo.InvariantCulture,
-                    $"{problem.Code}  {selected.Label}({problem.Line},{problem.Column})").Trim(), theme.Text(11f),
+                    $"{problem.Code}  {selected.Label}({problem.Line},{problem.Column})").Trim(), theme.FontSizeSmall,
                 theme.InkDim, centerInRect: false);
             using (gui.Node(-1, -1, ProblemsPanel.PanelId + "/code").Expand().Enter())
             {

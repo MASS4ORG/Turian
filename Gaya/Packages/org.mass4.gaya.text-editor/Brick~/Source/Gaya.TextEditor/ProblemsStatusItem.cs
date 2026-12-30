@@ -67,7 +67,7 @@ public sealed class ProblemsStatusItem(ProblemsModel model, IShellHost shell) : 
     static void Count(Gui gui, string icon, int count, Color color)
     {
         var theme = ThemeTokens.Current;
-        _ = gui.StyledIcon(icon, theme.Scale(14f));
-        _ = gui.DrawText(count.ToString(CultureInfo.CurrentCulture), theme.Text(12), color);
+        _ = gui.StyledIcon(icon, theme.FontSizeLarge);
+        _ = gui.DrawText(count.ToString(CultureInfo.CurrentCulture), color: color);
     }
 }

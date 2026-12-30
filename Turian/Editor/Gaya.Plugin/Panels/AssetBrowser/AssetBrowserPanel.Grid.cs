@@ -76,8 +76,9 @@ sealed partial class AssetBrowserPanel
             queryDirty = false;
         }
         previewSize = ThemeTokens.Current.Scale(Math.Clamp(browserSettings.GridZoom, 32, 256));
-        cellWidth = previewSize + ThemeTokens.Current.Scale(24);
-        cellHeight = previewSize + ThemeTokens.Current.Scale(AssetQuery.IsActive(frameFilter) ? 56 : 36);
+        cellWidth = previewSize + ThemeTokens.Current.HeaderHeight;
+        cellHeight = previewSize
+            + ThemeTokens.Current.RowHeight * (AssetQuery.IsActive(frameFilter) ? 3f : 2f);
         gridWindow = AssetGridLayout.Calculate(gridEntries.Count, gridWidth, cellWidth, cellHeight,
             gridReset ? 0 : gridScroll, gridHeight);
     }
@@ -153,10 +154,10 @@ sealed partial class AssetBrowserPanel
             TileLabel(gui, entry);
             if (AssetQuery.IsActive(frameFilter))
             {
-                using (gui.Node(-1, theme.Scale(16)).ExpandWidth().Enter())
+                using (gui.Node(-1, theme.RowHeight).ExpandWidth().Enter())
                 {
                     gui.ClipContent();
-                    gui.DrawText(Path.GetRelativePath(favoritesProject!, entry.ParentPath!), theme.Text(9), theme.InkDim);
+                    gui.DrawText(Path.GetRelativePath(favoritesProject!, entry.ParentPath!), theme.FontSizeTiny, theme.InkDim);
                 }
             }
 
@@ -198,7 +199,7 @@ sealed partial class AssetBrowserPanel
 
     void TileLabel(Gui gui, AssetEntry entry)
     {
-        using (gui.Node(-1, ThemeTokens.Current.Scale(24), "assets/label/" + entry.AbsolutePath)
+        using (gui.Node(-1, ThemeTokens.Current.HeaderHeight, "assets/label/" + entry.AbsolutePath)
                    .ExpandWidth().AlignContentX(0.5f).Enter())
         {
             if (state.EditingId == entry.AbsolutePath)
@@ -209,8 +210,8 @@ sealed partial class AssetBrowserPanel
             {
                 gui.ClipContent();
                 gui.DrawText((favorites!.Paths.Contains(entry.AbsolutePath) ? "★ " : "") + DisplayName(entry.AbsolutePath),
-                    ThemeTokens.Current.Text(11), ThemeTokens.Current.Ink,
-                    wrapWidth: previewSize >= ThemeTokens.Current.Scale(96) ? cellWidth - 8 : 0, clip: true);
+                    ThemeTokens.Current.FontSizeSmall, ThemeTokens.Current.Ink,
+                    wrapWidth: previewSize >= ThemeTokens.Current.LabelWidth ? cellWidth - 8 : 0, clip: true);
             }
         }
     }
@@ -219,7 +220,7 @@ sealed partial class AssetBrowserPanel
     {
         var editingText = state.EditingText;
         gui.TextInput(ref editingText, id: "assets/rename/" + entry.AbsolutePath,
-            grabFocus: renameFocusRequested).ExpandWidth().Height(ThemeTokens.Current.Scale(22));
+            grabFocus: renameFocusRequested).ExpandWidth().Height(ThemeTokens.Current.RowHeight);
         state.EditingText = editingText;
         if (gui.Pass != Pass.Pass2Render)
         {

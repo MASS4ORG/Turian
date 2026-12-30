@@ -7,8 +7,6 @@ namespace Gaya.Host;
 /// <param name="localization">Translates the place names the dialog lists; null keeps English.</param>
 public sealed class FileDialogService(IShellLocalization? localization = null) : IFileDialogService, IChromeItem
 {
-    const float DialogWidth = 840f;
-    const float DialogHeight = 460f;
 
     readonly FileDialogState state = new();
 
@@ -29,6 +27,6 @@ public sealed class FileDialogService(IShellLocalization? localization = null) :
         ArgumentNullException.ThrowIfNull(gui);
 
         var theme = ThemeTokens.Current;
-        gui.FileDialog(state).Width(theme.Scale(DialogWidth)).Height(theme.Scale(DialogHeight));
+        gui.FileDialog(state).Width(theme.DialogWidthLarge * 1.5f).Height(theme.ListHeight * 1.5f);
     }
 }

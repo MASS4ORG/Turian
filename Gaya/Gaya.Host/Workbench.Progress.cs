@@ -35,21 +35,21 @@ public sealed partial class Workbench
     void ProgressCard(Gui gui, UiBlockerProgress progress)
     {
         var t = Theme;
-        var width = Math.Max(1, Math.Min(t.Scale(520), gui.ScreenRect.W - t.Scale(32)));
+        var width = Math.Max(1, Math.Min(t.DialogWidth, gui.ScreenRect.W - (t.Gap * 4f)));
         using (gui.Node(width, -1, "__uiBlocker/card").Direction(Axis.Vertical)
-                   .Padding(t.Scale(24)).Gap(t.Scale(14)).Enter())
+                   .Padding(t.Padding * 4f).Gap(t.Gap * 2f).Enter())
         {
-            gui.DrawBackgroundRect(t.Panel, t.Scale(8));
-            gui.DrawRectBorder(gui.CurrentNode.Rect, t.Border, 1, t.Scale(8));
-            gui.DrawText(T(progress.Title), t.Text(18), t.Ink, centerInRect: false);
+            gui.DrawBackgroundRect(t.Panel, t.Radius * 2f);
+            gui.DrawRectBorder(gui.CurrentNode.Rect, t.Border, 1, t.Radius * 2f);
+            gui.DrawText(T(progress.Title), t.FontSizeDisplay, t.Ink, centerInRect: false);
             if (progress.Detail.Length > 0)
             {
-                gui.DrawText(progress.Detail, t.Text(12), t.InkDim, centerInRect: false);
+                gui.DrawText(progress.Detail, color: t.InkDim, centerInRect: false);
             }
 
-            using (gui.Node(-1, t.Scale(6), "__uiBlocker/progress").ExpandWidth().Enter())
+            using (gui.Node(-1, t.Gap, "__uiBlocker/progress").ExpandWidth().Enter())
             {
-                gui.ProgressBar(progress.Fraction).ExpandWidth().Height(t.Scale(6));
+                gui.ProgressBar(progress.Fraction).ExpandWidth().Height(t.Gap);
             }
 
             ProgressSummary(gui, progress);
@@ -63,10 +63,10 @@ public sealed partial class Workbench
     void CancelButton(Gui gui, Action cancel)
     {
         var t = Theme;
-        using (gui.Node(-1, t.Scale(28), "__uiBlocker/actions").ExpandWidth().Direction(Axis.Horizontal).Enter())
+        using (gui.Node(-1, t.MenuHeight, "__uiBlocker/actions").ExpandWidth().Direction(Axis.Horizontal).Enter())
         {
             gui.Node().ExpandWidth();
-            if (gui.Button(T("Cancel"), id: "__uiBlocker/cancel").Width(t.Scale(88)).Height(t.Scale(28)).Clicked)
+            if (gui.Button(T("Cancel"), id: "__uiBlocker/cancel").Width(t.LabelWidth).Height(t.MenuHeight).Clicked)
             {
                 cancel();
             }
@@ -78,7 +78,7 @@ public sealed partial class Workbench
         var t = Theme;
         using (gui.Node(-1, -1, "__uiBlocker/summary").ExpandWidth().Direction(Axis.Horizontal).Enter())
         {
-            gui.DrawText($"{progress.Elapsed.TotalSeconds:0}s", t.Text(11), t.InkDim, centerInRect: false);
+            gui.DrawText($"{progress.Elapsed.TotalSeconds:0}s", t.FontSizeSmall, t.InkDim, centerInRect: false);
             gui.Node().ExpandWidth();
             var counter = progress.Counter;
             if (progress.Fraction is { } fraction)
@@ -88,7 +88,7 @@ public sealed partial class Workbench
 
             if (counter.Length > 0)
             {
-                gui.DrawText(counter, t.Text(11), t.InkDim, centerInRect: false);
+                gui.DrawText(counter, t.FontSizeSmall, t.InkDim, centerInRect: false);
             }
         }
     }

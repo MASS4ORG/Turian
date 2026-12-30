@@ -2,7 +2,6 @@ namespace Gaya.Plugin.Turian;
 
 sealed partial class InspectorPanel
 {
-    const float headerMenuWidth = 200f;
 
     bool headerMenuOpen;
     Vector2 headerMenuPosition;
@@ -18,18 +17,18 @@ sealed partial class InspectorPanel
         {
             HeaderLockButton(gui, theme, panelId);
             headerMenuOpen |= TabMenu.Button(gui, $"{panelId}/settings",
-                new Vector2(theme.Scale(headerMenuWidth), theme.Scale(theme.RowHeight + 32f)), ref headerMenuPosition);
+                new Vector2(theme.FieldWidth, theme.RowHeight + theme.RowHeight * 2f), ref headerMenuPosition);
         }
 
         gui.Popup(ref headerMenuOpen,
             () => HeaderPreferences(gui, settings, context.Services.GetRequiredService<IEditorSettings>()),
             title: T("Inspector"), position: headerMenuPosition)
-            .Width(theme.Scale(headerMenuWidth)).Height(theme.Scale(theme.RowHeight + 8f) + gui.ControlStyle.FieldHeight - 2f);
+            .Width(theme.FieldWidth).Height(theme.RowHeight + theme.Gap + gui.ControlStyle.FieldHeight - 2f);
     }
 
     void HeaderLockButton(Gui gui, ThemeTokens theme, string panelId)
     {
-        using (gui.Node(theme.Scale(theme.HeaderHeight), -1, $"{panelId}/lock")
+        using (gui.Node(theme.HeaderHeight, -1, $"{panelId}/lock")
                    .ExpandHeight().AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -40,7 +39,7 @@ sealed partial class InspectorPanel
                 gui.DrawBackgroundRect(theme.Hover);
             }
 
-            gui.ThemedIcon(Locked ? Icons.Lock : Icons.Unlock, theme.Text(13), Locked || hot ? 1f : 0.7f,
+            gui.ThemedIcon(Locked ? Icons.Lock : Icons.Unlock, theme.FontSizeLarge, Locked || hot ? 1f : 0.7f,
                 Locked ? theme.Accent : null);
 
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())
@@ -55,7 +54,7 @@ sealed partial class InspectorPanel
         var theme = ThemeTokens.Current;
         var value = settings.AutoExpandComponents;
 
-        using (gui.Node(-1, theme.Scale(theme.RowHeight), "inspector/preferences").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, theme.RowHeight, "inspector/preferences").ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Enter())
         {
             gui.Checkbox(ref value, T("Auto-Expand Components"));

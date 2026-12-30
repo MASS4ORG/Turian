@@ -44,8 +44,8 @@ sealed partial class SceneTreePanel
         var style = ExcaliburStyles.DroppableArea(gui);
         if (drop.IsAccepted && dragged is not null && destination.Index.HasValue)
         {
-            var inset = ThemeTokens.Current.Scale(4f);
-            var height = ThemeTokens.Current.Scale(2f);
+            var inset = ThemeTokens.Current.Spacing;
+            var height = ThemeTokens.Current.FocusRingWidth;
             var x = Math.Max(rect.X + inset, row.Children[0].InnerRect.X);
             if (ReferenceEquals(destination.Parent, target))
             {

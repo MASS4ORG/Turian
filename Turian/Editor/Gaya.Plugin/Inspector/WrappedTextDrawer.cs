@@ -19,16 +19,16 @@ sealed class WrappedTextDrawer : IPropertyDrawer
     public void Draw(Gui gui, FormField field, string id, FormRenderContext context)
     {
         var theme = ThemeTokens.Current;
-        var row = theme.Scale(theme.RowHeight);
+        var row = theme.RowHeight;
         using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Horizontal).Gap(6f).Enter())
         {
-            using (gui.Node(theme.Scale(96f), row, $"{id}/label").AlignContentY(0.5f).Enter())
+            using (gui.Node(theme.LabelWidth, row, $"{id}/label").AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(field.Label, theme.Text(12), theme.Ink, centerInRect: false);
+                gui.DrawText(field.Label, color: theme.Ink, centerInRect: false);
             }
 
             // Padding centres a single line on the row like the other fields; longer text grows the row downward.
-            var padding = Math.Max(0f, (row - theme.Text(12) * 1.35f) / 2f);
+            var padding = Math.Max(0f, (row - theme.FontSize * 1.35f) / 2f);
             using (gui.Node(-1, -1, $"{id}/editor").ExpandWidth().Padding(padding, 0f, padding, 0f).Enter())
             {
                 _ = DrawValue(gui, field, id, context);
@@ -41,7 +41,7 @@ sealed class WrappedTextDrawer : IPropertyDrawer
     {
         var theme = ThemeTokens.Current;
         var text = field.HasMixedValue ? "—" : field.GetValue() as string ?? "—";
-        _ = gui.DrawText(text, selectable: true, theme.Text(12), theme.InkDim, wrapWidth: TextLayoutOptions.FillWidth,
+        _ = gui.DrawText(text, selectable: true, color: theme.InkDim, wrapWidth: TextLayoutOptions.FillWidth,
             centerInRect: false).ExpandWidth();
         return true;
     }

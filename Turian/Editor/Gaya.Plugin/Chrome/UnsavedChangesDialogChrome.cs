@@ -6,9 +6,6 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed class UnsavedChangesDialogChrome(StudioLocalization localization) : IChromeItem
 {
-    const float dialogWidth = 440f;
-    const float bodyHeight = 72f;
-    const float buttonWidth = 110f;
 
     static ThemeTokens Theme => ThemeTokens.Current;
 
@@ -39,7 +36,7 @@ sealed class UnsavedChangesDialogChrome(StudioLocalization localization) : IChro
         ArgumentNullException.ThrowIfNull(gui);
 
         gui.Dialog(ref isOpen, localization.T("Unsaved Changes"), () => Body(gui), () => Footer(gui))
-            .Width(Theme.Scale(dialogWidth)).Height(Theme.Scale(bodyHeight) + gui.ControlStyle.FieldHeight * 2.5f + 4f);
+            .Width(Theme.DialogWidth).Height(Theme.RowHeight * 4f + gui.ControlStyle.FieldHeight * 2.5f + 4f);
 
         if (!isOpen)
         {
@@ -59,25 +56,25 @@ sealed class UnsavedChangesDialogChrome(StudioLocalization localization) : IChro
     {
         using (gui.Node().Expand().AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(message, Theme.Text(13f), Theme.Ink, centerInRect: false);
+            gui.DrawText(message, Theme.FontSizeLarge, Theme.Ink, centerInRect: false);
         }
     }
 
     void Footer(Gui gui)
     {
-        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(8f)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap).Enter())
         {
-            if (gui.Button(localization.T("Save")).Width(Theme.Scale(buttonWidth)).Height(Theme.Scale(28f)).Clicked)
+            if (gui.Button(localization.T("Save")).Clicked)
             {
                 Decide(UnsavedChanges.Save);
             }
 
-            if (gui.Button(localization.T("Don't Save")).Width(Theme.Scale(buttonWidth)).Height(Theme.Scale(28f)).Clicked)
+            if (gui.Button(localization.T("Don't Save")).Clicked)
             {
                 Decide(UnsavedChanges.Discard);
             }
 
-            if (gui.Button(localization.T("Cancel")).Width(Theme.Scale(buttonWidth)).Height(Theme.Scale(28f)).Clicked)
+            if (gui.Button(localization.T("Cancel")).Clicked)
             {
                 isOpen = false;
             }

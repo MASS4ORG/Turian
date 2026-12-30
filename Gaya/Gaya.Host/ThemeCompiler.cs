@@ -40,6 +40,11 @@ public static class ThemeCompiler
 
         var reader = new Reader(colors, lengths, problems);
         var d = ThemeTokens.Default;
+        var zoom = lengths.GetValueOrDefault("zoom", d.Zoom);
+        var fontSize = reader.Length("font-size", d.FontSize);
+        // The other font sizes keep their proportion to the body size, which the user's setting overrides.
+        float Font(string name, float fallback) => reader.Length(name, fallback) * fontSize / d.FontSize;
+        float Metric(string name, float fallback) => reader.Length(name, fallback) * zoom;
         return new ThemeTokens
         {
             Id = info.Id,
@@ -81,21 +86,32 @@ public static class ThemeCompiler
             LogError = reader.Color("log-error", d.LogError),
             Ansi = [.. Enumerable.Range(0, 16).Select(i => reader.Color($"ansi-{i}", Color.Empty))],
             Statuses = Enum.GetValues<StatusKind>().ToDictionary(kind => kind, reader.Status),
-            FontSize = reader.Length("font-size", d.FontSize),
-            FontSizeSmall = reader.Length("font-size-small", d.FontSizeSmall),
-            FontSizeLarge = reader.Length("font-size-large", d.FontSizeLarge),
-            FontSizeTitle = reader.Length("font-size-title", d.FontSizeTitle),
-            MenuHeight = reader.Length("menu-height", d.MenuHeight),
-            StatusHeight = reader.Length("status-height", d.StatusHeight),
-            HeaderHeight = reader.Length("header-height", d.HeaderHeight),
-            RowHeight = reader.Length("row-height", d.RowHeight),
-            Gap = reader.Length("gap", d.Gap),
-            Padding = reader.Length("padding", d.Padding),
-            Spacing = reader.Length("spacing", d.Spacing),
-            Radius = reader.Length("radius", d.Radius),
-            RadiusSmall = reader.Length("radius-small", d.RadiusSmall),
-            BorderWidth = reader.Length("border-width", d.BorderWidth),
-            FocusRingWidth = reader.Length("focus-ring-width", d.FocusRingWidth),
+            Zoom = zoom,
+            FontSize = fontSize,
+            FontSizeTiny = Font("font-size-tiny", d.FontSizeTiny),
+            FontSizeSmall = Font("font-size-small", d.FontSizeSmall),
+            FontSizeLarge = Font("font-size-large", d.FontSizeLarge),
+            FontSizeSubtitle = Font("font-size-subtitle", d.FontSizeSubtitle),
+            FontSizeTitle = Font("font-size-title", d.FontSizeTitle),
+            FontSizeDisplay = Font("font-size-display", d.FontSizeDisplay),
+            MenuHeight = Metric("menu-height", d.MenuHeight),
+            StatusHeight = Metric("status-height", d.StatusHeight),
+            HeaderHeight = Metric("header-height", d.HeaderHeight),
+            RowHeight = Metric("row-height", d.RowHeight),
+            MenuWidth = Metric("menu-width", d.MenuWidth),
+            DialogWidth = Metric("dialog-width", d.DialogWidth),
+            DialogWidthLarge = Metric("dialog-width-large", d.DialogWidthLarge),
+            ListHeight = Metric("list-height", d.ListHeight),
+            LabelWidth = Metric("label-width", d.LabelWidth),
+            FieldWidth = Metric("field-width", d.FieldWidth),
+            FieldHeight = Metric("field-height", d.FieldHeight),
+            Gap = Metric("gap", d.Gap),
+            Padding = Metric("padding", d.Padding),
+            Spacing = Metric("spacing", d.Spacing),
+            Radius = Metric("radius", d.Radius),
+            RadiusSmall = Metric("radius-small", d.RadiusSmall),
+            BorderWidth = Metric("border-width", d.BorderWidth),
+            FocusRingWidth = Metric("focus-ring-width", d.FocusRingWidth),
             Colors = colors,
             Lengths = lengths,
             Values = values,

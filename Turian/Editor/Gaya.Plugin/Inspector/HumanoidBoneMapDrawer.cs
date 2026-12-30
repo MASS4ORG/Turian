@@ -40,11 +40,11 @@ sealed class HumanoidBoneMapDrawer(Func<object, SkeletonAsset?> skeletonOf, Stud
     {
         using var column = gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(2f).Enter();
         var theme = ThemeTokens.Current;
-        gui.DrawText(text.T("Bone Map"), theme.Text(12), theme.Ink, centerInRect: false);
+        gui.DrawText(text.T("Bone Map"), color: theme.Ink, centerInRect: false);
         var settings = (ModelImportSettings)field.Target;
         if (field.HasMixedValue || skeletonOf(settings) is not { } skeleton)
         {
-            gui.DrawText(text.T("Select one imported model with a skeleton to map its bones."), theme.Text(11),
+            gui.DrawText(text.T("Select one imported model with a skeleton to map its bones."), theme.FontSizeSmall,
                 theme.InkDim, centerInRect: false);
             return;
         }
@@ -54,7 +54,7 @@ sealed class HumanoidBoneMapDrawer(Func<object, SkeletonAsset?> skeletonOf, Stud
         gui.DrawText(whole
                 ? text.T("This model is a whole humanoid.")
                 : text.T("Not a humanoid: required body parts are missing."),
-            theme.Text(11), whole ? theme.InkDim : theme.Warning, centerInRect: false);
+            theme.FontSizeSmall, whole ? theme.InkDim : theme.Warning, centerInRect: false);
         for (var group = 0; group < groups.Length; group++)
         {
             if (DrawGroup(gui, group, id))
@@ -84,12 +84,12 @@ sealed class HumanoidBoneMapDrawer(Func<object, SkeletonAsset?> skeletonOf, Stud
         var theme = ThemeTokens.Current;
         var folds = group >= firstFingerGroup;
         var open = !folds || openFingers.Contains(group);
-        using (gui.Node(-1, theme.Scale(theme.RowHeight), $"{id}/group{group}").ExpandWidth()
+        using (gui.Node(-1, theme.RowHeight, $"{id}/group{group}").ExpandWidth()
                    .Direction(Axis.Horizontal).Gap(4f).AlignContentY(0.5f).Enter())
         {
             if (folds)
             {
-                using (gui.Node(theme.Scale(10f), theme.Scale(theme.RowHeight), $"{id}/group{group}/arrow").Enter())
+                using (gui.Node(theme.Gap * 2f, theme.RowHeight, $"{id}/group{group}/arrow").Enter())
                 {
                     FormControls.FoldArrow(gui, open);
                 }
@@ -100,7 +100,7 @@ sealed class HumanoidBoneMapDrawer(Func<object, SkeletonAsset?> skeletonOf, Stud
                 }
             }
 
-            gui.DrawText(Title(group), theme.Text(11), theme.InkDim, centerInRect: false);
+            gui.DrawText(Title(group), theme.FontSizeSmall, theme.InkDim, centerInRect: false);
         }
 
         return open;
@@ -129,7 +129,7 @@ sealed class HumanoidBoneMapDrawer(Func<object, SkeletonAsset?> skeletonOf, Stud
 
         var theme = ThemeTokens.Current;
         gui.Dropdown([.. labels], ref next, enabled: !field.IsReadOnly, id: $"{id}/node")
-            .ExpandWidth().Height(theme.Scale(theme.RowHeight));
+            .ExpandWidth().Height(theme.RowHeight);
         if (gui.Pass == Pass.Pass1Build)
         {
             frameSelections[id] = next;

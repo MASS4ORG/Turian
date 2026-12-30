@@ -29,8 +29,8 @@ public sealed class DebugConsolePanel(DebugController controller) : IPanel
     public void Render(Gui gui)
     {
         ArgumentNullException.ThrowIfNull(gui);
-        var size = Theme.Text(12f);
-        var rowHeight = Theme.Scale(size * 1.3f);
+        var size = Theme.FontSize;
+        var rowHeight = size * 1.3f;
         if (gui.Pass == Pass.Pass1Build && shownVersion != controller.Version)
         {
             shownVersion = controller.Version;
@@ -87,7 +87,7 @@ public sealed class DebugConsolePanel(DebugController controller) : IPanel
         var state = gui.GetScrollState(ScrollId);
         var height = state?.ViewportSize.Y ?? 0f;
         var offset = followTail ? MathF.Max(0f, lines.Count * rowHeight - height) : state?.ScrollOffset.Y ?? 0f;
-        var visible = MathF.Max(height, Theme.Scale(200f));
+        var visible = MathF.Max(height, Theme.FieldWidth);
         first = Math.Clamp((int)(offset / rowHeight) - 3, 0, lines.Count);
         end = Math.Clamp((int)((offset + visible) / rowHeight) + 4, first, lines.Count);
     }

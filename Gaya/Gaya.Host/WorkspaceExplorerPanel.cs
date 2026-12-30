@@ -36,7 +36,7 @@ public sealed class WorkspaceExplorerPanel(WorkspaceExplorerModel model, ISource
 
         if (openingError is { } message)
         {
-            gui.DrawText(message, ThemeTokens.Current.Text(12f), ThemeTokens.Current.Error);
+            gui.DrawText(message, color: ThemeTokens.Current.Error);
         }
         gui.TreeView(state, rows, OnClick, id: PanelId + "/tree");
         gui.ContextMenu(ref menuOpen, menu => menu.Item(L("Open Terminal Here"),

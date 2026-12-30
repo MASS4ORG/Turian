@@ -19,7 +19,7 @@ sealed class GitHistoryList(GitModel model, GitDiffTabs tabs, IShellLocalization
     readonly HashSet<string> requested = new(StringComparer.Ordinal);
     IReadOnlyList<TreeItem> commits = [];
     IReadOnlyList<TreeViewColumn> columns = [];
-    float columnsScale;
+    ThemeTokens? columnsTheme;
     string? requestedFor;
     int builtVersion = -1;
 
@@ -41,10 +41,10 @@ sealed class GitHistoryList(GitModel model, GitDiffTabs tabs, IShellLocalization
         if (view.Path is { } path)
         {
             using (gui.Node(-1, -1, Id + "/file").ExpandWidth().Direction(Axis.Horizontal).Wrap(0)
-                       .Gap(Theme.Scale(Theme.Gap)).AlignContentY(0.5f).Enter())
+                       .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(string.Format(CultureInfo.CurrentCulture, T(L("History of {0}")), path), Theme.Text(12f),
-                    Theme.InkDim, centerInRect: false);
+                gui.DrawText(string.Format(CultureInfo.CurrentCulture, T(L("History of {0}")), path),
+                    color: Theme.InkDim, centerInRect: false);
                 if (gui.Button(T(L("Show All Commits")), id: Id + "/all"))
                 {
                     _ = model.ShowHistoryOfAsync(null);
@@ -54,7 +54,7 @@ sealed class GitHistoryList(GitModel model, GitDiffTabs tabs, IShellLocalization
 
         if (view.Error is { } error)
         {
-            gui.DrawText(error, Theme.Text(12f), Theme.Error, centerInRect: false);
+            gui.DrawText(error, color: Theme.Error, centerInRect: false);
         }
 
         using (gui.Node(-1, -1, Id + "/list").Expand().Enter())
@@ -75,9 +75,9 @@ sealed class GitHistoryList(GitModel model, GitDiffTabs tabs, IShellLocalization
 
     void Prepare(GitState state, GitPanelSnapshot snapshot)
     {
-        if (columns.Count == 0 || MathF.Abs(columnsScale - Theme.Scale(1f)) > 0.001f)
+        if (columns.Count == 0 || !ReferenceEquals(columnsTheme, Theme))
         {
-            columnsScale = Theme.Scale(1f);
+            columnsTheme = Theme;
             columns = [GitPanelParts.LinesColumn(static item => (item.Tag as FileRow)?.File.Lines)];
         }
 

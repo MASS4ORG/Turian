@@ -146,7 +146,7 @@ public sealed class AssemblySlotManager
         LoadedAssemblyPath = null;
         LoadedAssembly = null;
         UserAssemblies = [];
-        logger.LogInformation("Assembly unloaded");
+        logger.LogDebug("Assembly unloaded");
     }
 
     /// <summary>Returns all assemblies currently loaded in the active context.</summary>

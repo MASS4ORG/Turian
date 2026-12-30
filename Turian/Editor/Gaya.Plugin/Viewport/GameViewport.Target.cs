@@ -8,7 +8,6 @@ namespace Gaya.Plugin.Turian;
 sealed partial class GameViewport
 {
     // Gap between the panel edge and the display, in logical pixels, that the device bezel occupies.
-    const float BezelMargin = 6f;
 
     readonly GameViewSettings? gameView;
     readonly GameViewPresetCatalog? presets;
@@ -56,7 +55,7 @@ sealed partial class GameViewport
         var rect = gui.CurrentNode.Rect;
         viewPreset = presets?.Find(gameView?.PresetId) ?? GameViewPresets.Find(gameView?.PresetId);
         drawsBezel = gameView is { ShowDeviceFrame: true } && viewPreset.Kind == GameViewPresetKind.Device;
-        var margin = drawsBezel ? ThemeTokens.Current.Scale(BezelMargin) : 0f;
+        var margin = drawsBezel ? ThemeTokens.Current.Gap : 0f;
         viewFrame = Fit(gameView, new Vector2(rect.W, rect.H), margin, viewPreset);
 
         if (processPlay?.IsActive == true)
@@ -106,7 +105,7 @@ sealed partial class GameViewport
         var (radius, cutout, cutoutRadius) = GameDeviceScreenDrawing.Geometry(viewFrame, display, drawsBezel);
         if (drawsBezel)
         {
-            var margin = theme.Scale(BezelMargin);
+            var margin = theme.Gap;
             var bezel = new Rect(display.X - margin, display.Y - margin, display.W + 2f * margin,
                 display.H + 2f * margin);
             gui.DrawRect(bezel, theme.Background, radius + margin);

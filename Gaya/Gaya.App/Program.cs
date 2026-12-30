@@ -64,7 +64,7 @@ if (options is ["--script", _, ..])
     return player.Play(script, scriptGui, workbench.Render, textFont) ? 0 : 1;
 }
 
-logger.LogInformation("Gaya starting");
+logger.LogDebug("Gaya starting");
 
 // The workbench installs the theme's style sheets into the Gui every frame they change.
 var gui = new Gui();

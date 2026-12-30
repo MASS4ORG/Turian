@@ -162,21 +162,21 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
             gui.StyleSheets.Add(sheet);
         }
         gui.StyleSheets.Add(StyleSheet.Parse(FormattableString.Invariant($$"""
-            appbar { height = {{Math.Max(24f, theme.Scale(theme.MenuHeight))}}; }
-            tabstrip { height = {{theme.Scale(theme.HeaderHeight)}}; font-size = {{theme.Text(theme.FontSize)}}; }
-            dock-icon { width = {{theme.Scale(12)}}; }
+            appbar { height = {{Math.Max(24f, theme.MenuHeight)}}; }
+            tabstrip { height = {{theme.HeaderHeight}}; font-size = {{theme.FontSize}}; }
+            dock-icon { width = {{theme.Gap * 2f}}; }
             splitter.dock.horizontal { width = {{theme.Gap}}; }
             splitter.dock.vertical { height = {{theme.Gap}}; }
             // Guinevere's look sheets fix these sizes in points, so the Appearance text size is applied here.
             treeview, label, slider, table, color-channel > label, button.color-mode
             {
-                font-size = {{theme.Text(theme.FontSize)}};
+                font-size = {{theme.FontSize}};
             }
-            tree-row { height = {{theme.Scale(theme.RowHeight)}}; indent = {{theme.Scale(14)}}; }
+            tree-row { height = {{theme.RowHeight}}; indent = {{theme.Gap * 2f}}; }
             tree-row, tree-name { justify-content = center; }
-            tree-expander { width = {{theme.Scale(10)}}; }
-            tree-icon { width = {{theme.Scale(12)}}; }
-            button-group.split > button-group-item { padding = 0 {{theme.Scale(8)}}; }
+            tree-expander { width = {{theme.RowHeight / 2f}}; }
+            tree-icon { width = {{theme.Gap * 2f}}; }
+            button-group.split > button-group-item { padding = 0 {{theme.Gap}}; }
             button-group.split > button-group-item.horizontal.last { border-left-width = 1; margin-left = -1; }
             """)));
 
@@ -287,11 +287,11 @@ public sealed partial class Workbench : IPanelAccessor, IDisposable
         var t = Theme;
         SyncStyleSheets(gui);
         gui.CurrentNodeScope.Set([
-            new LayoutNodeScopeTextSize { Value = t.Text(t.FontSize) },
-            ControlStyles.Value<ControlFontSize, float>(t.Text(t.FontSize)),
-            ControlStyles.Value<ControlCompactFontSize, float>(t.Text(t.FontSize)),
-            ControlStyles.Value<ControlFieldHeight, float>(t.Scale(ControlMetrics.FieldHeight)),
-            ControlStyles.Value<ControlCompactHeight, float>(t.Scale(ControlMetrics.CompactHeight)),
+            new LayoutNodeScopeTextSize { Value = t.FontSize },
+            ControlStyles.Value<ControlFontSize, float>(t.FontSize),
+            ControlStyles.Value<ControlCompactFontSize, float>(t.FontSize),
+            ControlStyles.Value<ControlFieldHeight, float>(t.FieldHeight),
+            ControlStyles.Value<ControlCompactHeight, float>(t.HeaderHeight),
         ]);
         gui.DrawRect(gui.ScreenRect, t.Background);
 

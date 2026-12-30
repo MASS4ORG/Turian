@@ -211,7 +211,7 @@ public sealed partial class Workbench
     sealed class BrokenPanel(Func<string> message) : IPanel
     {
         public void Render(Gui gui) =>
-            gui.DrawText(message(), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error);
+            gui.DrawText(message(), color: ThemeTokens.Current.Error);
     }
 
     /// <summary>

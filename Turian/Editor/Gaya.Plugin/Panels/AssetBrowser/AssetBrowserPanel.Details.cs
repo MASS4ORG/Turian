@@ -132,7 +132,7 @@ sealed partial class AssetBrowserPanel
         {
             var editingText = state.EditingText;
             gui.TextInput(ref editingText, id: "assets/details/rename/" + entry.AbsolutePath,
-                grabFocus: renameFocusRequested).ExpandWidth().Height(ThemeTokens.Current.Scale(22));
+                grabFocus: renameFocusRequested).ExpandWidth().Height(ThemeTokens.Current.RowHeight);
             state.EditingText = editingText;
             if (gui.Pass == Pass.Pass2Render)
             {
@@ -153,7 +153,7 @@ sealed partial class AssetBrowserPanel
             return;
         }
 
-        var size = Math.Max(1f, ThemeTokens.Current.Scale(ThemeTokens.Current.RowHeight) - 4f);
+        var size = Math.Max(1f, ThemeTokens.Current.RowHeight - 4f);
         using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(6f).AlignContentY(0.5f)
                    .Enter())
         {
@@ -166,7 +166,7 @@ sealed partial class AssetBrowserPanel
             using (gui.Node().Expand().Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(row.Name, ThemeTokens.Current.Text(11), ThemeTokens.Current.Ink, centerInRect: false);
+                gui.DrawText(row.Name, ThemeTokens.Current.FontSizeSmall, ThemeTokens.Current.Ink, centerInRect: false);
             }
         }
     }

@@ -9,13 +9,13 @@ public sealed partial class BuildInsightsPanel
 
     void Overview(Gui gui)
     {
-        using (gui.Node(-1, -1, "buildInsights/overview").Expand().Direction(Axis.Vertical).Gap(Theme.Scale(8f))
+        using (gui.Node(-1, -1, "buildInsights/overview").Expand().Direction(Axis.Vertical).Gap(Theme.Gap)
                    .Enter())
         {
             gui.ScrollY();
             Tiles(gui);
             using (gui.Node(id: "buildInsights/columns").ExpandWidth().Direction(Axis.Horizontal)
-                       .Gap(Theme.Scale(20f)).Enter())
+                       .Gap(Theme.Gap * 4f).Enter())
             {
                 TypeBars(gui);
                 Largest(gui);
@@ -31,8 +31,8 @@ public sealed partial class BuildInsightsPanel
     void Tiles(Gui gui)
     {
         var savable = issues.Sum(static issue => issue.SavableBytes);
-        using (gui.Node(-1, Theme.Scale(52f), "buildInsights/tiles").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(8f)).Enter())
+        using (gui.Node(-1, Theme.RowHeight * 3f, "buildInsights/tiles").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).Enter())
         {
             Tile(gui, "disk", Bytes(manifest!.Packages.Sum(static p => p.TotalPackagedBytes)), "Packages on disk");
             if (Tile(gui, "assets", report!.Rows.Count.ToString(CultureInfo.InvariantCulture), "Assets"))
@@ -51,8 +51,8 @@ public sealed partial class BuildInsightsPanel
     static bool Tile(Gui gui, string name, string value, string caption)
     {
         var id = $"buildInsights/tile/{name}";
-        using (gui.Node(-1, Theme.Scale(52f), id).ExpandWidth().Direction(Axis.Vertical).Padding(Theme.Scale(8f))
-                   .Gap(Theme.Scale(2f)).Enter())
+        using (gui.Node(-1, Theme.RowHeight * 3f, id).ExpandWidth().Direction(Axis.Vertical).Padding(Theme.Padding)
+                   .Gap(Theme.Spacing / 2f).Enter())
         {
             var interactable = gui.GetInteractable();
             var hot = interactable.OnHover();
@@ -62,15 +62,15 @@ public sealed partial class BuildInsightsPanel
             }
 
             gui.ClipContent();
-            gui.DrawText(value, Theme.Text(17f), Theme.Ink, centerInRect: false);
-            gui.DrawText(caption, Theme.Text(11f), Theme.InkDim, centerInRect: false);
+            gui.DrawText(value, Theme.FontSizeTitle, Theme.Ink, centerInRect: false);
+            gui.DrawText(caption, Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             return gui.Pass == Pass.Pass2Render && hot && interactable.OnClick();
         }
     }
 
     void TypeBars(Gui gui)
     {
-        using (gui.Node(id: "buildInsights/types").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(2f)).Enter())
+        using (gui.Node(id: "buildInsights/types").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing / 2f).Enter())
         {
             Heading(gui, "buildInsights/types/title", "Size by type");
             var types = report!.Rows.GroupBy(static r => r.Type)
@@ -89,7 +89,7 @@ public sealed partial class BuildInsightsPanel
     void PackageBars(Gui gui)
     {
         using (gui.Node(id: "buildInsights/packages-bars").ExpandWidth().Direction(Axis.Vertical)
-                   .Gap(Theme.Scale(2f)).Enter())
+                   .Gap(Theme.Spacing / 2f).Enter())
         {
             Heading(gui, "buildInsights/packages-bars/title", "Packages");
             var max = manifest!.Packages.Max(static p => p.TotalPackagedBytes);
@@ -103,23 +103,23 @@ public sealed partial class BuildInsightsPanel
 
     static bool Bar(Gui gui, string id, string label, long value, long max) => Row(gui, id, () =>
     {
-        Text(gui, $"{id}/label", label, Theme.Ink, width: Theme.Scale(96f));
-        using (gui.Node(-1, Theme.Scale(lineHeight), $"{id}/bar").ExpandWidth().Enter())
+        Text(gui, $"{id}/label", label, Theme.Ink, width: Theme.LabelWidth);
+        using (gui.Node(-1, Theme.RowHeight, $"{id}/bar").ExpandWidth().Enter())
         {
             if (gui.Pass == Pass.Pass2Render && max > 0)
             {
                 var area = gui.CurrentNode.Rect;
-                gui.DrawRect(new Rect(area.X, area.Y + Theme.Scale(5f),
-                    Math.Max(2f, area.W * value / max), area.H - Theme.Scale(10f)), Theme.Accent);
+                gui.DrawRect(new Rect(area.X, area.Y + Theme.Gap,
+                    Math.Max(2f, area.W * value / max), area.H - (Theme.Gap * 2f)), Theme.Accent);
             }
         }
 
-        Text(gui, $"{id}/size", Bytes(value), Theme.InkDim, width: Theme.Scale(64f), right: true);
+        Text(gui, $"{id}/size", Bytes(value), Theme.InkDim, width: Theme.LabelWidth, right: true);
     });
 
     void Largest(Gui gui)
     {
-        using (gui.Node(id: "buildInsights/largest").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(2f))
+        using (gui.Node(id: "buildInsights/largest").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing / 2f)
                    .Enter())
         {
             Heading(gui, "buildInsights/largest/title", "Largest assets");
@@ -129,7 +129,7 @@ public sealed partial class BuildInsightsPanel
                 if (Row(gui, id, () =>
                     {
                         FileName(gui, $"{id}/name", asset.Name, asset.Folder, Theme.Ink);
-                        Text(gui, $"{id}/size", Bytes(asset.Stored), Theme.InkDim, width: Theme.Scale(64f), right: true);
+                        Text(gui, $"{id}/size", Bytes(asset.Stored), Theme.InkDim, width: Theme.LabelWidth, right: true);
                     }))
                 {
                     pending = () => ShowAsset(asset.Key);

@@ -9,8 +9,6 @@ public sealed partial class Workbench
     /// <summary>A maximized panel and the throwaway layout that holds only it.</summary>
     sealed record Maximized(string PanelId, DockLayout Layout);
 
-    /// <summary>The width of the tab-strip maximize button before scaling.</summary>
-    const float MaximizeButtonWidth = 24f;
 
     static readonly string[] TransparentTabs = ["tabs-transparent"];
 
@@ -68,7 +66,7 @@ public sealed partial class Workbench
     void MaximizeButton(Gui gui, string panelId)
     {
         var restoring = frameMaximized?.PanelId == panelId;
-        using (gui.Node(Theme.Scale(MaximizeButtonWidth), -1, $"dock/maximize/{panelId}").ExpandHeight().BlockInput()
+        using (gui.Node(Theme.HeaderHeight, -1, $"dock/maximize/{panelId}").ExpandHeight().BlockInput()
                    .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -78,7 +76,7 @@ public sealed partial class Workbench
                 gui.DrawBackgroundRect(Theme.Hover, 3f);
             }
 
-            gui.Icon(gui.ResolveIcon(restoring ? Icons.Restore : Icons.Maximize), Theme.Text(13f), null,
+            gui.Icon(gui.ResolveIcon(restoring ? Icons.Restore : Icons.Maximize), Theme.FontSizeLarge, null,
                 hot ? 1f : 0.75f);
             gui.Tooltip(gui.CurrentNode, MaximizeLabel(restoring));
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())

@@ -52,7 +52,7 @@ sealed partial class InspectorPanel
             ? Path.GetFileNameWithoutExtension(record.SourceRelativePath)
             : T("Missing Prefab");
 
-        using (gui.Node(-1, Theme.Scale(26f), "inspector/prefab").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.MenuHeight, "inspector/prefab").ExpandWidth().Direction(Axis.Horizontal)
                    .Padding(6, 3).Gap(6f).AlignContentY(0.5f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
@@ -60,8 +60,8 @@ sealed partial class InspectorPanel
                 gui.DrawBackgroundRect(Theme.Panel, 3);
             }
 
-            gui.ThemedIcon(Icons.PrefabInstance, Theme.Text(12));
-            gui.DrawText(name, Theme.Text(12), Theme.Ink, centerInRect: false);
+            gui.ThemedIcon(Icons.PrefabInstance);
+            gui.DrawText(name, color: Theme.Ink, centerInRect: false);
             using (gui.Node().Expand().Enter()) { }
 
             if (TextButton(gui, T("Open"), "inspector/prefab/open", record is not null))

@@ -10,8 +10,8 @@ sealed class PlayToolbarChrome(ICommandDispatcher commands, PlayModeService play
 {
     static ThemeTokens Theme => ThemeTokens.Current;
 
-    static float ButtonSize => Theme.Scale(24f);
-    static float IconSize => Theme.Scale(13f);
+    static float ButtonSize => Theme.HeaderHeight;
+    static float IconSize => Theme.FontSizeLarge;
 
     /// <inheritdoc />
     public void Render(Gui gui)

@@ -7,7 +7,6 @@ sealed record PackageRowDrag(IReadOnlyList<Guid> Files, string? Folder = null);
 
 sealed partial class AssetPackagesPanel
 {
-    const float sizeWidth = 68f;
 
     readonly TreeViewState state = new() { MultiSelect = true, DefaultExpandedDepth = 1 };
     readonly TreeViewState searchState = new() { MultiSelect = true, DefaultExpandedDepth = int.MaxValue };
@@ -39,7 +38,7 @@ sealed partial class AssetPackagesPanel
         var width = gui.CurrentNode.Rect.W;
         if (gui.Pass == Pass.Pass1Build && width > 0f)
         {
-            var wanted = MathF.Round(Math.Clamp(width * 0.23f, Theme.Scale(108f), Theme.Scale(170f)));
+            var wanted = MathF.Round(Math.Clamp(width * 0.23f, Theme.LabelWidth, Theme.FieldWidth));
             if (MathF.Abs(wanted - whyWidth) > 1f)
             {
                 whyWidth = wanted;
@@ -51,7 +50,7 @@ sealed partial class AssetPackagesPanel
         columns ??=
         [
             new TreeViewColumn("why", WhyCell) { Width = whyWidth },
-            new TreeViewColumn("size", SizeCell) { Width = Theme.Scale(sizeWidth) },
+            new TreeViewColumn("size", SizeCell) { Width = Theme.LabelWidth },
         ];
         var active = ActiveState;
         gui.TreeView(active, items, OnClick, DragPayload, CommitRename, OnEmptyClick, AcceptsDrop, OnDrop, columns,
@@ -108,12 +107,12 @@ sealed partial class AssetPackagesPanel
             AssetPackageRowKind.LeftOut => Icons.Hidden,
             _ => fileIcons?.ForFile(row.Name) ?? Icons.AssetFile,
         };
-        return gui => gui.ThemedIcon(id, Theme.Text(11f));
+        return gui => gui.ThemedIcon(id, Theme.FontSizeSmall);
     }
 
     void Header(Gui gui)
     {
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "assetPackages/header").ExpandWidth()
+        using (gui.Node(-1, Theme.RowHeight, "assetPackages/header").ExpandWidth()
                    .Direction(Axis.Horizontal).Padding(8f, 0f).AlignContentY(0.5f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
@@ -123,17 +122,17 @@ sealed partial class AssetPackagesPanel
 
             using (gui.Node().Expand().AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(T("Name"), Theme.Text(11f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(T("Name"), Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             }
 
             using (gui.Node(whyWidth, -1).ExpandHeight().Padding(0f, 0f, 0f, 8f).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(T("Why"), Theme.Text(11f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(T("Why"), Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             }
 
-            using (gui.Node(Theme.Scale(sizeWidth), -1).ExpandHeight().AlignContentY(0.5f).AlignContentX(1f).Enter())
+            using (gui.Node(Theme.LabelWidth, -1).ExpandHeight().AlignContentY(0.5f).AlignContentX(1f).Enter())
             {
-                gui.DrawText(T("Size"), Theme.Text(11f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(T("Size"), Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             }
         }
     }
@@ -160,7 +159,7 @@ sealed partial class AssetPackagesPanel
         };
         using (gui.Node().Expand().Padding(0f, 0f, 0f, 8f).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(value, Theme.Text(11f), row.Why == AssetPackageWhy.Needed ? Theme.Error : Secondary(item),
+            gui.DrawText(value, Theme.FontSizeSmall, row.Why == AssetPackageWhy.Needed ? Theme.Error : Secondary(item),
                 centerInRect: false);
         }
     }
@@ -189,7 +188,7 @@ sealed partial class AssetPackagesPanel
 
         using (gui.Node().Expand().AlignContentY(0.5f).AlignContentX(1f).Enter())
         {
-            gui.DrawText(AssetPackageModel.Size(row.Bytes, row.Estimated), Theme.Text(11f), Secondary(item),
+            gui.DrawText(AssetPackageModel.Size(row.Bytes, row.Estimated), Theme.FontSizeSmall, Secondary(item),
                 centerInRect: false);
         }
     }

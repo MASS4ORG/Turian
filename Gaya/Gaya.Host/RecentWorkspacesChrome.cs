@@ -14,8 +14,8 @@ public sealed class RecentWorkspacesChrome(
     IShellLocalization? localization = null) : IChromeItem
 {
     static ThemeTokens Theme => ThemeTokens.Current;
-    static float RowHeight => Theme.Scale(26);
-    static float MenuWidth => Theme.Scale(340);
+    static float RowHeight => Theme.RowHeight + Theme.Gap;
+    static float MenuWidth => Theme.MenuWidth;
 
     string[] frameFolders = [];
     bool open;
@@ -34,7 +34,7 @@ public sealed class RecentWorkspacesChrome(
 
         var close = false;
         gui.Popup(ref open, () => close = RenderMenu(gui), position: popupPosition)
-            .Width(MenuWidth).Height((frameFolders.Length + 1) * RowHeight + Theme.Scale(22));
+            .Width(MenuWidth).Height((frameFolders.Length + 1) * RowHeight + Theme.RowHeight);
         if (close)
         {
             open = false;
@@ -50,8 +50,8 @@ public sealed class RecentWorkspacesChrome(
                    .Direction(Axis.Horizontal).Padding(8, 0).Gap(6).AlignContentY(0.5f).Enter())
         {
             var anchor = gui.CurrentNode.Rect;
-            gui.DrawText(label, Theme.Text(12), centerInRect: false);
-            gui.Icon(gui.ResolveIcon(Icons.CaretDown), Theme.Text(9), null, 0.7f);
+            gui.DrawText(label, centerInRect: false);
+            gui.Icon(gui.ResolveIcon(Icons.CaretDown), Theme.FontSizeTiny, null, 0.7f);
             if (gui.Pass != Pass.Pass2Render)
             {
                 return;
@@ -84,7 +84,7 @@ public sealed class RecentWorkspacesChrome(
                 close |= RenderFolderRow(gui, folder);
             }
 
-            using (gui.Node(-1, Theme.Scale(6)).ExpandWidth().Enter())
+            using (gui.Node(-1, Theme.Gap).ExpandWidth().Enter())
             {
                 gui.DrawBackgroundRect(Theme.Border);
             }
@@ -92,7 +92,7 @@ public sealed class RecentWorkspacesChrome(
             using (gui.Node(-1, RowHeight, "workspace-switcher/open").ExpandWidth()
                        .Padding(8, 0).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(T(L("Open Folder…")), Theme.Text(12), Theme.Ink, centerInRect: false);
+                gui.DrawText(T(L("Open Folder…")), color: Theme.Ink, centerInRect: false);
                 if (Activated(gui))
                 {
                     commands.Execute(ShellCommands.OpenFolder);
@@ -114,7 +114,7 @@ public sealed class RecentWorkspacesChrome(
             using (gui.Node(-1, RowHeight, $"workspace-switcher/{folder}/open").ExpandWidth()
                        .Direction(Axis.Horizontal).Gap(6).Padding(8, 0).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(WorkspacePaths.TitleOf(folder), Theme.Text(12), Theme.Ink, centerInRect: false);
+                gui.DrawText(WorkspacePaths.TitleOf(folder), color: Theme.Ink, centerInRect: false);
                 if (Activated(gui))
                 {
                     Switch(folder);
@@ -169,7 +169,7 @@ public sealed class RecentWorkspacesChrome(
     {
         using (gui.Node(RowHeight, RowHeight, id).AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
-            gui.Icon(gui.ResolveIcon(icon), Theme.Text(11), null, 0.7f);
+            gui.Icon(gui.ResolveIcon(icon), Theme.FontSizeSmall, null, 0.7f);
             return Activated(gui);
         }
     }

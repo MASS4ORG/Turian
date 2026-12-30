@@ -21,10 +21,10 @@ static class TurianForms
         var theme = ThemeTokens.Current;
         gui.CurrentNodeScope.Set(new ILayoutNodeScopeValue[]
         {
-            ControlStyles.Value<ControlCompactHeight, float>(theme.Scale(theme.RowHeight)),
-            ControlStyles.Value<ControlCompactFontSize, float>(theme.Text(12)),
-            ControlStyles.Value<FormLabelWidth, float>(theme.Scale(96f)),
-            ControlStyles.Value<FormIndent, float>(theme.Scale(12f)),
+            ControlStyles.Value<ControlCompactHeight, float>(theme.RowHeight),
+            ControlStyles.Value<ControlCompactFontSize, float>(theme.FontSize),
+            ControlStyles.Value<FormLabelWidth, float>(theme.LabelWidth),
+            ControlStyles.Value<FormIndent, float>(theme.Gap * 2f),
         });
     }
 

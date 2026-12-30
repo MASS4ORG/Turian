@@ -62,7 +62,7 @@ sealed partial class InspectorPanel
 
     void RenderAddComponent(Gui gui)
     {
-        using (gui.Node(-1, Theme.Scale(26f), "inspector/addComponent").ExpandWidth()
+        using (gui.Node(-1, Theme.MenuHeight, "inspector/addComponent").ExpandWidth()
                    .Padding(24, 3).AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -74,7 +74,7 @@ sealed partial class InspectorPanel
                 addAnchor = gui.CurrentNode.Rect;
             }
 
-            gui.DrawText(T("Add Component"), Theme.Text(12), Theme.Ink);
+            gui.DrawText(T("Add Component"), color: Theme.Ink);
 
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())
             {

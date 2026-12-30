@@ -53,7 +53,7 @@ sealed class LayerDrawer(LayerFilter layers, UndoService? undo = null) : IProper
         gui.MultiDropdown(options, selected, out var result, display: index => labels[index],
             mixed: field.HasMixedValue, isMixed: index => masks.Any(mask => mask.Contains(index) != masks[0].Contains(index)),
             placeholder: "none", enabled: !field.IsReadOnly, id: $"{id}/layer-mask")
-            .ExpandWidth().Height(theme.Scale(theme.RowHeight));
+            .ExpandWidth().Height(theme.RowHeight);
         if (result.Changed)
         {
             InspectorSelectionEdits.ApplyLayerMask(field,
@@ -71,7 +71,7 @@ sealed class LayerDrawer(LayerFilter layers, UndoService? undo = null) : IProper
 
         var next = current;
         gui.Dropdown([.. labels], ref next,
-            placeholder: "—", enabled: enabled, id: $"{id}/layer").ExpandWidth().Height(theme.Scale(theme.RowHeight));
+            placeholder: "—", enabled: enabled, id: $"{id}/layer").ExpandWidth().Height(theme.RowHeight);
         if (gui.Pass == Pass.Pass1Build)
         {
             frameSelections[id] = next;

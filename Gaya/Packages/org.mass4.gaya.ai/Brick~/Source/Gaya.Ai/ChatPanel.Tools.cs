@@ -74,7 +74,7 @@ public sealed partial class ChatPanel
 
     void FileLine(Gui gui, string path, string id)
     {
-        using (gui.Node(-1, Theme.Scale(22f), id).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(6f))
+        using (gui.Node(-1, Theme.RowHeight, id).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap)
                    .AlignContentY(0.5f).Enter())
         {
             using (gui.Node().ExpandWidth().ExpandHeight().AlignContentY(0.5f).Enter())
@@ -108,7 +108,7 @@ public sealed partial class ChatPanel
             gui.ClipContent();
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Scale(Theme.RadiusSmall));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.RadiusSmall);
             }
 
             foreach (var line in lines.Take(MaxDiffRows))
@@ -133,7 +133,7 @@ public sealed partial class ChatPanel
             DiffKind.Removed => ("- ", StatusKind.Deleted),
             _ => ("  ", (StatusKind?)null),
         };
-        using (gui.Node(-1, -1).ExpandWidth().MinHeight(height).Padding(Theme.Scale(6f), 0)
+        using (gui.Node(-1, -1).ExpandWidth().MinHeight(height).Padding(Theme.Padding, 0)
                    .TextWrap(TextWrapMode.WordThenCharacter).AlignContentY(0.5f).Enter())
         {
             if (kind is { } tint && gui.Pass == Pass.Pass2Render)
@@ -151,12 +151,12 @@ public sealed partial class ChatPanel
     {
         var output = outputs.GetValue(call, ParseOutput);
         var size = ChatUi.SmallSize;
-        var height = Math.Min(output.Lines.Length, MaxOutputRows) * size * 1.5f + Theme.Scale(8f);
+        var height = Math.Min(output.Lines.Length, MaxOutputRows) * size * 1.5f + Theme.Padding;
         using (gui.Node(-1, height, id + "/output").ExpandWidth().Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Scale(Theme.RadiusSmall));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.RadiusSmall);
             }
 
             output.View.Translate = T;

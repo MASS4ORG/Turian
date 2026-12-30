@@ -11,8 +11,8 @@ public sealed partial class BuildInsightsPanel
 
     void Details(Gui gui)
     {
-        using (gui.Node(-1, -1, "buildInsights/inspector").Expand().Direction(Axis.Vertical).Gap(Theme.Scale(2f))
-                   .Padding(Theme.Scale(8f), 0f).Enter())
+        using (gui.Node(-1, -1, "buildInsights/inspector").Expand().Direction(Axis.Vertical).Gap(Theme.Spacing / 2f)
+                   .Padding(Theme.Padding, 0f).Enter())
         {
             if (selected is not { } key || report!.Find(key) is not { } asset)
             {
@@ -39,8 +39,8 @@ public sealed partial class BuildInsightsPanel
 
     void Title(Gui gui, AssetRow asset)
     {
-        using (gui.Node(-1, Theme.Scale(26f), "buildInsights/title").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.MenuHeight, "buildInsights/title").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
             var button = gui.Button("‹ Back", enabled: back.Count > 0, id: "buildInsights/back");
             gui.Tooltip(button, "Back to the previous asset (Alt+Left)");
@@ -49,7 +49,7 @@ public sealed partial class BuildInsightsPanel
                 pending = GoBack;
             }
 
-            Text(gui, "buildInsights/name", asset.Name, Theme.Ink, 13f);
+            Text(gui, "buildInsights/name", asset.Name, Theme.Ink, Theme.FontSizeLarge);
         }
     }
 
@@ -78,8 +78,8 @@ public sealed partial class BuildInsightsPanel
             return;
         }
 
-        using (gui.Node(-1, Theme.Scale(30f), "buildInsights/actions").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.MenuHeight, "buildInsights/actions").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
             if (inProject && gui.Button("Show in Assets", id: "buildInsights/reveal").Clicked)
             {
@@ -126,12 +126,12 @@ public sealed partial class BuildInsightsPanel
         string[] names = [automatic, .. policy.Packages.Select(static p => p.Id)];
         var current = policy.Packages.FindIndex(p => p.Roots.Contains(key)) + 1;
         var index = current;
-        using (gui.Node(-1, Theme.Scale(30f), "buildInsights/assign-row").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.MenuHeight, "buildInsights/assign-row").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText("Package", Theme.Text(11f), Theme.InkDim, centerInRect: false);
+            gui.DrawText("Package", Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             Content[] labels = [.. names.Select(static n => (Content)n)];
-            gui.Dropdown(labels, ref index, id: "buildInsights/assign").Width(Theme.Scale(160f));
+            gui.Dropdown(labels, ref index, id: "buildInsights/assign").Width(Theme.FieldWidth);
         }
 
         if (index != current)

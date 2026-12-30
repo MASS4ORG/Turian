@@ -31,9 +31,9 @@ public sealed partial class GitBranchChrome(GitModel model, IWorkspaceContext wo
     GitStash? dropping;
 
     static ThemeTokens Theme => ThemeTokens.Current;
-    static float RowHeight => Theme.Scale(26);
-    static float TallRow => Theme.Scale(40);
-    static float MenuWidth => Theme.Scale(400);
+    static float RowHeight => Theme.RowHeight + Theme.Gap;
+    static float TallRow => Theme.RowHeight * 2f;
+    static float MenuWidth => Theme.MenuWidth;
 
     string T(string source) => localization?.T(source) ?? source;
 
@@ -62,7 +62,7 @@ public sealed partial class GitBranchChrome(GitModel model, IWorkspaceContext wo
                 worktreesOpen = Toggle(worktreesOpen);
             }
 
-            gui.DrawText("/", Theme.Text(12), Theme.InkDim, centerInRect: false);
+            gui.DrawText("/", color: Theme.InkDim, centerInRect: false);
             if (Anchor(gui, Icons.GitBranch, status.Branch ?? status.Oid?[..7] ?? "?", NodeId + "/branch"))
             {
                 branchesOpen = Toggle(branchesOpen);
@@ -70,9 +70,9 @@ public sealed partial class GitBranchChrome(GitModel model, IWorkspaceContext wo
         }
 
         gui.Popup(ref worktreesOpen, () => WorktreeMenu(gui, view), position: popupPosition).Width(MenuWidth)
-            .Height(Math.Clamp(view.Worktrees.Count, 1, 10) * TallRow + Theme.Scale(20));
+            .Height(Math.Clamp(view.Worktrees.Count, 1, 10) * TallRow + Theme.RowHeight);
         gui.Popup(ref branchesOpen, () => BranchMenu(gui, view, status), position: popupPosition).Width(MenuWidth)
-            .Height(Theme.Scale(420));
+            .Height(Theme.ListHeight);
 
         // A popup writes its own state back after its content ran, so an entry can only ask it to close.
         (worktreesOpen, branchesOpen, close) = (worktreesOpen && !close, branchesOpen && !close, false);
@@ -111,7 +111,7 @@ public sealed partial class GitBranchChrome(GitModel model, IWorkspaceContext wo
         if (model.TakeBranchPickerRequest() && !branchesOpen)
         {
             tab = 0;
-            popupPosition = new Vector2(Math.Max(0, (gui.ScreenRect.W - MenuWidth) / 2), Theme.Scale(Theme.MenuHeight));
+            popupPosition = new Vector2(Math.Max(0, (gui.ScreenRect.W - MenuWidth) / 2), Theme.MenuHeight);
             branchesOpen = Toggle(false);
         }
 
@@ -131,8 +131,8 @@ public sealed partial class GitBranchChrome(GitModel model, IWorkspaceContext wo
         using (gui.Node(-1, RowHeight, id).Width(Size.FitContent()).Direction(Axis.Horizontal).Padding(8, 0).Gap(5)
                    .AlignContentY(0.5f).Enter())
         {
-            gui.Icon(gui.ResolveIcon(icon), Theme.Text(12), null, 0.8f);
-            gui.DrawText(label, Theme.Text(12), centerInRect: false);
+            gui.Icon(gui.ResolveIcon(icon), tint: null, opacity: 0.8f);
+            gui.DrawText(label, centerInRect: false);
             if (!Activated(gui))
             {
                 return false;
@@ -199,11 +199,11 @@ public sealed partial class GitBranchChrome(GitModel model, IWorkspaceContext wo
                    .AlignContentY(0.5f).Enter())
         {
             gui.ClipContent();
-            gui.Icon(gui.ResolveIcon(icon), Theme.Text(13), null, 0.8f);
+            gui.Icon(gui.ResolveIcon(icon), Theme.FontSizeLarge, null, 0.8f);
             using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(2).Enter())
             {
-                gui.DrawText(title, Theme.Text(12), Theme.Ink, centerInRect: false);
-                gui.DrawText(detail, Theme.Text(11), Theme.InkDim, centerInRect: false);
+                gui.DrawText(title, color: Theme.Ink, centerInRect: false);
+                gui.DrawText(detail, Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             }
 
             return Activated(gui);
@@ -230,7 +230,7 @@ public sealed partial class GitBranchChrome(GitModel model, IWorkspaceContext wo
     {
         using (gui.Node(RowHeight, RowHeight, id).AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
-            gui.Icon(gui.ResolveIcon(icon), Theme.Text(11), null, 0.7f);
+            gui.Icon(gui.ResolveIcon(icon), Theme.FontSizeSmall, null, 0.7f);
             gui.Tooltip(gui.CurrentNode, tooltip, maxWidth: 400);
             return Activated(gui);
         }

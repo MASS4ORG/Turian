@@ -33,11 +33,11 @@ sealed partial class AssetPreviewView
         }
 
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, theme.Scale(theme.RowHeight), "inspector/asset/preview/playback").ExpandWidth()
-                   .Direction(Axis.Horizontal).Gap(theme.Scale(4f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, theme.RowHeight, "inspector/asset/preview/playback").ExpandWidth()
+                   .Direction(Axis.Horizontal).Gap(theme.Spacing).AlignContentY(0.5f).Enter())
         {
             if (SceneToolbar.Button(gui, string.Empty, state.IsPlaying ? Icons.PlayPause : Icons.PlayStart, "play",
-                    state.IsPlaying ? T("Pause") : T("Play"), false, 24f, idPrefix: "inspector/asset/preview/"))
+                    state.IsPlaying ? T("Pause") : T("Play"), false, idPrefix: "inspector/asset/preview/"))
             {
                 state.Toggle();
                 gui.RequestFrame();
@@ -49,14 +49,14 @@ sealed partial class AssetPreviewView
             {
                 gui.DrawText(string.Format(CultureInfo.CurrentCulture, T("{0} / {1} s"),
                     state.Time.ToString("0.00", CultureInfo.CurrentCulture),
-                    state.Duration.ToString("0.00", CultureInfo.CurrentCulture)), theme.Text(11f), theme.InkDim);
+                    state.Duration.ToString("0.00", CultureInfo.CurrentCulture)), theme.FontSizeSmall, theme.InkDim);
             }
         }
     }
 
     void Scrubber(Gui gui, ModelAnimationPreview state)
     {
-        var height = ThemeTokens.Current.Scale(20f);
+        var height = ThemeTokens.Current.RowHeight;
 
         // Its own node, so the tooltip does not cover the play button.
         using (gui.Node(-1, height).ExpandWidth().Enter())
@@ -80,7 +80,7 @@ sealed partial class AssetPreviewView
         var next = gui.Pass == Pass.Pass2Render && pendingClip is { } picked ? picked : state.Selected;
         gui.Dropdown([.. state.ClipNames], ref next, placeholder: T("Animation clip"),
                 id: "inspector/asset/preview/clip")
-            .ExpandWidth().Height(theme.Scale(theme.RowHeight));
+            .ExpandWidth().Height(theme.RowHeight);
         if (gui.Pass == Pass.Pass1Build)
         {
             pendingClip = next;

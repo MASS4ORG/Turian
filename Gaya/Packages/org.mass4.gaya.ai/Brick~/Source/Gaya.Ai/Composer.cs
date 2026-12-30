@@ -44,8 +44,8 @@ static class Composer
     public static ComposerResult Draw(Gui gui, string id, ref string text, ComposerOptions options)
     {
         var theme = ThemeTokens.Current;
-        var size = theme.Text(theme.FontSize + 1f);
-        var padding = theme.Scale(8f);
+        var size = theme.FontSizeLarge;
+        var padding = theme.Padding;
         var layout = Layouts.GetOrCreateValue(gui);
         layout.Formatted = options.Formatted;
         var shown = text.Length == 0 ? " " : text;
@@ -59,9 +59,9 @@ static class Composer
             if (gui.Pass == Pass.Pass2Render)
             {
                 var rect = gui.CurrentNode.Rect;
-                gui.DrawRect(rect, theme.Field, theme.Scale(theme.Radius));
+                gui.DrawRect(rect, theme.Field, theme.Radius);
                 var border = focused ? theme.Accent : theme.Border;
-                gui.DrawRectBorder(rect, border, theme.Scale(1f), theme.Scale(theme.Radius));
+                gui.DrawRectBorder(rect, border, theme.BorderWidth, theme.Radius);
             }
 
             using (gui.Node(-1, -1, id + "/scroll").Expand().Enter())
@@ -243,7 +243,7 @@ static class Composer
         if (state.IsFocused)
         {
             var caret = layout.CaretBounds(new TextCaret(Math.Min(state.CursorPosition, state.Text.Length), false));
-            gui.DrawRect(new Rect(rect.X + caret.X, rect.Y + caret.Y, theme.Scale(1.5f), caret.H), theme.Ink);
+            gui.DrawRect(new Rect(rect.X + caret.X, rect.Y + caret.Y, theme.FocusRingWidth, caret.H), theme.Ink);
         }
     }
 }

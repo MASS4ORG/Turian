@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Gaya.Host;
 
 /// <summary>
-/// Holds the committed color theme and the user's size scales, compiles the active sheet stack, and publishes the
+/// Holds the committed color theme and the user's sizes, compiles the active sheet stack, and publishes the
 /// result through <see cref="ThemeTokens.Current"/> so every panel draws with it.
 /// </summary>
 /// <remarks>
@@ -27,8 +27,6 @@ public sealed partial class ThemeService : IThemeService
     readonly Selection look = new(ThemeCatalog.DefaultLook);
     readonly Selection icons = new(ThemeCatalog.DefaultIconTheme);
     readonly Selection[] selections;
-    float textSize = ThemeTokens.Default.FontSize;
-    float zoom = 1f;
     long fingerprint;
     DateTime userSheetStamp;
     string? reportedError;
@@ -59,6 +57,7 @@ public sealed partial class ThemeService : IThemeService
         UserSheetPath = userSheetPath ?? UserConfigPath.For("theme.user.pss");
         fingerprint = Catalog.Fingerprint();
         userSheetStamp = Stamp(UserSheetPath);
+        SetSizeTokens(ThemeTokens.Default.FontSize, ThemeTokens.Default.Zoom);
         Publish();
     }
 
@@ -222,15 +221,25 @@ public sealed partial class ThemeService : IThemeService
     /// <inheritdoc />
     public void SetScale(float requestedTextSize, float requestedZoom)
     {
-        if (Math.Abs(requestedTextSize - textSize) < 0.001f
-            && Math.Abs(requestedZoom - zoom) < 0.001f)
+        if (SetSizeTokens(requestedTextSize, requestedZoom))
         {
-            return;
+            Invalidate();
+        }
+    }
+
+    /// <summary>Writes the appearance sizes as tokens of the generated user sheet.</summary>
+    bool SetSizeTokens(float textSize, float zoom)
+    {
+        var font = textSize.ToString(CultureInfo.InvariantCulture);
+        var scale = zoom.ToString(CultureInfo.InvariantCulture);
+        if (userTokens.GetValueOrDefault("font-size") == font && userTokens.GetValueOrDefault("zoom") == scale)
+        {
+            return false;
         }
 
-        textSize = requestedTextSize;
-        zoom = requestedZoom;
-        Publish();
+        userTokens["font-size"] = font;
+        userTokens["zoom"] = scale;
+        return true;
     }
 
     /// <summary>
@@ -333,8 +342,7 @@ public sealed partial class ThemeService : IThemeService
             SheetsVersion++;
         }
 
-        var tokens = result?.Tokens ?? Current;
-        Current = tokens with { TextScale = textSize / tokens.FontSize, Zoom = zoom };
+        Current = result?.Tokens ?? Current;
         ThemeTokens.Current = Current;
         Changed?.Invoke();
     }

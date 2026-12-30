@@ -14,7 +14,6 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
     /// <summary>Id of the node of the description, which is cut off before the bar.</summary>
     internal const string SummaryId = "statusbar/tasks/summary";
 
-    const float barWidth = 120f;
 
     readonly StudioLocalization text = localization ?? new StudioLocalization();
 
@@ -32,7 +31,7 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
             gui.RequestFrameIn(0.1);
         }
 
-        using (gui.Node(-1, Theme.Scale(Height)).Expand().Direction(Axis.Horizontal).Gap(Theme.Scale(8f))
+        using (gui.Node(-1, Theme.RowHeight).Expand().Direction(Axis.Horizontal).Gap(Theme.Gap)
                    .AlignContentY(0.5f).Enter())
         {
             if (snapshot.Count == 0)
@@ -60,13 +59,13 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
             using (gui.Node(-1, -1, SummaryId).Expand().AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(TaskText.Describe(text, primary, rollup), Theme.Text(12), Theme.Ink, clip: true);
+                gui.DrawText(TaskText.Describe(text, primary, rollup), color: Theme.Ink, clip: true);
             }
 
             // Work that has not reported yet has nothing honest to show, so it animates rather than
             // sitting at an unmoving zero.
             var fraction = rollup.Progress > 0 ? rollup.Progress : (float?)null;
-            gui.ProgressBar(fraction).Width(Theme.Scale(barWidth)).Height(Theme.Scale(5f));
+            gui.ProgressBar(fraction).Width(Theme.LabelWidth).Height(Theme.Gap);
 
             if (activeRoots > 1)
             {
@@ -84,7 +83,7 @@ sealed class TaskBarChrome(BackgroundTaskManager tasks, IShellHost? shell = null
     {
         if (text.Length > 0)
         {
-            gui.DrawText(text, Theme.Text(12), color);
+            gui.DrawText(text, color: color);
         }
     }
 }

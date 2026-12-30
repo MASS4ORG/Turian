@@ -6,7 +6,6 @@ namespace Gaya.Ai;
 public sealed partial class ChatPanel
 {
     const string ComposerId = PanelId + "/composer";
-    const float NarrowWidth = 360f;
 
     readonly FileCompletion completion = new();
     bool modeOpen;
@@ -20,7 +19,7 @@ public sealed partial class ChatPanel
     {
         var draft = model.Draft;
         using (gui.Node(-1, -1, PanelId + "/input").ExpandWidth().Direction(Axis.Vertical)
-                   .Gap(Theme.Scale(Theme.Spacing)).Enter())
+                   .Gap(Theme.Spacing).Enter())
         {
             Attachments(gui, draft);
             Suggestions(gui, draft);
@@ -63,7 +62,7 @@ public sealed partial class ChatPanel
         }
 
         using (gui.Node(-1, -1, PanelId + "/attachments").ExpandWidth().Direction(Axis.Vertical)
-                   .Gap(Theme.Scale(2f)).Enter())
+                   .Gap(Theme.Spacing / 2f).Enter())
         {
             for (var i = 0; i < draft.Files.Count; i++)
             {
@@ -89,21 +88,21 @@ public sealed partial class ChatPanel
         }
 
         using (gui.Node(-1, -1, PanelId + "/suggestions").ExpandWidth().Direction(Axis.Vertical)
-                   .Padding(Theme.Scale(2f)).Enter())
+                   .Padding(Theme.Spacing / 2f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Popup, Theme.Scale(Theme.Radius));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Popup, Theme.Radius);
             }
 
             for (var i = 0; i < found.Count; i++)
             {
-                using (gui.Node(-1, Theme.Scale(20f), $"{PanelId}/suggestion/{i}").ExpandWidth()
-                           .Padding(Theme.Scale(6f), 0).AlignContentY(0.5f).Enter())
+                using (gui.Node(-1, Theme.RowHeight, $"{PanelId}/suggestion/{i}").ExpandWidth()
+                           .Padding(Theme.Padding, 0).AlignContentY(0.5f).Enter())
                 {
                     if (i == completion.Selected && gui.Pass == Pass.Pass2Render)
                     {
-                        gui.DrawBackgroundRect(Theme.AccentFill, Theme.Scale(Theme.RadiusSmall));
+                        gui.DrawBackgroundRect(Theme.AccentFill, Theme.RadiusSmall);
                     }
 
                     gui.ClipContent();
@@ -137,15 +136,15 @@ public sealed partial class ChatPanel
     void Pickers(Gui gui)
     {
         using (gui.Node(-1, -1, PanelId + "/pickers").ExpandWidth().Direction(Axis.Vertical)
-                   .Gap(Theme.Scale(4f)).Enter())
+                   .Gap(Theme.Spacing).Enter())
         {
             if (narrow)
             {
                 picker.Button(gui, barWidth);
             }
 
-            using (gui.Node(-1, Theme.Scale(26f), PanelId + "/bar").ExpandWidth().Direction(Axis.Horizontal)
-                       .Gap(Theme.Scale(Theme.Spacing)).AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, Theme.MenuHeight, PanelId + "/bar").ExpandWidth().Direction(Axis.Horizontal)
+                       .Gap(Theme.Spacing).AlignContentY(0.5f).Enter())
             {
                 if (ChatUi.IconButton(gui, Icons.Attach, T(L("Attach file")), PanelId + "/attach"))
                 {
@@ -153,7 +152,7 @@ public sealed partial class ChatPanel
                 }
 
                 using (gui.Node(-1, -1, PanelId + "/choosers").ExpandWidth().ExpandHeight()
-                           .Direction(Axis.Horizontal).Gap(Theme.Scale(Theme.Spacing)).AlignContentY(0.5f).Enter())
+                           .Direction(Axis.Horizontal).Gap(Theme.Spacing).AlignContentY(0.5f).Enter())
                 {
                     gui.ClipContent();
                     if (!narrow)
@@ -169,7 +168,7 @@ public sealed partial class ChatPanel
             }
 
             Measure(gui, ref barWidth);
-            if (gui.Pass == Pass.Pass2Render && barWidth < Theme.Scale(NarrowWidth) != narrowNext)
+            if (gui.Pass == Pass.Pass2Render && barWidth < Theme.DialogWidth != narrowNext)
             {
                 narrowNext = !narrowNext;
                 gui.RequestFrame();
@@ -191,7 +190,7 @@ public sealed partial class ChatPanel
 
     // What the mode takes of the row it shares with the model.
     float ModeWidth(Gui gui) => model.Mode is { } mode
-        ? gui.MeasureTextWidth(mode.Name) + ChatUi.ButtonPadding + Theme.Scale(20f + Theme.Spacing)
+        ? gui.MeasureTextWidth(mode.Name) + ChatUi.ButtonPadding + Theme.RowHeight + Theme.Spacing
         : 0;
 
     // What the agent may do without asking, such as planning only or editing freely.

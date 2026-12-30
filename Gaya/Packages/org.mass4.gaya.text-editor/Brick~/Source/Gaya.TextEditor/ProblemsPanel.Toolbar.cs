@@ -9,11 +9,11 @@ public sealed partial class ProblemsPanel
 
     void Toolbar(Gui gui)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
+        var height = Theme.RowHeight + Theme.Spacing;
         using (gui.Node(-1, height, PanelId + "/toolbar").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(Theme.Gap)).AlignContentY(0.5f).Enter())
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
             using (gui.Node().ExpandWidth().Enter())
             {
                 Tabs(gui);
@@ -101,12 +101,12 @@ public sealed partial class ProblemsPanel
         var name = string.Create(CultureInfo.CurrentCulture, $"{label} {count}");
         return new ButtonGroupItem(Content.Build(() =>
         {
-            using (gui.Node(-1, -1, $"{PanelId}/severity/{key}").Direction(Axis.Horizontal).Gap(Theme.Scale(3f))
+            using (gui.Node(-1, -1, $"{PanelId}/severity/{key}").Direction(Axis.Horizontal).Gap(Theme.Spacing)
                        .AlignContentY(0.5f).Enter())
             {
                 var row = gui.CurrentNode;
-                _ = gui.StyledIcon(IconOf(severity), Theme.Scale(13f));
-                gui.DrawText(count.ToString(CultureInfo.CurrentCulture), Theme.Text(10f), Theme.Ink);
+                _ = gui.StyledIcon(IconOf(severity), Theme.FontSizeLarge);
+                gui.DrawText(count.ToString(CultureInfo.CurrentCulture), Theme.FontSizeTiny, Theme.Ink);
                 gui.Tooltip(row, name, id: $"{PanelId}/severity/{key}/tip");
             }
         }).Labeled(name), Id: key);

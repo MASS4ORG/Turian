@@ -139,7 +139,7 @@ public sealed class TextEditorPanel(OpenTextDocuments documents, TextEditorPrefe
     void GoTo(Gui gui, TextWorkspaceDocument open)
     {
         var theme = ThemeTokens.Current;
-        var gap = theme.Scale(theme.Gap);
+        var gap = theme.Gap;
         using (gui.Node(Size.Expand(), Size.FitContent(), "gaya.text.goto").Direction(Axis.Horizontal).Gap(gap)
                    .Padding(gap, gap / 2f).AlignContentY(0.5f).Enter())
         {

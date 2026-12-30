@@ -19,7 +19,7 @@ sealed partial class AssetBrowserPanel
     void Toolbar(Gui gui)
     {
         PrepareToolbar(gui);
-        using (gui.Node(-1, ThemeTokens.Current.Scale(26), "assets/toolbar").ExpandWidth()
+        using (gui.Node(-1, ThemeTokens.Current.HeaderHeight, "assets/toolbar").ExpandWidth()
                    .Direction(Axis.Horizontal).AlignContentY(0.5f).Gap(4).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
@@ -43,7 +43,7 @@ sealed partial class AssetBrowserPanel
         var theme = ThemeTokens.Current;
         if (gui.Pass == Pass.Pass1Build)
         {
-            compactToolbar = toolbarWidth < theme.Scale(850);
+            compactToolbar = toolbarWidth < theme.DialogWidthLarge * 1.5f;
             if (breadcrumbsDirty) { breadcrumbs = BuildBreadcrumbs(); breadcrumbsDirty = false; }
             if (toolbarDataDirty)
             {
@@ -57,8 +57,8 @@ sealed partial class AssetBrowserPanel
     void NavigationToolbar(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        var width = compactToolbar ? Size.Expand() : Size.Pixels(Math.Min(toolbarWidth * 0.3f, theme.Scale(400)));
-        using (gui.Node(-1, theme.Scale(24), "assets/navigation").Width(width).Direction(Axis.Horizontal)
+        var width = compactToolbar ? Size.Expand() : Size.Pixels(Math.Min(toolbarWidth * 0.3f, theme.DialogWidth));
+        using (gui.Node(-1, theme.HeaderHeight, "assets/navigation").Width(width).Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Gap(2).Enter())
         {
             NavButton(gui, "←", "back", navigation.CanBack, () => { navigation.Back(); NavigationChanged(); });
@@ -68,7 +68,7 @@ sealed partial class AssetBrowserPanel
             using (gui.Node().Expand().Enter())
             {
                 gui.ClipContent();
-                gui.Breadcrumb(breadcrumbs, id: "assets/breadcrumb").ExpandWidth().Height(theme.Scale(24));
+                gui.Breadcrumb(breadcrumbs, id: "assets/breadcrumb").ExpandWidth().Height(theme.HeaderHeight);
             }
         }
     }
@@ -76,7 +76,7 @@ sealed partial class AssetBrowserPanel
     void ToolsToolbar(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, theme.Scale(26), "assets/tools").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, theme.HeaderHeight, "assets/tools").ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Gap(4).Enter())
         {
             ToolsContents(gui);
@@ -86,7 +86,7 @@ sealed partial class AssetBrowserPanel
     void FiltersToolbar(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, theme.Scale(26), "assets/filters").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, theme.HeaderHeight, "assets/filters").ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Gap(4).Enter())
         {
             ToolsContents(gui);
@@ -96,8 +96,8 @@ sealed partial class AssetBrowserPanel
     void ToolsContents(Gui gui)
     {
         SearchControl(gui);
-        if (StudioControls.SmallTextButton(gui, "×", "assets/clearFilters", ThemeTokens.Current.Scale(22),
-                T("Clear filters")))
+        if (StudioControls.SmallTextButton(gui, "×", "assets/clearFilters",
+                tooltip: T("Clear filters")))
         {
             ClearFilters(gui);
         }
@@ -126,11 +126,11 @@ sealed partial class AssetBrowserPanel
     void SearchControl(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(0, theme.Scale(24), "assets/searchField").ExpandWidth().Enter())
+        using (gui.Node(0, theme.HeaderHeight, "assets/searchField").ExpandWidth().Enter())
         {
             var next = search;
             gui.TextInput(ref next, placeholder: T("Search (type:, label:, is:favorite)"),
-                id: searchId, grabFocus: searchFocusRequested).ExpandWidth().Height(theme.Scale(24));
+                id: searchId, grabFocus: searchFocusRequested).ExpandWidth().Height(theme.HeaderHeight);
             if (next != search) { search = next; QueryChanged(gui); }
             if (gui.Pass == Pass.Pass2Render && searchFocusRequested)
             {
@@ -147,13 +147,13 @@ sealed partial class AssetBrowserPanel
     void FilterControls(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        var width = compactToolbar ? Math.Clamp((toolbarWidth - theme.Scale(140)) / 2, theme.Scale(60),
-            theme.Scale(90)) : theme.Scale(90);
+        var width = compactToolbar ? Math.Clamp((toolbarWidth - theme.FieldWidth) / 2, theme.RowHeight * 3f,
+            theme.LabelWidth) : theme.LabelWidth;
         gui.MultiDropdown(typeOptions, filterTypes,
-            out var kinds, display: id => TypeName(id), placeholder: T("Type")).Width(width).Height(theme.Scale(24));
+            out var kinds, display: id => TypeName(id), placeholder: T("Type")).Width(width).Height(theme.HeaderHeight);
         if (kinds.Changed) { filterTypes = kinds.Selected; QueryChanged(gui); }
         gui.MultiDropdown(labelOptions, filterLabels,
-            out var labels, placeholder: T("Labels")).Width(width).Height(theme.Scale(24));
+            out var labels, placeholder: T("Labels")).Width(width).Height(theme.HeaderHeight);
         if (labels.Changed) { filterLabels = labels.Selected; QueryChanged(gui); }
     }
 
@@ -174,9 +174,9 @@ sealed partial class AssetBrowserPanel
     static void NavButton(Gui gui, string text, string id, bool enabled, Action action)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(theme.Scale(22), theme.Scale(22), "assets/" + id).BlockInput().AlignContent(0.5f, 0.5f).Enter())
+        using (gui.Node(theme.RowHeight, theme.RowHeight, "assets/" + id).BlockInput().AlignContent(0.5f, 0.5f).Enter())
         {
-            gui.DrawText(text, theme.Text(12), enabled ? theme.Ink : theme.InkFaint);
+            gui.DrawText(text, color: enabled ? theme.Ink : theme.InkFaint);
             if (gui.Pass != Pass.Pass2Render || !enabled)
             {
                 return;

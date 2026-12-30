@@ -20,7 +20,7 @@ public static class TabMenu
         ArgumentNullException.ThrowIfNull(gui);
 
         var theme = ThemeTokens.Current;
-        using (gui.Node(theme.Scale(theme.HeaderHeight), -1, id).ExpandHeight().AlignContentX(0.5f)
+        using (gui.Node(theme.HeaderHeight, -1, id).ExpandHeight().AlignContentX(0.5f)
                    .AlignContentY(0.5f).Enter())
         {
             gui.RegisterFocusable();
@@ -68,9 +68,9 @@ public static class TabMenu
         }
 
         var bounds = gui.CurrentNode.InnerRect;
-        var width = theme.Scale(12f);
-        var height = Math.Max(1f, theme.Scale(1.5f));
-        var gap = theme.Scale(2f);
+        var width = theme.Spacing * 3f;
+        var height = theme.BorderWidth * 1.5f;
+        var gap = theme.FocusRingWidth;
         var x = bounds.X + (bounds.W - width) / 2f;
         var y = bounds.Y + (bounds.H - (height * 3f + gap * 2f)) / 2f;
         gui.DrawRect(new Rect(x, y, width, height), theme.Ink);

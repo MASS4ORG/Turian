@@ -83,11 +83,11 @@ sealed class SearchPanel(OpenTextDocuments documents, TextEditorPreferences pref
     void Bar(Gui gui, SearchDocument search)
     {
         var theme = ThemeTokens.Current;
-        var gap = theme.Scale(theme.Gap);
+        var gap = theme.Gap;
         using (gui.Node(Size.Expand(), Size.FitContent(), id + "/bar").Direction(Axis.Vertical).Gap(gap)
                    .Padding(gap).Enter())
         {
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(theme.Scale(24f)));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(theme.RowHeight));
             QueryRow(gui, search);
             if (search.ShowsReplace)
             {
@@ -152,7 +152,7 @@ sealed class SearchPanel(OpenTextDocuments documents, TextEditorPreferences pref
         Button(gui, ">", "next", "Next match (F3)", () => Go(search, true), enabled: search.Total > 0);
         using (gui.Node(Size.FitContent(), Size.FitContent(), id + "/count").Enter())
         {
-            gui.DrawText(count, theme.Text(theme.FontSize), theme.InkDim, centerInRect: false);
+            gui.DrawText(count, color: theme.InkDim, centerInRect: false);
         }
     }
 
@@ -197,7 +197,7 @@ sealed class SearchPanel(OpenTextDocuments documents, TextEditorPreferences pref
 
     IDisposable Row(Gui gui, string name) =>
         gui.Node(Size.Expand(), Size.FitContent(), $"{id}/{name}").Direction(Axis.Horizontal)
-            .Gap(ThemeTokens.Current.Scale(ThemeTokens.Current.Gap / 2f)).AlignContentY(0.5f).Enter();
+            .Gap(ThemeTokens.Current.Gap / 2f).AlignContentY(0.5f).Enter();
 
     void Button(Gui gui, Content content, string name, string label, Action action, bool isOn = false,
         bool enabled = true)

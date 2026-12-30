@@ -28,7 +28,7 @@ public sealed class BreakpointsPanel(DebugController controller, ISourceOpener? 
         }
 
         var theme = ThemeTokens.Current;
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap / 2f)).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Gap / 2f).Enter())
         {
             Filters(gui);
             if (rows.Count == 0)

@@ -25,7 +25,6 @@ namespace Gaya.Host;
 sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShellLocalization? localization,
     IThemeService themes, ISettingsFieldEditors? fieldEditors = null, Action<string>? browseThemes = null) : IPanel
 {
-    const float categoryWidth = 210f;
 
     readonly TreeViewState categories = new();
     readonly Dictionary<string, FormState> forms = [];
@@ -79,14 +78,14 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
             using (gui.Node().Expand().Direction(Axis.Horizontal).Gap(Theme.Gap).Enter())
             {
-                using (gui.Node(Theme.Scale(categoryWidth)).ExpandHeight().Direction(Axis.Vertical)
+                using (gui.Node(Theme.FieldWidth).ExpandHeight().Direction(Axis.Vertical)
                            .Gap(4f).Padding(6f).Enter())
                 {
                     Categories(gui, pages);
                 }
 
-                using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Scale(2f))
-                           .Padding(Theme.Scale(16f), Theme.Scale(12f)).Enter())
+                using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Spacing / 2f)
+                           .Padding(Theme.Padding * 2f, Theme.Padding * 2f).Enter())
                 {
                     gui.ScrollY();
                     Category(gui, pages);
@@ -110,7 +109,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     /// </summary>
     void ScopeTabs(Gui gui)
     {
-        var height = Theme.Scale(Theme.HeaderHeight + 4f);
+        var height = Theme.HeaderHeight + Theme.Spacing;
 
         using (gui.Node(-1, height, "settings/scopes").ExpandWidth().Direction(Axis.Horizontal).Enter())
         {
@@ -132,7 +131,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     {
         var selected = scope == target;
 
-        using (gui.Node(Theme.Scale(136f), height, $"settings/scope/{target}")
+        using (gui.Node(Theme.FieldWidth, height, $"settings/scope/{target}")
                    .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -157,14 +156,14 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
                 }
             }
 
-            gui.DrawText(label, Theme.Text(12f), selected ? Theme.Ink : Theme.InkDim);
+            gui.DrawText(label, color: selected ? Theme.Ink : Theme.InkDim);
         }
     }
 
     /// <summary>The filter box, the file this scope is stored in, and the category tree under them.</summary>
     void Categories(Gui gui, IReadOnlyList<SettingsPageDescriptor> pages)
     {
-        var rowHeight = Theme.Scale(Theme.RowHeight + 4f);
+        var rowHeight = Theme.RowHeight + Theme.Spacing;
 
         gui.TextInput(ref filter, placeholder: T("Search settings"),
             id: "settings/filter").ExpandWidth().Height(rowHeight).Padding(5);
@@ -179,7 +178,7 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
                 gui.DrawBackgroundRect(Theme.Hover, 3f);
             }
 
-            gui.DrawText(T("Open settings.json"), Theme.Text(11f), hot ? Theme.Ink : Theme.InkDim,
+            gui.DrawText(T("Open settings.json"), Theme.FontSizeSmall, hot ? Theme.Ink : Theme.InkDim,
                 centerInRect: false);
 
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())
@@ -221,12 +220,12 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
     {
         if (gui.Pass == Pass.Pass2Render)
         {
-            measuredWidth = Math.Max(120f, gui.CurrentNode.Rect.W - Theme.Scale(40f));
+            measuredWidth = Math.Max(120f, gui.CurrentNode.Rect.W - (Theme.RowHeight * 2f));
         }
 
         if (frameSelectedId is null)
         {
-            gui.DrawText(EmptyMessage(), Theme.Text(12), Theme.InkDim, wrapWidth: contentWidth,
+            gui.DrawText(EmptyMessage(), color: Theme.InkDim, wrapWidth: contentWidth,
                 centerInRect: false);
             return;
         }
@@ -254,10 +253,16 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
     void Heading(Gui gui, string path, string title, int depth, string? description = null)
     {
-        using (gui.Node(-1, Theme.Scale(depth == 0 ? 32f : 28f), "settings/heading/" + path)
+        using (gui.Node(-1, Theme.MenuHeight, "settings/heading/" + path)
                    .ExpandWidth().Margin(0, depth == 0 ? 0 : 8f).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(T(title), Theme.Text(Math.Max(13f, 20f - depth * 3f)), Theme.Ink, centerInRect: false);
+            gui.DrawText(T(title), depth switch
+            {
+                0 => Theme.FontSizeDisplay,
+                1 => Theme.FontSizeTitle,
+                2 => Theme.FontSizeSubtitle,
+                _ => Theme.FontSizeLarge,
+            }, Theme.Ink, centerInRect: false);
             if (description is { Length: > 0 })
             {
                 gui.Tooltip(gui.CurrentNode, T(description), maxWidth: 320);
@@ -283,8 +288,8 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
 
         // The label column fits the page's longest translated title, so a longer language never runs into the editors.
         var labelWidth = Math.Clamp(
-            shown.Max(field => gui.MeasureTextWidth(field.Label, Theme.Text(12))) + Theme.Scale(12f),
-            Theme.Scale(96f), Theme.Scale(260f));
+            shown.Max(field => gui.MeasureTextWidth(field.Label)) + Theme.Gap * 2f,
+            Theme.LabelWidth, Theme.MenuWidth);
         using (gui.Node().ExpandWidth().Enter())
         {
             SettingsStyle.ApplyFormStyle(gui, labelWidth);
@@ -335,8 +340,8 @@ sealed partial class SettingsPanel(IEditorSettings settings, ILogger log, IShell
             }
 
             var rows = custom is DictionaryFieldEditor map
-                ? map.RowCount(page.Id, field.Name, field.GetValue()) * (Theme.Scale(Theme.RowHeight) + 4f)
-                : Theme.Scale(Theme.RowHeight * custom.Rows);
+                ? map.RowCount(page.Id, field.Name, field.GetValue()) * (Theme.RowHeight + 4f)
+                : Theme.RowHeight * custom.Rows;
             FormControls.Row(gui, field.Label, id, () => CustomEditor(gui, page, field, id, custom), modified,
                 height: rows);
         }
