@@ -332,6 +332,9 @@ static class BrickInspections
             ],
             _ when resolved?.Origin == PackageOrigin.Embedded =>
             [
+                .. brick.HasUpdate && resolved.Manifest.Upstream is not null
+                    ? (Button[])[Action(controller, text.T("Revert And Update"), () => RevertAndUpdateAsync(controller, brick))]
+                    : [],
                 Action(controller, text.T("Revert To Global"), () => controller.RevertAsync(brick.Id)),
                 Action(controller, text.T("Uninstall"), () => controller.UninstallAsync(brick.Id)),
             ],
@@ -347,6 +350,18 @@ static class BrickInspections
                 Action(controller, text.T("Make Local"), () => controller.EmbedAsync(brick.Id)),
             ],
         };
+
+    // A local copy decides its own version, so it has to go before the registry's newest one can be used.
+    static async Task<bool> RevertAndUpdateAsync(BricksController controller, CatalogBrick brick)
+    {
+        if (!await controller.RevertAsync(brick.Id).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        controller.StageUpdate(brick);
+        return true;
+    }
 
     // A brick with a change waiting offers to apply every waiting change, or to drop its own.
     static IReadOnlyList<Button> PendingActions(BricksController controller, CatalogBrick brick, StudioLocalization text) =>

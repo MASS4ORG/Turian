@@ -181,6 +181,30 @@ public sealed class BricksControllerTests : IDisposable
         Assert.Single(Directory.GetFiles(Path.Combine(project, ".Cache", "Trash"), "mine.txt", SearchOption.AllDirectories));
     }
 
+    /// <summary>A local copy older than its registry's version offers to drop the copy and stage the update in one step.</summary>
+    [Fact]
+    public async Task OutdatedForksOfferTheUpdate()
+    {
+        var location = Path.Combine(root, "newer-store");
+        Directory.CreateDirectory(location);
+        File.WriteAllText(Path.Combine(location, "index.json"), $$"""
+            { "format": 1, "claims": { "user.mateo": { "key": "k" } },
+              "bricks": { "{{Rules}}": { "versions": { "9.0.0": { "url": "x.brick", "integrity": "sha256-x" } } } } }
+            """);
+        Assert.True(await controller.InstallAsync(Rules, RulesSource()));
+        Assert.True(await controller.EmbedAsync(Rules));
+        Assert.True(await controller.SaveRegistryAsync(null, new ScopedRegistry { Name = "local", Url = location, AllowUnsigned = true }));
+        controller.Selected = Rules;
+
+        var button = Assert.IsType<FormInspection>(controller.InspectSelection()).Model.Sections[0].Buttons
+            .Single(static b => b.Label == "Revert And Update");
+        button.Invoke();
+        Assert.True(SpinWait.SpinUntil(() => controller.PendingFor(Rules) is not null, TimeSpan.FromSeconds(20)), controller.Error);
+
+        Assert.False(Directory.Exists(Path.Combine(project, "Bricks", Rules)));
+        Assert.Equal("9.0.0", controller.PendingFor(Rules)!.To);
+    }
+
     /// <summary>A brick made in the project has no global version, so it cannot be reverted.</summary>
     [Fact]
     public async Task RevertRefusesABrickMadeInTheProject()

@@ -197,7 +197,8 @@ static partial class BuildManifestEmitter
             }
         }
 
-        if (!path.Contains(':'))
+        // A colon marks a URL or another system's drive, except in this system's own full paths.
+        if (!path.Contains(':') || Path.IsPathFullyQualified(path))
         {
             var relative = Path.GetRelativePath(root, Path.GetFullPath(path.Replace('\\', '/'), root));
             if (!Path.IsPathRooted(relative) && relative != ".." &&

@@ -5280,6 +5280,12 @@
             "state": "translated"
         },
         {
+            "key": "Revert And Update",
+            "source": "Revert And Update",
+            "translation": "还原为全局并更新",
+            "state": "translated"
+        },
+        {
             "key": "Revert To Global",
             "source": "Revert To Global",
             "translation": "还原为全局",

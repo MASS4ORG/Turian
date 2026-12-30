@@ -4636,6 +4636,11 @@
             "translation": "Reverter componente"
         },
         {
+            "key": "Revert And Update",
+            "source": "Revert And Update",
+            "translation": "Reverter para global e atualizar"
+        },
+        {
             "key": "Revert To Global",
             "source": "Revert To Global",
             "translation": "Reverter para global"

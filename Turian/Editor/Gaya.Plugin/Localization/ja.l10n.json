@@ -5280,6 +5280,12 @@
             "state": "translated"
         },
         {
+            "key": "Revert And Update",
+            "source": "Revert And Update",
+            "translation": "グローバル設定に戻して更新",
+            "state": "translated"
+        },
+        {
             "key": "Revert To Global",
             "source": "Revert To Global",
             "translation": "グローバル設定に戻す",
