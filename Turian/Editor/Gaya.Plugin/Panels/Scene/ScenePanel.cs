@@ -2,10 +2,12 @@ namespace Gaya.Plugin.Turian;
 
 /// <summary>
 /// One scene tab's viewport: a transform-gizmo toolbar over the rendered scene, under a breadcrumb back to the scene
-/// while a prefab is open in prefab mode. Falls back to naming the tab's document when its asset is not a scene.
+/// while a prefab is open in prefab mode, and a bar that settles a conflict with the file on disk. Falls back to naming
+/// the tab's document when its asset is not a scene.
 /// </summary>
 sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
-    NodeInspectorController inspector, SceneDocument document, PrefabStage prefabStage)
+    NodeInspectorController inspector, SceneDocument document, PrefabStage prefabStage,
+    AssetWorkspace? workspace = null)
     : IPanel, ISuspendablePanel, IDisposable
 {
     static ThemeTokens Theme => ThemeTokens.Current;
@@ -35,6 +37,11 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
             if (prefabStage.Trail.Count > 0)
             {
                 Breadcrumb(gui);
+            }
+
+            if (document.Wrapper.Conflict is { } conflict)
+            {
+                ConflictBar(gui, conflict);
             }
 
             toolbar.Render(gui);
@@ -118,6 +125,30 @@ sealed class ScenePanel(SceneViewport viewport, SceneTreeController sceneTree,
         if (returnTo >= 0)
         {
             prefabStage.Return(returnTo);
+        }
+    }
+
+    void ConflictBar(Gui gui, string conflict)
+    {
+        var overwrite = false;
+        var reload = false;
+        using (gui.Node(-1, ToolbarHeight, "scene/conflict").ExpandWidth().Direction(Axis.Horizontal)
+                   .Padding(6f, 3f).Gap(8f).AlignContentY(0.5f).Enter())
+        {
+            gui.DrawBackgroundRect(Theme.Panel);
+            gui.ThemedIcon(Icons.LogWarning, Theme.Text(11));
+            gui.DrawText(viewport.Text.T(conflict), Theme.Text(11), Theme.Ink, centerInRect: false);
+            overwrite = Button(gui, viewport.Text.T("Overwrite"), "scene/conflict/overwrite", selected: false);
+            reload = Button(gui, viewport.Text.T("Reload"), "scene/conflict/reload", selected: false);
+        }
+
+        if (overwrite)
+        {
+            workspace?.Save(document.Wrapper, overwrite: true);
+        }
+        else if (reload)
+        {
+            workspace?.Reload(document.Wrapper);
         }
     }
 

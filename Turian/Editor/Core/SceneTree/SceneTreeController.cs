@@ -139,6 +139,7 @@ public sealed partial class SceneTreeController(
     {
         loadedSceneRoots.Remove(assetId);
         selectedNodeIdsByAssetId.Remove(assetId);
+        sceneFiles.Remove(assetId);
 
         if (CurrentAsset?.Id != assetId)
         {
@@ -156,6 +157,7 @@ public sealed partial class SceneTreeController(
     {
         loadedSceneRoots.Clear();
         selectedNodeIdsByAssetId.Clear();
+        sceneFiles.Clear();
         sceneRoot = null;
         runtimeRoot = null;
         CurrentAsset = null;
@@ -266,10 +268,23 @@ public sealed partial class SceneTreeController(
                 : Path.Combine(settingsService.Settings!.ProjectAbsoluteDir, prefab.RelativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var previous = File.Exists(path) ? File.ReadAllText(path) : null;
+            if (!MayWriteScene(prefab, previous))
+            {
+                return;
+            }
+
+            // A file deleted outside Studio took its metadata along, and references use the id in it. Restored first,
+            // so the folder watcher never sees the file without it.
+            if (previous is null && prefab is not TemporaryScene)
+            {
+                assetImporter.RestoreMetadata(prefab, path);
+            }
+
             AtomicFile.WriteAllText(path, text);
             if (prefab is not TemporaryScene)
             {
                 assetImporter.ReimportNow(path, overwriteExisting: true);
+                SceneWritten(prefab.Id, text);
             }
 
             RefreshInstances(prefab.Id, previous);
@@ -496,6 +511,7 @@ public sealed partial class SceneTreeController(
         {
             var root = TryLoadWithSceneManager(prefab);
             loadedSceneRoots[prefab.Id] = root;
+            TrackSceneFile(prefab);
             Log.Logger.LogDebug(
                 "SceneTree loaded prefab root {NodeId} for asset {AssetId} at {RelativePath}",
                 root.Id,
@@ -516,6 +532,7 @@ public sealed partial class SceneTreeController(
         if (fallbackRoot is not null)
         {
             loadedSceneRoots[prefab.Id] = fallbackRoot;
+            TrackSceneFile(prefab);
         }
 
         return fallbackRoot;

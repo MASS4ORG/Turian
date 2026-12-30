@@ -46,6 +46,7 @@ public sealed partial class UndoService : IDisposable
         inspector.SelectionChanged += OnSelectionChanged;
         sceneTree.SceneLoaded += OnSceneLoaded;
         sceneTree.SceneRebuilt += OnSceneRebuilt;
+        sceneTree.SceneReloaded += OnSceneReloaded;
         assets.AssetAltered += OnAssetAltered;
         assets.AssetClosed += OnAssetClosed;
         assets.AssetSaved += OnAssetSaved;
@@ -380,10 +381,13 @@ public sealed partial class UndoService : IDisposable
         inspector.SelectionChanged -= OnSelectionChanged;
         sceneTree.SceneLoaded -= OnSceneLoaded;
         sceneTree.SceneRebuilt -= OnSceneRebuilt;
+        sceneTree.SceneReloaded -= OnSceneReloaded;
         assets.AssetAltered -= OnAssetAltered;
         assets.AssetClosed -= OnAssetClosed;
         assets.AssetSaved -= OnAssetSaved;
     }
+
+    void OnSceneReloaded(Guid assetId, Node oldRoot, Node newRoot) => Drop(assetId);
 
     void OnAssetSaved(Asset asset)
     {
@@ -479,7 +483,8 @@ public sealed partial class UndoService : IDisposable
             inspector.RefreshSelection();
 
             // Back at the step the scene was saved at, its content is what is on disk again.
-            if (savedAt.TryGetValue(step.Document, out var saved) && saved == history.LatestFor(step.Document))
+            if (savedAt.TryGetValue(step.Document, out var saved) && saved == history.LatestFor(step.Document)
+                && !sceneTree.DiffersFromFile(step.Document))
             {
                 assets.MarkClean(step.Document);
             }

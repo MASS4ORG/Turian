@@ -225,8 +225,7 @@ public sealed partial class AssetInspectionService(
             throw new InvalidOperationException("Open the DataAsset variant to edit its overrides.");
         }
 
-        if (current is not null && disk.TryGetValue(path, out var known)
-            && !string.Equals(current, known.Text, StringComparison.Ordinal))
+        if (current is not null && disk.TryGetValue(path, out var known) && !known.File.Holds(current))
         {
             throw new InvalidOperationException(AssetAutoSave.ChangedOnDisk);
         }

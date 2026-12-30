@@ -35,6 +35,10 @@ public sealed class AssetAutoSave(
     /// <returns>The reason, or null.</returns>
     public string? ConflictOf(string? path) => path is not null && conflicts.Contains(path) ? ChangedOnDisk : null;
 
+    /// <summary>The conflicted asset of a file, or null.</summary>
+    internal AssetInspection? Conflicted(string? path) =>
+        path is not null && conflicts.Contains(path) ? rejected.GetValueOrDefault(path) : null;
+
     /// <summary>Notes an edit to an inspected asset; import settings are ignored.</summary>
     /// <param name="inspection">The inspection whose target was edited.</param>
     public void MarkChanged(AssetInspection inspection)

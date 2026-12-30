@@ -105,15 +105,17 @@ public sealed class AssetExternalChangeTests : IDisposable
         Assert.NotNull(autoSave.ConflictOf(inspection.AbsolutePath));
         using var services = new ServiceCollection().AddSingleton(autoSave).BuildServiceProvider();
         using var workspace = new AssetWorkspace(project.Assets, project.Settings, services: services);
-        Assert.NotNull(workspace.Open(inspection.Metadata).Conflict);
+        var tab = workspace.Open(inspection.Metadata);
+        Assert.NotNull(tab.Conflict);
+        Assert.False(workspace.Save(tab).Succeeded);
 
         if (overwrite)
         {
-            autoSave.Overwrite(inspection);
+            Assert.True(workspace.Save(tab, overwrite: true).Succeeded);
         }
         else
         {
-            autoSave.Reload(inspection);
+            Assert.True(workspace.Reload(tab));
         }
 
         Assert.False(autoSave.HasPending);

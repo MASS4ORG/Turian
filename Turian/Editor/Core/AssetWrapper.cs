@@ -143,7 +143,13 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
             return result;
         }
 
-        return owner?.WriteAsset(this) ?? DocumentSaveResult.Failed($"{Title} is not open in a workspace.");
+        if (Conflict is { } disagreement && !overwrite)
+        {
+            return DocumentSaveResult.Failed(disagreement);
+        }
+
+        return owner?.WriteAsset(this, overwrite)
+               ?? DocumentSaveResult.Failed($"{Title} is not open in a workspace.");
     }
 
     // A brick's failure, whatever it throws, leaves the document dirty instead of reaching the UI thread.

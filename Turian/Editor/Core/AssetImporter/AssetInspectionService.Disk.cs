@@ -3,15 +3,10 @@ namespace Turian.Editor.Core;
 // What Studio last read or wrote of each inspected data asset, which is how a write by anything else is told apart.
 public sealed partial class AssetInspectionService
 {
-    sealed record Disk(string Text, (DateTime, long) Stamp, AssetInspection Inspection);
-
-    readonly Dictionary<string, Disk> disk = new(StringComparer.Ordinal);
-
-    static (DateTime, long) StampOf(string path) =>
-        new FileInfo(path) is { Exists: true } file ? (file.LastWriteTimeUtc, file.Length) : default;
+    readonly Dictionary<string, (TrackedFile File, AssetInspection Inspection)> disk = new(StringComparer.Ordinal);
 
     void Remember(AssetInspection inspection, string text) => disk[inspection.AbsolutePath] =
-        new(text, StampOf(inspection.AbsolutePath), inspection);
+        (new TrackedFile(inspection.AbsolutePath, text), inspection);
 
     // The loader shares a payload read earlier, so a first inspection brings it up to the file.
     void Track(AssetInspection inspection)
@@ -26,21 +21,20 @@ public sealed partial class AssetInspectionService
     internal IReadOnlyList<AssetInspection> ChangedOnDisk()
     {
         List<AssetInspection> changed = [];
-        foreach (var (path, known) in disk.ToArray())
+        foreach (var (file, inspection) in disk.Values)
         {
-            var stamp = StampOf(path);
-            if (stamp == default || stamp == known.Stamp || Load(() => File.ReadAllText(path), path) is not { } text)
+            if (file.ReadIfWritten() is not { } text)
             {
                 continue;
             }
 
-            if (string.Equals(text, known.Text, StringComparison.Ordinal))
+            if (file.Holds(text))
             {
-                disk[path] = known with { Stamp = stamp };
+                file.Seen();
                 continue;
             }
 
-            changed.Add(known.Inspection);
+            changed.Add(inspection);
         }
 
         return changed;
@@ -61,7 +55,7 @@ public sealed partial class AssetInspectionService
         // A file that cannot be read, such as one half written, is tried again when it next changes.
         if (changed is null && disk.TryGetValue(path, out var known))
         {
-            disk[path] = known with { Stamp = StampOf(path) };
+            known.File.Seen();
         }
 
         return changed == "changed";

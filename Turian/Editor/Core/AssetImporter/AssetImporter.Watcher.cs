@@ -16,6 +16,19 @@ public sealed partial class AssetImporter
         }
     }
 
+    /// <summary>Writes <paramref name="asset"/>'s metadata beside a source that has none, keeping its id.</summary>
+    internal void RestoreMetadata(Asset asset, string sourcePath)
+    {
+        lock (syncRoot)
+        {
+            var metaPath = GetMetaFilePath(sourcePath);
+            if (!File.Exists(metaPath))
+            {
+                _ = SaveAssetMetadata(asset, metaPath, overwrite: false);
+            }
+        }
+    }
+
     internal string? ReadDataAssetSource(Guid id)
     {
         if (assetDatabase.TryGetAsset(id, out var record) && record is not null)
@@ -288,9 +301,17 @@ public sealed partial class AssetImporter
             return false;
         }
 
-        if (IsMachineSpecificPath(storedPath) && PackageRootOf(assetPath) is not { ReadOnly: true })
+        // shortcut: a read-only package's meta stays as shipped, because the database reads types from the meta; type the
+        // record itself if such packages ship untyped metas.
+        if (PackageRootOf(assetPath) is not { ReadOnly: true })
         {
-            _ = SaveAssetMetadata(asset, metaFilePath);
+            // A meta written before the file had its importer is typed now.
+            var typed = UpgradeUntypedMetadata(asset, assetPath);
+            if (!ReferenceEquals(typed, asset) || IsMachineSpecificPath(storedPath))
+            {
+                asset = typed;
+                _ = SaveAssetMetadata(asset, metaFilePath);
+            }
         }
 
         if (!TryImportAssetToCache(asset, assetPath, out var imported, out var indexValid, force))

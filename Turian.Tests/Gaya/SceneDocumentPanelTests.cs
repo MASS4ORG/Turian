@@ -261,6 +261,84 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
         Assert.False(view.HasRenderTarget);
     }
 
+    /// <summary>The bar over a conflicted scene overwrites its file or reads it again.</summary>
+    [Theory]
+    [InlineData("overwrite")]
+    [InlineData("reload")]
+    public void ScenePanelSettlesAConflictWithTheFile(string choice)
+    {
+        using var harness = new SceneTabsHarness();
+        var project = Directory.CreateTempSubdirectory("turian-conflict-bar-");
+        var file = Path.Combine(project.CreateSubdirectory("Assets").FullName, "bar.prefab");
+        File.WriteAllText(file, "original");
+        harness.Settings.Set(new AppSettings { ProjectAbsoluteDir = project.FullName });
+        harness.SceneManager.LoadNodeAsync(file).Returns(_ => Task.FromResult(new Node { Name = "from the file" }));
+        var id = Guid.Parse(harness.Open("bar").Id);
+        using var services = new ServiceCollection().AddSingleton(harness.Tree).BuildServiceProvider();
+        using var workspace = new AssetWorkspace(harness.Assets, harness.Settings, services: services);
+        var wrapper = workspace.Open(harness.Assets.GetTrackedAsset(id)!);
+        harness.Assets.AlterAsset(wrapper.Asset!);
+        File.WriteAllText(file, "changed outside");
+        harness.Tree.CheckSceneFiles();
+        using var stage = new PrefabStage(workspace, harness.Database);
+        using var build = new BuildManager(new AppSettings(), NullLogger.Instance);
+        using var view = DeviceLessView(harness, build);
+        using var panel = new ScenePanel(view, harness.Tree, harness.Inspector, new SceneDocument(wrapper), stage,
+            workspace);
+        var input = Substitute.For<IInputHandler>();
+        input.MousePosition.Returns(new Vector2(-1));
+        var gui = new Gui { Input = input };
+
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        var button = Descendants(gui.RootNode!).Single(node => node.Id == $"scene/conflict/{choice}");
+        input.MousePosition.Returns(button.Rect.Center);
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        input.IsMouseButtonPressed(GMouseButton.Left).Returns(true);
+        input.IsMouseButtonDown(GMouseButton.Left).Returns(true);
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        input.IsMouseButtonPressed(GMouseButton.Left).Returns(false);
+        input.IsMouseButtonDown(GMouseButton.Left).Returns(false);
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+
+        Assert.Null(wrapper.Conflict);
+        Assert.Equal(choice == "reload", File.ReadAllText(file) == "changed outside");
+        Assert.Equal(choice == "reload", harness.Tree.CurrentSceneRoot!.Name == "from the file");
+        project.Delete(recursive: true);
+    }
+
+    /// <summary>A scene read again from its file keeps the rows of the nodes it still has, and so what is expanded.</summary>
+    [Fact]
+    public void SceneTreeKeepsItsRowsWhenTheSceneIsReadAgain()
+    {
+        using var harness = new SceneTabsHarness();
+        var project = Directory.CreateTempSubdirectory("turian-tree-reload-");
+        var file = Path.Combine(project.CreateSubdirectory("Assets").FullName, "bar.prefab");
+        File.WriteAllText(file, "original");
+        harness.Settings.Set(new AppSettings { ProjectAbsoluteDir = project.FullName });
+        harness.Open("bar", "kept", "removed");
+        var before = harness.Tree.CurrentSceneRoot!;
+        var kept = new Node { Id = before.Children[0].Id, Name = "renamed outside" };
+        kept.Children.Add(new Node { Name = "new" });
+        var root = new Node { Id = before.Id, Name = "bar" };
+        root.Children.Add(kept);
+        harness.SceneManager.LoadNodeAsync(file)
+            .Returns(Task.FromResult(root));
+        using var panel = TreePanel(harness);
+        var gui = NewGui();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+        var removed = KeyOf(panel, before.Children[0].Children[0]);
+        StateOf(panel).SetExpanded(KeyOf(panel, before.Children[0]), true);
+
+        File.WriteAllText(file, "changed outside");
+        harness.Tree.CheckSceneFiles();
+        InspectorFormsRenderingTests.Frame(gui, surface, font, panel.Render);
+
+        Assert.Same(root, harness.Tree.CurrentSceneRoot);
+        Assert.False(StateOf(panel).IsCollapsed(KeyOf(panel, kept), 1));
+        Assert.NotEqual(removed, KeyOf(panel, kept.Children[0]));
+        project.Delete(recursive: true);
+    }
+
     /// <summary>In prefab mode the breadcrumb names the prefab tab and leads back to the scene tab it came from.</summary>
     [Fact]
     public void PrefabTabBreadcrumbReturnsToTheScene()
@@ -453,6 +531,7 @@ public sealed class SceneDocumentPanelTests(VulkanFixture fixture) : IClassFixtu
             .AddSingleton(harness.Database)
             .AddSingleton(harness.Tree)
             .AddSingleton(harness.Inspector)
+            .AddSingleton(harness.Workspace)
             .AddSingleton(new AssetTypeCatalog())
             .AddSingleton(new GizmoDrawerCatalog(build))
             .AddSingleton(new ViewportPickerCatalog())
