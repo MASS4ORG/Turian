@@ -373,18 +373,21 @@ public sealed partial class BuildManager : IDisposable
     /// <param name="install">
     /// Install the build on a device and start it even when the user's settings do not ask for it.
     /// </param>
+    /// <param name="cancellationToken">Stops the export.</param>
+    /// <param name="step">Receives the name of each step that can take long, as it starts.</param>
     public Task<BuildTaskStatus> ExportAsync(BuildConfiguration configuration = BuildConfiguration.Release,
-        bool install = false) =>
+        bool install = false, CancellationToken cancellationToken = default,
+        Action<string>? step = null) =>
         TaskRunner.EnqueueAsync(new DelegateTask(
             name: "Export",
             locksUi: true,
-            run: async _ =>
+            run: async cancellation =>
             {
                 var profile = BuildProfiles.Active(settings);
                 var exporter = new ExportUserCode(settings, logger, configuration, profile,
                     deployment: Deployment(profile, install));
-                return $"Exported to: {await exporter.ExecuteAsync().ConfigureAwait(false)}";
-            }));
+                return $"Exported to: {await exporter.ExecuteAsync(cancellation, step).ConfigureAwait(false)}";
+            }), cancellationToken);
 
     /// <summary>Whether the active profile's builds run on a device, so running one means installing it there.</summary>
     public bool ActiveProfileDeploys => BuildPlatforms.For(BuildProfiles.Active(settings)?.Profile).Deploys;
@@ -408,21 +411,24 @@ public sealed partial class BuildManager : IDisposable
     /// <summary>Exports a selected profile, optionally building a development player for a connected device.</summary>
     /// <param name="profile">The profile to build.</param>
     /// <param name="install">Build for local iteration and install on a device.</param>
+    /// <param name="cancellationToken">Stops the export.</param>
+    /// <param name="step">Receives the name of each step that can take long, as it starts.</param>
     /// <returns>The queued build's result.</returns>
-    public Task<BuildTaskStatus> ExportAsync(ProjectBuildProfile profile, bool install)
+    public Task<BuildTaskStatus> ExportAsync(ProjectBuildProfile profile, bool install,
+        CancellationToken cancellationToken = default, Action<string>? step = null)
     {
         ArgumentNullException.ThrowIfNull(profile);
         return TaskRunner.EnqueueAsync(new DelegateTask(
             name: "Export",
             locksUi: true,
-            run: async _ =>
+            run: async cancellation =>
             {
                 var output = Path.Combine(settings.ProjectAbsoluteDir, "Output", profile.Name.SanitizeFilename(' '),
                     settings.TitleToPathFriendly ?? "Game");
                 var exporter = new ExportUserCode(settings, logger, profile.Profile.Configuration, profile, output,
                     Deployment(profile, install));
-                return $"Exported to: {await exporter.ExecuteAsync().ConfigureAwait(false)}";
-            }));
+                return $"Exported to: {await exporter.ExecuteAsync(cancellation, step).ConfigureAwait(false)}";
+            }), cancellationToken);
     }
 
     // ── Dispose ────────────────────────────────────────────────────────────────

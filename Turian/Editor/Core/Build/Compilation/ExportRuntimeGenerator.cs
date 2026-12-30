@@ -7,20 +7,20 @@ static class ExportRuntimeGenerator
     static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat;
 
     internal static async Task GenerateAsync(string projectPath, IBuildAppSettings settings, BuildProfile profile,
-        ILogger logger)
+        ILogger logger, CancellationToken cancellationToken)
     {
         using var workspace = MSBuildWorkspace.Create(new Dictionary<string, string>
         {
             ["TurianDefines"] = string.Join(';', profile.Symbols)
         });
-        var project = await workspace.OpenProjectAsync(projectPath).ConfigureAwait(false);
-        var compilation = await project.GetCompilationAsync().ConfigureAwait(false)
+        var project = await workspace.OpenProjectAsync(projectPath, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false)
                           ?? throw new InvalidOperationException("Could not inspect the export compilation.");
         var graph = CsProjectGenerator.DiscoverAssemblies(settings);
         var manifest = UserCodeTypeManifestGenerator.Generate(settings.AssetsAbsoluteDir, logger,
             settings.TitleToPathFriendly, graph, profile.Target);
         await File.WriteAllTextAsync(Path.Combine(Path.GetDirectoryName(projectPath)!, "GeneratedExportRuntime.cs"),
-            GenerateSource(compilation, manifest)).ConfigureAwait(false);
+            GenerateSource(compilation, manifest), cancellationToken).ConfigureAwait(false);
     }
 
     internal static string GenerateSource(Compilation compilation, UserCodeTypeManifest manifest)

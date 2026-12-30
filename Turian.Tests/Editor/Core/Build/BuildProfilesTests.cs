@@ -332,6 +332,40 @@ public sealed class BuildProfilesTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(serverProject.FullPath)!, "Program.cs")));
     }
 
+    /// <summary>A project that lowers an engine package fails to export instead of exporting a game that cannot start.</summary>
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData("0.0.1", 1)]
+    [InlineData("9999.0.0", 0)]
+    public async Task LoweredPackageVersionsFailTheExport(string? version, int exitCode)
+    {
+        Install();
+        if (version is not null)
+        {
+            await File.WriteAllTextAsync(Path.Combine(project, "Directory.Build.targets"),
+                $"""<Project><ItemGroup><PackageReference Update="MASS4.Attributes" Version="{version}" /></ItemGroup></Project>""",
+                TestContext.Current.CancellationToken);
+        }
+        var generated = CsProjectGenerator.GenerateExecutable(Settings, NullLogger.Instance);
+        generated.Save();
+
+        var start = new ProcessStartInfo(DotnetLocator.Find())
+        {
+            WorkingDirectory = project,
+            RedirectStandardOutput = true,
+        };
+        foreach (var argument in new[] { "msbuild", generated.FullPath, "-t:VerifyPackageVersions", "-nodeReuse:false" })
+        {
+            start.ArgumentList.Add(argument);
+        }
+        using var process = Process.Start(start)!;
+        var output = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(exitCode == process.ExitCode, output);
+        Assert.Equal(exitCode != 0, output.Contains("MASS4.Attributes is set to 0.0.1", StringComparison.Ordinal));
+    }
+
     /// <summary>The executable is named for the target runtime, so a Windows game exported elsewhere still ends in .exe.</summary>
     [Fact]
     public void ExecutablesAreNamedForTheTargetRuntime()

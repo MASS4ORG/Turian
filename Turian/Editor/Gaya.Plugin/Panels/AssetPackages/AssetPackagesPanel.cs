@@ -291,7 +291,7 @@ sealed partial class AssetPackagesPanel : IPanel, IDisposable
             return;
         }
 
-        StudioCommands.RunExport(tasks, () => build.ExportAsync(listing.Profile, false));
+        StudioCommands.RunExport(tasks, (token, step) => build.ExportAsync(listing.Profile, false, token, step));
     }
 
     void Body(Gui gui)

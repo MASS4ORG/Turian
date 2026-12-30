@@ -102,6 +102,32 @@ public sealed class CompilerBaseTests : IDisposable
         Assert.False(File.Exists(Path.Combine(directory, "restore.stamp")));
     }
 
+    /// <summary>Cancelling a build stops the processes the build started, not only the one started here.</summary>
+    [Fact]
+    public async Task CancellingStopsTheWholeProcessTree()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Uses a POSIX shell.");
+        var childFile = Path.Combine(directory, "child");
+        var start = new ProcessStartInfo("sh") { RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add($"sleep 300 & echo $! > '{childFile}.tmp'; mv '{childFile}.tmp' '{childFile}'; wait");
+        using var cancellation = new CancellationTokenSource();
+
+        var run = CompilerBase.RunAsync(start, cancellation.Token);
+        for (var i = 0; i < 100 && !File.Exists(childFile); i++)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        using var child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(childFile,
+            TestContext.Current.CancellationToken), CultureInfo.InvariantCulture));
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+        Assert.True(child.WaitForExit(TimeSpan.FromSeconds(5)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => CompilerBase.RunAsync(start, cancellation.Token));
+    }
+
     TestCompiler Compiler()
     {
         var settings = new BuildAppSettings { ProjectAbsoluteDir = directory };

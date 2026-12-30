@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Changed: new logos!
+- Fixed: failed export shows the build error
+
 ## [5.20.0] - 2026-12-30
 
 - Added: asset assignment to OAP packages in Build Profiles.

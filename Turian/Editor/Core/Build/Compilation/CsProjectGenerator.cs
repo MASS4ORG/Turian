@@ -226,13 +226,18 @@ public static partial class CsProjectGenerator
         var projectRoot = ProjectRootElement.Create(csprojFilePath);
         projectRoot.Sdk = settings.TargetSdk;
         platform.ConfigureProject(projectRoot, context);
+        var target = profile?.Target ?? BuildTarget.Client;
+        // A platform brick lists the versions it was built with; this engine or another brick can need newer ones.
+        var packages = BrickNuGet.RaiseVersions(platform.Dependencies.Packages,
+            RuntimeDependencies.Current.Packages.Concat(BrickNuGetRestore.EffectiveVersions(settings.ProjectAbsoluteDir,
+                    BrickNuGet.UnifyVersions(ReferencedBricks(settings, true, target), platform.Id))
+                .Select(static package => (package.Key, package.Value))));
         projectRoot
             .AddTurianDir()
             .AddInternalDllReferences(settings)
-            .AddBrickReferences(settings, shipping: true, target: profile?.Target ?? BuildTarget.Client,
-                packages: platform.Dependencies.Packages, platform: platform.Id)
+            .AddBrickReferences(settings, shipping: true, target: target, packages: packages, platform: platform.Id)
             .AddUserProject(settings)
-            .AddNugetPackageReferences(platform.Dependencies.Packages)
+            .AddNugetPackageReferences(packages)
             .AddAssetsDir(settings)
             .CopyLauncherFiles(platform);
         // Desktop falls back to the host's runtime; other platforms always build for one of their own.
@@ -240,10 +245,14 @@ public static partial class CsProjectGenerator
             ? platform.RuntimeIdentifiers[0]
             : profile?.RuntimeIdentifier;
         BrickNativeAssets.AddToProject(projectRoot,
-            ReferencedBricks(settings, true, profile?.Target ?? BuildTarget.Client), nativeRuntime);
-        if (profile?.Target == BuildTarget.Server)
+            ReferencedBricks(settings, true, target), nativeRuntime);
+        if (target == BuildTarget.Server)
         {
-            projectRoot.AddServerVerification(settings, platform.Dependencies.Packages);
+            projectRoot.AddServerVerification(settings, packages);
+        }
+        if (mode == ExecutableGenerationMode.Export)
+        {
+            projectRoot.AddVersionVerification();
         }
 
         return projectRoot;
@@ -518,6 +527,31 @@ public static partial class CsProjectGenerator
                 + "Guard script code that uses the renderer, window or in-game UI with #if !TURIAN_SERVER.");
         }
 
+        /// <summary>
+        /// Fails an export whose packages were lowered after generation, as by a <c>Directory.Build.targets</c> in the
+        /// project: the game would build, then stop at start because an assembly it needs is too old.
+        /// </summary>
+        private void AddVersionVerification()
+        {
+            foreach (var package in projectRoot.Items.Where(static item => item.ItemType == "PackageReference").ToList())
+            {
+                if (package.Metadata.FirstOrDefault(static m => m.Name == "Version") is { } version)
+                {
+                    package.AddMetadata("TurianVersion", version.Value, true);
+                }
+            }
+
+            var target = projectRoot.AddTarget("VerifyPackageVersions");
+            target.BeforeTargets = "ResolveAssemblyReferences";
+            var error = target.AddTask("Error");
+            error.Condition = "'%(PackageReference.TurianVersion)' != '' And "
+                + "$([MSBuild]::VersionLessThan('%(PackageReference.Version)', '%(PackageReference.TurianVersion)'))";
+            error.SetParameter("Text",
+                "%(PackageReference.Identity) is set to %(PackageReference.Version), but this game needs "
+                + "%(PackageReference.TurianVersion) or later and would not start. Remove the older version from the "
+                + "project's Directory.Build.targets or Directory.Build.props.");
+        }
+
         private ProjectRootElement AddNugetPackageReferences(IReadOnlyList<(string, string)> packages)
         {
             var itemGroup = projectRoot.AddItemGroup();
@@ -548,8 +582,10 @@ public static partial class CsProjectGenerator
             .Concat(references.ContainingProject.Items.Where(static item => item.ItemType == "PackageReference")
                 .Select(static item => item.Include))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var (id, version) in BrickNuGetRestore.EffectiveVersions(projectDir,
-            BrickNuGet.UnifyVersions(bricks, platform)))
+        // An older platform brick may not declare an engine package that another brick asks for at a lower version.
+        var requested = BrickNuGetRestore.EffectiveVersions(projectDir, BrickNuGet.UnifyVersions(bricks, platform))
+            .Select(static package => (package.Key, package.Value));
+        foreach (var (id, version) in BrickNuGet.RaiseVersions([.. requested], RuntimeDependencies.Current.Packages))
         {
             if (!declared.Add(id))
             {

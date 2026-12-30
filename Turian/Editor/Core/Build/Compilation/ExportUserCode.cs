@@ -7,7 +7,7 @@ namespace Turian.Editor.Core;
 /// platform, configuration and script symbols. The exported folder is named after the game. With a deployment, the
 /// finished build is then installed on a device and started.
 /// </summary>
-public sealed class ExportUserCode(
+public sealed partial class ExportUserCode(
     IAppSettings settings,
     ILogger logger,
     BuildConfiguration configuration = BuildConfiguration.Release,
@@ -52,15 +52,21 @@ public sealed class ExportUserCode(
         }
     }
 
+    /// <inheritdoc />
+    public Task<string> ExecuteAsync() => ExecuteAsync(CancellationToken.None);
+
     /// <summary>Publishes the project and returns the export output directory.</summary>
-    public async Task<string> ExecuteAsync()
+    /// <param name="cancellationToken">Stops the export and the build processes it started.</param>
+    /// <param name="step">Receives the name of each step that can take long, as it starts.</param>
+    public async Task<string> ExecuteAsync(CancellationToken cancellationToken, Action<string>? step = null)
     {
         Validate();
-        var csprojFilePath = await SetupAsync(GenerateCsProjFile).ConfigureAwait(false);
+        var csprojFilePath = await SetupAsync(GenerateCsProjFile, cancellationToken).ConfigureAwait(false);
         EnsureDirectory(csprojFilePath);
         if (profile?.Profile is { NativeAot: true } nativeProfile)
         {
-            await ExportRuntimeGenerator.GenerateAsync(csprojFilePath, Settings, nativeProfile, Logger)
+            await ExportRuntimeGenerator.GenerateAsync(csprojFilePath, Settings, nativeProfile, Logger,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -75,9 +81,10 @@ public sealed class ExportUserCode(
         }
 
         var platform = BuildPlatforms.For(profile?.Profile);
-        var context = Context(csprojFilePath);
+        var context = Context(csprojFilePath) with { Cancellation = cancellationToken };
 
-        await platform.PrepareAsync(context, CancellationToken.None).ConfigureAwait(false);
+        step?.Invoke(L("Packing the assets"));
+        await platform.PrepareAsync(context, cancellationToken).ConfigureAwait(false);
 
         // SetupAsync already restored this project, so skip the implicit restore of `dotnet publish`.
         var startInfo = new ProcessStartInfo(DotnetLocator.Find())
@@ -97,19 +104,12 @@ public sealed class ExportUserCode(
 
         WithoutLocatorEnvironment(startInfo);
 
-        using var process = new Process();
-        process.StartInfo = startInfo;
-        process.Start();
-        var outputTask = process.StandardOutput.ReadToEndAsync();
-        var errorTask = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync().ConfigureAwait(false);
-        var output = await outputTask.ConfigureAwait(false);
-        var error = await errorTask.ConfigureAwait(false);
-
-        if (process.ExitCode != 0)
+        step?.Invoke(L("Building the game"));
+        var (exitCode, output, error) = await RunAsync(startInfo, cancellationToken).ConfigureAwait(false);
+        if (exitCode != 0)
         {
             Logger.LogError("Export failed: {Output}\n{Error}", output, error);
-            throw new InvalidOperationException("Export failed.");
+            throw new InvalidOperationException(FailureMessage(output));
         }
 
         if (profile?.Profile is { NativeAot: true })
@@ -117,13 +117,15 @@ public sealed class ExportUserCode(
             Logger.LogInformation("NativeAOT publish: {Output}\n{Error}", output, error);
         }
 
-        var artifact = await platform.FinalizeAsync(context, CancellationToken.None).ConfigureAwait(false);
+        var artifact = await platform.FinalizeAsync(context, cancellationToken).ConfigureAwait(false);
 
         Logger.LogInformation("Export succeeded");
         if (deployment is not null)
         {
-            var device = await platform.DeployAsync(context, artifact, deployment.Device, CancellationToken.None)
-                .ConfigureAwait(false);
+            step?.Invoke(L("Installing on the device"));
+            // The wait ends at once: a platform can sit in a device tool that does not take the token.
+            var device = await platform.DeployAsync(context, artifact, deployment.Device, cancellationToken)
+                .WaitAsync(cancellationToken).ConfigureAwait(false);
             Deployed = new DeployedBuild(platform, context, device);
         }
 
@@ -171,6 +173,20 @@ public sealed class ExportUserCode(
             .Select(static folder => $"{Path.GetFullPath(folder.From).Replace(",", ",,").Replace("=", "==")}={folder.To}"));
         return "-p:PathMap=" + Microsoft.Build.Evaluation.ProjectCollection.Escape(map).Replace(",", "%2C");
     }
+
+    /// <summary>The failure shown to the user: the first build errors, or the bare fact when the build named none.</summary>
+    /// <param name="output">What <c>dotnet publish</c> wrote.</param>
+    /// <returns>The message.</returns>
+    internal static string FailureMessage(string output)
+    {
+        // MSBuild writes "origin: error CODE: text [project]", and repeats each error in its summary.
+        var errors = output.Split('\n').Select(static line => BuildError().Match(line)).Where(static match => match.Success)
+            .Select(static match => match.Groups["code"].Value + match.Groups["text"].Value).Distinct().Take(3).ToList();
+        return errors.Count == 0 ? "Export failed." : "Export failed: " + string.Join(Environment.NewLine, errors);
+    }
+
+    [GeneratedRegex(@"(^|:)\s*error\s*((?<code>[A-Z]+\d+:)|:\s*)(?<text>.+?)(\s\[[^\]]*\])?\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex BuildError();
 
     /// <summary>A client build without a render brick opens no window: the game runs the headless player.</summary>
     internal static bool RunsHeadlessByAccident(string projectRoot, BuildProfile? profile) =>

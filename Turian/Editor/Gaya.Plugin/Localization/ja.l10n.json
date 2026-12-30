@@ -817,6 +817,12 @@
             "state": "translated"
         },
         {
+            "key": "Building the game",
+            "source": "Building the game",
+            "translation": "ゲームをビルドしています",
+            "state": "translated"
+        },
+        {
             "key": "Building the standalone runtime",
             "source": "Building the standalone runtime",
             "translation": "スタンドアロンランタイムをビルド中",
@@ -881,6 +887,12 @@
             "key": "Cancelled",
             "source": "Cancelled",
             "translation": "キャンセルしました",
+            "state": "translated"
+        },
+        {
+            "key": "Cancelling…",
+            "source": "Cancelling…",
+            "translation": "キャンセル中…",
             "state": "translated"
         },
         {
@@ -2249,6 +2261,12 @@
             "translation": "人差し指"
         },
         {
+            "key": "Installing on the device",
+            "source": "Installing on the device",
+            "translation": "デバイスにインストールしています",
+            "state": "translated"
+        },
+        {
             "key": "Irradiance",
             "source": "Irradiance",
             "translation": "放射照度"
@@ -2414,6 +2432,12 @@
             "key": "Packages belong to a build profile. Add one first.",
             "source": "Packages belong to a build profile. Add one first.",
             "translation": "パッケージはビルドプロファイルに属します。先に追加してください。"
+        },
+        {
+            "key": "Packing the assets",
+            "source": "Packing the assets",
+            "translation": "アセットをパッケージ化しています",
+            "state": "translated"
         },
         {
             "key": "Pulled in automatically",

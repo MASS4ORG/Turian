@@ -55,6 +55,16 @@ public sealed class BrickNuGetTests
         Assert.Equal("2.0.0", BrickNuGet.UnifyVersions(bricks, "android")["Native"]);
     }
 
+    /// <summary>A platform's older package is raised to what the engine needs, compared as versions and never lowered.</summary>
+    [Fact]
+    public void RaisedVersionsAreTheHighestRequested()
+    {
+        var raised = BrickNuGet.RaiseVersions([("Old", "7.9.0"), ("Newer", "3.0.0"), ("Alone", "1.0.0")],
+            [("old", "7.10.0"), ("Old", "7.8.0"), ("Newer", "2.0.0"), ("Unrelated", "9.0.0")]);
+
+        Assert.Equal([("Old", "7.10.0"), ("Newer", "3.0.0"), ("Alone", "1.0.0")], raised);
+    }
+
     static ResolvedPackage Brick(string id, (string Package, string Version) nuget, (string Platform, string Package, string Version)? platformNuget = null)
     {
         var manifest = new PackageManifest { Name = id, Version = SemanticVersion.Parse("0.1.0") };

@@ -44,7 +44,11 @@ public sealed record BuildPlatformContext(
     string OutputDirectory,
     string Configuration,
     BuildProfile? Profile,
-    ExecutableGenerationMode Mode = ExecutableGenerationMode.Export);
+    ExecutableGenerationMode Mode = ExecutableGenerationMode.Export)
+{
+    /// <summary>Cancels the export, for the steps that take only the context, such as packing the content.</summary>
+    public CancellationToken Cancellation { get; init; }
+}
 
 /// <summary>
 /// A platform games export to, the Unity build target counterpart: what it can run a game as, the launcher sources its

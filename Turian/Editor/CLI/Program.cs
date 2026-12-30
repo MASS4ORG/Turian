@@ -1,3 +1,4 @@
+using System.Threading;
 using Codeuctivity;
 
 namespace Turian.Editor.CLI;
@@ -91,7 +92,8 @@ public static partial class Program
         {
             return 1;
         }
-        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException
+        catch (Exception error) when (error is IOException or InvalidDataException or InvalidOperationException
+                                      or UnauthorizedAccessException
                                       or MASS4.Bricks.PackageException or ArgumentException)
         {
             // The short reason at Error; the stack trace only at Debug (ExportCliTests).
@@ -247,12 +249,12 @@ public static partial class Program
             projectArg, configOption, profileOption, installOption, deviceOption
         };
 
-        cmd.SetAction(async (result, _) =>
+        cmd.SetAction(async (result, cancellationToken) =>
         {
             var device = result.GetValue(deviceOption);
             var deployment = result.GetValue(installOption) || device is not null ? new BuildDeployment(device) : null;
             await ExportAsync(result.GetValue(projectArg)!, result.GetValue(configOption),
-                result.GetValue(profileOption) ?? [], deployment).ConfigureAwait(false);
+                result.GetValue(profileOption) ?? [], deployment, cancellationToken).ConfigureAwait(false);
         });
 
         return cmd;
@@ -260,7 +262,7 @@ public static partial class Program
 
     /// <summary>Exports a project with each named profile, or its active one, installing each build when asked.</summary>
     static async Task<List<ExportUserCode>> ExportAsync(FileSystemInfo project, BuildConfiguration config,
-        IReadOnlyList<string> profileNames, BuildDeployment? deployment)
+        IReadOnlyList<string> profileNames, BuildDeployment? deployment, CancellationToken cancellationToken)
     {
         var settings = CreateSettings(project);
         BrickAssemblies.Load(ProjectPackages.ResolveOrEmpty(settings.ProjectAbsoluteDir), Log.Logger,
@@ -289,7 +291,7 @@ public static partial class Program
             .ConfigureAwait(false);
         foreach (var export in exports)
         {
-            await export.ExecuteAsync();
+            await export.ExecuteAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return exports;
@@ -338,7 +340,7 @@ public static partial class Program
                 profile is null ? [] : [profile], new BuildDeployment(result.GetValue(deviceOption))
                 {
                     Development = !result.GetValue(releaseOption),
-                })
+                }, cancellationToken)
                 .ConfigureAwait(false);
             if (exports.Single().Deployed is not { } deployed)
             {
