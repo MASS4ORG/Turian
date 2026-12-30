@@ -58,19 +58,6 @@ public sealed class TurianWorkspaceKindTests : IDisposable
         Assert.True(Kind.Detect(Project("game")) > folder.Detect(Project("game")));
     }
 
-    /// <summary>An open project only gives its window to another project; everything else needs a new window.</summary>
-    [Fact]
-    public void OnlyAProjectMayTakeOverAProject()
-    {
-        var other = Substitute.For<IWorkspaceKind>();
-        other.Id.Returns("gaya.folder");
-        var project = Substitute.For<IWorkspaceKind>();
-        project.Id.Returns("turian.project");
-
-        Assert.False(Kind.CanHandOver(other));
-        Assert.True(Kind.CanHandOver(project));
-    }
-
     /// <summary>A project opens in this window, queued so the work does not run inside a draw callback.</summary>
     [Fact]
     public void OpenQueuesTheProject()
@@ -137,19 +124,54 @@ public sealed class TurianWorkspaceKindTests : IDisposable
         item.Received(1).Render(harness.Gui);
     }
 
-    /// <summary>With the project's folder published as the workspace, a non-project folder opens in a new window.</summary>
+    /// <summary>
+    /// A folder that is not a project takes the window of an open project, which leaves nothing behind and opens again.
+    /// </summary>
     [Fact]
-    public void OpenProjectThenAFolderLaunchesANewWindow()
+    [Trait("Category", "E2E")]
+    public async Task AFolderReplacesTheOpenProjectInThisWindow()
     {
-        var game = Project("game");
+        var game = await new ProjectBootstrapper().CreateAsync(Path.Combine(root, "game"));
+        Assert.NotNull(game);
+        ProjectPackages.OptOutOfDefault(game, ProjectPackages.RenderBrick);
         var plain = Directory.CreateDirectory(Path.Combine(root, "plain")).FullName;
-        ((IWorkspaceContextWriter)harness.Services.GetRequiredService<IWorkspaceContext>())
-            .Set(game, new Dictionary<string, string>());
+        var context = harness.Services.GetRequiredService<IWorkspaceContext>();
+        var session = harness.Services.GetRequiredService<ProjectSession>();
+        var build = harness.Services.GetRequiredService<BuildManager>();
+        var database = harness.Services.GetRequiredService<AssetDatabase>();
+        var workspace = harness.Services.GetRequiredService<AssetWorkspace>();
+        harness.Services.GetRequiredService<WorkspaceContextPublisher>().Start();
+        Assert.True(session.Open(game));
+        Assert.True(build.IsAssemblyLoaded);
+        workspace.Open(database.GetAssetsSnapshot().Select(AssetReferenceQuery.CreateAsset).OfType<Prefab>().First());
 
         harness.Services.GetRequiredService<IWorkspaceOpener>().Open(plain);
 
-        Assert.Equal([plain], harness.Launched);
-        Assert.False(harness.Services.GetRequiredService<ProjectSession>().IsOpening);
+        Assert.Empty(harness.Launched);
+        Assert.Equal(plain, context.RootPath);
+        Assert.Null(session.Settings);
+        Assert.False(harness.Services.GetRequiredService<SettingsService>().HasSettings);
+        Assert.False(build.IsAssemblyLoaded);
+        Assert.Empty(database.Assets);
+        Assert.Empty(session.EnabledBricks);
+        Assert.Empty(workspace.Documents);
+
+        Assert.True(session.Open(game));
+        Assert.Equal(game, context.RootPath);
+        Assert.True(build.IsAssemblyLoaded);
+        Assert.Single(workspace.Documents);
+        ProjectPackages.Invalidate(game);
+    }
+
+    /// <summary>A project that is still opening cannot be closed under its import.</summary>
+    [Fact]
+    public void AnOpeningProjectCannotClose()
+    {
+        var session = harness.Services.GetRequiredService<ProjectSession>();
+        session.Close();
+        session.QueueOpen(Project("game"));
+
+        Assert.Throws<InvalidOperationException>(session.Close);
     }
 
     /// <summary>Another project replaces the open one in this window.</summary>

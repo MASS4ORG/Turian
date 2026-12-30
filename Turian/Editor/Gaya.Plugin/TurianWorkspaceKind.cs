@@ -2,8 +2,7 @@ namespace Gaya.Plugin.Turian;
 
 /// <summary>
 /// The Turian project as a workspace kind: a folder with an <c>Assets</c> folder opens through the project session,
-/// after the user decides what happens to unsaved work. A project cannot close in place, so only another project
-/// may take its window.
+/// after the user decides what happens to unsaved work. Any other kind may take its window, which closes the project.
 /// </summary>
 /// <param name="services">Where the session, the unsaved-work guard and the application context are resolved.</param>
 /// <param name="startupScene">The scene the command line named; the first project opened shows it.</param>
@@ -42,7 +41,7 @@ sealed class TurianWorkspaceKind(IServiceProvider services, string? startupScene
     }
 
     /// <inheritdoc />
-    public bool CanHandOver(IWorkspaceKind next) => next.Id == Id;
+    public bool CanHandOver(IWorkspaceKind next) => true;
 
     /// <inheritdoc />
     public bool ReplacesDocuments => true;

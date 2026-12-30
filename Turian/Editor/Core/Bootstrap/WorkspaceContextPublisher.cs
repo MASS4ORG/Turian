@@ -9,11 +9,12 @@ public sealed class WorkspaceContextPublisher(SettingsService project, IServiceP
 {
     IWorkspaceContextWriter? Writer => services.GetService<IWorkspaceContext>() as IWorkspaceContextWriter;
 
-    /// <summary>Publishes the open project now and again whenever another one is opened.</summary>
+    /// <summary>Publishes the open project now and again whenever it closes or another one is opened.</summary>
     public void Start()
     {
-        project.SettingsLoaded -= OnSettingsLoaded;
+        Dispose();
         project.SettingsLoaded += OnSettingsLoaded;
+        project.SettingsCleared += Publish;
         Publish();
     }
 
@@ -41,7 +42,11 @@ public sealed class WorkspaceContextPublisher(SettingsService project, IServiceP
     }
 
     /// <inheritdoc />
-    public void Dispose() => project.SettingsLoaded -= OnSettingsLoaded;
+    public void Dispose()
+    {
+        project.SettingsLoaded -= OnSettingsLoaded;
+        project.SettingsCleared -= Publish;
+    }
 
     void OnSettingsLoaded(AppSettings _) => Publish();
 }

@@ -22,10 +22,14 @@ sealed class WorkspaceOpenFiles(IServiceProvider services) : IOpenFiles
     /// <inheritdoc />
     public void Open(string path) => Workspace.Open(path);
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Closes every document, and the open project with them, once the user settles unsaved work; Cancel closes nothing.
+    /// </summary>
+    /// <param name="closed">Runs after everything closed.</param>
     public void CloseAll(Action closed) => services.GetRequiredService<UnsavedChangesGuard>().Leave(
         StudioCommands.LeaveProjectQuestion, () =>
         {
+            services.GetRequiredService<ProjectSession>().Close();
             Workspace.CloseAll();
             closed();
         });

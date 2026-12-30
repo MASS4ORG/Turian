@@ -61,6 +61,18 @@ public sealed partial class AssetDatabase
         }
     }
 
+    /// <summary>Forgets every record and package folder, for when the indexed project closes.</summary>
+    public void Clear()
+    {
+        lock (syncRoot)
+        {
+            Assets = [];
+            Content = null;
+            packageRoots = [];
+            packagesProjectRoot = null;
+        }
+    }
+
     /// <summary>
     /// Builds the database for a project by scanning source metadata under the project's <c>Assets</c> folder
     /// and merging it with the persisted cache catalog when available.

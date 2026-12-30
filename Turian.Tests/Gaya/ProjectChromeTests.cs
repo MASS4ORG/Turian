@@ -60,7 +60,9 @@ public sealed class ProjectChromeTests
             }
 
             registrations.AddSingleton<IWorkspaceOpener>(sp => new WorkspaceOpener(sp.GetServices<IWorkspaceKind>(),
-                sp.GetRequiredService<IWorkspaceContext>(), NullLogger.Instance, null, Launched.Add));
+                sp.GetRequiredService<IWorkspaceContext>(), NullLogger.Instance, null, Launched.Add,
+                new WorkspaceFileTabs(sp.GetRequiredService<IWorkspaceContext>(), sp.GetService<IOpenFiles>(),
+                    NullLogger.Instance)));
             Context.Services.Returns(registrations);
             Context.Logger.Returns(NullLogger.Instance);
             new GayaPlugin().Configure(Context);

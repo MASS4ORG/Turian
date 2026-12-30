@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using System.Collections.Specialized;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -27,31 +28,23 @@ public sealed class Mass4OidcTests
         using var provider = new AccountProvider(correctNonce, correctSignature, photo);
         using var http = new HttpClient(provider);
         using var browser = new HttpClient(new HttpClientHandler { UseProxy = false });
-        var launched = new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var account = new Mass4Account(http, url => launched.TrySetResult(new Uri(url)));
-        account.SignIn();
-        var authorization = await launched.Task.WaitAsync(cancellationToken);
-        var parameters = HttpUtility.ParseQueryString(authorization.Query);
+        var browserRequests = Channel.CreateUnbounded<Uri>();
+        using var session = new SessionFile();
+        using var account = new Mass4Account(http, url => browserRequests.Writer.TryWrite(new Uri(url)), session.Path);
+        var parameters = await StartSignInAsync(account, browserRequests.Reader, provider, cancellationToken);
         Assert.Equal("openid profile email", parameters["scope"]);
         Assert.Equal("S256", parameters["code_challenge_method"]);
-        provider.Nonce = parameters["nonce"];
-        provider.Challenge = parameters["code_challenge"];
         var redirect = new Uri(parameters["redirect_uri"]!);
         Assert.Equal("127.0.0.1", redirect.Host);
         Assert.Equal(AccountLoopback.CallbackPath, redirect.AbsolutePath);
         Assert.False(redirect.IsDefaultPort);
-        provider.Redirect = redirect.AbsoluteUri;
 
         using var wrongState = await browser.GetAsync(new Uri(redirect, "?state=unexpected&code=discard"),
             cancellationToken);
         Assert.Equal(HttpStatusCode.BadRequest, wrongState.StatusCode);
         await VerifyCallbackPageAsync(wrongState, "try signing in again", "discard", cancellationToken);
         Assert.True(account.Snapshot().IsSigningIn);
-        using var accepted = await browser.GetAsync(new Uri(redirect, $"?state={parameters["state"]}&code=accepted"),
-            cancellationToken);
-        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
-        await VerifyCallbackPageAsync(accepted, "You can close this tab", parameters["state"]!, cancellationToken);
-        await Eventually.Until(() => !account.Snapshot().IsSigningIn);
+        await FinishSignInAsync(account, browser, parameters, cancellationToken);
         var (profile, _, error) = account.Snapshot();
         if (correctNonce && correctSignature)
         {
@@ -60,7 +53,7 @@ public sealed class Mass4OidcTests
             Assert.Equal("Example Person", identity.Name);
             Assert.Equal("person@example.test", identity.Email);
             Assert.Equal(provider.Photo, identity.Photo);
-            Assert.Equal(1, provider.PhotoRequests);
+            Assert.Equal(2, provider.PhotoRequests);
             VerifyAvatar(identity.Photo, photo == "photo");
         }
         else
@@ -71,6 +64,115 @@ public sealed class Mass4OidcTests
         }
 
         VerifyAccountMenu(account, correctNonce && correctSignature);
+    }
+
+    /// <summary>A new run shows the remembered account and its photo without the browser or a stored token.</summary>
+    [Fact]
+    public async Task RemembersTheSignedInAccount()
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        using var provider = new AccountProvider(correctNonce: true, photo: "photo");
+        using var http = new HttpClient(provider);
+        using var session = new SessionFile();
+        (await SignInAsync(http, session.Path, provider, deadline.Token)).Dispose();
+
+        var opened = false;
+        using var account = new Mass4Account(http, _ => opened = true, session.Path);
+        var restored = account.Snapshot().Profile;
+        Assert.Equal("Example Person", restored?.Name);
+        Assert.Equal("person@example.test", restored?.Email);
+        account.SignIn();
+        Assert.False(account.Snapshot().IsSigningIn);
+        await Eventually.Until(() => !account.IsLoadingPhoto);
+        Assert.Equal(provider.Photo, account.Snapshot().Profile?.Photo);
+        Assert.False(opened);
+
+        var saved = await File.ReadAllTextAsync(session.Path, deadline.Token);
+        Assert.DoesNotContain(provider.IdToken!, saved);
+        Assert.DoesNotContain("Photo", saved);
+    }
+
+    /// <summary>Signing out forgets the account for later runs too.</summary>
+    [Fact]
+    public async Task SignOutForgetsTheAccount()
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        using var provider = new AccountProvider(correctNonce: true);
+        using var http = new HttpClient(provider);
+        using var session = new SessionFile();
+        using (var account = await SignInAsync(http, session.Path, provider, deadline.Token))
+        {
+            account.SignOut();
+        }
+
+        using var next = new Mass4Account(http, static _ => false, session.Path);
+        Assert.Null(next.Snapshot().Profile);
+    }
+
+    /// <summary>A damaged session file means signed out, not a failed start.</summary>
+    [Theory]
+    [InlineData("{not json")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void IgnoresAMalformedSessionFile(string content)
+    {
+        using var session = new SessionFile();
+        Directory.CreateDirectory(Path.GetDirectoryName(session.Path)!);
+        File.WriteAllText(session.Path, content);
+        using var http = new HttpClient(new AccountProvider(correctNonce: true));
+        using var account = new Mass4Account(http, static _ => false, session.Path);
+        Assert.Equal((null, false, null), account.Snapshot());
+    }
+
+    /// <summary>The photo redirect is never followed off https.</summary>
+    [Fact]
+    public async Task RefusesAnInsecurePhotoRedirect()
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(10));
+        using var provider = new AccountProvider(correctNonce: true, photo: "insecure");
+        using var http = new HttpClient(provider);
+        using var session = new SessionFile();
+        using var account = await SignInAsync(http, session.Path, provider, deadline.Token);
+        Assert.NotNull(account.Snapshot().Profile);
+        Assert.Null(account.Snapshot().Profile?.Photo);
+        Assert.Equal(1, provider.PhotoRequests);
+    }
+
+    static async Task<Mass4Account> SignInAsync(HttpClient http, string sessionPath, AccountProvider provider,
+        CancellationToken cancellationToken)
+    {
+        using var browser = new HttpClient(new HttpClientHandler { UseProxy = false });
+        var browserRequests = Channel.CreateUnbounded<Uri>();
+        var account = new Mass4Account(http, url => browserRequests.Writer.TryWrite(new Uri(url)), sessionPath);
+        var parameters = await StartSignInAsync(account, browserRequests.Reader, provider, cancellationToken);
+        await FinishSignInAsync(account, browser, parameters, cancellationToken);
+        return account;
+    }
+
+    static async Task<NameValueCollection> StartSignInAsync(Mass4Account account, ChannelReader<Uri> browserRequests,
+        AccountProvider provider, CancellationToken cancellationToken)
+    {
+        account.SignIn();
+        var authorization = await browserRequests.ReadAsync(cancellationToken);
+        var parameters = HttpUtility.ParseQueryString(authorization.Query);
+        provider.Nonce = parameters["nonce"];
+        provider.Challenge = parameters["code_challenge"];
+        provider.Redirect = parameters["redirect_uri"];
+        return parameters;
+    }
+
+    static async Task FinishSignInAsync(Mass4Account account, HttpClient browser, NameValueCollection parameters,
+        CancellationToken cancellationToken)
+    {
+        var redirect = new Uri(parameters["redirect_uri"]!);
+        using var accepted = await browser.GetAsync(new Uri(redirect, $"?state={parameters["state"]}&code=accepted"),
+            cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        await VerifyCallbackPageAsync(accepted, "You can close this tab", parameters["state"]!, cancellationToken);
+        await Eventually.Until(() => !account.Snapshot().IsSigningIn);
     }
 
     static async Task VerifyCallbackPageAsync(HttpResponseMessage response, string message, string callbackValue,
@@ -108,7 +210,8 @@ public sealed class Mass4OidcTests
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
         var browserRequests = Channel.CreateUnbounded<Uri>();
-        using var account = new Mass4Account(http, url => browserRequests.Writer.TryWrite(new Uri(url)));
+        using var session = new SessionFile();
+        using var account = new Mass4Account(http, url => browserRequests.Writer.TryWrite(new Uri(url)), session.Path);
 
         account.SignIn();
         var first = await browserRequests.Reader.ReadAsync(deadline.Token);
@@ -161,6 +264,16 @@ public sealed class Mass4OidcTests
         }
     }
 
+    sealed class SessionFile : IDisposable
+    {
+        readonly string folder = Directory.CreateTempSubdirectory("gaya-account-").FullName;
+
+        // One level down, so saving has to create the directory.
+        internal string Path => System.IO.Path.Combine(folder, "gaya", "account.json");
+
+        public void Dispose() => Directory.Delete(folder, recursive: true);
+    }
+
     sealed class AccountProvider(bool correctNonce, bool correctSignature = true, string photo = "missing")
         : HttpMessageHandler
     {
@@ -170,6 +283,7 @@ public sealed class Mass4OidcTests
         internal string? Nonce { get; set; }
         internal string? Challenge { get; set; }
         internal string? Redirect { get; set; }
+        internal string? IdToken { get; private set; }
         internal byte[]? Photo { get; } = photo switch
         {
             "photo" => BuildPhoto(),
@@ -181,11 +295,13 @@ public sealed class Mass4OidcTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
-            if (request.RequestUri?.AbsolutePath == "/photos/test-account")
+            if (request.RequestUri?.AbsolutePath is "/photos/test-account" or "/media/photos/test-account")
             {
                 PhotoRequests++;
                 Assert.Null(request.Headers.Authorization);
-                return PhotoResponse();
+                return request.RequestUri.AbsolutePath.StartsWith("/media/", StringComparison.Ordinal)
+                    ? PhotoResponse()
+                    : PhotoRedirect();
             }
 
             var origin = Mass4OidcClient.Authority;
@@ -203,6 +319,14 @@ public sealed class Mass4OidcTests
                 _ => throw new InvalidOperationException("Unexpected OpenID Connect request.")
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+        }
+
+        HttpResponseMessage PhotoRedirect()
+        {
+            var scheme = photo == "insecure" ? "http" : "https";
+            var response = new HttpResponseMessage(HttpStatusCode.Found);
+            response.Headers.Location = new Uri($"{scheme}://media.example.test/media/photos/test-account?ticket=t");
+            return response;
         }
 
         HttpResponseMessage PhotoResponse()
@@ -261,10 +385,8 @@ public sealed class Mass4OidcTests
                 signature[0] ^= 1;
             }
 
-            return JsonContent.Create(new Dictionary<string, string>
-            {
-                ["id_token"] = $"{unsigned}.{Base64Url.EncodeToString(signature)}"
-            });
+            IdToken = $"{unsigned}.{Base64Url.EncodeToString(signature)}";
+            return JsonContent.Create(new Dictionary<string, string> { ["id_token"] = IdToken });
         }
 
         Dictionary<string, string> SigningKey()

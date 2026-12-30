@@ -60,16 +60,10 @@ public sealed partial class BuildManager : IDisposable
         TaskRunner = new BuildTaskRunner(logger);
         sourceWatcher = new SourceFileWatcher(logger);
 
-        if (string.IsNullOrWhiteSpace(settings.ProjectAbsoluteDir))
-        {
-            this.settings = new BuildAppSettings();
-            slotManager = new AssemblySlotManager(FallbackSlotRoot(), logger);
-        }
-        else
-        {
-            this.settings = LoadSettings(settings);
-            slotManager = new AssemblySlotManager(SlotRoot(this.settings), logger);
-        }
+        this.settings = string.IsNullOrWhiteSpace(settings.ProjectAbsoluteDir)
+            ? new BuildAppSettings()
+            : LoadSettings(settings);
+        slotManager = new AssemblySlotManager(SlotRoot(this.settings), logger);
     }
 
     // ── Settings ───────────────────────────────────────────────────────────────
@@ -83,14 +77,15 @@ public sealed partial class BuildManager : IDisposable
     /// </summary>
     public bool EditorAssembliesOptional { get; set; }
 
-    /// <summary>Updates project settings (e.g. after the user opens a different project).</summary>
+    /// <summary>
+    /// Updates project settings (e.g. after the user opens a different project). Settings without a project folder
+    /// unload the user assemblies.
+    /// </summary>
     public void UpdateSettings(IAppSettings newSettings)
     {
         ArgumentNullException.ThrowIfNull(newSettings);
         var updated = LoadSettings(newSettings);
-        var currentRoot = string.IsNullOrWhiteSpace(settings.ProjectAbsoluteDir)
-            ? FallbackSlotRoot()
-            : SlotRoot(settings);
+        var currentRoot = SlotRoot(settings);
         var updatedRoot = SlotRoot(updated);
 
         if (!string.Equals(currentRoot, updatedRoot, StringComparison.OrdinalIgnoreCase))
@@ -555,11 +550,9 @@ public sealed partial class BuildManager : IDisposable
         new BuildAppSettings().Load(s) as BuildAppSettings
         ?? throw new InvalidOperationException("Settings could not be loaded.");
 
-    static string SlotRoot(BuildAppSettings s) =>
-        Path.Combine(s.CacheAbsoluteDir, "bin");
-
-    static string FallbackSlotRoot() =>
-        Path.Combine(Path.GetTempPath(), "Turian", "bin");
+    static string SlotRoot(BuildAppSettings s) => string.IsNullOrWhiteSpace(s.ProjectAbsoluteDir)
+        ? Path.Combine(Path.GetTempPath(), "Turian", "bin")
+        : Path.Combine(s.CacheAbsoluteDir, "bin");
 
     // ── Inner helper: anonymous task implementation ────────────────────────────
 

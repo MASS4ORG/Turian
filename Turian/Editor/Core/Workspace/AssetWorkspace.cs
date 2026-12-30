@@ -53,6 +53,7 @@ public sealed partial class AssetWorkspace : IDisposable
         assets.AssetSaved += _ => Changed?.Invoke();
         assets.DirtyStateChanged += _ => Changed?.Invoke();
         settings.SettingsLoaded += OnSettingsLoaded;
+        settings.SettingsCleared += ResetProject;
     }
 
     /// <summary>The open documents, in the order they were opened.</summary>
@@ -352,6 +353,7 @@ public sealed partial class AssetWorkspace : IDisposable
         disposing = true;
         CloseAll();
         settings.SettingsLoaded -= OnSettingsLoaded;
+        settings.SettingsCleared -= ResetProject;
         if (undo is not null && undo.ActivateDocument == ActivateForHistory)
         {
             undo.ActivateDocument = null;
@@ -363,7 +365,9 @@ public sealed partial class AssetWorkspace : IDisposable
         assets.AssetClosed -= OnAssetClosed;
     }
 
-    void OnSettingsLoaded(AppSettings _)
+    void OnSettingsLoaded(AppSettings _) => ResetProject();
+
+    void ResetProject()
     {
         services?.GetService<UndoService>()?.ResetProject();
         CloseAll();

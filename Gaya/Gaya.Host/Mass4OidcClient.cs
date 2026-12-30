@@ -113,20 +113,20 @@ sealed class Mass4OidcClient(HttpClient http, Func<string, bool> openBrowser)
         return profile with { Photo = photo };
     }
 
-    async Task<byte[]?> LoadPhotoAsync(string subject, CancellationToken cancellationToken)
+    internal async Task<byte[]?> LoadPhotoAsync(string subject, CancellationToken cancellationToken)
     {
         if (subject is "." or "..")
         {
             return null;
         }
 
-        // MASS4 serves a public 256 px WebP keyed by the verified account ID.
+        // MASS4 keys a 256 px WebP by account ID and redirects to a short-lived ticket URL on its media host.
         var url = new Uri(Origin, "photos/" + Uri.EscapeDataString(subject));
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(2));
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
-            return await DownloadPhotoAsync(url, deadline.Token).ConfigureAwait(false);
+            return await DownloadPhotoAsync(url, followRedirect: true, deadline.Token).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException
             || exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
@@ -135,10 +135,19 @@ sealed class Mass4OidcClient(HttpClient http, Func<string, bool> openBrowser)
         }
     }
 
-    async Task<byte[]?> DownloadPhotoAsync(Uri url, CancellationToken cancellationToken)
+    async Task<byte[]?> DownloadPhotoAsync(Uri url, bool followRedirect, CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
+        // The client never redirects by itself (the token exchange must not), so the photo's one hop is followed here.
+        if (followRedirect && (int)response.StatusCode is >= 300 and < 400 && response.Headers.Location is { } location)
+        {
+            var target = new Uri(url, location);
+            return target.Scheme == Uri.UriSchemeHttps
+                ? await DownloadPhotoAsync(target, followRedirect: false, cancellationToken).ConfigureAwait(false)
+                : null;
+        }
+
         if (!response.IsSuccessStatusCode || response.Content.Headers.ContentType?.MediaType != "image/webp")
         {
             return null;
@@ -157,7 +166,7 @@ sealed class Mass4OidcClient(HttpClient http, Func<string, bool> openBrowser)
 
         jwt.TryGetPayloadValue<string>("email", out var email);
         jwt.TryGetPayloadValue<string>("name", out var name);
-        return new Mass4AccountProfile(string.IsNullOrWhiteSpace(name) ? email ?? "MASS4" : name, email, jwt.ValidTo);
+        return new Mass4AccountProfile(jwt.Subject, string.IsNullOrWhiteSpace(name) ? email ?? "MASS4" : name, email);
     }
 
     static bool ClaimsMatch(JsonWebToken jwt, string nonce) =>
