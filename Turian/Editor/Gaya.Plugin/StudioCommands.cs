@@ -29,11 +29,14 @@ static partial class StudioCommands
         RegisterPlay(context);
         RegisterPlayControls(context);
         RegisterExport(context);
-        RegisterHelp(context);
     }
 
     static void RegisterFile(IPluginContext context)
     {
+        Add(context, MenuIds.File, "0-about", 0, new CommandDescriptor(
+            "gaya.turian.about", L("Help: About"),
+            static sp => sp.GetRequiredService<AboutDialogChrome>().Open())
+        { DynamicLabel = Localized("About") });
         Add(context, MenuIds.File, "1", 0, new CommandDescriptor(
             "gaya.turian.newProject", L("File: New Project…"),
             NewProject)
@@ -146,14 +149,6 @@ static partial class StudioCommands
                 Export,
                 HasProject)
         { DynamicLabel = Localized("Export") });
-    }
-
-    static void RegisterHelp(IPluginContext context)
-    {
-        Add(context, MenuIds.Help, "1", 0, new CommandDescriptor(
-            "gaya.turian.about", L("Help: About"),
-            static sp => sp.GetRequiredService<AboutDialogChrome>().Open())
-        { DynamicLabel = Localized("About") });
     }
 
     // With no document open, project-wide steps such as moving files stay reachable.

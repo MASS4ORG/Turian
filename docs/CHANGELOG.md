@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Changed: zoom and text size are theme tokens
 - Fixed: failed export shows the build error
 - Fixed: scenes and prefabs changed outside Studio #421
+- Fixed: a folder that is not a Turian project opens in the same window
 
 ## [5.20.0] - 2026-12-30
 

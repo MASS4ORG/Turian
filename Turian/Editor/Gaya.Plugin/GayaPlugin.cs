@@ -490,5 +490,12 @@ public sealed partial class GayaPlugin : IPlugin
                     () => (sceneTree.CurrentAsset as Prefab)?.Id
                         ?? opened.Settings?.Get<PlayerSettings>().StartupScene?.AssetId);
             };
+
+        // The host rebinds the workspace scope to the next folder. Stopping also ends the project's standby worker.
+        services.GetRequiredService<SettingsService>().SettingsCleared += () =>
+        {
+            editorSettings.BindPersonal(null);
+            _ = services.GetService<StudioPlayProcessSession>()?.StopAsync();
+        };
     }
 }

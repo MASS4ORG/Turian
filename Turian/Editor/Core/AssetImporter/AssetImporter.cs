@@ -147,13 +147,15 @@ public sealed partial class AssetImporter : IDisposable
         Task.Run(() => StartMonitoring(progress, cancellationToken), cancellationToken);
 
     /// <summary>
-    /// Stops monitoring the asset folder.
+    /// Stops monitoring the asset folder and the project's working copies of packages.
     /// </summary>
     public void StopMonitoring()
     {
         lock (syncRoot)
         {
             folderWatcher?.Stop();
+            packageWatchers.ForEach(static watcher => watcher.Dispose());
+            packageWatchers = [];
         }
     }
 

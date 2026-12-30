@@ -19,6 +19,9 @@ public class SettingsService
     /// </summary>
     public event Action<AppSettings>? SettingsLoaded;
 
+    /// <summary>Raised after the open project was closed without another one taking its place.</summary>
+    public event Action? SettingsCleared;
+
     /// <summary>
     /// Holds the current loaded settings.
     /// </summary>
@@ -52,6 +55,16 @@ public class SettingsService
         Settings = settings;
         SettingsLoaded?.Invoke(Settings);
         return Settings;
+    }
+
+    /// <summary>Forgets the open project and triggers <see cref="SettingsCleared"/>; does nothing when none is open.</summary>
+    public void Clear()
+    {
+        if (Settings is not null)
+        {
+            Settings = null;
+            SettingsCleared?.Invoke();
+        }
     }
 
     /// <summary>Whether a path names a project: a folder holding <c>Assets</c>, or a file inside one.</summary>

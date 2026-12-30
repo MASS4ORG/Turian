@@ -74,6 +74,35 @@ public sealed partial class ProjectSession(IServiceProvider services, ILogger lo
         return true;
     }
 
+    /// <summary>
+    /// Closes the open project after saving its session: its documents, watchers, scripts, bricks and catalog all go, so
+    /// the window can work on something that is not a project. The caller settles unsaved work first.
+    /// </summary>
+    public void Close()
+    {
+        if (IsOpening)
+        {
+            throw new InvalidOperationException("A project is still opening.");
+        }
+
+        if (Settings is null)
+        {
+            return;
+        }
+
+        SaveSession();
+        var build = services.GetRequiredService<BuildManager>();
+        build.DisableHotReload();
+        services.GetRequiredService<AssetImporter>().StopMonitoring();
+        Settings = null;
+        services.GetRequiredService<SettingsService>().Clear();
+
+        services.GetRequiredService<AssetDatabase>().Clear();
+        BrickAssemblies.Enable([]);
+        Volatile.Write(ref enabledBricks, []);
+        build.UpdateSettings(new AppSettings());
+    }
+
     bool ImportAndCompile(IProgressSink? progress = null, CancellationToken cancellationToken = default)
     {
         progress ??= NullProgressSink.Instance;

@@ -15,6 +15,7 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
     Mass4AccountProfile? profile;
     SKImage? avatar;
     bool signingIn;
+    bool loadingPhoto;
     string? error;
     bool open;
     Vector2 popupPosition;
@@ -30,7 +31,7 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
             SyncAccount();
         }
 
-        if (signingIn)
+        if (signingIn || loadingPhoto)
         {
             gui.RequestFrameIn(0.25);
         }
@@ -50,6 +51,8 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
 
     void SyncAccount()
     {
+        // Read before the snapshot: once this is false, the snapshot already holds the photo.
+        loadingPhoto = account.IsLoadingPhoto;
         var snapshot = account.Snapshot();
         if (!ReferenceEquals(profile, snapshot.Profile))
         {
