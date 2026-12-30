@@ -1,7 +1,29 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Loader;
+using Turian.Editor.Bootstrap;
 
 var lib = Path.Combine(AppContext.BaseDirectory, "lib");
+if (File.Exists(Path.Combine(AppContext.BaseDirectory, "current")))
+{
+    var version = InstallPointer.Read(AppContext.BaseDirectory);
+    var launcher = Path.Combine(AppContext.BaseDirectory, version, Path.GetFileName(Environment.ProcessPath)!);
+    if (!OperatingSystem.IsWindows())
+    {
+        UnixLauncher.Replace(launcher, args);
+    }
+
+    var start = new ProcessStartInfo(launcher);
+    foreach (var argument in args)
+    {
+        start.ArgumentList.Add(argument);
+    }
+
+    using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {launcher}.");
+    await process.WaitForExitAsync();
+    return process.ExitCode;
+}
+
 AssemblyLoadContext.Default.Resolving += (_, name) => TryLoad(name.Name);
 var entry = Path.GetFileNameWithoutExtension(Environment.ProcessPath) switch
 {

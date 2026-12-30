@@ -18,7 +18,7 @@ sealed partial class Build
             WindowsInstallerFile.DeleteFile();
             var script = BuildProjectDirectory / "packaging" / "windows" / $"{ProductName}.nsi";
             ProcessTasks.StartProcess(FindMakeNsis(),
-                    $"-V2 -DVERSION={Version} -DSOURCE_DIR=\"{PublishDir}\" " +
+                    $"-V2 -DVERSION={Version} -DSOURCE_DIR=\"{PublishedInstallDirectory}\" " +
                     $"-DOUTPUT_FILE=\"{WindowsInstallerFile}\" \"{script}\"")
                 .AssertZeroExitCode();
         });

@@ -6,6 +6,7 @@ namespace Build;
 sealed partial class Build
 {
     const string ProductName = "Turian";
+    const string InstallDirectoryName = "Gaya";
     const string DefaultGithubRepository = "MASS4ORG/Turian";
     const string DefaultGitlabProjectPath = "MASS4ORG/Turian";
     const string ReleaseBotEmail = "massa+github@brunomassa.com";
@@ -46,7 +47,12 @@ sealed partial class Build
     /// <summary>The runnable products. The solution also has test and build-host executables that must not ship.</summary>
     IEnumerable<Project> ReleaseProjects => [Solution.Editor.Turian_Editor_CLI, Solution.Editor.Turian_Editor_Studio];
 
-    AbsolutePath PublishOutput(Project project) => PublishDir / "lib";
+    AbsolutePath PublishedInstallDirectory => PublishDir / InstallDirectoryName;
+    AbsolutePath PublishedApplicationDirectory => PublishedInstallDirectory / Version;
+
+    AbsolutePath PublishOutput(Project project) => PublishedApplicationDirectory / "lib";
+
+    static string InstallMarker(string method) => JsonSerializer.Serialize(new { method });
 
     [Parameter("Build against the published packages, ignoring local checkouts from Directory.Build.local.props")]
     readonly bool NoLocalPackages;
@@ -91,7 +97,8 @@ sealed partial class Build
 
     partial void OnPublished() => PublishEditorExtras();
 
-    partial void TestInstalledProduct(AbsolutePath installDirectory) => SmokeTestLaunchers(installDirectory);
+    partial void TestInstalledProduct(AbsolutePath installDirectory) =>
+        SmokeTestInstall(installDirectory / InstallDirectoryName, "setup");
 
     bool HasPackageManifest(Project project)
     {
@@ -122,9 +129,23 @@ sealed partial class Build
 
     void PublishEditorExtras()
     {
-        var libraryDirectory = PublishDir / "lib";
+        var libraryDirectory = PublishOutput(StudioProject);
+        (PublishDir / "lib").DeleteDirectory();
+        foreach (var file in PublishDir.GlobFiles("turian-cli", "turian-studio", "turian-cli.exe", "turian-studio.exe"))
+        {
+            file.DeleteFile();
+        }
 
-        PublishDir.GlobFiles("**/*.pdb", "**/*.xml").ForEach(file => file.DeleteFile());
+        foreach (var directory in Directory.EnumerateDirectories(PublishedInstallDirectory))
+        {
+            var name = Path.GetFileName(directory);
+            if (name != Version && ReleaseTagRegex().IsMatch($"v{name}"))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+
+        PublishedApplicationDirectory.GlobFiles("**/*.pdb", "**/*.xml").ForEach(file => file.DeleteFile());
         (CodeGeneratorProject.Directory / "bin" / Config / "netstandard2.0" / "Turian.CSharp.CodeGenerator.dll")
             .CopyToDirectory(libraryDirectory, ExistsPolicy.FileOverwrite);
 
@@ -141,8 +162,10 @@ sealed partial class Build
 
         PublishBootstrap(CliLauncherName);
         PublishBootstrap(StudioLauncherName);
+        File.WriteAllText(PublishedInstallDirectory / "current", Version + "\n");
+        File.WriteAllText(PublishedInstallDirectory / "install.json", InstallMarker("zip") + "\n");
 
-        PublishDir.GlobDirectories("**/*")
+        PublishedApplicationDirectory.GlobDirectories("**/*")
             .OrderByDescending(directory => directory.ToString().Length)
             .Where(directory => !Directory.EnumerateFileSystemEntries(directory).Any())
             .ForEach(directory => directory.DeleteDirectory());
@@ -150,7 +173,7 @@ sealed partial class Build
 
     void PublishBootstrap(string launcherName)
     {
-        var output = PublishDir / ".bootstrap";
+        var output = PublishedApplicationDirectory / ".bootstrap";
         output.CreateOrCleanDirectory();
         _ = DotNetPublish(settings => settings
             .SetProject(BootstrapProject)
@@ -162,7 +185,10 @@ sealed partial class Build
             .SetProperty("OutputType", launcherName == StudioLauncherName ? "WinExe" : "Exe")
             .SetProperty("IntermediateOutputPath", $"obj/{launcherName}/"));
         var extension = RuntimeIdentifier.StartsWith("win-", StringComparison.Ordinal) ? ".exe" : string.Empty;
-        (output / $"{BootstrapProject.Name}{extension}").Move(PublishDir / $"{launcherName}{extension}", ExistsPolicy.FileOverwrite);
+        var file = $"{launcherName}{extension}";
+        (output / $"{BootstrapProject.Name}{extension}").Move(PublishedApplicationDirectory / file,
+            ExistsPolicy.FileOverwrite);
+        (PublishedApplicationDirectory / file).Copy(PublishedInstallDirectory / file, ExistsPolicy.FileOverwrite);
         output.DeleteDirectory();
     }
 }

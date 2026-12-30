@@ -60,7 +60,7 @@ jobs:
       - name: Restore, compile, test
         run: |
           chmod +x ./build.sh
-          ./build.sh Restore Compile TestReport --configuration "Debug" --no-local-packages --verbosity minimal
+          ./build.sh TestUpdateRelease Restore Compile TestReport --configuration "Debug" --no-local-packages --verbosity minimal
 
       # The HTML report is hundreds of small files, which take longer to upload than the tests' own results.
       - name: Pack coverage report

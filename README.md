@@ -59,7 +59,7 @@ Turian Studio and the CLI compile your game's C# scripts, so they need the **[.N
 | --- | --- | --- |
 | Windows | `Turian-<version>-win-x64-setup.exe` | Per-user install, no admin rights. Adds `turian-studio` and `turian-cli` to your `PATH` and a Start menu entry. |
 | Debian / Ubuntu | `turian-common_…deb`, `turian-cli_…deb`, `turian-studio_…deb` | `sudo apt install ./turian-*.deb` installs both tools into `/usr/bin`. |
-| Linux (other) | `Turian-<version>-linux-x64.zip` | Extract anywhere and add the folder to your `PATH`. |
+| Linux (other) | `Turian-<version>-linux-x64.zip` | Extract into an empty folder and add its `Gaya` directory to your `PATH`. |
 
 Exported games are self-contained: players do not need .NET installed.
 

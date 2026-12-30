@@ -43,13 +43,17 @@
         "PackageSmokeTest",
         "PackNuGet",
         "Publish",
+        "PublishUpdateManifest",
+        "PublishUpdateRelease",
         "PushNuGet",
         "Restore",
         "ShowCurrentVersion",
         "Test",
         "TestReport",
+        "TestUpdateRelease",
         "UpdateChangelog",
         "UpdateProjectVersions",
+        "VerifyUpdateManifest",
         "WindowsInstaller",
         "WindowsInstallerTest",
         "WingetManifest",
@@ -127,6 +131,10 @@
   "allOf": [
     {
       "properties": {
+        "Channel": {
+          "type": "string",
+          "description": "Update channel: stable or beta (default: stable)"
+        },
         "Configuration": {
           "type": "string",
           "description": "Config to build (default set by the project)"
@@ -152,6 +160,10 @@
           "type": "string",
           "description": "GitLab personal/project access token with api + write_repository scope. Omit to skip pushing/releasing to GitLab",
           "default": "Secrets must be entered via 'nuke :secrets [profile]'"
+        },
+        "MinVersion": {
+          "type": "string",
+          "description": "Minimum compatible version (default: two reachable releases back)"
         },
         "NoLocalPackages": {
           "type": "boolean",
@@ -194,6 +206,14 @@
           "type": "string",
           "description": "Branch the release commit is pushed to (default: main)"
         },
+        "RequireUpdateSignature": {
+          "type": "boolean",
+          "description": "Require a release signing key when generating the manifest"
+        },
+        "ResumeUpdateRelease": {
+          "type": "boolean",
+          "description": "Resume publication of the same release bytes after a failed upload"
+        },
         "RuntimeIdentifier": {
           "type": "string",
           "description": "Runtime identifier for the build (e.g., win-x64, linux-x64, osx-x64) (default: linux-x64)"
@@ -224,6 +244,21 @@
         "SpirVVersion": {
           "type": "string",
           "description": "spirv-version (default: spv1.5)"
+        },
+        "UpdateManifestFile": {
+          "type": "string",
+          "description": "Manifest to verify locally (default: the selected channel's dist manifest)"
+        },
+        "UpdateReleaseNotesUrl": {
+          "type": "string",
+          "description": "Override the release notes URL"
+        },
+        "UpdateRids": {
+          "type": "array",
+          "description": "Portable archive RIDs expected for this release",
+          "items": {
+            "type": "string"
+          }
         },
         "WingetInstallerUrl": {
           "type": "string",

@@ -58,7 +58,7 @@ sealed partial class Build
             ProcessTasks.StartProcess(WindowsInstallerFile, $"/S /D={installDirectory}").AssertZeroExitCode();
 
             Check((installDirectory / "Uninstall.exe").FileExists(), "The installer did not create Uninstall.exe.");
-            Check(ReadUserPath(environment) == $"{longPath};{installDirectory}",
+            Check(ReadUserPath(environment) == $"{longPath};{installDirectory / InstallDirectoryName}",
                 "The installer did not append its folder to the existing user PATH.");
             using (var entry = Registry.CurrentUser.OpenSubKey(UninstallKey))
             {
@@ -67,6 +67,7 @@ sealed partial class Build
 
             Check(StartMenuDirectory.GlobFiles("*.lnk").Any(), "The installer did not create the Start menu shortcuts.");
 
+            TestWindowsInstallerUpgrade(installDirectory);
             TestInstalledProduct(installDirectory);
 
             // The uninstaller copies itself to a temporary folder and returns at once, so wait for it to finish.
@@ -106,6 +107,36 @@ sealed partial class Build
 
             installDirectory.DeleteDirectory();
         }
+    }
+
+    void TestWindowsInstallerUpgrade(AbsolutePath installDirectory)
+    {
+        var gaya = installDirectory / InstallDirectoryName;
+        var previousVersion = gaya / "0.0.0";
+        previousVersion.CreateDirectory();
+        File.WriteAllText(previousVersion / "previous.txt", "previous version");
+        File.WriteAllText(gaya / "current", "0.0.0\n");
+        var legacyLibrary = installDirectory / "lib";
+        legacyLibrary.CreateDirectory();
+        File.WriteAllBytes(legacyLibrary / "Turian.Editor.Studio.dll", []);
+
+        var names = new[] { $"{CliLauncherName}.exe", $"{StudioLauncherName}.exe" };
+        foreach (var name in names)
+        {
+            File.WriteAllBytes(gaya / name, []);
+            File.WriteAllBytes(installDirectory / name, []);
+        }
+
+        ProcessTasks.StartProcess(WindowsInstallerFile, $"/S /D={installDirectory}").AssertZeroExitCode();
+        foreach (var name in names)
+        {
+            Check(File.ReadAllBytes(gaya / name).AsSpan().SequenceEqual(File.ReadAllBytes(PublishedInstallDirectory / name)),
+                $"Setup did not replace the existing launcher {name}.");
+            Check(!File.Exists(installDirectory / name), $"Setup did not remove the legacy launcher {name}.");
+        }
+
+        Check(!legacyLibrary.DirectoryExists(), "Setup did not remove the legacy library directory.");
+        Check((previousVersion / "previous.txt").FileExists(), "Setup removed the previous version directory.");
     }
 
     [SupportedOSPlatform("windows")]
