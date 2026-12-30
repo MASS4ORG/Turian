@@ -67,4 +67,25 @@ public sealed class CreatedAssetIdTests : IDisposable
 
         Assert.Equal(written, File.GetLastWriteTimeUtc($"{path}.meta"));
     }
+
+    /// <summary>A meta caught while its creator writes it is empty; it is left to the creator, unless it stays so.</summary>
+    [Fact]
+    public void AMetaBeingWrittenIsNotReplaced()
+    {
+        var service = new SettingsService();
+        service.Set(new AppSettings { Title = "Ids", ProjectAbsoluteDir = project });
+        using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), service);
+        var assets = Path.Combine(project, "Assets");
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
+        var path = Path.Combine(assets, "Level.prefab");
+        File.WriteAllText(path, Serializer.Serialize(new Node { Name = "One" }));
+        File.WriteAllText($"{path}.meta", "");
+
+        importer.ReimportNow(path);
+        Assert.Equal("", File.ReadAllText($"{path}.meta"));
+
+        File.SetLastWriteTimeUtc($"{path}.meta", DateTime.UtcNow.AddMinutes(-1));
+        importer.ReimportNow(path);
+        Assert.IsType<Prefab>(Asset.Load($"{path}.meta"));
+    }
 }

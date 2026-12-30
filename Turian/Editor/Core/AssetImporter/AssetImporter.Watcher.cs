@@ -70,6 +70,11 @@ public sealed partial class AssetImporter
         try
         {
             var read = ReadMetaText(metaFilePath);
+            if (read is "" && DateTime.UtcNow - File.GetLastWriteTimeUtc(metaFilePath) < BeingWritten)
+            {
+                return;
+            }
+
             asset = CreateOrLoadAssetMetadata(filePath, metaFilePath);
             saved = TrySaveUnchangedMetadata(asset, metaFilePath, read);
         }
@@ -146,6 +151,10 @@ public sealed partial class AssetImporter
         + "Fix the error, then reimport",
         DisplayPath(metaFilePath));
 
+    // Writing a file empties it first. One left empty for longer is broken and is replaced; a meta that is filled later
+    // is imported by the watcher then.
+    static readonly TimeSpan BeingWritten = TimeSpan.FromSeconds(5);
+
     static string? ReadMetaText(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
 
     /// <summary>
@@ -180,13 +189,30 @@ public sealed partial class AssetImporter
         File.WriteAllText(temporary, SerializeMetaFile(asset, GetAssetPathFromMeta(path)));
         try
         {
-            File.Move(temporary, path, overwrite);
+            if (overwrite || OperatingSystem.IsWindows())
+            {
+                File.Move(temporary, path, overwrite);
+            }
+            else
+            {
+                // Off Windows, a move checks for the file and then replaces it, so it can lose one written in between.
+                File.CreateHardLink(path, temporary);
+                File.Delete(temporary);
+            }
+
             return true;
         }
         catch (IOException) when (!overwrite && File.Exists(path))
         {
             File.Delete(temporary);
             return false;
+        }
+        catch (Exception ex) when (!overwrite && ex is IOException or UnauthorizedAccessException
+                                      && File.Exists(temporary))
+        {
+            // A drive without hard links, such as FAT.
+            File.Move(temporary, path, overwrite: false);
+            return true;
         }
     }
 

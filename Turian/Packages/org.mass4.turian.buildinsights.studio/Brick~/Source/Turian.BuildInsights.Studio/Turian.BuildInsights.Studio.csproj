@@ -11,7 +11,7 @@
         <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Sdk/Gaya.Sdk.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/Core/Turian.Editor.Core.csproj"/>
         <ProjectReference Include="$(GuinevereLocalPath)/Guinevere/Guinevere.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
-        <PackageReference Include="MASS4.Guinevere" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''"/>
+        <PackageReference Include="MASS4.Guinevere" Version="8.*" Condition="'$(GuinevereLocalPath)' == ''"/>
     </ItemGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="Turian.Tests"/>
