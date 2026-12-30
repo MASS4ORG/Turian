@@ -52,13 +52,13 @@
     <!-- The window's embedded fonts: the font coverage tests rebuild the chain Studio draws with, without any OS font. -->
     <ItemGroup>
         <ProjectReference Include="$(GuinevereLocalPath)/Integrations/Guinevere.Vulkan.SilkNET/Guinevere.Vulkan.SilkNET.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
-        <PackageReference Include="MASS4.Guinevere.Vulkan.SilkNET" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''" />
+        <PackageReference Include="MASS4.Guinevere.Vulkan.SilkNET" Version="8.*" Condition="'$(GuinevereLocalPath)' == ''" />
     </ItemGroup>
 
     <!-- External libraries -->
     <ItemGroup>
         <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0"/>
-        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.12.0"/>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.13.0" />
         <PackageReference Include="Microsoft.Build" Version="18.13.1"/>
         <PackageReference Include="Microsoft.Build.Framework" Version="18.13.1"/>
         <PackageReference Include="NSubstitute" Version="6.2.0"/>
