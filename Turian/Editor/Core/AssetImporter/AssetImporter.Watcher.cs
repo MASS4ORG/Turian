@@ -65,11 +65,13 @@ public sealed partial class AssetImporter
             }
         }
 
-        var isNew = !File.Exists(metaFilePath);
         Asset asset;
+        bool saved;
         try
         {
+            var read = ReadMetaText(metaFilePath);
             asset = CreateOrLoadAssetMetadata(filePath, metaFilePath);
+            saved = TrySaveUnchangedMetadata(asset, metaFilePath, read);
         }
         catch (Exception ex) when (IsUnavailableType(ex))
         {
@@ -82,7 +84,7 @@ public sealed partial class AssetImporter
             return;
         }
 
-        if (!SaveAssetMetadata(asset, metaFilePath, overwrite: !isNew))
+        if (!saved)
         {
             // Whatever made the asset, such as Build Profiles or a git checkout, wrote its meta meanwhile, and
             // references use the id in that one.
@@ -143,6 +145,26 @@ public sealed partial class AssetImporter
         "Asset meta file {MetaFilePath} could not be loaded, so it is kept and its asset is skipped. "
         + "Fix the error, then reimport",
         DisplayPath(metaFilePath));
+
+    static string? ReadMetaText(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
+
+    /// <summary>
+    /// Writes a meta that still holds the text it was made from. False when something else wrote it since: that one has
+    /// the id references use, and this one would replace it with an older id.
+    /// </summary>
+    /// <param name="asset">The metadata to write.</param>
+    /// <param name="path">The meta file.</param>
+    /// <param name="read">What the file held before <paramref name="asset"/> was made, or null when it was missing.</param>
+    bool TrySaveUnchangedMetadata(Asset asset, string path, string? read)
+    {
+        if (ReadMetaText(path) != read)
+        {
+            return false;
+        }
+
+        return SerializeMetaFile(asset, GetAssetPathFromMeta(path)) == read
+               || SaveAssetMetadata(asset, path, overwrite: read is not null);
+    }
 
     /// <summary>Writes a meta; without <paramref name="overwrite"/>, one that exists stays and the result is false.</summary>
     bool SaveAssetMetadata(Asset asset, string path, bool overwrite = true)

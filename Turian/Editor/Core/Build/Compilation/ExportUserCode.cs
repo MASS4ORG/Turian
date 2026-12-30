@@ -168,10 +168,26 @@ public sealed partial class ExportUserCode(
             (CsProjectGenerator.TurianDir(), "/_/Turian"),
             (Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "/_/Home"),
         ];
-        // The compiler splits the list at commas and equals signs, which it reads as text when doubled.
+        // The compiler names files by the folder behind a link, but keeps the link in paths given to it in full.
+        // It splits the list at commas and equals signs, which it reads as text when doubled.
         var map = string.Join(',', folders.Where(static folder => folder.From.Length > 0)
-            .Select(static folder => $"{Path.GetFullPath(folder.From).Replace(",", ",,").Replace("=", "==")}={folder.To}"));
+            .SelectMany(static folder => new[] { Path.GetFullPath(folder.From), BehindLinks(folder.From) }.Distinct()
+                .Select(from => $"{from.Replace(",", ",,").Replace("=", "==")}={folder.To}")));
         return "-p:PathMap=" + Microsoft.Build.Evaluation.ProjectCollection.Escape(map).Replace(",", "%2C");
+    }
+
+    // .NET resolves a link only when it is the last part of the path.
+    static string BehindLinks(string folder)
+    {
+        var full = Path.GetFullPath(folder);
+        var real = Path.GetPathRoot(full)!;
+        foreach (var part in full[real.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            real = Path.Combine(real, part);
+            real = Directory.ResolveLinkTarget(real, returnFinalTarget: true)?.FullName ?? real;
+        }
+
+        return real;
     }
 
     /// <summary>The failure shown to the user: the first build errors, or the bare fact when the build named none.</summary>

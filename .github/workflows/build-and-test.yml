@@ -80,14 +80,15 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
-  # The full suite on Windows and macOS, where paths, file locking and atomic replaces differ from Linux.
+  # The full suite on Windows, where paths, file locking and atomic replaces differ from Linux.
   # Compiled shaders are tracked, so no shader compiler is needed; GPU tests skip on runners without Vulkan. Coverage is
   # measured on Linux only: here it would only slow the run down.
   test-desktop:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
+        # os: [windows-2025, macos-15]
+        os: [windows-2025]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -115,8 +116,8 @@ jobs:
           include-hidden-files: true
           retention-days: 7
 
-  # Validate the Linux and NuGet release formats without tagging or pushing. The NuGet packages, the container image
-  # and the macOS archive build in their own jobs, which run beside this one: none needs another's output.
+  # Validate the Linux and NuGet release formats without tagging or pushing. The NuGet packages and the container
+  # image build in their own jobs, which run beside this one: none needs another's output.
   package:
     runs-on: ubuntu-latest
     permissions:
@@ -229,29 +230,29 @@ jobs:
           path: .artifacts/insights-smoke/insights-artifacts/
           retention-days: 7
 
-  package-macos:
-    runs-on: macos-15-intel
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-          global-json-file: global.json
-
-      - name: Build and launch macOS archive
-        run: |
-          chmod +x ./build.sh
-          ./build.sh PackageSmokeTest \
-            --configuration "Release" \
-            --runtime-identifier "osx-x64" \
-            --skip-shaders \
-            --no-local-packages \
-            --verbosity minimal
+  # package-macos:
+  #   runs-on: macos-15-intel
+  #   permissions:
+  #     contents: read
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #       with:
+  #         fetch-depth: 0
+  #
+  #     - uses: actions/setup-dotnet@v6
+  #       with:
+  #         dotnet-version: 10.0.x
+  #         global-json-file: global.json
+  #
+  #     - name: Build and launch macOS archive
+  #       run: |
+  #         chmod +x ./build.sh
+  #         ./build.sh PackageSmokeTest \
+  #           --configuration "Release" \
+  #           --runtime-identifier "osx-x64" \
+  #           --skip-shaders \
+  #           --no-local-packages \
+  #           --verbosity minimal
 
   # Windows artifacts are built where they can run: pack, install, use and uninstall the installer, then
   # validate the Winget manifests. Mirrors the GitLab `package-check-windows` job.

@@ -44,4 +44,27 @@ public sealed class CreatedAssetIdTests : IDisposable
             Assert.Equal(count, BuildProfiles.List(settings).Count);
         }
     }
+
+    /// <summary>
+    /// Importing a changed asset leaves a meta that is already right alone. Writing it again could replace one that
+    /// the asset's creator wrote at the same moment.
+    /// </summary>
+    [Fact]
+    public void ChangedAssetsKeepTheirMetaFile()
+    {
+        var service = new SettingsService();
+        service.Set(new AppSettings { Title = "Ids", ProjectAbsoluteDir = project });
+        using var importer = new AssetImporter(NullLogger.Instance, new AssetDatabase(), service);
+        var assets = Path.Combine(project, "Assets");
+        var path = Path.Combine(assets, "Level.prefab");
+        File.WriteAllText(path, Serializer.Serialize(new Node { Name = "One" }));
+        importer.GenerateMetaFiles(assets, cancellationToken: TestContext.Current.CancellationToken);
+        var written = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc($"{path}.meta", written);
+
+        File.WriteAllText(path, Serializer.Serialize(new Node { Name = "Two" }));
+        importer.ReimportNow(path);
+
+        Assert.Equal(written, File.GetLastWriteTimeUtc($"{path}.meta"));
+    }
 }

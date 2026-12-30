@@ -29,10 +29,19 @@ public sealed class CompilerBaseTests : IDisposable
     }
 
     /// <summary>A script that asks for its own path does not put the builder's folders in an exported assembly.</summary>
-    [Fact]
-    public async Task ExportArgumentsHideSourceFolders()
+    /// <param name="linked">Whether the project is opened through a link, as every temporary folder on macOS is.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExportArgumentsHideSourceFolders(bool linked)
     {
+        Assert.SkipWhen(linked && OperatingSystem.IsWindows(), "Links need extra rights on Windows.");
         var folder = Directory.CreateDirectory(Path.Combine(directory, "My, Game=1")).FullName;
+        if (linked)
+        {
+            var link = Directory.CreateSymbolicLink(Path.Combine(directory, "link"), directory).FullName;
+            folder = Path.Combine(link, "My, Game=1");
+        }
         var project = Path.Combine(folder, "Paths.csproj");
         File.WriteAllText(project, """
             <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>
