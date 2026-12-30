@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.20.0] - 2026-12-30
+
 - Added: asset assignment to OAP packages in Build Profiles.
 - Added: Build Insights panel and asset dependency inspector.
 - Changed: exports encrypt their packages and embed a minimal catalog
@@ -370,7 +372,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.19.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.20.0...HEAD
+[5.20.0]: https://github.com/MASS4ORG/Turian/compare/v5.19.0...v5.20.0
 [5.19.0]: https://github.com/MASS4ORG/Turian/compare/v5.18.0...v5.19.0
 [5.18.0]: https://github.com/MASS4ORG/Turian/compare/v5.17.0...v5.18.0
 [5.17.0]: https://github.com/MASS4ORG/Turian/compare/v5.16.0...v5.17.0
