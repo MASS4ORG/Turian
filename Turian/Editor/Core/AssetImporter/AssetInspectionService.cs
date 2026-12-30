@@ -31,7 +31,7 @@ sealed record VariantEdit(string Source, string Baseline, Dictionary<Guid, strin
 /// Both are asked of the importer that owns the file.
 /// </summary>
 [InternalService(InternalServiceLifetime.Singleton)]
-public sealed class AssetInspectionService(
+public sealed partial class AssetInspectionService(
     AssetImporter importer,
     AssetTypeCatalog types,
     SettingsService settings,
@@ -169,14 +169,23 @@ public sealed class AssetInspectionService(
                 bases.TryGetValue(id, out var json) ? json : bases[id] = importer.ReadDataAssetSource(id))
                 ?? throw new InvalidDataException("The DataAsset variant could not be loaded.");
             ObjectReferences.ResolveAsync(variant, loader).GetAwaiter().GetResult();
-            return new AssetInspection(metadata, path, variant, variant.GetType().Name, IsPayload: true)
+            var inspection = new AssetInspection(metadata, path, variant, variant.GetType().Name, IsPayload: true)
             {
                 Variant = new(source, Serializer.Serialize(variant), bases)
             };
+            Remember(inspection, source);
+            return inspection;
         }
 
         var shared = loader.LoadContentAsync<DataAsset>(metadata.Id).GetAwaiter().GetResult();
-        return shared is null ? null : new AssetInspection(metadata, path, shared, shared.GetType().Name, IsPayload: true);
+        if (shared is null)
+        {
+            return null;
+        }
+
+        var opened = new AssetInspection(metadata, path, shared, shared.GetType().Name, IsPayload: true);
+        Track(opened);
+        return opened;
     }
 
     void SaveDataAsset(AssetInspection inspection, DataAsset payload)
@@ -206,6 +215,7 @@ public sealed class AssetInspectionService(
             }
 
             AtomicFile.WriteAllText(path, updated);
+            Remember(inspection, updated);
             inspection.Variant = variant with { Source = updated, Baseline = edited };
             return;
         }
@@ -215,7 +225,14 @@ public sealed class AssetInspectionService(
             throw new InvalidOperationException("Open the DataAsset variant to edit its overrides.");
         }
 
+        if (current is not null && disk.TryGetValue(path, out var known)
+            && !string.Equals(current, known.Text, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(AssetAutoSave.ChangedOnDisk);
+        }
+
         AtomicFile.WriteAllText(path, edited);
+        Remember(inspection, edited);
     }
 
     T? Load<T>(Func<T?> load, string path)

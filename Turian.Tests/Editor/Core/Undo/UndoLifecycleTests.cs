@@ -324,6 +324,26 @@ public sealed class UndoLifecycleTests
         Assert.Equal(scene.AssetId, harness.Undo.History.UndoSteps[^1].Document);
     }
 
+    /// <summary>Reading a scene from its source again drops its steps and keeps the other documents' steps.</summary>
+    [Fact]
+    public void ReloadingASceneDropsOnlyItsHistory()
+    {
+        using var harness = new WorkspaceHarness();
+        var project = harness.Project;
+        var scene = harness.OpenScene("scene");
+        var root = harness.Root(scene);
+        harness.Undo.RecordObject(root, "Rename scene root");
+        root.Name = "changed";
+        project.Assets.AlterAsset(scene.Wrapper.Asset!);
+        harness.Undo.Flush();
+        var (uiTab, ui) = project.OpenFake("menu");
+        ui.Edit("Edit UI");
+
+        Assert.True(project.Workspace.Reload(scene.Wrapper));
+
+        Assert.Equal([Guid.Parse(uiTab.Id)], harness.Undo.History.UndoSteps.Select(static step => step.Document));
+    }
+
     /// <summary>Reopening a closed contributed document starts a fresh history; switching projects clears all owners.</summary>
     [Fact]
     public void CloseReopenAndProjectSwitchKeepHistoryOwnerBound()

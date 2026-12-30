@@ -161,8 +161,7 @@ sealed partial class AssetPreviewView : IDisposable
 
     static Rect Fit(Rect area, uint width, uint height)
     {
-        var scale = MathF.Min(area.W / width, area.H / height);
-        var (w, h) = (width * scale, height * scale);
+        var (w, h) = PreviewFit.Contain(area.W, area.H, width, height);
         return new Rect(area.X + (area.W - w) * 0.5f, area.Y + (area.H - h) * 0.5f, w, h);
     }
 

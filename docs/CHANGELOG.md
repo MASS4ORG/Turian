@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Fixed: asset thumbnails keep a preview's aspect ratio; preview providers survive script reloads; a DataAsset changed outside Studio is reloaded, or kept from being overwritten; files that reference each other no longer import forever #421
 - Changed: new logos!
 - Fixed: failed export shows the build error
 

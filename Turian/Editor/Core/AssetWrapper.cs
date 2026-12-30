@@ -56,7 +56,7 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
     public bool IsReadOnly => openedReadOnly || contributed?.IsReadOnly == true;
 
     /// <inheritdoc />
-    public string? Conflict => contributed?.Conflict;
+    public string? Conflict => contributed is null ? owner?.ConflictOf(Asset) : contributed.Conflict;
 
     /// <summary>
     /// Gets the title shown in the tab, including the dirty marker.

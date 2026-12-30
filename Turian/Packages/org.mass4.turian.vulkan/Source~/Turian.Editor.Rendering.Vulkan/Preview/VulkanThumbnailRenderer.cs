@@ -57,9 +57,18 @@ public sealed class VulkanThumbnailRenderer(Vulkan vulkan, AssetDatabase assets,
             service.Render(scene?.Root ?? emptyRoot, 0);
             var image = new RasterImage((int)service.Width, (int)service.Height);
             service.CopyPixels(image.Pixels);
-            return image;
+            return service.OverlayTexture is { } overlay ? Letterbox(image, overlay) : image;
         }
         finally { scene?.OwnedResources?.Dispose(); }
+    }
+
+    // The overlay is stretched over the square viewer, so the frame is squeezed back to the texture's shape.
+    static RasterImage Letterbox(RasterImage stretched, Texture texture)
+    {
+        var size = stretched.Width;
+        var (width, height) = PreviewFit.Contain(size, size, texture.Width, texture.Height);
+        return stretched.Resize(Math.Max(1, (int)MathF.Round(width)), Math.Max(1, (int)MathF.Round(height)))
+            .FitSquare(size);
     }
 
     bool SetOverlay(Asset asset, IAssetPreviewProvider provider)

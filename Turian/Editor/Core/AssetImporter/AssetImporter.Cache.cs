@@ -159,10 +159,13 @@ public sealed partial class AssetImporter
         }
     }
 
+    // The assets asked for their children right now; files that reference each other would import each other forever.
+    readonly HashSet<Guid> registeringChildren = [];
+
     void RegisterChildAssets(Asset asset, string sourceFilePath)
     {
         var importer = assetImporters.FirstOrDefault(candidate => candidate.IsValid(sourceFilePath));
-        if (importer is null)
+        if (importer is null || !registeringChildren.Add(asset.Id))
         {
             return;
         }
@@ -180,6 +183,10 @@ public sealed partial class AssetImporter
                 importer.GetType().Name,
                 DisplaySource(sourceFilePath, asset.Id));
             return;
+        }
+        finally
+        {
+            registeringChildren.Remove(asset.Id);
         }
 
         if (children.Count == 0)

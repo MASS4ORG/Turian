@@ -317,6 +317,9 @@ public sealed partial class AssetWorkspace : IDisposable
         return saved && !HasUnsavedChanges;
     }
 
+    internal string? ConflictOf(Asset? asset) =>
+        services?.GetService<AssetAutoSave>()?.ConflictOf(SourcePathOf(asset));
+
     /// <summary>Drops a document's unsaved edits and reads its source again.</summary>
     /// <param name="document">The document to reload.</param>
     /// <returns>False when the source could not be read, which is reported to the user.</returns>

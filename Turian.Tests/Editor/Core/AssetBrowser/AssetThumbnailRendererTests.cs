@@ -151,6 +151,65 @@ public sealed class AssetThumbnailRendererTests(VulkanFixture fixture) : IClassF
         finally { Directory.Delete(directory, recursive: true); }
     }
 
+    /// <summary>A 16:9 texture preview of a custom asset is letterboxed into the square thumbnail.</summary>
+    [Fact]
+    public void WideTexturePreviewKeepsItsAspectRatio()
+    {
+        Assert.SkipUnless(fixture.Available, fixture.SkipReason);
+        var directory = Directory.CreateTempSubdirectory("turian-preview-aspect-");
+        try
+        {
+            var rgba = new byte[32 * 18 * 4];
+            Array.Fill(rgba, byte.MaxValue);
+            using var texture = new Texture(fixture.Vulkan, 32, 18, rgba, isSrgb: true);
+            WideProvider.Preview = texture;
+            using var build = new BuildManager(new AppSettings { ProjectAbsoluteDir = directory.FullName },
+                NullLogger.Instance);
+            using var renderer = new VulkanThumbnailRenderer(fixture.Vulkan, new AssetDatabase(),
+                new AssetPreviewCatalog(build));
+            var image = renderer.Render(new AssetEntry("hud.ui", false, new WideAsset(), directory.FullName), 64)!;
+
+            Assert.Equal((64, 64), (image.Width, image.Height));
+            Assert.Equal(0, Alpha(13));
+            Assert.Equal(255, Alpha(15));
+            Assert.Equal(255, Alpha(48));
+            Assert.Equal(0, Alpha(50));
+
+            byte Alpha(int row) => image.Pixels[(((row * 64) + 32) * 4) + 3];
+        }
+        finally
+        {
+            WideProvider.Preview = null;
+            directory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>The fit keeps the content's shape inside the area.</summary>
+    [Theory]
+    [InlineData(1600, 900, 128, 72)]
+    [InlineData(900, 1600, 72, 128)]
+    public void PreviewFitKeepsTheAspectRatio(int width, int height, int fittedWidth, int fittedHeight)
+    {
+        var fitted = PreviewFit.Contain(128, 128, width, height);
+
+        Assert.Equal(fittedWidth, fitted.Width, 0.001f);
+        Assert.Equal(fittedHeight, fitted.Height, 0.001f);
+    }
+
+    /// <summary>Returns whatever texture the test assigns.</summary>
+    [AssetPreview(typeof(WideAsset))]
+    public sealed class WideProvider : ITexturePreviewProvider
+    {
+        /// <summary>The texture to preview.</summary>
+        public static Texture? Preview { get; set; }
+
+        /// <inheritdoc />
+        public Texture? GetPreviewTexture(Asset asset, Vulkan vulkan, AssetDatabase assets) => Preview;
+    }
+
+    /// <summary>An asset previewed by a wide texture.</summary>
+    public sealed class WideAsset : Asset;
+
     /// <summary>A counted scene provider with an owned preview resource.</summary>
     [AssetPreview(typeof(ThumbnailSceneAsset))]
     public sealed class SceneProvider : IScenePreviewProvider
