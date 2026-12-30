@@ -9,11 +9,11 @@ public sealed partial class TasksPanel
 
     void Toolbar(Gui gui)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
+        var height = Theme.RowHeight + Theme.Spacing;
         using (gui.Node(-1, height, PanelId + "/toolbar").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(Theme.Gap)).AlignContentY(0.5f).Enter())
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
             using (gui.Node().ExpandWidth().ExpandHeight().Enter())
             {
                 gui.ClipContent();
@@ -108,11 +108,11 @@ public sealed partial class TasksPanel
     {
         var id = run.Definition.Id;
         var hot = hotTab == id;
-        var side = Theme.Scale(16f);
+        var side = Theme.FontSizeTitle;
         using (gui.Node(side, side, $"{PanelId}/tabs/{id}/rerun").AlignContent(0.5f, 0.5f).BlockInput().Enter())
         {
             var press = gui.GetInteractable();
-            gui.Icon(gui.ResolveIcon(hot ? Icons.PlayRestart : icon), Theme.Scale(13f), hot ? Theme.Ink : color);
+            gui.Icon(gui.ResolveIcon(hot ? Icons.PlayRestart : icon), Theme.FontSizeLarge, hot ? Theme.Ink : color);
             gui.Tooltip(gui.CurrentNode, T(L("Rerun task")), id: $"{PanelId}/tabs/{id}/rerun/tip");
             if (gui.Pass != Pass.Pass2Render)
             {
@@ -149,7 +149,7 @@ public sealed partial class TasksPanel
         {
             using (gui.Node(-1, -1, PanelId + "/status").ExpandHeight().AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(text, Theme.Text(12f), color, centerInRect: false);
+                gui.DrawText(text, color: color, centerInRect: false);
             }
         }
     }

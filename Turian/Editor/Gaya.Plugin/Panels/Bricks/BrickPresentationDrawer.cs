@@ -7,8 +7,6 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed class BrickPresentationDrawer : IPropertyDrawer
 {
-    const float thumbWidth = 112f;
-    const float thumbHeight = 70f;
 
     /// <summary>The shared drawer.</summary>
     public static readonly BrickPresentationDrawer Instance = new();
@@ -30,13 +28,13 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         }
 
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(theme.Scale(8f)).Enter())
+        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(theme.Gap).Enter())
         {
             if (handle.Media is not { } media)
             {
                 if (handle.Loading)
                 {
-                    gui.DrawText(Words(context)("Loading…"), theme.Text(11f), theme.InkDim, centerInRect: false);
+                    gui.DrawText(Words(context)("Loading…"), theme.FontSizeSmall, theme.InkDim, centerInRect: false);
                 }
                 else
                 {
@@ -82,7 +80,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         }
 
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, -1, $"{id}/strip").ExpandWidth().Direction(Axis.Horizontal).Wrap(0).Gap(theme.Scale(6f)).Enter())
+        using (gui.Node(-1, -1, $"{id}/strip").ExpandWidth().Direction(Axis.Horizontal).Wrap(0).Gap(theme.Gap).Enter())
         {
             DrawImages(gui, handle, id, Words(context));
             DrawVideos(gui, handle, id, Words(context));
@@ -116,7 +114,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         Func<string, string> words)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(theme.Scale(thumbWidth), theme.Scale(thumbHeight), id).BlockInput().AlignContentX(0.5f)
+        using (gui.Node(theme.LabelWidth, theme.RowHeight * 4f, id).BlockInput().AlignContentX(0.5f)
                    .AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -146,11 +144,11 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
     {
         if (bitmap is null)
         {
-            gui.DrawText(words(play ? "Video" : "No image"), theme.Text(10f), theme.InkDim);
+            gui.DrawText(words(play ? "Video" : "No image"), theme.FontSizeTiny, theme.InkDim);
         }
         else if (play)
         {
-            gui.DrawText("▶", theme.Text(20f), theme.Ink);
+            gui.DrawText("▶", theme.FontSizeDisplay, theme.Ink);
         }
     }
 
@@ -176,12 +174,12 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
         {
             if (handle.ImageAt(path) is { } bitmap)
             {
-                var scale = Math.Min(1f, Math.Min(theme.Scale(720f) / bitmap.Width, theme.Scale(460f) / bitmap.Height));
+                var scale = Math.Min(1f, Math.Min((theme.DialogWidthLarge * 1.25f) / bitmap.Width, (theme.ListHeight * 1.5f) / bitmap.Height));
                 gui.Image(bitmap.Image, bitmap.Width * scale, bitmap.Height * scale);
             }
             else
             {
-                gui.DrawText(words("No image"), theme.Text(12f), theme.InkDim);
+                gui.DrawText(words("No image"), color: theme.InkDim);
             }
         });
         if (!open)
@@ -198,7 +196,7 @@ sealed class BrickPresentationDrawer : IPropertyDrawer
             return null;
         }
 
-        var scale = Math.Min(1f, theme.Scale(320f) / bitmap.Width);
+        var scale = Math.Min(1f, theme.ListHeight / bitmap.Width);
         return new RichTextImage(bitmap.Image, bitmap.Width * scale, bitmap.Height * scale);
     }
 

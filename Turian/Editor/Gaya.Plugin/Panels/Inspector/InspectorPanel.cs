@@ -200,9 +200,9 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
 
         for (var i = 0; i < validationWarnings.Count; i++)
         {
-            using (gui.Node(-1, Theme.Scale(24f), $"inspector/layers/warning/{i}").ExpandWidth().Enter())
+            using (gui.Node(-1, Theme.HeaderHeight, $"inspector/layers/warning/{i}").ExpandWidth().Enter())
             {
-                gui.DrawText(validationWarnings[i], Theme.Text(11f), Theme.InkDim);
+                gui.DrawText(validationWarnings[i], Theme.FontSizeSmall, Theme.InkDim);
             }
         }
     }
@@ -210,7 +210,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     /// <summary>A labelled button, dimmed and inert while it has nothing to do; the caller translates the label.</summary>
     static bool TextButton(Gui gui, string label, string id, bool enabled)
     {
-        using (gui.Node(Theme.Scale(70f), Theme.Scale(20f), id).BlockInput().AlignContentX(0.5f)
+        using (gui.Node(Theme.LabelWidth, Theme.RowHeight, id).BlockInput().AlignContentX(0.5f)
                    .AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -221,7 +221,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                 gui.DrawBackgroundRect(hot ? Theme.Border : Theme.Panel, 3);
             }
 
-            gui.DrawText(label, Theme.Text(12), enabled ? Theme.Ink : Theme.InkDim);
+            gui.DrawText(label, color: enabled ? Theme.Ink : Theme.InkDim);
 
             return gui.Pass == Pass.Pass2Render && hot && interactable.OnClick();
         }
@@ -235,7 +235,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         var active = section.EnabledField;
         var name = section.Fields.FirstOrDefault(f => f.ValueType == typeof(string) && f.Name == "Name");
 
-        using (gui.Node(-1, Theme.Scale(24f), "inspector/header").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.HeaderHeight, "inspector/header").ExpandWidth().Direction(Axis.Horizontal)
                    .Padding(6, 2).Gap(6f).Enter())
         {
             // The name box and the active toggle cannot turn bold, so their overrides mark the header's margin.
@@ -257,11 +257,11 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
             }
             else
             {
-                gui.DrawText(T(section.Title), Theme.Text(13), Theme.Ink, centerInRect: false);
+                gui.DrawText(T(section.Title), Theme.FontSizeLarge, Theme.Ink, centerInRect: false);
             }
             if (frameNodes.Count > 1)
             {
-                gui.DrawText(text.T("{0, plural, one {# Object} other {# Objects}}", frameNodes.Count), Theme.Text(11),
+                gui.DrawText(text.T("{0, plural, one {# Object} other {# Objects}}", frameNodes.Count), Theme.FontSizeSmall,
                     Theme.InkDim);
             }
         }
@@ -280,7 +280,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     /// </summary>
     void RenderNodeLink(Gui gui, Node node)
     {
-        using (gui.Node(Theme.Scale(20f), Theme.Scale(20f), "inspector/header/link").AlignContentX(0.5f)
+        using (gui.Node(Theme.RowHeight, Theme.RowHeight, "inspector/header/link").AlignContentX(0.5f)
                    .AlignContentY(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -291,7 +291,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                 gui.DrawBackgroundRect(Theme.Hover, 3);
             }
 
-            _ = gui.ThemedIcon(Icons.SceneNode, Theme.Text(13), hot ? 1f : 0.8f);
+            _ = gui.ThemedIcon(Icons.SceneNode, Theme.FontSizeLarge, hot ? 1f : 0.8f);
             if (gui.Pass == Pass.Pass2Render && hot && interactable.OnClick())
             {
                 inspector.Select(node);
@@ -320,13 +320,13 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
         var current = name.HasMixedValue ? string.Empty : name.GetValue() as string ?? string.Empty;
         if (name.IsReadOnly)
         {
-            gui.DrawText(current, Theme.Text(13), Theme.Ink, centerInRect: false);
+            gui.DrawText(current, Theme.FontSizeLarge, Theme.Ink, centerInRect: false);
             return;
         }
 
         var edited = current;
         gui.TextInput(ref edited, id: "inspector/header/name",
-            placeholder: name.HasMixedValue ? "—" : "").ExpandWidth().Height(Theme.Scale(20f)).Padding(4);
+            placeholder: name.HasMixedValue ? "—" : "").ExpandWidth().Height(Theme.RowHeight).Padding(4);
         if (gui.Pass == Pass.Pass2Render && !string.Equals(edited, current, StringComparison.Ordinal))
         {
             name.SetValue(edited);
@@ -337,7 +337,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     {
         var isOpen = !collapsed.Contains(section.Title);
 
-        using (gui.Node(-1, Theme.Scale(22f), $"inspector/section{index}").ExpandWidth()
+        using (gui.Node(-1, Theme.RowHeight, $"inspector/section{index}").ExpandWidth()
                    .Direction(Axis.Horizontal)
                    .Padding(6, 0).Gap(4f).AlignContentY(0.5f).Enter())
         {
@@ -356,7 +356,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                 }
             }
 
-            using (gui.Node(10, Theme.Scale(22f), $"inspector/section{index}/arrow")
+            using (gui.Node(10, Theme.RowHeight, $"inspector/section{index}/arrow")
                        .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
             {
                 FormControls.FoldArrow(gui, isOpen);
@@ -374,7 +374,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
                 ? $"+ {T(section.Title)}" : T(section.Title);
             var overridden = section.Target is IdObject owner
                 && overrides.Diff?.HasOverrides(owner.Id) == true;
-            gui.DrawText(title, Theme.Text(12), Theme.Ink, centerInRect: false,
+            gui.DrawText(title, color: Theme.Ink, centerInRect: false,
                 effects: FormControls.Emphasis(overridden, Theme.Ink));
 
             using (gui.Node().Expand().Enter()) { }
@@ -414,7 +414,7 @@ sealed partial class InspectorPanel(NodeInspectorController inspector, AssetMana
     /// <summary>A bool field as a checkbox that swallows the click, for use inside a clickable header.</summary>
     static void Toggle(Gui gui, FormField field, string id)
     {
-        using (gui.Node(Theme.Scale(16f), Theme.Scale(16f), id).BlockInput().Enter())
+        using (gui.Node(Theme.Gap * 2f, Theme.RowHeight, id).BlockInput().Enter())
         {
             var current = !field.HasMixedValue && field.GetValue() is true;
             var next = current;

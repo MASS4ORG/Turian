@@ -114,8 +114,6 @@ if (options is ["--script", _, ..])
     return passed ? 0 : 1;
 }
 
-Log.Logger.LogInformation("Gaya starting");
-
 // The workbench installs the theme's style sheets into the Gui every frame they change.
 var gui = new Gui();
 WindowPlatform.Configure(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable,
@@ -178,7 +176,7 @@ finally
     window.Dispose();
 }
 
-Log.Logger.LogInformation("Studio exited");
+Log.Logger.LogDebug("Studio exited");
 return 0;
 
 static void DumpFrame(Workbench workbench, string path, int width, int height, IShellLocalization shell)

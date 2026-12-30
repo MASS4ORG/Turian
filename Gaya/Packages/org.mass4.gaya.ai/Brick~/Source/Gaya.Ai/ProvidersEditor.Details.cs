@@ -40,7 +40,7 @@ public sealed partial class ProvidersEditor
     void Account(Gui gui, ProviderState agent, string id)
     {
         var status = agent.Status;
-        using (Row(gui, id + "/account", 28f).Enter())
+        using (Row(gui, id + "/account", Theme.MenuHeight).Enter())
         {
             Label(gui, agent.Provider.Kind == AgentKind.Api ? T(L("Key")) : T(L("Account")));
             var signedOut = status?.Availability == AgentAvailability.SignedOut;
@@ -143,7 +143,7 @@ public sealed partial class ProvidersEditor
         using (Row(gui, id + "/newVariable").Enter())
         {
             string added;
-            using (gui.Node(Theme.Scale(160f), -1).Enter())
+            using (gui.Node(Theme.FieldWidth, -1).Enter())
             {
                 added = Draft(gui, id + "/newVariable/name", T(L("Name")));
             }

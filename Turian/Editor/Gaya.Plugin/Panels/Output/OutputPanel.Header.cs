@@ -2,7 +2,6 @@ namespace Gaya.Plugin.Turian;
 
 sealed partial class OutputPanel
 {
-    const float headerMenuWidth = 210f;
 
     bool headerMenuOpen;
     Vector2 headerMenuPosition;
@@ -11,17 +10,17 @@ sealed partial class OutputPanel
     public void RenderHeader(Gui gui, PanelHeaderContext context)
     {
         var theme = ThemeTokens.Current;
-        var contentHeight = theme.Scale(11 * theme.RowHeight + 6f + 16f);
-        var titleBar = theme.Scale(24f);
+        var contentHeight = 11 * theme.RowHeight + theme.Gap + theme.Gap * 2f;
+        var titleBar = theme.HeaderHeight;
 
         headerMenuOpen |= TabMenu.Button(gui, $"{context.PanelId}/tabMenu",
-            new Vector2(theme.Scale(headerMenuWidth), contentHeight + titleBar), ref headerMenuPosition);
+            new Vector2(theme.FieldWidth, contentHeight + titleBar), ref headerMenuPosition);
 
         Action? export = null;
         gui.Popup(ref headerMenuOpen,
             () => export = HeaderPreferences(gui, context.Services.GetRequiredService<IEditorSettings>()),
             title: localization.T("Output"), position: headerMenuPosition)
-            .Width(theme.Scale(headerMenuWidth)).Height(contentHeight + titleBar);
+            .Width(theme.FieldWidth).Height(contentHeight + titleBar);
         if (export is not null)
         {
             headerMenuOpen = false;
@@ -37,12 +36,12 @@ sealed partial class OutputPanel
     Action? HeaderPreferences(Gui gui, IEditorSettings editorSettings)
     {
         var theme = ThemeTokens.Current;
-        var entryHeight = theme.Scale(theme.RowHeight);
-        var size = theme.Text(11f);
+        var entryHeight = theme.RowHeight;
+        var size = theme.FontSizeSmall;
         var changed = false;
         Action? export = null;
 
-        using (gui.Node().Direction(Axis.Vertical).Gap(theme.Scale(2f)).Enter())
+        using (gui.Node().Direction(Axis.Vertical).Gap(theme.Spacing / 2f).Enter())
         {
             changed |= Toggle(gui, "showTimestamp", localization.T("Show Timestamp"), entryHeight,
                 () => settings.ShowTimestamp, value => settings.ShowTimestamp = value);
@@ -64,39 +63,39 @@ sealed partial class OutputPanel
             changed |= Toggle(gui, "clearOnRecompile", localization.T("Clear on Recompile"), entryHeight,
                 () => settings.ClearOnRecompile, value => settings.ClearOnRecompile = value);
 
-            using (gui.Node(-1, entryHeight + theme.Scale(6f), "gaya.turian.output/tabMenu/textSize")
-                       .Direction(Axis.Horizontal).Gap(theme.Scale(6f)).AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, entryHeight + theme.Gap, "gaya.turian.output/tabMenu/textSize")
+                       .Direction(Axis.Horizontal).Gap(theme.Gap).AlignContentY(0.5f).Enter())
             {
                 gui.DrawText(localization.T("Text size"), size, theme.InkDim);
-                if (StudioControls.SmallTextButton(gui, "−", "gaya.turian.output/tabMenu/textSizeMinus", theme.Scale(20f)))
+                if (StudioControls.SmallTextButton(gui, "−", "gaya.turian.output/tabMenu/textSizeMinus"))
                 {
                     changed |= StepTextSize(settings, settings.TextSize - 1);
                 }
 
                 gui.DrawText(settings.TextSize.ToString(CultureInfo.InvariantCulture), size, theme.Ink);
-                if (StudioControls.SmallTextButton(gui, "+", "gaya.turian.output/tabMenu/textSizePlus", theme.Scale(20f)))
+                if (StudioControls.SmallTextButton(gui, "+", "gaya.turian.output/tabMenu/textSizePlus"))
                 {
                     changed |= StepTextSize(settings, settings.TextSize + 1);
                 }
             }
 
-            using (gui.Node(-1, entryHeight + theme.Scale(6f), "gaya.turian.output/tabMenu/entry")
-                       .Direction(Axis.Horizontal).Gap(theme.Scale(6f)).AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, entryHeight + theme.Gap, "gaya.turian.output/tabMenu/entry")
+                       .Direction(Axis.Horizontal).Gap(theme.Gap).AlignContentY(0.5f).Enter())
             {
                 gui.DrawText(localization.T("Entry lines"), size, theme.InkDim);
-                if (StudioControls.SmallTextButton(gui, "−", "gaya.turian.output/tabMenu/minus", theme.Scale(20f)))
+                if (StudioControls.SmallTextButton(gui, "−", "gaya.turian.output/tabMenu/minus"))
                 {
                     changed |= StepEntryLines(settings, settings.EntryLines - 1);
                 }
 
                 gui.DrawText(settings.EntryLines.ToString(CultureInfo.InvariantCulture), size, theme.Ink);
-                if (StudioControls.SmallTextButton(gui, "+", "gaya.turian.output/tabMenu/plus", theme.Scale(20f)))
+                if (StudioControls.SmallTextButton(gui, "+", "gaya.turian.output/tabMenu/plus"))
                 {
                     changed |= StepEntryLines(settings, settings.EntryLines + 1);
                 }
             }
 
-            using (gui.Node().Direction(Axis.Horizontal).Gap(theme.Scale(4f)).Enter())
+            using (gui.Node().Direction(Axis.Horizontal).Gap(theme.Spacing).Enter())
             {
                 var enabled = fileDialogs is not null && rows.Count > 0;
                 if (gui.Button(localization.T("Export text"), enabled: enabled).Clicked)

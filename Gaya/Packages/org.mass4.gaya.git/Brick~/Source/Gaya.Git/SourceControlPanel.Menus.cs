@@ -97,7 +97,7 @@ public sealed partial class SourceControlPanel
         {
             var open = true;
             gui.Dialog(ref open, pendingSide is null ? T(L("Discard changes")) : T(L("Resolve conflicts")),
-                () => PendingBody(gui), () => PendingFooter(gui), id: PanelId + "/discardDialog").Width(Theme.Scale(520f));
+                () => PendingBody(gui), () => PendingFooter(gui), id: PanelId + "/discardDialog").Width(Theme.DialogWidthLarge);
             if (!open || !string.Equals(pending?.Root, state.Root, StringComparison.Ordinal))
             {
                 pending = null;
@@ -109,7 +109,7 @@ public sealed partial class SourceControlPanel
             var open = true;
             gui.Dialog(ref open, T(L("Abort")), () => gui.Label(
                     T(L("Return to the state before it started? Conflicts resolved so far are lost."))),
-                () => AbortFooter(gui), id: PanelId + "/abortDialog").Width(Theme.Scale(520f));
+                () => AbortFooter(gui), id: PanelId + "/abortDialog").Width(Theme.DialogWidthLarge);
             abortOpen &= open && state.Status is { Operation: not GitOperation.None };
         }
     }
@@ -156,7 +156,7 @@ public sealed partial class SourceControlPanel
         }
 
         var paths = PendingPaths(selection);
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
         {
             gui.Label(string.Format(CultureInfo.CurrentCulture, PendingQuestion(), paths.Count));
             foreach (var (action, path) in paths.Take(MaxListedPaths))

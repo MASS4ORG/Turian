@@ -201,9 +201,7 @@ public sealed partial class Workbench
         var t = Theme;
         var performance = FrameRate.Settings;
         var items = ChromeFor(ChromeSlot.StatusBar);
-        var height = t.Scale(items.Count == 0
-            ? t.StatusHeight
-            : Math.Max(t.StatusHeight, items.Max(item => item.Height > 0 ? item.Height : t.StatusHeight)));
+        var height = items.Select(item => t.Scale(item.Height)).Append(t.StatusHeight).Max();
 
         using (gui.Node(-1, height).ExpandWidth().Direction(Axis.Horizontal).Gap(t.Gap).Enter())
         {
@@ -225,13 +223,12 @@ public sealed partial class Workbench
                 (true, false) or (false, true) => statusMetricWidth,
                 _ => statusBrandWidth,
             };
-            using (gui.Node(t.Scale(t.Text(readoutWidth)), height, "chrome/StatusBar/readout").AlignContentY(0.5f)
+            using (gui.Node(readoutWidth * t.FontSize, height, "chrome/StatusBar/readout").AlignContentY(0.5f)
                        .AlignContentX(1f).Padding(t.Gap, 0f).Enter())
             {
                 var memoryBytes = performance.ShowMemory ? MemoryBytes(gui.Time.Elapsed) : 0L;
                 gui.DrawText(StatusReadout.Format(gui.Time.SmoothFps, memoryBytes,
-                        performance.ShowFps, performance.ShowMemory),
-                    t.Text(12), t.InkDim);
+                        performance.ShowFps, performance.ShowMemory), color: t.InkDim);
             }
         }
     }
@@ -251,9 +248,9 @@ public sealed partial class Workbench
     long memoryBytes;
     float memorySampledAt;
 
-    /// <summary>Width reserved on the right of the status bar for the workbench's own readout.</summary>
-    const float statusSummaryWidth = 300f;
-    const float statusMetricWidth = 156f;
-    const float statusBrandWidth = 48f;
+    /// <summary>Width, in body font sizes, reserved on the right of the status bar for the workbench's own readout.</summary>
+    const float statusSummaryWidth = 25f;
+    const float statusMetricWidth = 13f;
+    const float statusBrandWidth = 4f;
 
 }

@@ -24,7 +24,7 @@ public sealed class WatchPanel(DebugController controller) : IPanel
         }
 
         var theme = ThemeTokens.Current;
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap / 2f)).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Gap / 2f).Enter())
         {
             var text = added;
             var field = gui.TextInput(ref text, "Expression to watch, then Enter", id: PanelId + "/add");

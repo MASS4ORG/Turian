@@ -22,7 +22,7 @@ sealed class UsagePage(ChatModel model)
         using (gui.Node(-1, -1, Id).Expand().Enter())
         {
             gui.ScrollY();
-            using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap)).Enter())
+            using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
             {
                 Limits(gui);
                 Counted(gui);
@@ -35,8 +35,8 @@ sealed class UsagePage(ChatModel model)
 
     void Limits(Gui gui)
     {
-        using (gui.Node(-1, Theme.Scale(24f)).ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(Theme.Spacing)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.HeaderHeight).ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Spacing).AlignContentY(0.5f).Enter())
         {
             using (gui.Node().ExpandWidth().ExpandHeight().AlignContentY(0.5f).Enter())
             {
@@ -60,15 +60,15 @@ sealed class UsagePage(ChatModel model)
     void Agent(Gui gui, ProviderState agent)
     {
         var id = $"{Id}/limits/{agent.Provider.Id}";
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(4f))
-                   .Padding(Theme.Scale(8f)).Enter())
+        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing)
+                   .Padding(Theme.Padding).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Scale(Theme.Radius + 2f));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Radius + Theme.RadiusSmall);
             }
 
-            using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(6f)).AlignContentY(0.5f)
+            using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap).AlignContentY(0.5f)
                        .Enter())
             {
                 ChatUi.Logo(gui, agent.Provider, id + "/logo");
@@ -97,7 +97,7 @@ sealed class UsagePage(ChatModel model)
         var reset = window.ResetsAt is { } at
             ? string.Format(CultureInfo.CurrentCulture, T(L("resets {0:ddd HH:mm}")), at.ToLocalTime())
             : string.Empty;
-        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(8f)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap).Enter())
         {
             using (gui.Node().ExpandWidth().Enter())
             {
@@ -108,14 +108,14 @@ sealed class UsagePage(ChatModel model)
                 window.UsedPercent >= WarningAt ? Theme.Warning : Theme.Ink, centerInRect: false);
         }
 
-        using (gui.Node(-1, Theme.Scale(6f), id).ExpandWidth().Enter())
+        using (gui.Node(-1, Theme.Gap, id).ExpandWidth().Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
                 var rect = gui.CurrentNode.Rect;
                 var used = (float)Math.Clamp(window.UsedPercent / 100d, 0d, 1d);
-                gui.DrawRect(rect, Theme.Border, Theme.Scale(3f));
-                gui.DrawRect(new Rect(rect.X, rect.Y, rect.W * used, rect.H), color, Theme.Scale(3f));
+                gui.DrawRect(rect, Theme.Border, Theme.RadiusSmall);
+                gui.DrawRect(new Rect(rect.X, rect.Y, rect.W * used, rect.H), color, Theme.RadiusSmall);
             }
         }
 
@@ -181,7 +181,7 @@ sealed class UsagePage(ChatModel model)
                 ChatUi.Note(gui, label, color);
             }
 
-            using (gui.Node(-1, Theme.Scale(16f)).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(4f))
+            using (gui.Node(-1, Theme.RowHeight).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Spacing)
                        .Enter())
             {
                 foreach (var value in (ReadOnlySpan<string>)[input, cached, output, cost])
@@ -200,7 +200,7 @@ sealed class UsagePage(ChatModel model)
     // Equal parts of the width, so every choice stays reachable in a narrow dock.
     static int Choice(Gui gui, string key, int chosen, IReadOnlyList<string> names)
     {
-        using (gui.Node(-1, Theme.Scale(24f)).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(2f)).Enter())
+        using (gui.Node(-1, Theme.HeaderHeight).ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Spacing / 2f).Enter())
         {
             for (var i = 0; i < names.Count; i++)
             {
@@ -221,7 +221,7 @@ sealed class UsagePage(ChatModel model)
     {
         var shown = days.Take(30).Reverse().ToList();
         var most = Math.Max(1L, shown.Max(static d => d.Usage.Total));
-        using (gui.Node(-1, Theme.Scale(80f), Id + "/chart").ExpandWidth().Enter())
+        using (gui.Node(-1, Theme.RowHeight * 4f, Id + "/chart").ExpandWidth().Enter())
         {
             if (gui.Pass != Pass.Pass2Render)
             {
@@ -229,12 +229,12 @@ sealed class UsagePage(ChatModel model)
             }
 
             var rect = gui.CurrentNode.Rect;
-            var slot = Math.Min(rect.W / shown.Count, Theme.Scale(40f));
+            var slot = Math.Min(rect.W / shown.Count, Theme.RowHeight * 2f);
             for (var i = 0; i < shown.Count; i++)
             {
                 var height = Math.Max(1f, rect.H * shown[i].Usage.Total / most);
                 gui.DrawRect(new Rect(rect.X + i * slot, rect.Y + rect.H - height, Math.Max(1f, slot - 2f), height),
-                    Theme.Accent, Theme.Scale(2f));
+                    Theme.Accent, Theme.RadiusSmall);
             }
         }
     }

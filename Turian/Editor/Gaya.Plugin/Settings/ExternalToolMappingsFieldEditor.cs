@@ -8,13 +8,10 @@ sealed class ExternalToolMappingsFieldEditor(
     IProgramPicker picker,
     IShellLocalization? localization = null) : ISettingsFieldEditor
 {
-    const float extensionWidth = 72f;
-    const float toolWidth = 180f;
-    const float argumentsWidth = 110f;
     const float inputPadding = 5f;
 
     static ThemeTokens Theme => ThemeTokens.Current;
-    static float InputHeight => Theme.Scale(Theme.RowHeight + 4f);
+    static float InputHeight => Theme.RowHeight + Theme.Spacing;
 
     string T(string source) => localization?.T(source) ?? source;
 
@@ -32,7 +29,7 @@ sealed class ExternalToolMappingsFieldEditor(
             }
 
             if (gui.Button(T("Add File Type"), id: $"{field.Id}/add")
-                    .Width(Theme.Scale(110f)).Height(Theme.Scale(Theme.RowHeight)).Clicked)
+                    .Width(Theme.LabelWidth).Height(Theme.RowHeight).Clicked)
             {
                 List<ExternalToolRule> updated = [.. rules, new ExternalToolRule(".png", string.Empty)];
                 field.SetValue(new ExternalToolMappings(updated));
@@ -48,7 +45,7 @@ sealed class ExternalToolMappingsFieldEditor(
         {
             var ext = rule.Extension;
             gui.TextInput(ref ext, placeholder: ".png", id: $"{rowId}/ext")
-                .Width(Theme.Scale(extensionWidth)).Height(InputHeight).Padding(inputPadding);
+                .Width(Theme.LabelWidth).Height(InputHeight).Padding(inputPadding);
             if (!string.Equals(ext, rule.Extension, StringComparison.Ordinal))
             {
                 ReplaceAt(field, rules, index, rule with { Extension = ext });
@@ -56,14 +53,14 @@ sealed class ExternalToolMappingsFieldEditor(
 
             var tool = rule.ToolPath;
             gui.TextInput(ref tool, placeholder: T("Tool path"), id: $"{rowId}/tool")
-                .Width(Theme.Scale(toolWidth)).Height(InputHeight).Padding(inputPadding);
+                .Width(Theme.FieldWidth).Height(InputHeight).Padding(inputPadding);
             if (!string.Equals(tool, rule.ToolPath, StringComparison.Ordinal))
             {
                 ReplaceAt(field, rules, index, rule with { ToolPath = tool });
             }
 
             if (gui.Button(T("Browse…"), id: $"{rowId}/browse")
-                    .Width(Theme.Scale(70f)).Height(Theme.Scale(Theme.RowHeight)).Clicked)
+                    .Width(Theme.LabelWidth).Height(Theme.RowHeight).Clicked)
             {
                 var capturedIndex = index;
                 picker.Pick(T("Choose external tool"), path =>
@@ -82,14 +79,14 @@ sealed class ExternalToolMappingsFieldEditor(
 
             var args = rule.Arguments;
             gui.TextInput(ref args, placeholder: CustomEditor.DefaultTemplate, id: $"{rowId}/args")
-                .Width(Theme.Scale(argumentsWidth)).Height(InputHeight).Padding(inputPadding);
+                .Width(Theme.LabelWidth).Height(InputHeight).Padding(inputPadding);
             if (!string.Equals(args, rule.Arguments, StringComparison.Ordinal))
             {
                 ReplaceAt(field, rules, index, rule with { Arguments = args });
             }
 
             if (gui.Button(T("Remove"), id: $"{rowId}/remove")
-                    .Width(Theme.Scale(64f)).Height(Theme.Scale(Theme.RowHeight)).Clicked)
+                    .Width(Theme.LabelWidth).Height(Theme.RowHeight).Clicked)
             {
                 var next = new List<ExternalToolRule>(rules.Count - 1);
                 for (var j = 0; j < rules.Count; j++)

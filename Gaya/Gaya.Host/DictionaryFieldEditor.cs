@@ -43,7 +43,7 @@ sealed class DictionaryFieldEditor(Func<string, string> translate) : ISettingsFi
         }
 
         var theme = ThemeTokens.Current;
-        var height = theme.Scale(theme.RowHeight);
+        var height = theme.RowHeight;
         var edited = false;
         Entry? removed = null;
         for (var index = 0; index < entries.Count; index++)

@@ -416,7 +416,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
             _ => null,
         };
 
-        return icon is null ? null : gui => gui.ThemedIcon(icon, ThemeTokens.Current.Text(11));
+        return icon is null ? null : gui => gui.ThemedIcon(icon, ThemeTokens.Current.FontSizeSmall);
     }
 
     /// <summary>Inactive nodes are faint; nodes a prefab provides take the accent, like Unity's blue prefab rows.</summary>

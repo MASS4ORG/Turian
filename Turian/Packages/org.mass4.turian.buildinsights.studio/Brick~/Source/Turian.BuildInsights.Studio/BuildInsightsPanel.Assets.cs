@@ -8,7 +8,6 @@ namespace Turian.BuildInsights.Studio;
 public sealed partial class BuildInsightsPanel
 {
     const string tableBodyId = "table/body";
-    const float folderFrom = 330f;
     const string allTypes = "All types";
     const string allPackages = "All packages";
 
@@ -75,8 +74,8 @@ public sealed partial class BuildInsightsPanel
 
     void Filters(Gui gui)
     {
-        using (gui.Node(-1, Theme.Scale(30f), "buildInsights/filters").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.MenuHeight, "buildInsights/filters").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
             gui.TextInput(ref search, placeholder: "Search assets", id: "buildInsights/search").ExpandWidth();
             Filter(gui, "buildInsights/type-filter", ref typeFilter, allTypes,
@@ -95,7 +94,7 @@ public sealed partial class BuildInsightsPanel
         var index = value is null ? 0 : Math.Max(0, Array.IndexOf(names, value));
         var previous = index;
         Content[] labels = [.. names.Select(static n => (Content)n)];
-        gui.Dropdown(labels, ref index, maxVisibleItems: 10, id: id).Width(Theme.Scale(130f));
+        gui.Dropdown(labels, ref index, maxVisibleItems: 10, id: id).Width(Theme.FieldWidth);
         if (index != previous)
         {
             value = index == 0 ? null : names[index];
@@ -259,12 +258,12 @@ public sealed partial class BuildInsightsPanel
         {
             var row = cell.Item;
             var name = row.Parts > 0 ? $"{row.Name}  +{row.Parts} {(row.Parts == 1 ? "part" : "parts")}" : row.Name;
-            using (gui.Node().Expand().Direction(Axis.Horizontal).Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+            using (gui.Node().Expand().Direction(Axis.Horizontal).Gap(Theme.Gap).AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
                 gui.DrawText(name, cell.FontSize, Theme.Ink, centerInRect: false);
                 // A narrow column keeps the name readable; the details show the folder.
-                if (cell.Width >= Theme.Scale(folderFrom))
+                if (cell.Width >= Theme.MenuWidth)
                 {
                     gui.DrawText(row.Folder, cell.FontSize, cell.State.Selection.IsSelected(cell.Identity) ? Theme.Ink : Theme.InkFaint,
                         centerInRect: false);

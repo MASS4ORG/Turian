@@ -36,7 +36,7 @@ public sealed partial class ChatPanel
         }
 
         using (gui.Node(-1, -1, PanelId + "/approvals").ExpandWidth().Direction(Axis.Vertical).MaxHeight(
-                   Theme.Scale(360f)).Padding(Theme.Scale(1f)).Gap(Theme.Scale(Theme.Gap)).Enter())
+                   Theme.DialogWidth).Padding(Theme.BorderWidth).Gap(Theme.Gap).Enter())
         {
             gui.ScrollY();
             foreach (var approval in thread.Approvals.ToList())
@@ -50,14 +50,14 @@ public sealed partial class ChatPanel
     {
         var id = $"{PanelId}/approval/{approval.Id}";
         var call = thread.Entries.OfType<ToolEntry>().LastOrDefault(e => e.Call.Id == approval.ToolCallId)?.Call;
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap))
-                   .Padding(Theme.Scale(10f)).Enter())
+        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Gap)
+                   .Padding(Theme.Padding * 2f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Scale(Theme.Radius + 2f));
-                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.Warning, Theme.Scale(1f),
-                    Theme.Scale(Theme.Radius + 2f));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Radius + Theme.RadiusSmall);
+                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.Warning, Theme.BorderWidth,
+                    Theme.Radius + Theme.RadiusSmall);
             }
 
             ApprovalText(gui, approval, call);
@@ -94,12 +94,12 @@ public sealed partial class ChatPanel
         }
 
         // Stacked, so long option names are never cut off.
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(4f)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing).Enter())
         {
             foreach (var (option, name) in options)
             {
                 var button = gui.Button(name, id: $"{id}/option/{option}");
-                gui.Tooltip(button, name, maxWidth: Theme.Scale(360f), id: $"{id}/tip/{option}");
+                gui.Tooltip(button, name, maxWidth: Theme.DialogWidth, id: $"{id}/tip/{option}");
                 if (button.Clicked)
                 {
                     model.Service.Answer(thread, approval, option.Length == 0 ? null : option);
@@ -116,14 +116,14 @@ public sealed partial class ChatPanel
             return;
         }
 
-        using (gui.Node(-1, -1, PanelId + "/queue").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(2f))
+        using (gui.Node(-1, -1, PanelId + "/queue").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing / 2f)
                    .Enter())
         {
             for (var i = 0; i < thread.Queued.Count; i++)
             {
                 var prompt = thread.Queued[i];
-                using (gui.Node(-1, Theme.Scale(22f), $"{PanelId}/queued/{i}").ExpandWidth()
-                           .Direction(Axis.Horizontal).Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+                using (gui.Node(-1, Theme.RowHeight, $"{PanelId}/queued/{i}").ExpandWidth()
+                           .Direction(Axis.Horizontal).Gap(Theme.Gap).AlignContentY(0.5f).Enter())
                 {
                     gui.DrawText(T(L("Queued")), ChatUi.SmallSize, Theme.InkDim, centerInRect: false);
                     using (gui.Node().ExpandWidth().ExpandHeight().AlignContentY(0.5f).Enter())
@@ -153,12 +153,12 @@ public sealed partial class ChatPanel
 
         var id = PanelId + "/agent";
         var message = Trouble(status.Availability, agent.Provider.Name);
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(4f))
-                   .Padding(Theme.Scale(8f)).Enter())
+        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing)
+                   .Padding(Theme.Padding).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Scale(Theme.Radius + 2f));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Radius + Theme.RadiusSmall);
             }
 
             ChatUi.Note(gui, message, Theme.Warning);
@@ -184,7 +184,7 @@ public sealed partial class ChatPanel
 
     void CardButtons(Gui gui, ProviderState agent, AgentStatus status, string id)
     {
-        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(6f)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap).Enter())
         {
             if (status.Availability == AgentAvailability.SignedOut && status.SignIn is not null
                 && ChatUi.Button(gui, T(L("Sign in")), id + "/signIn", primary: true))

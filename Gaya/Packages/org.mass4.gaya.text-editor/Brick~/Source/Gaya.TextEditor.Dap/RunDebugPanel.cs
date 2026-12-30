@@ -22,8 +22,8 @@ public sealed class RunDebugPanel(DebugController controller) : IPanel
     {
         ArgumentNullException.ThrowIfNull(gui);
         var theme = ThemeTokens.Current;
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap))
-                   .Padding(theme.Scale(theme.Gap)).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(theme.Gap)
+                   .Padding(theme.Gap).Enter())
         {
             gui.ScrollY();
             Picker(gui);
@@ -61,7 +61,7 @@ public sealed class RunDebugPanel(DebugController controller) : IPanel
     {
         var phase = controller.Phase;
         using (gui.Node(Size.Expand(), Size.FitContent()).Direction(Axis.Horizontal)
-                   .Gap(theme.Scale(theme.Gap / 2f)).Enter())
+                   .Gap(theme.Gap / 2f).Enter())
         {
             var canStart = phase == DebugPhase.Stopped
                 || (phase == DebugPhase.Idle && Configurations.Selected is not null);

@@ -22,9 +22,9 @@ public sealed partial class ChatPanel
             return;
         }
 
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Spacing)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing).Enter())
         {
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(24f)));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
             Content[] tabs =
             [
                 $"{T(L("Active"))} {active.Count}", $"{T(L("Settled"))} {settled.Count}",
@@ -46,7 +46,7 @@ public sealed partial class ChatPanel
         using (gui.Node(-1, -1, PanelId + "/list").Expand().Enter())
         {
             gui.ScrollY();
-            using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(2f)).Enter())
+            using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing / 2f).Enter())
             {
                 foreach (var project in threads)
                 {
@@ -90,12 +90,12 @@ public sealed partial class ChatPanel
 
     static void ProjectHeader(Gui gui, string folder)
     {
-        using (gui.Node(-1, Theme.Scale(22f), $"{PanelId}/project/{folder}").ExpandWidth()
-                   .Padding(Theme.Scale(6f), 0).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.RowHeight, $"{PanelId}/project/{folder}").ExpandWidth()
+                   .Padding(Theme.Padding, 0).AlignContentY(0.5f).Enter())
         {
             gui.ClipContent();
             gui.DrawText(ChatUi.NameOf(folder), ChatUi.SmallSize, Theme.InkDim, centerInRect: false);
-            gui.Tooltip(gui.CurrentNode, folder, maxWidth: Theme.Scale(360f), id: $"{PanelId}/projectTip/{folder}");
+            gui.Tooltip(gui.CurrentNode, folder, maxWidth: Theme.DialogWidth, id: $"{PanelId}/projectTip/{folder}");
         }
     }
 
@@ -113,16 +113,16 @@ public sealed partial class ChatPanel
     void ChatRow(Gui gui, ChatThread thread)
     {
         var id = $"{PanelId}/thread/{thread.Id:N}";
-        using (gui.Node(-1, Theme.Scale(38f), id).ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(Theme.Gap)).Padding(Theme.Scale(6f), Theme.Scale(2f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.RowHeight * 2f, id).ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).Padding(Theme.Padding, Theme.Spacing / 2f).AlignContentY(0.5f).Enter())
         {
             var row = gui.GetInteractable();
             var hot = row.OnHover();
             var (color, state) = StateOf(thread);
             RowBackground(gui, thread, hot);
-            ChatUi.Logo(gui, model.Service.Provider(thread.ProviderId)?.Provider, id + "/logo", 18f);
+            ChatUi.Logo(gui, model.Service.Provider(thread.ProviderId)?.Provider, id + "/logo", Theme.FontSizeDisplay);
             using (gui.Node().ExpandWidth().ExpandHeight().Direction(Axis.Vertical).AlignContentY(0.5f)
-                       .Gap(Theme.Scale(2f)).Enter())
+                       .Gap(Theme.Spacing / 2f).Enter())
             {
                 gui.ClipContent();
                 gui.DrawText(model.TitleOf(thread), ChatUi.BodySize, Theme.Ink, centerInRect: false);
@@ -165,13 +165,13 @@ public sealed partial class ChatPanel
         if (gui.Pass == Pass.Pass2Render && (hot || thread == model.Current))
         {
             gui.DrawBackgroundRect(thread == model.Current ? Theme.AccentFill : Theme.Hover,
-                Theme.Scale(Theme.Radius));
+                Theme.Radius);
         }
     }
 
     static void Dot(Gui gui, Color? color)
     {
-        using (gui.Node(Theme.Scale(10f), Theme.Scale(10f)).Enter())
+        using (gui.Node(Theme.Gap * 2f, Theme.Gap * 2f).Enter())
         {
             if (color is { } dot && gui.Pass == Pass.Pass2Render)
             {
@@ -199,7 +199,7 @@ public sealed partial class ChatPanel
     static bool OverButton(Gui gui)
     {
         var rect = gui.CurrentNode.Rect;
-        return gui.LocalMousePosition.X > rect.X + rect.W - Theme.Scale(66f);
+        return gui.LocalMousePosition.X > rect.X + rect.W - (Theme.RowHeight * 3f);
     }
 
     (Color? Color, string Name) StateOf(ChatThread thread) => thread.State switch

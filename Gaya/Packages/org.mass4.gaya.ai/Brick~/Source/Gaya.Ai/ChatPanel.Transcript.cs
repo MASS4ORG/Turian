@@ -47,7 +47,7 @@ public sealed partial class ChatPanel
         blanks = new float[entries.Count];
         var state = gui.GetScrollState(LogId);
         var (top, height) = state is null ? (0f, 0f) : (state.ScrollOffset.Y, state.ViewportSize.Y);
-        var gap = Theme.Scale(Theme.Gap);
+        var gap = Theme.Gap;
 
         // While the tail is followed, the view is wherever the end is, whatever the offset still says.
         if (followTail)
@@ -100,10 +100,10 @@ public sealed partial class ChatPanel
 
     object StampOf(ChatEntry entry) => entry switch
     {
-        StreamedEntry streamed => (streamed.Text.Length, expanded.Contains(entry), Theme.Zoom, Theme.TextScale),
-        ToolEntry tool => (tool.Call, expanded.Contains(entry), Theme.Zoom, Theme.TextScale),
-        PlanEntry plan => (plan.Steps, false, Theme.Zoom, Theme.TextScale),
-        _ => (0, false, Theme.Zoom, Theme.TextScale),
+        StreamedEntry streamed => (streamed.Text.Length, expanded.Contains(entry), Theme.Zoom, Theme.FontSize),
+        ToolEntry tool => (tool.Call, expanded.Contains(entry), Theme.Zoom, Theme.FontSize),
+        PlanEntry plan => (plan.Steps, false, Theme.Zoom, Theme.FontSize),
+        _ => (0, false, Theme.Zoom, Theme.FontSize),
     };
 
     void Transcript(Gui gui)
@@ -112,7 +112,7 @@ public sealed partial class ChatPanel
         {
             gui.ScrollY();
             using (gui.Node(-1, -1, LogId + "/content").ExpandWidth().Direction(Axis.Vertical)
-                       .Gap(Theme.Scale(Theme.Gap)).Enter())
+                       .Gap(Theme.Gap).Enter())
             {
                 if (gui.Pass == Pass.Pass2Render)
                 {
@@ -150,7 +150,7 @@ public sealed partial class ChatPanel
         }
 
         var entry = entries[index];
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Spacing)).Enter())
+        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing).Enter())
         {
             Entry(gui, entry, id);
             if (gui.Pass == Pass.Pass2Render)

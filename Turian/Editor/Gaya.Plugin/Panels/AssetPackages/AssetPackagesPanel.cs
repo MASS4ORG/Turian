@@ -6,7 +6,6 @@ namespace Gaya.Plugin.Turian;
 /// </summary>
 sealed partial class AssetPackagesPanel : IPanel, IDisposable
 {
-    const float toolbarHeight = 28f;
 
     readonly SettingsService settings;
     readonly BuildDeliverySession deliveries;
@@ -76,7 +75,7 @@ sealed partial class AssetPackagesPanel : IPanel, IDisposable
             Refresh(project);
         }
 
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap)).Padding(8f).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Gap).Padding(8f).Enter())
         {
             if (profiles.Count == 0)
             {
@@ -231,7 +230,7 @@ sealed partial class AssetPackagesPanel : IPanel, IDisposable
     {
         using (gui.Node().Expand().Direction(Axis.Vertical).Gap(8f).AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(T("Packages belong to a build profile. Add one first."), Theme.Text(12f), Theme.InkDim);
+            gui.DrawText(T("Packages belong to a build profile. Add one first."), color: Theme.InkDim);
             if (gui.Button(T("Build Profiles…"), id: "assetPackages/profiles").Clicked)
             {
                 pending = () => showPanel(GayaPlugin.BuildProfilesPanelId);
@@ -241,13 +240,13 @@ sealed partial class AssetPackagesPanel : IPanel, IDisposable
 
     void Toolbar(Gui gui)
     {
-        using (gui.Node(-1, Theme.Scale(toolbarHeight), "assetPackages/toolbar").ExpandWidth()
+        using (gui.Node(-1, Theme.MenuHeight, "assetPackages/toolbar").ExpandWidth()
                    .Direction(Axis.Horizontal).Gap(8f).AlignContentY(0.5f).Enter())
         {
             var index = Math.Max(0, profiles.ToList().FindIndex(p => p.Id == selectedProfile));
             var before = index;
             gui.Dropdown([.. profiles.Select(static p => p.Profile.Name)], ref index, id: "assetPackages/profile")
-                .Width(Theme.Scale(160f));
+                .Width(Theme.FieldWidth);
             if (index != before)
             {
                 var id = profiles[index].Id;
@@ -262,7 +261,7 @@ sealed partial class AssetPackagesPanel : IPanel, IDisposable
             gui.TextInput(ref search, placeholder: T("Search assets…"), id: "assetPackages/search").ExpandWidth();
             if (model is not null && loading is { IsCompleted: false })
             {
-                gui.DrawText(T("Reading assets…"), Theme.Text(11f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(T("Reading assets…"), Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             }
 
             if (gui.Button(T("Build"), id: "assetPackages/build").Clicked)
@@ -302,8 +301,7 @@ sealed partial class AssetPackagesPanel : IPanel, IDisposable
             {
                 gui.DrawText(loadError is null
                         ? T("Reading assets…")
-                        : text.T("The assets could not be read: {0}", loadError),
-                    Theme.Text(12f), loadError is null ? Theme.InkDim : Theme.Error);
+                        : text.T("The assets could not be read: {0}", loadError), color: loadError is null ? Theme.InkDim : Theme.Error);
                 return;
             }
 

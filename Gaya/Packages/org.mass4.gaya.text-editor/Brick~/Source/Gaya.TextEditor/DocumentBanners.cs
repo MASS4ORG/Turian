@@ -49,12 +49,12 @@ static class DocumentBanners
     {
         var theme = ThemeTokens.Current;
         var colors = theme.Status(kind);
-        var gap = theme.Scale(theme.Gap);
+        var gap = theme.Gap;
         var clicked = -1;
         using (gui.Node(Size.Expand(), Size.FitContent(), $"gaya.text.banner/{id}").Direction(Axis.Horizontal)
                    .Gap(gap).Padding(gap, gap / 2f).AlignContentY(0.5f).Enter())
         {
-            gui.DrawBackgroundRect(colors.Background, theme.Scale(theme.Radius));
+            gui.DrawBackgroundRect(colors.Background, theme.Radius);
             gui.SetTextColor(colors.Color);
             gui.Label(text).Width(Size.Expand());
             for (var i = 0; i < actions.Length; i++)

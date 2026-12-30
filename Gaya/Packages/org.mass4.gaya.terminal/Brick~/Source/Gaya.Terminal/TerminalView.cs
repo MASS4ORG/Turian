@@ -26,7 +26,8 @@ sealed partial class TerminalView(TerminalService service, Action<Gui, ConsoleLi
     {
         using (gui.Node(-1, -1, Id).Expand().Enter())
         {
-            var size = ThemeTokens.Current.Text(Math.Clamp(service.Settings.FontSize, 6f, 48f));
+            var size = Math.Clamp(service.Settings.FontSize, 6f, 48f)
+                * ThemeTokens.Current.FontSize / ThemeTokens.Default.FontSize;
             var metrics = ConsoleMetrics.From(gui, size);
             if (gui.Pass == Pass.Pass2Render)
             {
@@ -59,7 +60,7 @@ sealed partial class TerminalView(TerminalService service, Action<Gui, ConsoleLi
 
         var rect = node.Rect;
         var theme = ThemeTokens.Current;
-        var padding = theme.Scale(4f);
+        var padding = theme.Spacing;
         var origin = Origin = new Vector2(rect.X + padding, rect.Y);
         Resize(tab, metrics, rect.W - padding - BarWidth, rect.H);
 

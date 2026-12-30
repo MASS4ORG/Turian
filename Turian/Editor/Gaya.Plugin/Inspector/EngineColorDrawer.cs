@@ -86,14 +86,14 @@ sealed class EngineColorDrawer : IPropertyDrawer, IAttributeDrawer
         var theme = ThemeTokens.Current;
         if (field.HasMixedValue)
         {
-            gui.DrawText("—", theme.Text(12), theme.InkDim);
+            gui.DrawText("—", color: theme.InkDim);
             return true;
         }
 
         var color = ToPicker(field.GetValue());
         var alpha = field.ValueType != typeof(Vector3);
         if (gui.ColorField(ref color, ColorPickerOptions.For(gui) with { Alpha = alpha },
-            enabled: !field.IsReadOnly, id: $"{id}/color").ExpandWidth().Height(theme.Scale(theme.RowHeight)).Changed)
+            enabled: !field.IsReadOnly, id: $"{id}/color").ExpandWidth().Height(theme.RowHeight).Changed)
         {
             _ = field.SetValue(FromPicker(color, field.ValueType));
         }

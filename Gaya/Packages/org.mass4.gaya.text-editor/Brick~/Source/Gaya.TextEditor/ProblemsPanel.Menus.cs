@@ -5,7 +5,6 @@ namespace Gaya.TextEditor;
 /// <summary>The context menu, the clipboard keys and the settings menu in the header of the panel's tab.</summary>
 public sealed partial class ProblemsPanel
 {
-    const float OptionsWidth = 300f;
 
     bool menuOpen;
     bool optionsOpen;
@@ -16,8 +15,8 @@ public sealed partial class ProblemsPanel
     {
         ArgumentNullException.ThrowIfNull(gui);
 
-        var size = new Vector2(Theme.Scale(OptionsWidth),
-            gui.ControlStyle.FieldHeight * 5f + Theme.Scale(4f * Theme.Gap + 48f));
+        var size = new Vector2(Theme.MenuWidth,
+            gui.ControlStyle.FieldHeight * 5f + 4f * Theme.Gap + Theme.RowHeight * 2f);
         optionsOpen |= TabMenu.Button(gui, PanelId + "/options", size, ref optionsPosition);
         gui.Popup(ref optionsOpen, () => Options(gui), title: "Problems", position: optionsPosition)
             .Width(size.X).Height(size.Y);
@@ -27,7 +26,7 @@ public sealed partial class ProblemsPanel
     {
         var (groupBy, treeView, bySeverity, shown, onOpen) =
             (settings.GroupBy, settings.TreeView, settings.BySeverity, settings.Details, settings.AnalyzeOnOpen);
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
         {
             gui.EnumDropdown(ref groupBy,
                 display: static grouping => grouping == ProblemGrouping.File ? "Group by file" : "Group by problem",

@@ -83,7 +83,7 @@ public sealed partial class BuildInsightsPanel : IPanel
             }
         }
 
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Scale(6f)).Padding(Theme.Scale(8f)).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Gap).Padding(Theme.Padding).Enter())
         {
             Header(gui);
             if (error is not null)
@@ -112,10 +112,10 @@ public sealed partial class BuildInsightsPanel : IPanel
 
     void Header(Gui gui)
     {
-        using (gui.Node(-1, Theme.Scale(30f), "buildInsights/header").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.MenuHeight, "buildInsights/header").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText("Build Insights", Theme.Text(13f), Theme.Ink, centerInRect: false);
+            gui.DrawText("Build Insights", Theme.FontSizeLarge, Theme.Ink, centerInRect: false);
             BuildPicker(gui);
             using (gui.Node().Expand().Enter()) { }
             if (report is not null && gui.Button("Build", id: "buildInsights/build").Clicked)
@@ -150,7 +150,7 @@ public sealed partial class BuildInsightsPanel : IPanel
             .. choices.Select(static choice => (Content)string.Create(CultureInfo.InvariantCulture,
                 $"{choice.DisplayName} · {choice.WrittenUtc.ToLocalTime():d MMM HH:mm}")),
         ];
-        gui.Dropdown(labels, ref index, id: "buildInsights/build-picker").Width(Theme.Scale(230f));
+        gui.Dropdown(labels, ref index, id: "buildInsights/build-picker").Width(Theme.FieldWidth);
         if (index != current && index >= 0)
         {
             var path = choices[index].Path;
@@ -160,18 +160,18 @@ public sealed partial class BuildInsightsPanel : IPanel
 
     void Empty(Gui gui)
     {
-        using (gui.Node(-1, -1, "buildInsights/empty").Expand().Direction(Axis.Vertical).Gap(Theme.Scale(8f))
+        using (gui.Node(-1, -1, "buildInsights/empty").Expand().Direction(Axis.Vertical).Gap(Theme.Gap)
                    .AlignContentX(0.5f).AlignContentY(0.4f).Enter())
         {
             if (project is null)
             {
-                gui.DrawText("Open a project, or open a build manifest file.", Theme.Text(12f), Theme.InkDim);
+                gui.DrawText("Open a project, or open a build manifest file.", color: Theme.InkDim);
                 return;
             }
 
             gui.DrawText(builds.Count == 0
                     ? "No build yet. Build the game to see what it ships."
-                    : "Build again, or pick another build above.", Theme.Text(12f), Theme.InkDim);
+                    : "Build again, or pick another build above.", color: Theme.InkDim);
             if (gui.Button("Build", id: "buildInsights/empty-build").Clicked)
             {
                 pending = build;

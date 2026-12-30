@@ -9,7 +9,6 @@ namespace Gaya.TextEditor;
 /// <param name="notifications">Tells the user about it, or null.</param>
 sealed class HunkActions(string id, ILogger logger, INotifications? notifications)
 {
-    const float RightMargin = 18f;
     const int ZIndex = 50;
 
     volatile bool busy;
@@ -45,7 +44,7 @@ sealed class HunkActions(string id, ILogger logger, INotifications? notification
         Action? action = null;
         var editor = gui.CurrentNode;
         var bar = gui.Node(Size.FitContent(), Size.FitContent(), $"{id}/hunk").Absolute(left, top)
-            .Direction(Axis.Horizontal).Gap(theme.Scale(2f)).Padding(theme.Scale(2f));
+            .Direction(Axis.Horizontal).Gap(theme.Spacing / 2f).Padding(theme.Spacing / 2f);
         bar.BlockInput();
         using (bar.Enter())
         {
@@ -53,7 +52,7 @@ sealed class HunkActions(string id, ILogger logger, INotifications? notification
             if (gui.Pass == Pass.Pass2Render)
             {
                 bounds = bar.Rect;
-                var right = Math.Max(0f, editor.InnerRect.W - bounds.W - theme.Scale(RightMargin));
+                var right = Math.Max(0f, editor.InnerRect.W - bounds.W - theme.Gap * 3f);
                 if (Math.Abs(left - right) > 0.5f)
                 {
                     left = right;
@@ -61,7 +60,7 @@ sealed class HunkActions(string id, ILogger logger, INotifications? notification
                 }
             }
 
-            gui.DrawBackgroundRect(theme.Panel, theme.Scale(theme.Radius));
+            gui.DrawBackgroundRect(theme.Panel, theme.Radius);
             if (staging is { } target
                 && gui.Button(isStaged ? "Unstage" : "Stage", id: $"{id}/hunk/stage", enabled: !IsBusy).Clicked)
             {

@@ -27,7 +27,7 @@ sealed class PropertyTrackDrawer(Func<string, string> translate) : IPropertyDraw
 
         var theme = ThemeTokens.Current;
         gui.Dropdown([.. labels], ref next, placeholder: "—", enabled: !field.IsReadOnly, id: $"{id}/track")
-            .ExpandWidth().Height(theme.Scale(theme.RowHeight));
+            .ExpandWidth().Height(theme.RowHeight);
         if (gui.Pass == Pass.Pass1Build)
         {
             frameSelections[id] = next;

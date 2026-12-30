@@ -6,9 +6,9 @@ namespace Gaya.Sdk;
 /// colors of their own, so switching a theme repaints everything on the next frame.
 /// </summary>
 /// <remarks>
-/// <see cref="TextScale"/> and <see cref="Zoom"/> are the user's two size knobs, applied through <see cref="Text"/>
-/// and <see cref="Scale"/>: text scales on its own, and everything a control measures scales with the zoom. The
-/// property defaults are the built-in Dark theme, used until a theme has been compiled.
+/// The user's text size and zoom are the <c>$font-size</c> and <c>$zoom</c> tokens of the sheet stack, so every font
+/// size and metric here already includes them; <see cref="Scale"/> is only for a length the theme has no token for.
+/// The property defaults are the built-in Dark theme, used until a theme has been compiled.
 /// </remarks>
 public sealed record ThemeTokens
 {
@@ -133,29 +133,59 @@ public sealed record ThemeTokens
     public IReadOnlyDictionary<StatusKind, StatusColors> Statuses { get; init; } =
         new Dictionary<StatusKind, StatusColors>();
 
-    /// <summary>Base body font size, before <see cref="TextScale"/> (<c>$font-size</c>).</summary>
+    /// <summary>Body font size (<c>$font-size</c>).</summary>
     public float FontSize { get; init; } = 12f;
 
-    /// <summary>Small text, such as captions and badges, before <see cref="TextScale"/> (<c>$font-size-small</c>).</summary>
+    /// <summary>The smallest text, such as carets and tags (<c>$font-size-tiny</c>).</summary>
+    public float FontSizeTiny { get; init; } = 10f;
+
+    /// <summary>Small text, such as captions and badges (<c>$font-size-small</c>).</summary>
     public float FontSizeSmall { get; init; } = 11f;
 
-    /// <summary>Emphasized text before <see cref="TextScale"/> (<c>$font-size-large</c>).</summary>
+    /// <summary>Emphasized text (<c>$font-size-large</c>).</summary>
     public float FontSizeLarge { get; init; } = 13f;
 
-    /// <summary>Headings before <see cref="TextScale"/> (<c>$font-size-title</c>).</summary>
+    /// <summary>Section headings (<c>$font-size-subtitle</c>).</summary>
+    public float FontSizeSubtitle { get; init; } = 14f;
+
+    /// <summary>Headings (<c>$font-size-title</c>).</summary>
     public float FontSizeTitle { get; init; } = 16f;
 
-    /// <summary>Menu-bar height, before <see cref="Zoom"/> (<c>$menu-height</c>).</summary>
+    /// <summary>Page and dialog titles (<c>$font-size-display</c>).</summary>
+    public float FontSizeDisplay { get; init; } = 18f;
+
+    /// <summary>Menu-bar height (<c>$menu-height</c>).</summary>
     public float MenuHeight { get; init; } = 30f;
 
-    /// <summary>Status-bar height, before <see cref="Zoom"/> (<c>$status-height</c>).</summary>
+    /// <summary>Status-bar height (<c>$status-height</c>).</summary>
     public float StatusHeight { get; init; } = 24f;
 
-    /// <summary>Panel header and dock tab height, before <see cref="Zoom"/> (<c>$header-height</c>).</summary>
+    /// <summary>Panel header and dock tab height (<c>$header-height</c>).</summary>
     public float HeaderHeight { get; init; } = 24f;
 
-    /// <summary>Height of one form row, before <see cref="Zoom"/> (<c>$row-height</c>).</summary>
+    /// <summary>Height of one form row (<c>$row-height</c>).</summary>
     public float RowHeight { get; init; } = 20f;
+
+    /// <summary>Width of a drop-down menu or popup (<c>$menu-width</c>).</summary>
+    public float MenuWidth { get; init; } = 340f;
+
+    /// <summary>Width of a dialog (<c>$dialog-width</c>).</summary>
+    public float DialogWidth { get; init; } = 420f;
+
+    /// <summary>Width of a dialog that holds lists or files (<c>$dialog-width-large</c>).</summary>
+    public float DialogWidthLarge { get; init; } = 560f;
+
+    /// <summary>Height of a scrolling list in a dialog (<c>$list-height</c>).</summary>
+    public float ListHeight { get; init; } = 320f;
+
+    /// <summary>Width of a label or narrow column (<c>$label-width</c>).</summary>
+    public float LabelWidth { get; init; } = 96f;
+
+    /// <summary>Width of a fixed-width field or wide column (<c>$field-width</c>).</summary>
+    public float FieldWidth { get; init; } = 200f;
+
+    /// <summary>Height of text fields and dropdowns (<c>$field-height</c>).</summary>
+    public float FieldHeight { get; init; } = 32f;
 
     /// <summary>Gap between regions (<c>$gap</c>).</summary>
     public float Gap { get; init; } = 6f;
@@ -178,10 +208,7 @@ public sealed record ThemeTokens
     /// <summary>Focus outline width (<c>$focus-ring-width</c>).</summary>
     public float FocusRingWidth { get; init; } = 2f;
 
-    /// <summary>Multiplies every font size. The user's "Text Size" setting.</summary>
-    public float TextScale { get; init; } = 1f;
-
-    /// <summary>Multiplies every measured length. The user's "Zoom" setting.</summary>
+    /// <summary>The interface zoom (<c>$zoom</c>), already applied to every metric above.</summary>
     public float Zoom { get; init; } = 1f;
 
     /// <summary>Every color token of the compiled theme by name without <c>$</c>, plugin contributions included.</summary>
@@ -193,12 +220,7 @@ public sealed record ThemeTokens
     /// <summary>Every token's evaluated text by name without <c>$</c>, for values that are neither colors nor lengths.</summary>
     public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>();
 
-    /// <summary>A font size with the user's text scale applied.</summary>
-    /// <param name="size">The size the call site would use at scale 1.</param>
-    /// <returns>The scaled size.</returns>
-    public float Text(float size) => size * TextScale;
-
-    /// <summary>A length with the user's zoom applied.</summary>
+    /// <summary>A length the theme has no token for, with the zoom applied.</summary>
     /// <param name="length">The length the call site would use at zoom 1.</param>
     /// <returns>The scaled length.</returns>
     public float Scale(float length) => length * Zoom;
@@ -210,7 +232,7 @@ public sealed record ThemeTokens
     public Color GetColor(string token, Color fallback = default) =>
         Colors.TryGetValue(Key(token), out var color) ? color : fallback;
 
-    /// <summary>A pixel-length token by name, before <see cref="Zoom"/>.</summary>
+    /// <summary>A pixel-length token by name as the sheet declares it, without <see cref="Zoom"/>.</summary>
     /// <param name="token">Token name, with or without the leading <c>$</c>.</param>
     /// <param name="fallback">Returned when the theme defines no such length.</param>
     /// <returns>The token's length, or <paramref name="fallback"/>.</returns>

@@ -11,11 +11,11 @@ sealed partial class TerminalPanel
 
     void Toolbar(Gui gui)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
+        var height = Theme.RowHeight + Theme.Spacing;
         using (gui.Node(-1, height, PanelId + "/toolbar").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(Theme.Gap)).AlignContentY(0.5f).Enter())
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
             using (gui.Node().ExpandWidth().ExpandHeight().Enter())
             {
                 gui.ClipContent();
@@ -115,7 +115,7 @@ sealed partial class TerminalPanel
             : string.Format(CultureInfo.CurrentCulture, T(L("Failed, exit code {0}")), code);
         using (gui.Node(-1, -1, PanelId + "/status").ExpandHeight().AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(text, Theme.Text(12f), code == 0 ? Theme.Success : Theme.Error, centerInRect: false);
+            gui.DrawText(text, color: code == 0 ? Theme.Success : Theme.Error, centerInRect: false);
         }
     }
 

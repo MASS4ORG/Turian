@@ -138,7 +138,7 @@ sealed class SceneOrientationWidget
                    .AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             gui.DrawText(visible && (positive || hit == marker.Direction) ? marker.Label : string.Empty,
-                ThemeTokens.Current.Text(Math.Clamp(marker.Radius * 1.25f, 8f, 11f)), ThemeTokens.Current.Chrome);
+                Math.Min(marker.Radius * 1.25f, ThemeTokens.Current.FontSizeSmall), ThemeTokens.Current.Chrome);
         }
     }
 

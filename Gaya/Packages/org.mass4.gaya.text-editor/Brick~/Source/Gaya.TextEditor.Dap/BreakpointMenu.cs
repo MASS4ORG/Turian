@@ -22,7 +22,6 @@ public sealed class BreakpointMenu(BreakpointStore store) : IChromeItem
 {
     const string DialogId = "gaya.debug.breakpointEdit";
     const string MenuId = "gaya.debug.breakpointMenu";
-    const float DialogWidth = 520f;
 
     string path = string.Empty;
     int line;
@@ -120,7 +119,7 @@ public sealed class BreakpointMenu(BreakpointStore store) : IChromeItem
         }
 
         var open = true;
-        gui.Dialog(ref open, Title(), () => Body(gui), id: DialogId).Width(ThemeTokens.Current.Scale(DialogWidth));
+        gui.Dialog(ref open, Title(), () => Body(gui), id: DialogId).Width(ThemeTokens.Current.DialogWidthLarge);
         if (!open)
         {
             editing = false;
@@ -150,7 +149,7 @@ public sealed class BreakpointMenu(BreakpointStore store) : IChromeItem
     void Body(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Gap).Enter())
         {
             gui.Label($"{Path.GetFileName(path)}, line {line}", id: DialogId + "/where");
             var value = text;
@@ -159,7 +158,7 @@ public sealed class BreakpointMenu(BreakpointStore store) : IChromeItem
             text = value;
             var ok = false;
             var cancel = false;
-            using (gui.Node(Size.Expand(), Size.FitContent()).Direction(Axis.Horizontal).Gap(theme.Scale(theme.Gap))
+            using (gui.Node(Size.Expand(), Size.FitContent()).Direction(Axis.Horizontal).Gap(theme.Gap)
                        .Enter())
             {
                 ok = gui.Button("OK", classes: ["primary"], id: DialogId + "/ok");

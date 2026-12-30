@@ -7,8 +7,8 @@ sealed partial class InspectorPanel
     /// </summary>
     void RenderDivider(Gui gui, int index)
     {
-        using (gui.Node(-1, Theme.Scale(1f), $"inspector/section{index}/divider").ExpandWidth()
-                   .Margin(0f, Theme.Scale(6f)).Enter())
+        using (gui.Node(-1, Theme.BorderWidth, $"inspector/section{index}/divider").ExpandWidth()
+                   .Margin(0f, Theme.Gap).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {

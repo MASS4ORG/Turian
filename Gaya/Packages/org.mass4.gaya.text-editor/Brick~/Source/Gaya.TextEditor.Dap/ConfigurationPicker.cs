@@ -6,8 +6,6 @@ namespace Gaya.TextEditor.Dap;
 public sealed class ConfigurationPicker(LaunchConfigurations configurations) : IChromeItem
 {
     const string DialogId = "gaya.debug.picker";
-    const float DialogWidth = 520f;
-    const float ListHeight = 240f;
 
     readonly List<TreeItem> rows = [];
     readonly TreeViewState list = new();
@@ -49,7 +47,7 @@ public sealed class ConfigurationPicker(LaunchConfigurations configurations) : I
 
         var showing = open;
         gui.Dialog(ref showing, "Select Launch Configuration", () => Body(gui), id: DialogId)
-            .Width(ThemeTokens.Current.Scale(DialogWidth));
+            .Width(ThemeTokens.Current.DialogWidthLarge);
         if (!showing)
         {
             open = false;
@@ -71,7 +69,7 @@ public sealed class ConfigurationPicker(LaunchConfigurations configurations) : I
     void Body(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Gap).Enter())
         {
             if (rows.Count == 0)
             {
@@ -79,7 +77,7 @@ public sealed class ConfigurationPicker(LaunchConfigurations configurations) : I
                     id: DialogId + "/empty");
             }
 
-            using (gui.Node(Size.Expand(), theme.Scale(ListHeight)).Enter())
+            using (gui.Node(Size.Expand(), theme.ListHeight).Enter())
             {
                 gui.TreeView(list, rows, OnClick, id: DialogId + "/list");
             }

@@ -11,7 +11,7 @@ public sealed partial class SourceControlPanel
 
     // Breaks onto more lines instead of cutting buttons off, because the panel usually sits in a narrow side dock.
     static LayoutNode Strip(Gui gui, string id) => gui.Node(-1, -1, PanelId + id).ExpandWidth()
-        .Direction(Axis.Horizontal).Wrap(0).Gap(Theme.Scale(Theme.Gap)).AlignContentY(0.5f);
+        .Direction(Axis.Horizontal).Wrap(0).Gap(Theme.Gap).AlignContentY(0.5f);
 
     void Summary(Gui gui, GitStatus status)
     {
@@ -21,8 +21,7 @@ public sealed partial class SourceControlPanel
         {
             if (files.Count > 0)
             {
-                gui.DrawText(string.Format(CultureInfo.CurrentCulture, T(L("{0} changed")), files.Count),
-                    Theme.Text(12f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(string.Format(CultureInfo.CurrentCulture, T(L("{0} changed")), files.Count), color: Theme.InkDim, centerInRect: false);
             }
 
             if (status.Lines is { Uncommitted.Count: > 0 } counts)
@@ -82,7 +81,7 @@ public sealed partial class SourceControlPanel
         var written = model.CommitMessage;
         var message = written;
         gui.TextArea(ref message, T(L("Enter commit message")), id: PanelId + "/message").Width(Size.Expand())
-            .Height(Theme.Scale(72f)).AlignContentY(0f);
+            .Height(Theme.RowHeight * 4f).AlignContentY(0f);
         if (message != written)
         {
             model.CommitMessage = message;
@@ -110,7 +109,7 @@ public sealed partial class SourceControlPanel
         {
             using (Strip(gui, "/activity").Enter())
             {
-                gui.DrawText(T(activity), Theme.Text(12f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(T(activity), color: Theme.InkDim, centerInRect: false);
                 if (gui.Button(T(L("Stop")), id: PanelId + "/stop"))
                 {
                     model.CancelOperation();
@@ -120,12 +119,12 @@ public sealed partial class SourceControlPanel
 
         if (snapshot.State.Message is { } statusError)
         {
-            gui.DrawText(statusError, Theme.Text(12f), Theme.Warning, centerInRect: false);
+            gui.DrawText(statusError, color: Theme.Warning, centerInRect: false);
         }
 
         if (snapshot.State.Status is { IsTruncated: true })
         {
-            gui.DrawText(T(L("The list is incomplete: there are too many changes.")), Theme.Text(12f), Theme.Warning,
+            gui.DrawText(T(L("The list is incomplete: there are too many changes.")), color: Theme.Warning,
                 centerInRect: false);
         }
     }
@@ -141,7 +140,7 @@ public sealed partial class SourceControlPanel
         var idle = frame.Read(gui).Activity is null;
         using (Strip(gui, "/operation").Enter())
         {
-            gui.DrawText(OperationText(status.Operation), Theme.Text(12f), Theme.Warning, centerInRect: false);
+            gui.DrawText(OperationText(status.Operation), color: Theme.Warning, centerInRect: false);
             if (gui.Button(T(L("Continue")), enabled: idle && status.In(GitArea.Conflict).Count == 0,
                     id: PanelId + "/continue"))
             {

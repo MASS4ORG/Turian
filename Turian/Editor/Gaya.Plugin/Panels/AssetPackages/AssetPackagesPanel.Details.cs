@@ -50,17 +50,17 @@ sealed partial class AssetPackagesPanel
     }
 
     static void Title(Gui gui, string value) =>
-        gui.DrawText(value, Theme.Text(13f), Theme.Ink, centerInRect: false, wrapWidth: TextLayoutOptions.FillWidth);
+        gui.DrawText(value, Theme.FontSizeLarge, Theme.Ink, centerInRect: false, wrapWidth: TextLayoutOptions.FillWidth);
 
     static void Note(Gui gui, string value) =>
-        gui.DrawText(value, Theme.Text(11f), Theme.InkDim, centerInRect: false,
+        gui.DrawText(value, Theme.FontSizeSmall, Theme.InkDim, centerInRect: false,
             wrapWidth: TextLayoutOptions.FillWidth);
 
     static void Heading(Gui gui, string value)
     {
         using (gui.Node().ExpandWidth().Padding(4f, 0f, 0f, 0f).Enter())
         {
-            gui.DrawText(value, Theme.Text(12f), Theme.Ink, centerInRect: false);
+            gui.DrawText(value, color: Theme.Ink, centerInRect: false);
         }
     }
 
@@ -148,7 +148,7 @@ sealed partial class AssetPackagesPanel
     {
         using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(8f).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(T("Package"), Theme.Text(11f), Theme.InkDim, centerInRect: false);
+            gui.DrawText(T("Package"), Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             var index = model!.Packages.ToList().FindIndex(p => p.Id == assigned) + 1;
             var before = index;
             gui.Dropdown([T("Automatic"), .. model.Packages.Select(static p => p.Id + ".oap")], ref index,
@@ -187,8 +187,8 @@ sealed partial class AssetPackagesPanel
     void Link(Gui gui, Guid id, string part, int level, bool clickable)
     {
         var file = model!.Files[id];
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight - 2f), $"assetPackages/link/{part}").ExpandWidth()
-                   .Padding(0f, 0f, 0f, Theme.Scale(10f) * level).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.RowHeight - (Theme.Spacing / 2f), $"assetPackages/link/{part}").ExpandWidth()
+                   .Padding(0f, 0f, 0f, (Theme.Padding * 2f) * level).AlignContentY(0.5f).Enter())
         {
             gui.ClipContent();
             var interactable = gui.GetInteractable();
@@ -198,7 +198,7 @@ sealed partial class AssetPackagesPanel
                 gui.DrawBackgroundRect(Theme.Hover, 3f);
             }
 
-            gui.DrawText(file.Name, Theme.Text(11f), clickable ? Theme.Ink : Theme.InkDim,
+            gui.DrawText(file.Name, Theme.FontSizeSmall, clickable ? Theme.Ink : Theme.InkDim,
                 centerInRect: false);
             gui.Tooltip(gui.CurrentNode, file.Path, maxWidth: 420);
             if (hot && gui.Pass == Pass.Pass2Render && interactable.OnClick())
@@ -309,7 +309,7 @@ sealed partial class AssetPackagesPanel
                 using (gui.Node().ExpandWidth().Enter())
                 {
                     gui.ClipContent();
-                    gui.DrawText(folder, Theme.Text(11f), Theme.InkDim, centerInRect: false);
+                    gui.DrawText(folder, Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
                 }
 
                 if (gui.Button(T("Remove"), id: $"assetPackages/package/folder{i}").Clicked)
@@ -364,7 +364,7 @@ sealed partial class AssetPackagesPanel
 
         using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(8f).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(T("When over budget"), Theme.Text(11f), Theme.InkDim, centerInRect: false);
+            gui.DrawText(T("When over budget"), Theme.FontSizeSmall, Theme.InkDim, centerInRect: false);
             var index = delivery.Gate == BuildValidationGate.Fail ? 1 : 0;
             var before = index;
             gui.Dropdown([T("Warn"), T("Fail the build")], ref index, id: "assetPackages/package/gate").ExpandWidth();

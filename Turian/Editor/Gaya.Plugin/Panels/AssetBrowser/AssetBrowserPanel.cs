@@ -401,7 +401,7 @@ sealed partial class AssetBrowserPanel : IPanel, IDisposable
         if (favorites is not null)
         {
             rows.Add(new TreeItem(FavoritesFolderPath, T("Favorites"), 0, true,
-                Icon: gui => gui.ThemedIcon(Icons.Favorite, ThemeTokens.Current.Text(12))));
+                Icon: gui => gui.ThemedIcon(Icons.Favorite)));
             foreach (var entry in entries.Where(entry => favorites.Paths.Contains(entry.AbsolutePath)))
             {
                 if (frameMode != AssetBrowserViewMode.Split)

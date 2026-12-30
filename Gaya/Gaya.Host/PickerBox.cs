@@ -7,8 +7,6 @@ namespace Gaya.Host;
 /// <param name="id">The dialog's node id, which prefixes the ids inside it.</param>
 sealed class PickerBox(string id)
 {
-    const float DialogWidth = 560f;
-    const float ListHeight = 320f;
     const int PageRows = 10;
 
     readonly TreeViewState list = new();
@@ -80,7 +78,7 @@ sealed class PickerBox(string id)
 
         var open = true;
         gui.Dialog(ref open, title, () => Body(gui, placeholder, accept), id: id, closeOnClickOutside: true)
-            .Width(ThemeTokens.Current.Scale(DialogWidth));
+            .Width(ThemeTokens.Current.DialogWidthLarge);
         if (!open)
         {
             Close();
@@ -146,7 +144,7 @@ sealed class PickerBox(string id)
     void Body(Gui gui, string placeholder, Action<TreeItem> accept)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Gap).Enter())
         {
             var field = gui.TextInput(ref query, placeholder, grabFocus: true, id: id + "/query");
             field.Width(Size.Expand());
@@ -160,7 +158,7 @@ sealed class PickerBox(string id)
                 Keys(gui, field.Submitted, accept);
             }
 
-            using (gui.Node(Size.Expand(), theme.Scale(ListHeight)).Enter())
+            using (gui.Node(Size.Expand(), theme.ListHeight).Enter())
             {
                 list.SelectedId = selected < rows.Count ? rows[selected].Id : null;
                 gui.TreeView(list, rows, click =>

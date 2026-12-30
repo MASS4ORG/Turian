@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - Changed: new logos!
+- Changed: zoom and text size are theme tokens
 - Fixed: failed export shows the build error
 - Fixed: scenes and prefabs changed outside Studio #421
 

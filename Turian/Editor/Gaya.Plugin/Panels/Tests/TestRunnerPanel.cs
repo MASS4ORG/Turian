@@ -49,16 +49,16 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
     void Toolbar(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, theme.Scale(28f), "tests/actions").ExpandWidth().Direction(Axis.Horizontal).Gap(6f).Enter())
+        using (gui.Node(-1, theme.MenuHeight, "tests/actions").ExpandWidth().Direction(Axis.Horizontal).Gap(6f).Enter())
         {
             gui.TextInput(ref filter, placeholder: T("Filter tests"),
-                id: "tests/filter").ExpandWidth().Height(theme.Scale(26f));
+                id: "tests/filter").ExpandWidth().Height(theme.MenuHeight);
             if (!canRun) { return; }
-            if (StudioControls.SmallTextButton(gui, T("Discover"), "tests/discover", theme.Scale(82f)))
+            if (StudioControls.SmallTextButton(gui, T("Discover"), "tests/discover"))
             {
                 pending = () => Start(listOnly: true);
             }
-            if (StudioControls.SmallTextButton(gui, T("Run"), "tests/run", theme.Scale(62f)))
+            if (StudioControls.SmallTextButton(gui, T("Run"), "tests/run"))
             {
                 pending = () => Start(listOnly: false);
             }
@@ -125,7 +125,7 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
     void Row(Gui gui, SceneTestResult test, int index)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, theme.Scale(26f), $"tests/row/{index}").ExpandWidth().Padding(4f, 2f).Enter())
+        using (gui.Node(-1, theme.MenuHeight, $"tests/row/{index}").ExpandWidth().Padding(4f, 2f).Enter())
         {
             var hit = gui.GetInteractable();
             if (gui.Pass == Pass.Pass2Render)
@@ -133,7 +133,7 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
                 if (selected == test.Name || hit.OnHover()) { gui.DrawBackgroundRect(theme.Hover); }
                 if (hit.OnClick()) { pending = () => Select(test); }
             }
-            gui.DrawText(localization.T("{0}: {1}", T(StudioEnumText.Name(test.Status)), test.Name), theme.Text(12f), theme.Ink, centerInRect: false);
+            gui.DrawText(localization.T("{0}: {1}", T(StudioEnumText.Name(test.Status)), test.Name), color: theme.Ink, centerInRect: false);
         }
     }
 
@@ -183,10 +183,10 @@ sealed class TestRunnerPanel(SettingsService settings, BackgroundTaskRunner task
     static void Line(Gui gui, string text, string id, bool highlight = false)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, theme.Scale(24f), $"tests/{id}").ExpandWidth().Enter())
+        using (gui.Node(-1, theme.HeaderHeight, $"tests/{id}").ExpandWidth().Enter())
         {
             if (highlight) { gui.DrawBackgroundRect(theme.Hover); }
-            gui.DrawText(text, theme.Text(12f), theme.Ink, centerInRect: false);
+            gui.DrawText(text, color: theme.Ink, centerInRect: false);
         }
     }
 }

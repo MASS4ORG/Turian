@@ -8,8 +8,6 @@ namespace Gaya.Plugin.Turian;
 sealed partial class BuildProfilesPanel
     : IPanel, IDisposable
 {
-    const float listWidth = 220f;
-    const float rowHeight = 34f;
     const string undoLabel = "Edit Build Profile";
 
     readonly SettingsService settings;
@@ -152,7 +150,7 @@ sealed partial class BuildProfilesPanel
 
     void List(Gui gui)
     {
-        using (gui.Node(Theme.Scale(listWidth), -1, "buildProfiles/list").ExpandHeight().Direction(Axis.Vertical)
+        using (gui.Node(Theme.FieldWidth, -1, "buildProfiles/list").ExpandHeight().Direction(Axis.Vertical)
                    .Gap(2f).Enter())
         {
             using (gui.Node().Expand().Direction(Axis.Vertical).Gap(2f).Enter())
@@ -165,7 +163,7 @@ sealed partial class BuildProfilesPanel
                 }
             }
 
-            if (StudioControls.SmallTextButton(gui, T("Add Build Profile"), "buildProfiles/add", Theme.Scale(listWidth)))
+            if (StudioControls.SmallTextButton(gui, T("Add Build Profile"), "buildProfiles/add", Theme.FieldWidth))
             {
                 addAt = gui.Input.MousePosition;
                 addOpen = true;
@@ -176,7 +174,7 @@ sealed partial class BuildProfilesPanel
     void Row(Gui gui, BuildProfileListing profile)
     {
         var id = $"buildProfiles/row/{profile.Id}";
-        var height = Theme.Scale(rowHeight);
+        var height = Theme.RowHeight * 2f;
 
         using (gui.Node(-1, height, id).ExpandWidth().Direction(Axis.Horizontal).Gap(6f).Padding(6f, 0f)
                    .AlignContentY(0.5f).Enter())
@@ -203,13 +201,13 @@ sealed partial class BuildProfilesPanel
                        .Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(NameOf(profile), Theme.Text(12f), Theme.Ink, centerInRect: false);
-                gui.DrawText(Summary(profile.Profile.Profile), Theme.Text(10f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(NameOf(profile), color: Theme.Ink, centerInRect: false);
+                gui.DrawText(Summary(profile.Profile.Profile), Theme.FontSizeTiny, Theme.InkDim, centerInRect: false);
             }
 
             if (profile.IsActive)
             {
-                gui.DrawText(T("Active"), Theme.Text(10f), Theme.Accent);
+                gui.DrawText(T("Active"), Theme.FontSizeTiny, Theme.Accent);
             }
         }
     }
@@ -255,13 +253,13 @@ sealed partial class BuildProfilesPanel
 
     void Title(Gui gui, BuildProfileListing profile)
     {
-        using (gui.Node(-1, Theme.Scale(26f), "buildProfiles/title").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.MenuHeight, "buildProfiles/title").ExpandWidth().Direction(Axis.Horizontal)
                    .Gap(8f).Padding(6f, 2f).AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(NameOf(profile), Theme.Text(14f), Theme.Ink, centerInRect: false);
+            gui.DrawText(NameOf(profile), Theme.FontSizeSubtitle, Theme.Ink, centerInRect: false);
             if (profile.IsActive)
             {
-                gui.DrawText(T("Active"), Theme.Text(11f), Theme.Accent, centerInRect: false);
+                gui.DrawText(T("Active"), Theme.FontSizeSmall, Theme.Accent, centerInRect: false);
             }
         }
     }
@@ -318,7 +316,7 @@ sealed partial class BuildProfilesPanel
             var count = text.T("{0, plural, one {# package} other {# packages}}", Math.Max(1, packages.Count));
             var assigned = text.T("{0, plural, one {# assigned asset} other {# assigned assets}}",
                 packages.Sum(static package => package.Roots.Count));
-            gui.DrawText(text.T("Asset packages: {0}, {1}", count, assigned), Theme.Text(11f), Theme.InkDim,
+            gui.DrawText(text.T("Asset packages: {0}, {1}", count, assigned), Theme.FontSizeSmall, Theme.InkDim,
                 centerInRect: false);
             if (gui.Button(T("Asset Packages…"), id: "buildProfiles/assetPackages").Clicked)
             {
@@ -335,11 +333,11 @@ sealed partial class BuildProfilesPanel
 
     internal void Actions(Gui gui, BuildProfileListing profile, IBuildPlatform? platform)
     {
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight + 8f), "buildProfiles/actions").ExpandWidth()
+        using (gui.Node(-1, Theme.RowHeight + Theme.Gap, "buildProfiles/actions").ExpandWidth()
                    .Direction(Axis.Horizontal).Gap(Theme.Gap).Padding(6f, 4f).Enter())
         {
-            if (StudioControls.SmallTextButton(gui, T("Remove Profile"), "buildProfiles/remove", Theme.Scale(110f),
-                    T("Remove this profile from the project; keep its asset for reuse")))
+            if (StudioControls.SmallTextButton(gui, T("Remove Profile"), "buildProfiles/remove",
+                    tooltip: T("Remove this profile from the project; keep its asset for reuse")))
             {
                 pending = () => Remove(profile.Id);
             }
@@ -347,21 +345,21 @@ sealed partial class BuildProfilesPanel
             using (gui.Node().Expand().Enter()) { }
 
             if (!profile.IsActive
-                && StudioControls.SmallTextButton(gui, T("Switch Profile"), "buildProfiles/switch", Theme.Scale(100f),
-                    T("Build & Run, exports and play mode follow this profile")))
+                && StudioControls.SmallTextButton(gui, T("Switch Profile"), "buildProfiles/switch",
+                    tooltip: T("Build & Run, exports and play mode follow this profile")))
             {
                 pending = () => Switch(profile.Id);
             }
 
-            if (StudioControls.SmallTextButton(gui, T("Build"), "buildProfiles/build", Theme.Scale(70f),
-                    T("Export the game with this profile")))
+            if (StudioControls.SmallTextButton(gui, T("Build"), "buildProfiles/build",
+                    tooltip: T("Export the game with this profile")))
             {
                 pending = () => Build(profile.Id);
             }
 
             if (platform?.Deploys == true
-                && StudioControls.SmallTextButton(gui, T("Build & Run"), "buildProfiles/run", Theme.Scale(100f),
-                    T("Build a Development player and run it on the selected device")))
+                && StudioControls.SmallTextButton(gui, T("Build & Run"), "buildProfiles/run",
+                    tooltip: T("Build a Development player and run it on the selected device")))
             {
                 pending = () => Build(profile.Id, install: true);
             }
@@ -370,10 +368,10 @@ sealed partial class BuildProfilesPanel
 
     static void Line(Gui gui, string text, GuiColor color)
     {
-        using (gui.Node(-1, Theme.Scale(rowHeight - 6f), $"buildProfiles/line/{text}").ExpandWidth()
+        using (gui.Node(-1, Theme.RowHeight, $"buildProfiles/line/{text}").ExpandWidth()
                    .AlignContentY(0.5f).Padding(6f, 0f).Enter())
         {
-            gui.DrawText(text, Theme.Text(11f), color, centerInRect: false);
+            gui.DrawText(text, Theme.FontSizeSmall, color, centerInRect: false);
         }
     }
 

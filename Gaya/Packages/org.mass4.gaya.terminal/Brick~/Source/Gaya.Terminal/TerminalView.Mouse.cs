@@ -26,7 +26,7 @@ sealed partial class TerminalView
     int _clicks;
     bool _selecting;
 
-    static float BarWidth => ThemeTokens.Current.Scale(10f);
+    static float BarWidth => ThemeTokens.Current.RowHeight / 2f;
 
     // Handles the frame's pointer and returns the link under it.
     (TerminalRowLink Link, int Row)? Mouse(Gui gui, LayoutNode node, TerminalTab tab, TerminalFrame frame,
@@ -120,7 +120,7 @@ sealed partial class TerminalView
         gui.RequestCursor(hot is not null && follow ? PointerCursor.Hand : plain);
         if (hot is { Named: true })
         {
-            gui.Tooltip(hot.Link.Target, id: Id + "/link", maxWidth: ThemeTokens.Current.Scale(400f));
+            gui.Tooltip(hot.Link.Target, id: Id + "/link", maxWidth: ThemeTokens.Current.DialogWidth);
         }
     }
 

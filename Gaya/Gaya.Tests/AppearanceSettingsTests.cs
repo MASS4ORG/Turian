@@ -70,7 +70,8 @@ public sealed class AppearanceSettingsTests
         Assert.Equal(1.25f, workbench.Appearance.Zoom);
         Assert.True(workbench.NativeTitlebar);
         Assert.Equal("gaya.light", app.Themes.CommittedColorTheme);
-        Assert.Equal(16f, app.Themes.Current.Text(12));
+        Assert.Equal(16f, app.Themes.Current.FontSize);
+        Assert.Equal(25f, app.Themes.Current.RowHeight);
         restored.Save();
         using var nextApp = Application(new EditorSettings(NullLogger.Instance, path));
         using var next = new Workbench(nextApp, layoutStore: LayoutStore(path));

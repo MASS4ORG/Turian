@@ -40,23 +40,23 @@ public sealed partial class BricksPanel
             return;
         }
 
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight + 4f), "bricks/pending").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.RowHeight + Theme.Spacing, "bricks/pending").ExpandWidth().Direction(Axis.Horizontal)
                    .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "bricks/pending/text").Expand().AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, Theme.RowHeight, "bricks/pending/text").Expand().AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(Summary(now.Pending, controller.Shell), Theme.Text(11f), Theme.Warning, centerInRect: false);
+                gui.DrawText(Summary(now.Pending, controller.Shell), Theme.FontSizeSmall, Theme.Warning, centerInRect: false);
                 gui.Tooltip(gui.CurrentNode, string.Join('\n', now.Pending.Select(c => c.Describe(controller.Shell))), maxWidth: 360);
             }
 
-            if (Button(gui, now, T("Apply"), "bricks/pending/apply", 56f,
+            if (Button(gui, now, T("Apply"), "bricks/pending/apply",
                     T("Apply every waiting change at once: the bricks resolve and the project recompiles once."), accent: true))
             {
                 _ = controller.ApplyPendingAsync();
             }
 
-            if (Button(gui, now, T("Discard"), "bricks/pending/discard", 60f))
+            if (Button(gui, now, T("Discard"), "bricks/pending/discard"))
             {
                 controller.DiscardPending();
             }
@@ -95,29 +95,29 @@ public sealed partial class BricksPanel
             return;
         }
 
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight + 4f), "bricks/cleanup").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.RowHeight + Theme.Spacing, "bricks/cleanup").ExpandWidth().Direction(Axis.Horizontal)
                    .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "bricks/cleanup/text").Expand().AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, Theme.RowHeight, "bricks/cleanup/text").Expand().AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
                 gui.DrawText(copies.Count == 0
                     ? T("No old downloads to remove.")
                     : T("Remove {0, plural, one {# old download} other {# old downloads}} ({1})?", copies.Count,
                         BricksController.FormatSize(cleanupBytes)),
-                    Theme.Text(11f), Theme.Ink, centerInRect: false);
+                    Theme.FontSizeSmall, Theme.Ink, centerInRect: false);
                 gui.Tooltip(gui.CurrentNode,
                     T("Keeps the newest version of each brick and every version this project or Studio uses. Another project that pinned a removed version downloads it again."),
                     maxWidth: 360);
             }
 
-            if (copies.Count > 0 && Button(gui, now, T("Remove"), "bricks/cleanup/remove", 64f))
+            if (copies.Count > 0 && Button(gui, now, T("Remove"), "bricks/cleanup/remove"))
             {
                 _ = controller.CleanUpDownloadsAsync();
                 cleanup = null;
             }
 
-            if (Button(gui, now, copies.Count == 0 ? T("Close") : T("Cancel"), "bricks/cleanup/cancel", 60f))
+            if (Button(gui, now, copies.Count == 0 ? T("Close") : T("Cancel"), "bricks/cleanup/cancel"))
             {
                 cleanup = null;
             }
@@ -142,7 +142,7 @@ public sealed partial class BricksPanel
     void Row(Gui gui, Frame now, CatalogBrick brick)
     {
         var id = $"bricks/row/{brick.Id}";
-        var height = Theme.Scale(rowHeight);
+        var height = Theme.RowHeight * 2f;
         var pending = now.Pending.LastOrDefault(c => c.Id == brick.Id);
 
         using (gui.Node(-1, height, id).ExpandWidth().Direction(Axis.Horizontal).Gap(8f).Padding(6f, 0f)
@@ -157,7 +157,7 @@ public sealed partial class BricksPanel
                 BrickChangeKind.Disable => false,
                 _ => enabled,
             };
-            using (gui.Node(Theme.Scale(18f), height, $"{id}/enabled").AlignContentY(0.5f).Enter())
+            using (gui.Node(Theme.RowHeight, height, $"{id}/enabled").AlignContentY(0.5f).Enter())
             {
                 if (gui.Checkbox(ref shown, enabled: !now.Busy).Changed)
                 {
@@ -168,9 +168,9 @@ public sealed partial class BricksPanel
             using (gui.Node(-1, height, $"{id}/name").Expand().Direction(Axis.Vertical).Gap(2f).AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(brick.DisplayName is { Length: > 0 } name ? name : brick.Id, Theme.Text(12f),
-                    enabled ? Theme.Ink : Theme.InkDim, centerInRect: false);
-                gui.DrawText(brick.Id, Theme.Text(10f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(brick.DisplayName is { Length: > 0 } name ? name : brick.Id,
+                    color: enabled ? Theme.Ink : Theme.InkDim, centerInRect: false);
+                gui.DrawText(brick.Id, Theme.FontSizeTiny, Theme.InkDim, centerInRect: false);
             }
 
             var editorOnly = brick.Manifest is { } manifest && (manifest.EditorOnly
@@ -179,11 +179,11 @@ public sealed partial class BricksPanel
             if ((now.Workspace is { } workspace && !brick.Accepts(workspace)) || editorOnly)
             {
                 var label = editorOnly ? T("Editor only") : T("Project");
-                Cell(gui, $"{id}/scope", label, editorOnly ? 84f : 56f, height);
+                Cell(gui, $"{id}/scope", label, editorOnly ? Theme.LabelWidth : Theme.RowHeight * 3f, height);
             }
 
             var (text, color) = VersionCell(brick, pending);
-            Cell(gui, $"{id}/version", text, brick.HasUpdate || pending is not null ? 120f : 60f, height, color);
+            Cell(gui, $"{id}/version", text, brick.HasUpdate || pending is not null ? Theme.LabelWidth : Theme.RowHeight * 3f, height, color);
         }
     }
 

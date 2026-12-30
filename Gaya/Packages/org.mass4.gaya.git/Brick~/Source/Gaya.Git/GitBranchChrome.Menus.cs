@@ -33,7 +33,7 @@ public sealed partial class GitBranchChrome
 
     void BranchMenu(Gui gui, GitBranchesView view, GitStatus status)
     {
-        using (gui.Node(-1, -1, NodeId + "/menu").Expand().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap)).Enter())
+        using (gui.Node(-1, -1, NodeId + "/menu").Expand().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
         {
             if (gui.TabBar(ref tab, [T(L("Branches")), T(L("Stashes"))], id: NodeId + "/tabs").Changed)
             {
@@ -44,13 +44,13 @@ public sealed partial class GitBranchChrome
             {
                 foreach (var line in message.Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(4))
                 {
-                    gui.DrawText(line.TrimEnd(), Theme.Text(12), Theme.Error, centerInRect: false);
+                    gui.DrawText(line.TrimEnd(), color: Theme.Error, centerInRect: false);
                 }
             }
 
             if (running is not null)
             {
-                gui.DrawText(T(L("Working…")), Theme.Text(12), Theme.InkDim, centerInRect: false);
+                gui.DrawText(T(L("Working…")), color: Theme.InkDim, centerInRect: false);
             }
 
             if (tab == 0)
@@ -127,7 +127,7 @@ public sealed partial class GitBranchChrome
     void Stashes(Gui gui, GitBranchesView view, GitStatus status)
     {
         using (gui.Node(-1, RowHeight, NodeId + "/stashRow").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(Theme.Gap)).AlignContentY(0.5f).Enter())
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
             gui.TextInput(ref filter, T(L("Message (optional)")), id: NodeId + "/stashMessage").Width(Size.Expand());
             if (gui.Button(T(L("Stash All")), enabled: running is null && status.Changes.Count > 0,
@@ -185,7 +185,7 @@ public sealed partial class GitBranchChrome
             {
                 dropping = null;
             }
-        }, id: NodeId + "/dropDialog").Width(Theme.Scale(460f));
+        }, id: NodeId + "/dropDialog").Width(Theme.DialogWidth);
         dropping = open ? dropping : null;
     }
 }

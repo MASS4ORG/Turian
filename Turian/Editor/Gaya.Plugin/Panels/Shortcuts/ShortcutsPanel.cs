@@ -12,8 +12,6 @@ namespace Gaya.Plugin.Turian;
 sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands,
     IPanelAccessor panels, StudioLocalization? localization = null) : IPanel
 {
-    const float chordWidth = 150f;
-    const float rowHeight = 24f;
 
     string filter = "";
     readonly StudioLocalization text = localization ?? new StudioLocalization();
@@ -43,7 +41,7 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
 
     void Header(Gui gui)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
+        var height = Theme.RowHeight + Theme.Spacing;
 
         using (gui.Node(-1, height, "shortcuts/header").ExpandWidth().Direction(Axis.Horizontal)
                    .Gap(Theme.Gap).Enter())
@@ -54,7 +52,7 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
                     id: "shortcuts/filter").ExpandWidth().Height(height).Padding(5);
             }
 
-            if (StudioControls.SmallTextButton(gui, T("Reset All"), "shortcuts/resetAll", Theme.Scale(80f)))
+            if (StudioControls.SmallTextButton(gui, T("Reset All"), "shortcuts/resetAll"))
             {
                 shortcuts.ResetAll();
                 Cancel();
@@ -84,17 +82,17 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
 
     static void GroupHeader(Gui gui, string label)
     {
-        using (gui.Node(-1, Theme.Scale(rowHeight), $"shortcuts/group/{label}").ExpandWidth()
-                   .AlignContentY(0.5f).Margin(0f, Theme.Scale(6f), 0f, 0f).Enter())
+        using (gui.Node(-1, Theme.HeaderHeight, $"shortcuts/group/{label}").ExpandWidth()
+                   .AlignContentY(0.5f).Margin(0f, Theme.Gap, 0f, 0f).Enter())
         {
-            gui.DrawText(label.ToUpperInvariant(), Theme.Text(10f), Theme.InkDim, centerInRect: false);
+            gui.DrawText(label.ToUpperInvariant(), Theme.FontSizeTiny, Theme.InkDim, centerInRect: false);
         }
     }
 
     void Row(Gui gui, ShortcutEntry entry)
     {
         var id = $"shortcuts/row/{entry.CommandId}";
-        var height = Theme.Scale(rowHeight);
+        var height = Theme.HeaderHeight;
         var clashes = shortcuts.Conflicts.Any(conflict => conflict.CommandIds.Contains(entry.CommandId));
 
         using (gui.Node(-1, height, id).ExpandWidth().Direction(Axis.Horizontal).Gap(6f)
@@ -107,13 +105,13 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
 
             using (gui.Node(-1, height, $"{id}/label").Expand().AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(Title(entry.CommandId), Theme.Text(12f),
-                    clashes ? Theme.Error : Theme.Ink, centerInRect: false);
+                gui.DrawText(Title(entry.CommandId),
+                    color: clashes ? Theme.Error : Theme.Ink, centerInRect: false);
             }
 
             Chord(gui, entry, $"{id}/chord", height);
 
-            if (entry.IsModified && StudioControls.SmallTextButton(gui, T("Reset"), $"{id}/reset", Theme.Scale(52f)))
+            if (entry.IsModified && StudioControls.SmallTextButton(gui, T("Reset"), $"{id}/reset"))
             {
                 shortcuts.Reset(entry.CommandId);
                 Cancel();
@@ -129,7 +127,7 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
     {
         var listening = capturing == entry.CommandId;
 
-        using (gui.Node(Theme.Scale(chordWidth), height, id).BlockInput().AlignContentY(0.5f)
+        using (gui.Node(Theme.FieldWidth, height, id).BlockInput().AlignContentY(0.5f)
                    .AlignContentX(0.5f).Enter())
         {
             var interactable = gui.GetInteractable();
@@ -150,8 +148,8 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
                 }
             }
 
-            gui.DrawText(Label(entry, listening), Theme.Text(12f),
-                listening ? Theme.Background : Theme.Ink);
+            gui.DrawText(Label(entry, listening),
+                color: listening ? Theme.Background : Theme.Ink);
         }
     }
 
@@ -227,13 +225,13 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
             return;
         }
 
-        using (gui.Node(-1, Theme.Scale(rowHeight), "shortcuts/conflicts").ExpandWidth()
+        using (gui.Node(-1, Theme.HeaderHeight, "shortcuts/conflicts").ExpandWidth()
                    .AlignContentY(0.5f).Enter())
         {
             gui.DrawText(
                 text.T("{0, plural, one {# conflict} other {# conflicts}}: {1}", conflicts.Count,
                     string.Join(", ", conflicts.Take(3).Select(Describe))),
-                Theme.Text(11f), Theme.Error, centerInRect: false);
+                Theme.FontSizeSmall, Theme.Error, centerInRect: false);
         }
     }
 

@@ -45,7 +45,7 @@ public sealed partial class Workbench
             return;
         }
 
-        var height = Theme.Scale(items.Max(item => item.Height > 0 ? item.Height : Theme.HeaderHeight));
+        var height = items.Max(item => item.Height > 0 ? Theme.Scale(item.Height) : Theme.HeaderHeight);
 
         using (gui.Node(-1, height, $"chrome/{slot}").ExpandWidth().Direction(Axis.Horizontal).Enter())
         {
@@ -94,7 +94,7 @@ public sealed partial class Workbench
         {
             TrackFocus(gui, panelId);
             var free = strip.FreeArea;
-            var space = new Rect(free.X, free.Y, Math.Max(0f, free.W - Theme.Scale(MaximizeButtonWidth)), free.H);
+            var space = new Rect(free.X, free.Y, Math.Max(0f, free.W - Theme.HeaderHeight), free.H);
             var context = new PanelHeaderContext(panelId, T(descriptor.Title), space,
                 app.Focus.ActivePanelId == panelId, app.Services);
             using (gui.Node(space.W, -1, $"dock/header/{panelId}").ExpandHeight().Direction(Axis.Horizontal)
@@ -115,7 +115,7 @@ public sealed partial class Workbench
     sealed class BrokenChrome(Func<string> message) : IChromeItem
     {
         public void Render(Gui gui) =>
-            gui.DrawText(message(), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error);
+            gui.DrawText(message(), color: ThemeTokens.Current.Error);
     }
 
     DockPanelInfo? PanelInfo(string panelId) =>
@@ -151,8 +151,8 @@ public sealed partial class Workbench
                 log.LogError(ex, "Panel {PanelId} threw while rendering", panelId);
             }
 
-            gui.DrawText(T("{0} threw while rendering — see the log.", panelId), ThemeTokens.Current.Text(12),
-                ThemeTokens.Current.Error);
+            gui.DrawText(T("{0} threw while rendering — see the log.", panelId),
+                color: ThemeTokens.Current.Error);
         }
     }
 
@@ -257,7 +257,7 @@ public sealed partial class Workbench
     void MenuBar(Gui gui)
     {
         var t = Theme;
-        var height = Math.Max(24f, t.Scale(t.MenuHeight));
+        var height = Math.Max(24f, t.MenuHeight);
         if (gui.Pass == Pass.Pass1Build)
         {
             gui.Platform.TryGet<IWindowChromeCapability>(out var window);
@@ -267,12 +267,12 @@ public sealed partial class Workbench
         using (gui.AppBar(windowControls: !frameNativeTitlebar,
                    nativeTitlebar: frameNativeTitlebar, resizable: true, minimumWindowSize: new Vector2(640, 400)))
         {
-            gui.CurrentNodeScope.Set(new LayoutNodeScopeTextSize { Value = t.Text(t.FontSize) });
+            gui.CurrentNodeScope.Set(new LayoutNodeScopeTextSize { Value = t.FontSize });
             using (gui.Node(-1, height, "menubar").Direction(Axis.Horizontal).Enter())
             {
                 gui.CurrentNodeScope.Set([
                     ControlStyles.Value<ControlFieldHeight, float>(height),
-                    ControlStyles.Value<ControlCompactFontSize, float>(t.Text(13f)),
+                    ControlStyles.Value<ControlCompactFontSize, float>(t.FontSizeLarge),
                 ]);
                 gui.MenuBar(BuildMenus).Height(height);
             }

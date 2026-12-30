@@ -38,7 +38,7 @@ public sealed class CaretStatusItem(Func<TextWorkspaceDocument?> active) : IChro
         }
 
         var theme = ThemeTokens.Current;
-        using (gui.Node(-1, -1, Id).ExpandHeight().Direction(Axis.Horizontal).Padding(theme.Scale(4f), 0f).Enter())
+        using (gui.Node(-1, -1, Id).ExpandHeight().Direction(Axis.Horizontal).Padding(theme.Spacing, 0f).Enter())
         {
             foreach (var (text, tip) in parts)
             {
@@ -136,7 +136,7 @@ public sealed class CaretStatusItem(Func<TextWorkspaceDocument?> active) : IChro
     {
         var theme = ThemeTokens.Current;
         var id = $"{Id}/{tip}";
-        using (gui.Node(-1, -1, id).ExpandHeight().Padding(theme.Scale(6f), 0f).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, -1, id).ExpandHeight().Padding(theme.Padding, 0f).AlignContentY(0.5f).Enter())
         {
             corner = gui.CurrentNode.Rect.Position;
             var interactable = gui.GetInteractable();
@@ -146,7 +146,7 @@ public sealed class CaretStatusItem(Func<TextWorkspaceDocument?> active) : IChro
                 gui.DrawBackgroundRect(theme.Hover, 3f);
             }
 
-            gui.DrawText(text, theme.Text(12), hot ? theme.Ink : theme.InkDim);
+            gui.DrawText(text, color: hot ? theme.Ink : theme.InkDim);
             gui.Tooltip(gui.CurrentNode, tip, id: id + "/tip");
             return tip != Language && gui.Pass == Pass.Pass2Render
                 && (interactable.OnClick() || interactable.OnClick(MouseButton.Right));

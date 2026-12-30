@@ -21,14 +21,14 @@ sealed partial class SceneTreePanel
     void SearchBar(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node(0, theme.Scale(24), "sceneTree/searchBar").ExpandWidth().Direction(Axis.Horizontal).Enter())
+        using (gui.Node(0, theme.HeaderHeight, "sceneTree/searchBar").ExpandWidth().Direction(Axis.Horizontal).Enter())
         {
             var next = search;
             gui.TextInput(ref next, placeholder: localization.T("Search scene"), id: "sceneTree/search",
-                grabFocus: searchFocusRequested).ExpandWidth().Height(theme.Scale(24));
+                grabFocus: searchFocusRequested).ExpandWidth().Height(theme.HeaderHeight);
             if (next != search) { search = next; stale = true; syncedNodes = []; gui.RequestFrame(); }
-            if (StudioControls.SmallTextButton(gui, "×", "sceneTree/clearSearch", theme.Scale(22),
-                localization.T("Clear search"))) { search = ""; stale = true; syncedNodes = []; gui.RequestFrame(); }
+            if (StudioControls.SmallTextButton(gui, "×", "sceneTree/clearSearch",
+                tooltip: localization.T("Clear search"))) { search = ""; stale = true; syncedNodes = []; gui.RequestFrame(); }
         }
         if (gui.Pass == Pass.Pass2Render) { searchFocusRequested = false; }
     }
@@ -61,7 +61,7 @@ sealed partial class SceneTreePanel
         if (item.Tag is not Node node) { return; }
         var inherited = view.IsLocallyVisible(node) && !view.IsVisible(node);
         var icon = view.IsVisible(node) ? Icons.Visible : Icons.Hidden;
-        var button = gui.Button(Content.Build(() => gui.ThemedIcon(icon, ThemeTokens.Current.Text(13)))
+        var button = gui.Button(Content.Build(() => gui.ThemedIcon(icon, ThemeTokens.Current.FontSizeLarge))
             .Labeled(localization.T("Toggle visibility")), enabled: !inherited, classes: ["scene-tree-action"], id: "visibility");
         gui.Tooltip(button, inherited ? localization.T("Hidden by parent") : view.IsLocallyVisible(node)
             ? localization.T("Hide in Scene view") : localization.T("Show in Scene view"));
@@ -77,7 +77,7 @@ sealed partial class SceneTreePanel
         if (item.Tag is not Node node) { return; }
         var inherited = !view.IsLocallyLocked(node) && view.IsLocked(node);
         var icon = view.IsLocked(node) ? Icons.Lock : Icons.Unlock;
-        var button = gui.Button(Content.Build(() => gui.ThemedIcon(icon, ThemeTokens.Current.Text(13)))
+        var button = gui.Button(Content.Build(() => gui.ThemedIcon(icon, ThemeTokens.Current.FontSizeLarge))
             .Labeled(localization.T("Toggle lock")), enabled: !inherited, classes: ["scene-tree-action"], id: "lock");
         gui.Tooltip(button, inherited ? localization.T("Locked by parent") : view.IsLocallyLocked(node)
             ? localization.T("Unlock node") : localization.T("Lock node"));

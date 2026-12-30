@@ -70,15 +70,15 @@ sealed partial class BuildProfilesPanel
             toolchainCheck = CheckPlatformToolchain(profile.Platform);
         }
         var status = CompletedToolchainStatus(toolchainCheck);
-        using (gui.Node(-1, Theme.Scale(56), "buildProfiles/toolchain").ExpandWidth().Direction(Axis.Vertical)
+        using (gui.Node(-1, Theme.RowHeight * 3f, "buildProfiles/toolchain").ExpandWidth().Direction(Axis.Vertical)
                    .Padding(6, 4).Enter())
         {
-            using (gui.Node(-1, Theme.Scale(24), "buildProfiles/toolchain-status").ExpandWidth().Enter())
+            using (gui.Node(-1, Theme.HeaderHeight, "buildProfiles/toolchain-status").ExpandWidth().Enter())
             {
                 gui.DrawText(ToolchainLabel(status),
-                    Theme.Text(11), status is { IsReady: false } ? Theme.Error : Theme.InkDim, clip: true);
+                    Theme.FontSizeSmall, status is { IsReady: false } ? Theme.Error : Theme.InkDim, clip: true);
             }
-            if (StudioControls.SmallTextButton(gui, T("Check Again"), "buildProfiles/check-tools", Theme.Scale(100)))
+            if (StudioControls.SmallTextButton(gui, T("Check Again"), "buildProfiles/check-tools"))
             {
                 checkedPlatform = null;
             }

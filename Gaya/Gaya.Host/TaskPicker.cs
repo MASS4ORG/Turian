@@ -12,8 +12,6 @@ public sealed class TaskPicker(TaskLauncher launcher, IShellHost? shell, IShellL
     : IChromeItem
 {
     const string DialogId = "gaya.tasks.picker";
-    const float DialogWidth = 560f;
-    const float ListHeight = 280f;
 
     readonly List<TreeItem> rows = [];
     readonly TreeViewState list = new();
@@ -58,7 +56,7 @@ public sealed class TaskPicker(TaskLauncher launcher, IShellHost? shell, IShellL
         }
 
         gui.Dialog(ref open, T(L("Run Task")), () => Body(gui), id: DialogId)
-            .Width(ThemeTokens.Current.Scale(DialogWidth));
+            .Width(ThemeTokens.Current.DialogWidthLarge);
         if (!open)
         {
             launcher.Close();
@@ -86,7 +84,7 @@ public sealed class TaskPicker(TaskLauncher launcher, IShellHost? shell, IShellL
     void Body(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Scale(theme.Gap)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(theme.Gap).Enter())
         {
             var query = launcher.Query;
             var field = gui.TextInput(ref query, T(L("Type to filter the tasks")), grabFocus: focus,
@@ -103,10 +101,10 @@ public sealed class TaskPicker(TaskLauncher launcher, IShellHost? shell, IShellL
             var problems = launcher.Problems;
             for (var index = 0; index < problems.Count; index++)
             {
-                gui.DrawText(problems[index], theme.Text(12), theme.Error, clip: true).ExpandWidth();
+                gui.DrawText(problems[index], color: theme.Error, clip: true).ExpandWidth();
             }
 
-            using (gui.Node(Size.Expand(), theme.Scale(ListHeight)).Enter())
+            using (gui.Node(Size.Expand(), theme.ListHeight).Enter())
             {
                 list.SelectedId = selected < rows.Count ? rows[selected].Id : null;
                 gui.TreeView(list, rows, OnClick, id: DialogId + "/list");

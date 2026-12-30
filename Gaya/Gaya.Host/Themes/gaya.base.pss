@@ -112,15 +112,27 @@ $ansi-13 = #d670d6;
 $ansi-14 = #29b8db;
 $ansi-15 = #e5e5e5;
 
-// Metrics
+// Metrics. $zoom and $font-size are the Appearance settings: the generated user sheet overrides them, the host
+// multiplies every metric by $zoom and every other font size by $font-size / 12.
+$zoom = 1;
 $font-size = 12;
+$font-size-tiny = 10;
 $font-size-small = 11;
 $font-size-large = 13;
+$font-size-subtitle = 14;
 $font-size-title = 16;
+$font-size-display = 18;
 $menu-height = 30;
 $status-height = 24;
 $header-height = 24;
 $row-height = 20;
+$menu-width = 340;
+$dialog-width = 420;
+$dialog-width-large = 560;
+$list-height = 320;
+$label-width = 96;
+$field-width = 200;
+$field-height = 32;
 $gap = 6;
 $padding = 6;
 $spacing = 4;

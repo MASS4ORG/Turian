@@ -52,9 +52,9 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
             Prepare(gui, field.Id);
         }
 
-        using (gui.Node(-1, -1, root + "/ai").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(6f)).Enter())
+        using (gui.Node(-1, -1, root + "/ai").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
         {
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(24f)));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
             Header(gui);
             foreach (var agent in providers)
             {
@@ -92,8 +92,9 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
         Model.SaveSettings();
     };
 
-    static LayoutNode Row(Gui gui, string id, float height = 24f) => gui.Node(-1, Theme.Scale(height), id).ExpandWidth()
-        .Direction(Axis.Horizontal).Gap(Theme.Scale(8f)).AlignContentY(0.5f);
+    static LayoutNode Row(Gui gui, string id, float? height = null) => gui.Node(-1, height ?? Theme.HeaderHeight, id)
+        .ExpandWidth()
+        .Direction(Axis.Horizontal).Gap(Theme.Gap).AlignContentY(0.5f);
 
     static void Text(Gui gui, string text, Color? color = null) =>
         gui.DrawText(text, ChatUi.BodySize, color ?? Theme.Ink, centerInRect: false);
@@ -101,7 +102,7 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
     // The label column every row of a card shares.
     static void Label(Gui gui, string text)
     {
-        using (gui.Node(Theme.Scale(160f), -1).ExpandHeight().AlignContentY(0.5f).Enter())
+        using (gui.Node(Theme.FieldWidth, -1).ExpandHeight().AlignContentY(0.5f).Enter())
         {
             gui.ClipContent();
             Text(gui, text, Theme.InkDim);
@@ -110,11 +111,11 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
 
     void Header(Gui gui)
     {
-        using (Row(gui, root + "/providers", 30f).Enter())
+        using (Row(gui, root + "/providers", Theme.MenuHeight).Enter())
         {
             using (gui.Node().ExpandWidth().ExpandHeight().AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(T(L("Providers")), Theme.Text(15f), Theme.Ink, centerInRect: false);
+                gui.DrawText(T(L("Providers")), Theme.FontSizeSubtitle, Theme.Ink, centerInRect: false);
             }
 
             var looked = providers.Select(static p => p.RefreshedAt).DefaultIfEmpty().Max();
@@ -136,15 +137,15 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
         var provider = agent.Provider;
         var id = $"{root}/agent/{provider.Id}";
         var open = unfolded.Contains(provider.Id);
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(6f))
-                   .Padding(Theme.Scale(10f), Theme.Scale(6f)).Enter())
+        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Gap)
+                   .Padding(Theme.Padding * 2f, Theme.Padding).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.Border, Theme.Scale(1f), Theme.Scale(Theme.Radius + 2f));
+                gui.DrawRectBorder(gui.CurrentNode.Rect, Theme.Border, Theme.BorderWidth, Theme.Radius + Theme.RadiusSmall);
             }
 
-            using (Row(gui, id + "/head", 38f).Enter())
+            using (Row(gui, id + "/head", Theme.RowHeight * 2f).Enter())
             {
                 Summary(gui, agent, id, open);
                 var enabled = Settings.IsEnabled(provider.Id);
@@ -170,9 +171,9 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
                 pending = () => _ = open ? unfolded.Remove(agent.Provider.Id) : unfolded.Add(agent.Provider.Id);
             }
 
-            ChatUi.Icon(gui, open ? Icons.CaretDown : Icons.CaretRight, Theme.InkDim, 10f);
-            ChatUi.Logo(gui, agent.Provider, id + "/logo", 22f);
-            using (gui.Node().ExpandWidth().ExpandHeight().Direction(Axis.Vertical).Gap(Theme.Scale(2f))
+            ChatUi.Icon(gui, open ? Icons.CaretDown : Icons.CaretRight, Theme.InkDim, Theme.FontSizeTiny);
+            ChatUi.Logo(gui, agent.Provider, id + "/logo", Theme.RowHeight);
+            using (gui.Node().ExpandWidth().ExpandHeight().Direction(Axis.Vertical).Gap(Theme.Spacing / 2f)
                        .AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
@@ -212,7 +213,7 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
             return;
         }
 
-        using (Row(gui, root + "/addRow", 28f).Enter())
+        using (Row(gui, root + "/addRow", Theme.MenuHeight).Enter())
         {
             if (ChatUi.Button(gui, Content.Row(gui.ResolveIcon(Icons.Add), T(L("Add provider"))), root + "/add"))
             {
@@ -250,7 +251,7 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
             ? New(gui, id + "/target", T(L("Address")), "https://example.com/v1")
             : New(gui, id + "/target", T(L("Command")), "my-agent --acp");
         var key = server ? New(gui, id + "/key", T(L("Key variable")), "MY_API_KEY") : string.Empty;
-        using (Row(gui, id + "/buttons", 28f).Enter())
+        using (Row(gui, id + "/buttons", Theme.MenuHeight).Enter())
         {
             var ready = name.Length > 0 && target.Length > 0 && IsFree(name);
             if (ChatUi.Button(gui, T(L("Add")), id + "/ok", ready, primary: true))
@@ -314,7 +315,7 @@ public sealed partial class ProvidersEditor(IServiceProvider services) : ISettin
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var own = T(L("the agent's own"));
         var current = Settings.DefaultMode.Length > 0 ? Settings.DefaultMode : own;
-        using (Row(gui, root + "/modeRow", 28f).Enter())
+        using (Row(gui, root + "/modeRow", Theme.MenuHeight).Enter())
         {
             Label(gui, T(L("New chats start in")));
             if (ChatUi.Button(gui, current, root + "/mode"))

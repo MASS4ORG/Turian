@@ -68,7 +68,7 @@ public readonly record struct ConsoleMetrics(float CellWidth, float RowHeight, f
 
         var font = Face(gui, size, 400) ?? (shared ??= Font.FromFamilyName("monospace"));
         var probe = gui.LayoutPlainText("0000000000", 0, size, font);
-        var height = MathF.Max(probe.Height, ThemeTokens.Current.Scale(size * 1.3f));
+        var height = MathF.Max(probe.Height, size * 1.3f);
         return new ConsoleMetrics(probe.Width / 10f, height, size, font);
     }
 

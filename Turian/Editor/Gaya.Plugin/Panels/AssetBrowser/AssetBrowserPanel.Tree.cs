@@ -42,7 +42,7 @@ sealed partial class AssetBrowserPanel
     /// </summary>
     Action<Gui> IconFor(AssetEntry entry, int depth) => gui => DrawPreview(gui, entry,
         depth >= 0 && entry.IsDirectory && !state.IsCollapsed(entry.AbsolutePath, depth),
-        ThemeTokens.Current.Scale(ThemeTokens.Current.RowHeight) - 4f);
+        ThemeTokens.Current.RowHeight - 4f);
 
     void FavoriteCell(Gui gui, TreeItem item)
     {
@@ -50,7 +50,7 @@ sealed partial class AssetBrowserPanel
 
         var favorite = favorites!.Paths.Contains(entry.AbsolutePath);
         var clicked = gui.Button(Content.Build(() => gui.ThemedIcon(Icons.Favorite,
-                ThemeTokens.Current.Text(13), favorite ? 1f : 0.5f))
+                ThemeTokens.Current.FontSizeLarge, favorite ? 1f : 0.5f))
             .Labeled(favorite ? T("Remove favorite") : T("Add favorite")), id: "favorite");
         gui.Tooltip(clicked, favorite ? T("Remove favorite") : T("Add favorite"));
         if (clicked) { SetFavorites([entry], !favorite); }

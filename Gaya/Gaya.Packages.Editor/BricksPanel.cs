@@ -17,24 +17,23 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
     /// <summary>The panel's id; File and Settings entries bring it to the front.</summary>
     public const string PanelId = "gaya.bricks";
 
-    const float rowHeight = 36f;
 
-    static readonly (BrickCategoryFilter Category, string Label, float Width)[] Categories =
+    static readonly (BrickCategoryFilter Category, string Label)[] Categories =
     [
-        (BrickCategoryFilter.All, L("Everything"), 72f),
-        (BrickCategoryFilter.Looks, L("Looks"), 48f),
-        (BrickCategoryFilter.Themes, L("Themes"), 58f),
-        (BrickCategoryFilter.IconThemes, L("Icon Themes"), 82f),
-        (BrickCategoryFilter.Fonts, L("Fonts"), 48f),
+        (BrickCategoryFilter.All, L("Everything")),
+        (BrickCategoryFilter.Looks, L("Looks")),
+        (BrickCategoryFilter.Themes, L("Themes")),
+        (BrickCategoryFilter.IconThemes, L("Icon Themes")),
+        (BrickCategoryFilter.Fonts, L("Fonts")),
     ];
 
-    static readonly (BrickFilter Filter, string Label, float Width)[] Filters =
+    static readonly (BrickFilter Filter, string Label)[] Filters =
     [
-        (BrickFilter.All, L("All"), 36f),
-        (BrickFilter.Installed, L("Installed"), 62f),
-        (BrickFilter.Available, L("Available"), 66f),
-        (BrickFilter.Updates, L("Updates"), 58f),
-        (BrickFilter.BuiltIn, L("Built-in"), 58f),
+        (BrickFilter.All, L("All")),
+        (BrickFilter.Installed, L("Installed")),
+        (BrickFilter.Available, L("Available")),
+        (BrickFilter.Updates, L("Updates")),
+        (BrickFilter.BuiltIn, L("Built-in")),
     ];
 
     string addInput = "";
@@ -177,21 +176,21 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
     /// </summary>
     void Header(Gui gui, Frame now)
     {
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "bricks/header").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.RowHeight, "bricks/header").ExpandWidth().Direction(Axis.Horizontal)
                    .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
             if (now.HasWorkspace)
             {
-                foreach (var (tab, label, width) in new[] { (BricksTab.Bricks, L("Bricks"), 56f), (BricksTab.Registries, L("Registries"), 76f) })
+                foreach (var (tab, label) in new[] { (BricksTab.Bricks, L("Bricks")), (BricksTab.Registries, L("Registries")) })
                 {
-                    if (Chip(gui, T(label), $"bricks/tab/{tab}", width, now.Tab == tab) && controller.Tab != tab)
+                    if (Chip(gui, T(label), $"bricks/tab/{tab}", now.Tab == tab) && controller.Tab != tab)
                     {
                         Show(() => controller.Tab = tab);
                     }
                 }
             }
 
-            using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "bricks/header/gap").ExpandWidth().Enter())
+            using (gui.Node(-1, Theme.RowHeight, "bricks/header/gap").ExpandWidth().Enter())
             {
             }
 
@@ -218,9 +217,9 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void Scopes(Gui gui, Frame now)
     {
-        foreach (var (scope, label, width) in new[] { (BrickScope.Studio, L("Studio"), 56f), (BrickScope.Project, L("Project"), 60f) })
+        foreach (var (scope, label) in new[] { (BrickScope.Studio, L("Studio")), (BrickScope.Project, L("Project")) })
         {
-            if (!Chip(gui, T(label), $"bricks/scope/{scope}", width, now.Scope == scope) || controller.Scope == scope)
+            if (!Chip(gui, T(label), $"bricks/scope/{scope}", now.Scope == scope) || controller.Scope == scope)
             {
                 continue;
             }
@@ -233,12 +232,12 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void Registries(Gui gui, Frame now)
     {
-        var height = Theme.Scale(rowHeight);
+        var height = Theme.RowHeight * 2f;
 
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight + 4f), "bricks/registries/toolbar").ExpandWidth()
+        using (gui.Node(-1, Theme.RowHeight + Theme.Spacing, "bricks/registries/toolbar").ExpandWidth()
                    .Direction(Axis.Horizontal).Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            if (Button(gui, now, "+", "bricks/registries/add", 28f, T("Add a registry to take bricks from.")))
+            if (Button(gui, now, "+", "bricks/registries/add", T("Add a registry to take bricks from.")))
             {
                 Show(() => controller.SelectedRegistry = "");
             }
@@ -265,15 +264,15 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
             using (gui.Node(-1, height, $"{id}/name").Expand().Direction(Axis.Vertical).Gap(2f).AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(registry.Name, Theme.Text(12f), Theme.Ink, centerInRect: false);
-                gui.DrawText(registry.Url, Theme.Text(10f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(registry.Name, color: Theme.Ink, centerInRect: false);
+                gui.DrawText(registry.Url, Theme.FontSizeTiny, Theme.InkDim, centerInRect: false);
             }
 
-            Cell(gui, $"{id}/scopes", registry.Scopes.Count == 0 ? "*" : string.Join(", ", registry.Scopes), 110f, height);
+            Cell(gui, $"{id}/scopes", registry.Scopes.Count == 0 ? "*" : string.Join(", ", registry.Scopes), Theme.LabelWidth, height);
 
             // The built-in registry is every workspace's own; any other is the user's to stop using.
             if (registry.Name != now.PublicRegistry
-                && Button(gui, now, T("Remove"), $"{id}/remove", 60f, T("Stop taking bricks from this registry.")))
+                && Button(gui, now, T("Remove"), $"{id}/remove", T("Stop taking bricks from this registry.")))
             {
                 _ = controller.RemoveRegistryAsync(registry.Name);
             }
@@ -282,12 +281,12 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void Toolbar(Gui gui, Frame now)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
+        var height = Theme.RowHeight + Theme.Spacing;
 
         using (gui.Node(-1, height, "bricks/toolbar").ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap)
                    .AlignContentY(0.5f).Enter())
         {
-            if (Button(gui, now, "+", "bricks/add", 28f, T("Add a brick by name, from a git repository, a folder or a .brick file.")))
+            if (Button(gui, now, "+", "bricks/add", T("Add a brick by name, from a git repository, a folder or a .brick file.")))
             {
                 OpenMenu(out addMenuOpen);
             }
@@ -303,30 +302,30 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
                 }
             }
 
-            if (Button(gui, now, "…", "bricks/more", 28f,
+            if (Button(gui, now, "…", "bricks/more",
                     T("Refresh the registries, restore the project's bricks, update them all or clean up old downloads.")))
             {
                 OpenMenu(out moreMenuOpen);
             }
         }
 
-        using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "bricks/filters").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, Theme.RowHeight, "bricks/filters").ExpandWidth().Direction(Axis.Horizontal)
                    .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
-            foreach (var (value, label, width) in Filters)
+            foreach (var (value, label) in Filters)
             {
-                if (Chip(gui, T(label), $"bricks/filter/{value}", width, filter == value))
+                if (Chip(gui, T(label), $"bricks/filter/{value}", filter == value))
                 {
                     filter = value;
                 }
             }
 
-            using (gui.Node(-1, Theme.Scale(Theme.RowHeight), "bricks/filters/gap").ExpandWidth().Enter())
+            using (gui.Node(-1, Theme.RowHeight, "bricks/filters/gap").ExpandWidth().Enter())
             {
             }
 
-            var (_, category, categoryWidth) = Categories.First(c => c.Category == Category);
-            if (DropdownChip(gui, T(category), "bricks/category", categoryWidth + 16f, Category != BrickCategoryFilter.All))
+            var (_, category) = Categories.First(c => c.Category == Category);
+            if (DropdownChip(gui, T(category), "bricks/category", Category != BrickCategoryFilter.All))
             {
                 OpenMenu(out categoryMenuOpen);
             }
@@ -335,7 +334,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void BuildCategoryMenu(FlyoutBuilder menu)
     {
-        foreach (var (value, label, _) in Categories)
+        foreach (var (value, label) in Categories)
         {
             menu.Item(T(label), () => Category = value);
         }
@@ -394,7 +393,7 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
 
     void AddRow(Gui gui, Frame now)
     {
-        var height = Theme.Scale(Theme.RowHeight + 4f);
+        var height = Theme.RowHeight + Theme.Spacing;
 
         using (gui.Node(-1, height, "bricks/addRow").ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap).Enter())
         {
@@ -404,13 +403,13 @@ public sealed partial class BricksPanel(BricksController controller, IBrickFileD
                     .ExpandWidth().Height(height).Padding(5);
             }
 
-            if (Button(gui, now, T("Add"), "bricks/addRow/add", 50f) && addInput.Trim().Length > 0)
+            if (Button(gui, now, T("Add"), "bricks/addRow/add") && addInput.Trim().Length > 0)
             {
                 _ = addAction?.Invoke(addInput);
                 addLabel = null;
             }
 
-            if (Button(gui, now, T("Cancel"), "bricks/addRow/cancel", 60f))
+            if (Button(gui, now, T("Cancel"), "bricks/addRow/cancel"))
             {
                 addLabel = null;
             }

@@ -2,7 +2,6 @@ namespace Gaya.Plugin.Turian;
 
 sealed partial class AssetBrowserPanel
 {
-    const float headerMenuWidth = 180f;
 
     bool headerMenuOpen;
     Vector2 headerMenuPosition;
@@ -11,15 +10,15 @@ sealed partial class AssetBrowserPanel
     public void RenderHeader(Gui gui, PanelHeaderContext context)
     {
         var theme = ThemeTokens.Current;
-        var contentHeight = theme.Scale(theme.RowHeight * 4f + 16f);
-        var titleBar = theme.Scale(24f);
+        var contentHeight = theme.RowHeight * 4f + theme.Gap * 2f;
+        var titleBar = theme.HeaderHeight;
 
         headerMenuOpen |= TabMenu.Button(gui, $"{context.PanelId}/tabMenu",
-            new Vector2(theme.Scale(headerMenuWidth), contentHeight + titleBar), ref headerMenuPosition);
+            new Vector2(theme.FieldWidth, contentHeight + titleBar), ref headerMenuPosition);
 
         // The popup needs the panel's layout scope so it can extend beyond the tab button.
         gui.Popup(ref headerMenuOpen, () => HeaderPreferences(gui, browserSettings, editorSettings), title: T("Assets"), position: headerMenuPosition)
-            .Width(theme.Scale(headerMenuWidth)).Height(contentHeight + titleBar);
+            .Width(theme.FieldWidth).Height(contentHeight + titleBar);
     }
 
     /// <summary>
@@ -28,7 +27,7 @@ sealed partial class AssetBrowserPanel
     void HeaderPreferences(Gui gui, AssetBrowserSettings settings, IEditorSettings editorSettings)
     {
         var theme = ThemeTokens.Current;
-        var height = theme.Scale(theme.RowHeight);
+        var height = theme.RowHeight;
         var value = settings.ShowFileExtensions;
         using (gui.Node(-1, height).ExpandWidth().Direction(Axis.Horizontal)
                    .AlignContentY(0.5f).Enter())
@@ -37,7 +36,7 @@ sealed partial class AssetBrowserPanel
         }
 
         var mode = settings.ViewMode;
-        gui.EnumDropdown(ref mode, display: option => T(StudioEnumText.Name(option))).Width(theme.Scale(150)).Height(height);
+        gui.EnumDropdown(ref mode, display: option => T(StudioEnumText.Name(option))).Width(theme.FieldWidth).Height(height);
         if (value == settings.ShowFileExtensions && mode == settings.ViewMode)
         {
             return;

@@ -6,11 +6,10 @@ namespace Turian.BuildInsights.Studio;
 public sealed partial class BuildInsightsPanel
 {
     const int openByDefault = 5;
-    const float actionsWidth = 140f;
 
     void Issues(Gui gui)
     {
-        using (gui.Node(-1, -1, "buildInsights/issues").Expand().Direction(Axis.Vertical).Gap(Theme.Scale(8f)).Enter())
+        using (gui.Node(-1, -1, "buildInsights/issues").Expand().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
         {
             gui.ScrollY();
             if (issues.Count == 0)
@@ -29,30 +28,30 @@ public sealed partial class BuildInsightsPanel
     void Card(Gui gui, BuildIssue issue)
     {
         var id = $"buildInsights/issue/{issue.Kind}";
-        using (gui.Node(id: id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(4f))
-                   .Padding(Theme.Scale(10f), Theme.Scale(8f)).Enter())
+        using (gui.Node(id: id).ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing)
+                   .Padding(Theme.Padding * 2f, Theme.Padding).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
                 gui.DrawBackgroundRect(Theme.Chrome, Theme.Radius);
             }
 
-            using (gui.Node(-1, Theme.Scale(lineHeight), $"{id}/title").ExpandWidth().Direction(Axis.Horizontal)
-                       .Gap(Theme.Scale(8f)).AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, Theme.RowHeight, $"{id}/title").ExpandWidth().Direction(Axis.Horizontal)
+                       .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
             {
                 Severity(gui, id, issue.Severity);
-                Text(gui, $"{id}/heading", issue.Title, Theme.Ink, 12f);
+                Text(gui, $"{id}/heading", issue.Title, Theme.Ink);
                 if (issue.SavableBytes > 0)
                 {
                     Text(gui, $"{id}/savable", $"saves {Bytes(issue.SavableBytes)}", Theme.InkDim,
-                        width: Theme.Scale(110f), right: true);
+                        width: Theme.LabelWidth, right: true);
                 }
             }
 
             Paragraph(gui, $"{id}/explanation", issue.Explanation, Theme.InkDim);
             var open = issue.Items.Count <= openByDefault ^ expanded.Contains(issue.Kind);
-            using (gui.Node(-1, Theme.Scale(28f), $"{id}/buttons").ExpandWidth().Direction(Axis.Horizontal)
-                       .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+            using (gui.Node(-1, Theme.MenuHeight, $"{id}/buttons").ExpandWidth().Direction(Axis.Horizontal)
+                       .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
             {
                 CardActions(gui, id, issue);
                 using (gui.Node().Expand().Enter()) { }
@@ -84,7 +83,7 @@ public sealed partial class BuildInsightsPanel
             BuildIssueSeverity.Warning => ("!", Theme.Warning),
             _ => ("i", Theme.Info),
         };
-        var size = Theme.Scale(16f);
+        var size = Theme.FontSizeTitle;
         using (gui.Node(size, size, $"{id}/severity").AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
@@ -92,7 +91,7 @@ public sealed partial class BuildInsightsPanel
                 gui.DrawBackgroundRect(color, size / 2f);
             }
 
-            gui.DrawText(mark, Theme.Text(11f), Theme.Panel);
+            gui.DrawText(mark, Theme.FontSizeSmall, Theme.Panel);
         }
     }
 
@@ -106,7 +105,7 @@ public sealed partial class BuildInsightsPanel
         Guid[] open = [.. issue.Items.Select(static i => i.AssetId).Where(a => Resolution(issue.Kind, a) is null)];
         if (open.Length == 0)
         {
-            gui.DrawText("Fixed in the next build", Theme.Text(11f), Theme.Success, centerInRect: false);
+            gui.DrawText("Fixed in the next build", Theme.FontSizeSmall, Theme.Success, centerInRect: false);
             return;
         }
 
@@ -167,8 +166,8 @@ public sealed partial class BuildInsightsPanel
     {
         var key = report!.KeyOf(item.AssetId);
         var asset = item.AssetId == Guid.Empty ? null : report.Find(key);
-        using (gui.Node(-1, Theme.Scale(24f), $"{id}/row").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.HeaderHeight, $"{id}/row").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
             if (Row(gui, id, () =>
                 {
@@ -183,7 +182,7 @@ public sealed partial class BuildInsightsPanel
 
                     if (item.Bytes > 0)
                     {
-                        Text(gui, $"{id}/bytes", Bytes(item.Bytes), Theme.InkDim, width: Theme.Scale(64f),
+                        Text(gui, $"{id}/bytes", Bytes(item.Bytes), Theme.InkDim, width: Theme.LabelWidth,
                             right: true);
                     }
                 }) && asset is not null)
@@ -194,8 +193,8 @@ public sealed partial class BuildInsightsPanel
             if (kind == BuildIssueKind.MissingReference || kind == BuildIssueKind.Unreferenced && editable)
             {
                 // A fixed column, so sizes stay aligned whether a row shows buttons or its outcome.
-                using (gui.Node(Theme.Scale(actionsWidth), Theme.Scale(24f), $"{id}/actions")
-                           .Direction(Axis.Horizontal).Gap(Theme.Scale(6f)).AlignContentX(1f).AlignContentY(0.5f)
+                using (gui.Node(Theme.FieldWidth, Theme.HeaderHeight, $"{id}/actions")
+                           .Direction(Axis.Horizontal).Gap(Theme.Gap).AlignContentX(1f).AlignContentY(0.5f)
                            .Enter())
                 {
                     ItemActions(gui, id, kind, item);
@@ -221,7 +220,7 @@ public sealed partial class BuildInsightsPanel
 
         if (Resolution(kind, asset) is { } done)
         {
-            gui.DrawText(done, Theme.Text(11f), Theme.Success, centerInRect: false);
+            gui.DrawText(done, Theme.FontSizeSmall, Theme.Success, centerInRect: false);
             return;
         }
 

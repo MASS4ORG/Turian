@@ -53,10 +53,10 @@ sealed class GameToolbar(GameViewport viewport, StudioLocalization localization,
     public void Render(Gui gui)
     {
         var theme = ThemeTokens.Current;
-        var plan = GameToolbarPlan.Compute(width - theme.Scale(8f), Measure(gui, theme));
+        var plan = GameToolbarPlan.Compute(width - theme.Gap, Measure(gui, theme));
         StatsInMenu = !plan.ShowStats;
         var edited = false;
-        using (gui.Node(-1, theme.Scale(28f), "game/toolbar").ExpandWidth().Direction(Axis.Horizontal)
+        using (gui.Node(-1, theme.MenuHeight, "game/toolbar").ExpandWidth().Direction(Axis.Horizontal)
                    .Padding(4f, 3f).Gap(3f).AlignContentY(0.5f).Enter())
         {
             gui.ClipContent();
@@ -76,7 +76,7 @@ sealed class GameToolbar(GameViewport viewport, StudioLocalization localization,
                 SceneToolbar.Divider(gui, "stats", "game/");
                 using (gui.Node().ExpandWidth().Enter()) { }
                 if (SceneToolbar.Button(gui, localization.T("Stats"), null, "stats",
-                        localization.T("Show render statistics."), viewport.ShowStatistics, StatsUnscaled(gui, theme),
+                        localization.T("Show render statistics."), viewport.ShowStatistics,
                         idPrefix: "game/"))
                 {
                     viewport.ShowStatistics = !viewport.ShowStatistics;
@@ -90,32 +90,28 @@ sealed class GameToolbar(GameViewport viewport, StudioLocalization localization,
         }
     }
 
-    // A label button is as wide as its text plus padding, in the unscaled units the shared button takes.
-    float LabelUnscaled(Gui gui, ThemeTokens theme, string label) =>
-        (gui.MeasureTextWidth(label, theme.Text(11f)) / theme.Scale(1f)) + 16f;
-
-    float StatsUnscaled(Gui gui, ThemeTokens theme) => LabelUnscaled(gui, theme, localization.T("Stats"));
-
     GameToolbarWidths Measure(Gui gui, ThemeTokens theme)
     {
-        var fit = settings is null ? 0f : theme.Scale(LabelUnscaled(gui, theme, localization.T("Fit to Screen")) + 3f);
-        var orientation = settings is null ? 0f : theme.Scale(27f);
-        var stats = theme.Scale(StatsUnscaled(gui, theme) + 14f);
-        return new GameToolbarWidths(theme.Scale(settings is null ? 0f : 160f), theme.Scale(settings is null ? 0f : 70f),
-            fit + orientation + theme.Scale(20f), stats);
+        var fit = settings is null
+            ? 0f
+            : SceneToolbar.Width(gui, localization.T("Fit to Screen")) + theme.Spacing;
+        var orientation = settings is null ? 0f : theme.MenuHeight;
+        var stats = SceneToolbar.Width(gui, localization.T("Stats")) + theme.Gap * 2f;
+        return new GameToolbarWidths(settings is null ? 0f : theme.FieldWidth * 0.8f,
+            settings is null ? 0f : theme.RowHeight * 3.5f, fit + orientation + theme.RowHeight, stats);
     }
 
     bool Controls(Gui gui, ThemeTokens theme, GameViewSettings current, GameToolbarPlan plan)
     {
         var edited = false;
-        using (gui.Node(plan.SliderWidth, theme.Scale(22f), "game/scale").AlignContentY(0.5f).Enter())
+        using (gui.Node(plan.SliderWidth, theme.RowHeight, "game/scale").AlignContentY(0.5f).Enter())
         {
             edited |= ScaleSlider(gui, "game/scale/slider", current, theme);
         }
 
         var fit = localization.T("Fit to Screen");
         if (SceneToolbar.Button(gui, fit, null, "fit", localization.T("Scale the view to fill the panel."),
-                current.FitToScreen, LabelUnscaled(gui, theme, fit), idPrefix: "game/"))
+                current.FitToScreen, idPrefix: "game/"))
         {
             current.SetFit(!current.FitToScreen, viewport.DisplayScale);
             edited = true;
@@ -124,7 +120,7 @@ sealed class GameToolbar(GameViewport viewport, StudioLocalization localization,
         var preset = CurrentPreset(current);
         var enabled = GameViewLayout.CanRotate(preset);
         if (SceneToolbar.Button(gui, "", Icons.Orientation, "orientation",
-                OrientationTooltip(preset, current.Orientation, enabled), false, 24f, enabled: enabled,
+                OrientationTooltip(preset, current.Orientation, enabled), false, enabled: enabled,
                 idPrefix: "game/"))
         {
             current.Orientation = GameViewLayout.NextOrientation(preset, current.Orientation);
@@ -154,7 +150,7 @@ sealed class GameToolbar(GameViewport viewport, StudioLocalization localization,
         var scale = viewport.DisplayScale;
         var slider = gui.Slider(ref scale, GameViewLayout.MinScale, GameViewLayout.MaxScale, 0f, showValue: true,
             id: id);
-        slider.Width(Size.Expand()).Height(theme.Scale(20f));
+        slider.Width(Size.Expand()).Height(theme.RowHeight);
         if (!slider.Changed)
         {
             return false;

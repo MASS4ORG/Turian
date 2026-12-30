@@ -23,7 +23,7 @@ public sealed partial class SourceControlPanel : IPanel
     readonly GitPanelFrame frame;
     GitTab tab;
     IReadOnlyList<TreeViewColumn> columns = [];
-    float columnsScale;
+    ThemeTokens? columnsTheme;
     int builtVersion = -1;
     (string? Root, bool TreeView, GitGrouping GroupBy) built;
     Task<bool>? opening;
@@ -69,7 +69,7 @@ public sealed partial class SourceControlPanel : IPanel
 
         if (state.Phase != GitPhase.Ready || state.Status is not { } status)
         {
-            gui.DrawText(PhaseText(state), Theme.Text(12f), Theme.InkDim, centerInRect: false);
+            gui.DrawText(PhaseText(state), color: Theme.InkDim, centerInRect: false);
             if (state.Phase is GitPhase.Discovering or GitPhase.Ready && state.Message is null)
             {
                 gui.RequestFrame();
@@ -79,7 +79,7 @@ public sealed partial class SourceControlPanel : IPanel
         }
 
         var shown = tab;
-        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Scale(Theme.Gap)).Enter())
+        using (gui.Node().Expand().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
         {
             Tabs(gui);
             if (shown == GitTab.History)
@@ -105,7 +105,7 @@ public sealed partial class SourceControlPanel : IPanel
         using (gui.Node().ExpandWidth().Enter())
         {
             // As tall as the buttons below.
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
             var picked = (int)tab;
             if (gui.TabBar(ref picked, [T(L("Changes")), T(L("History"))], id: PanelId + "/tabs").Changed)
             {
@@ -142,11 +142,11 @@ public sealed partial class SourceControlPanel : IPanel
     {
         CompleteOpen();
         tab = model.TakeTabRequest() ?? tab;
-        if (columns.Count == 0 || MathF.Abs(columnsScale - Theme.Scale(1f)) > 0.001f)
+        if (columns.Count == 0 || !ReferenceEquals(columnsTheme, Theme))
         {
-            columnsScale = Theme.Scale(1f);
+            columnsTheme = Theme;
             columns = [GitPanelParts.LinesColumn(static item => (item.Tag as GitChangeRow)?.Lines),
-                new TreeViewColumn("staged", StagedCell) { Width = Theme.Scale(24f), Classes = ["center"], Interactive = true }];
+                new TreeViewColumn("staged", StagedCell) { Width = Theme.RowHeight, Classes = ["center"], Interactive = true }];
         }
 
         var wanted = (state.Root, settings.TreeView, settings.GroupBy);

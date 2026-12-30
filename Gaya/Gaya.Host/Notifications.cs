@@ -39,10 +39,10 @@ public sealed class Notifications : INotifications
         return new ToastOptions
         {
             Duration = kind is StatusKind.Error or StatusKind.Warning ? 20f : 7f,
-            MaxWidth = theme.Scale(480f),
-            Padding = theme.Scale(12f),
-            Margin = theme.Scale(16f),
-            FontSize = theme.Text(theme.FontSize),
+            MaxWidth = theme.DialogWidth,
+            Padding = theme.Padding * 2f,
+            Margin = theme.Gap * 2f,
+            FontSize = theme.FontSize,
             Classes = [kind switch
             {
                 StatusKind.Error => "negative",

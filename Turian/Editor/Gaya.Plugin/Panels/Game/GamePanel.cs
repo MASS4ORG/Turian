@@ -33,7 +33,7 @@ sealed partial class GamePanel(GameViewport viewport, IDocument document, Playin
             {
                 using (gui.Node(-1, -1, "game/playingElsewhere").Expand().AlignContentX(0.5f).AlignContentY(0.5f).Enter())
                 {
-                    gui.DrawText(text, ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim);
+                    gui.DrawText(text, color: ThemeTokens.Current.InkDim);
                 }
 
                 return;

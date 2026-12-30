@@ -30,9 +30,9 @@ public sealed class TaskSelectorChrome(TaskSelector selector, IShellHost? shell,
     Vector2 popupPosition;
 
     static ThemeTokens Theme => ThemeTokens.Current;
-    static float RowHeight => Theme.Scale(26);
-    static float ButtonSize => Theme.Scale(24);
-    static float MenuWidth => Theme.Scale(380);
+    static float RowHeight => Theme.RowHeight + Theme.Gap;
+    static float ButtonSize => Theme.HeaderHeight;
+    static float MenuWidth => Theme.MenuWidth;
 
     string T(string source) => localization?.T(source) ?? source;
 
@@ -76,7 +76,7 @@ public sealed class TaskSelectorChrome(TaskSelector selector, IShellHost? shell,
     }
 
     float MenuHeight() =>
-        (problems.Length + (rows.Count == 0 ? 1 : Math.Min(rows.Count, MaxVisibleTasks)) + 1) * RowHeight + Theme.Scale(30);
+        (problems.Length + (rows.Count == 0 ? 1 : Math.Min(rows.Count, MaxVisibleTasks)) + 1) * RowHeight + Theme.MenuHeight;
 
     void Prepare()
     {
@@ -109,7 +109,7 @@ public sealed class TaskSelectorChrome(TaskSelector selector, IShellHost? shell,
                 gui.DrawBackgroundRect(Theme.Hover, 3f);
             }
 
-            gui.Icon(gui.ResolveIcon(running ? Icons.PlayStop : Icons.PlayStart), Theme.Scale(13), null,
+            gui.Icon(gui.ResolveIcon(running ? Icons.PlayStop : Icons.PlayStart), Theme.FontSizeLarge, null,
                 enabled ? 1f : 0.4f);
             gui.Tooltip(gui.CurrentNode, running ? T(L("Stop the selected task")) : T(L("Run the selected task")),
                 maxWidth: 400);
@@ -138,12 +138,12 @@ public sealed class TaskSelectorChrome(TaskSelector selector, IShellHost? shell,
             var anchor = gui.CurrentNode.Rect;
             if (problems.Length > 0)
             {
-                gui.Icon(gui.ResolveIcon(Icons.LogWarning), Theme.Text(11));
+                gui.Icon(gui.ResolveIcon(Icons.LogWarning), Theme.FontSizeSmall);
                 gui.Tooltip(gui.CurrentNode, string.Join('\n', problems), maxWidth: 1000);
             }
 
-            gui.DrawText(label, Theme.Text(12), centerInRect: false);
-            gui.Icon(gui.ResolveIcon(Icons.CaretDown), Theme.Text(9), null, 0.7f);
+            gui.DrawText(label, centerInRect: false);
+            gui.Icon(gui.ResolveIcon(Icons.CaretDown), Theme.FontSizeTiny, null, 0.7f);
             if (!Activated(gui))
             {
                 return;
@@ -164,13 +164,13 @@ public sealed class TaskSelectorChrome(TaskSelector selector, IShellHost? shell,
                 using (gui.Node(-1, RowHeight, $"{NodeId}/problem{index}").ExpandWidth().Padding(8, 0)
                            .AlignContentY(0.5f).Enter())
                 {
-                    gui.DrawText(problems[index], Theme.Text(12), Theme.Error, centerInRect: false, clip: true);
+                    gui.DrawText(problems[index], color: Theme.Error, centerInRect: false, clip: true);
                     gui.Tooltip(gui.CurrentNode, problems[index], maxWidth: 1000);
                 }
             }
 
             TaskList(gui);
-            using (gui.Node(-1, Theme.Scale(6)).ExpandWidth().Enter())
+            using (gui.Node(-1, Theme.Gap).ExpandWidth().Enter())
             {
                 gui.DrawBackgroundRect(Theme.Border);
             }
@@ -185,8 +185,7 @@ public sealed class TaskSelectorChrome(TaskSelector selector, IShellHost? shell,
         {
             using (gui.Node(-1, RowHeight, $"{NodeId}/empty").ExpandWidth().Padding(8, 0).AlignContentY(0.5f).Enter())
             {
-                gui.DrawText(selector.IsLoading ? T(L("Looking for tasks…")) : T(L("No tasks in this workspace")),
-                    Theme.Text(12), Theme.InkDim, centerInRect: false);
+                gui.DrawText(selector.IsLoading ? T(L("Looking for tasks…")) : T(L("No tasks in this workspace")), color: Theme.InkDim, centerInRect: false);
             }
 
             return;
@@ -203,7 +202,7 @@ public sealed class TaskSelectorChrome(TaskSelector selector, IShellHost? shell,
         using (gui.Node(-1, RowHeight, NodeId + "/edit").ExpandWidth().Padding(8, 0).AlignContentY(0.5f).Enter())
         {
             var enabled = selector.CanEdit;
-            gui.DrawText(T(L("Edit Tasks…")), Theme.Text(12), enabled ? Theme.Ink : Theme.InkDim, centerInRect: false);
+            gui.DrawText(T(L("Edit Tasks…")), color: enabled ? Theme.Ink : Theme.InkDim, centerInRect: false);
             if (enabled && Activated(gui))
             {
                 _ = selector.EditAsync();

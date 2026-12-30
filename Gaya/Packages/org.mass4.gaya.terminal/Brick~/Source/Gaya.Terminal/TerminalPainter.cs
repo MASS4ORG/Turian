@@ -81,7 +81,7 @@ static class TerminalPainter
 
     static void Shape(Gui gui, TerminalCursorStyle style, Rect rect, Color color)
     {
-        var stroke = MathF.Max(1f, ThemeTokens.Current.Scale(2f));
+        var stroke = MathF.Max(1f, ThemeTokens.Current.FocusRingWidth);
         if (style == TerminalCursorStyle.Bar)
         {
             gui.DrawRect(new Rect(rect.X, rect.Y, stroke, rect.H), color);

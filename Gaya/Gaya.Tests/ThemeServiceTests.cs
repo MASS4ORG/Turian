@@ -77,15 +77,23 @@ public sealed class ThemeServiceTests : IDisposable
             @const theme-id = "test.custom";
             @const theme-name = "Custom";
             @import "gaya.nord";
-            $font-size = 14;
+            $row-height = 24;
             """));
         service.ApplyColorTheme(info.Id);
         Assert.Equal("test.custom", service.Current.Id);
         Assert.Equal("Custom", service.Current.Name);
         var nord = new StyleSheetCollection { service.Catalog.Load("gaya.nord") };
         Assert.Equal(nord.GetTokenColor("accent"), service.Current.Accent);
-        Assert.Equal(14f, service.Current.FontSize);
+        Assert.Equal(24f, service.Current.RowHeight);
         Assert.Throws<ArgumentNullException>(() => service.Register(null!));
+
+        // Text size and zoom are tokens above the theme, so they scale what the theme declares.
+        service.SetScale(18f, 2f);
+        Assert.Equal(18f, service.Current.FontSize);
+        Assert.Equal(16.5f, service.Current.FontSizeSmall);
+        Assert.Equal(48f, service.Current.RowHeight);
+        Assert.Equal(840f, service.Current.DialogWidth);
+        Assert.Equal(12f, service.Current.Scale(6f));
     }
 
     /// <summary>Built-ins are listed in menu order, and every built-in defines every catalog token.</summary>

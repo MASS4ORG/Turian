@@ -23,7 +23,7 @@ sealed class TagDrawer(LayerFilter layers, UndoService? undo = null) : IProperty
         gui.MultiDropdown(options, selected, out var result, comparer: StringComparer.Ordinal, chips: !mixed,
             mixed: mixed, isMixed: tag => owners.Any(tags => tags.Contains(tag) != selected.Contains(tag)),
             placeholder: "none", enabled: !field.IsReadOnly, id: $"{id}/tags")
-            .ExpandWidth().Height(theme.Scale(theme.RowHeight));
+            .ExpandWidth().Height(theme.RowHeight);
         if (result.Changed)
         {
             InspectorSelectionEdits.ApplyTags(field,

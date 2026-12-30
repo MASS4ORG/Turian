@@ -5,7 +5,6 @@ namespace Gaya.Ai;
 /// <summary>The models of a provider, their prices, and the order of all favorites.</summary>
 public sealed partial class ProvidersEditor
 {
-    const float ListHeight = 240f;
 
     void Models(Gui gui, ProviderState agent, string id)
     {
@@ -30,8 +29,8 @@ public sealed partial class ProvidersEditor
         }
         else
         {
-            var rowHeight = Theme.Scale(26f);
-            using (gui.Node(-1, Math.Min(models.Count * rowHeight, Theme.Scale(ListHeight)), id + "/models")
+            var rowHeight = Theme.RowHeight + Theme.Gap;
+            using (gui.Node(-1, Math.Min(models.Count * rowHeight, Theme.ListHeight), id + "/models")
                        .ExpandWidth().Enter())
             {
                 gui.ScrollY();
@@ -51,7 +50,7 @@ public sealed partial class ProvidersEditor
 
     void ModelRow(Gui gui, string provider, AgentOptions options, AgentModel model, string id)
     {
-        using (Row(gui, id, 26f).Padding(Theme.Scale(4f), 0).Enter())
+        using (Row(gui, id).Padding(Theme.Spacing, 0).Enter())
         {
             var favorite = Settings.IsFavoriteModel(provider, model.Id);
             if (ChatUi.IconButton(gui, favorite ? Icons.Favorited : Icons.Favorite,
@@ -62,7 +61,7 @@ public sealed partial class ProvidersEditor
             }
 
             var shown = !options.HiddenModels.Contains(model.Id);
-            using (gui.Node().ExpandWidth().ExpandHeight().Direction(Axis.Horizontal).Gap(Theme.Scale(8f))
+            using (gui.Node().ExpandWidth().ExpandHeight().Direction(Axis.Horizontal).Gap(Theme.Gap)
                        .AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
@@ -183,9 +182,9 @@ public sealed partial class ProvidersEditor
             return;
         }
 
-        using (Row(gui, root + "/favorites", 30f).Enter())
+        using (Row(gui, root + "/favorites", Theme.MenuHeight).Enter())
         {
-            gui.DrawText(T(L("Favorite models")), Theme.Text(15f), Theme.Ink, centerInRect: false);
+            gui.DrawText(T(L("Favorite models")), Theme.FontSizeSubtitle, Theme.Ink, centerInRect: false);
         }
 
         for (var i = 0; i < favorites.Count; i++)
@@ -200,7 +199,7 @@ public sealed partial class ProvidersEditor
         var agent = providers.FirstOrDefault(p => key.StartsWith(p.Provider.Id + "/", StringComparison.Ordinal));
         var model = agent is null ? null
             : Model.ModelsOf(agent).FirstOrDefault(m => AiSettings.Key(agent.Provider.Id, m.Id) == key);
-        using (Row(gui, id, 26f).Enter())
+        using (Row(gui, id).Enter())
         {
             ChatUi.Logo(gui, agent?.Provider, id + "/logo");
             using (gui.Node().ExpandWidth().ExpandHeight().AlignContentY(0.5f).Enter())

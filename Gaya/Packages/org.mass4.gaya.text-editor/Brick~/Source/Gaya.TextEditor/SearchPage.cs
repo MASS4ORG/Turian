@@ -36,9 +36,9 @@ sealed class SearchPage(string id, TextEditorPreferences preferences, ISourceOpe
 
     static ThemeTokens Theme => ThemeTokens.Current;
 
-    static float HeaderHeight => Theme.Scale(28f);
+    static float HeaderHeight => Theme.RowHeight + Theme.Gap;
 
-    static float BlockGap => Theme.Scale(Theme.Gap);
+    static float BlockGap => Theme.Gap;
 
     /// <summary>Whether the editor of the next target takes the focus.</summary>
     public bool FocusTarget { get; set; }
@@ -65,7 +65,7 @@ sealed class SearchPage(string id, TextEditorPreferences preferences, ISourceOpe
 
         rowHeight = blocks.Select(static block => block.File.State?.RowHeight ?? 0f)
             .FirstOrDefault(static height => height > 0f, rowHeight > 0f ? rowHeight
-                : (fontSize > 0f ? fontSize : Theme.Text(Theme.FontSize)) * LineHeight);
+                : (fontSize > 0f ? fontSize : Theme.FontSize) * LineHeight);
         var scroll = gui.GetScrollState(scrollId);
         var view = scroll is { ViewportSize.Y: > 0f } ? scroll.ViewportSize.Y : gui.ScreenRect.H;
         var offset = scroll?.ScrollOffset.Y ?? 0f;
@@ -277,7 +277,7 @@ sealed class SearchPage(string id, TextEditorPreferences preferences, ISourceOpe
         var key = $"{name}/{(edge.IsUpper ? "up" : "down")}{edge.Excerpt.First}";
         if (edge.HasLine)
         {
-            using (gui.Node(Size.Expand(), Theme.Scale(1f), key + "/line").Absolute(0f, top).HitTestVisible(false).Enter())
+            using (gui.Node(Size.Expand(), Theme.BorderWidth, key + "/line").Absolute(0f, top).HitTestVisible(false).Enter())
             {
                 gui.SetZIndex(ZIndex);
                 gui.DrawBackgroundRect(Theme.Divider);
@@ -309,12 +309,12 @@ sealed class SearchPage(string id, TextEditorPreferences preferences, ISourceOpe
     {
         Action? action = null;
         var name = $"{id}/{file.Path}/header";
-        var gap = Theme.Scale(Theme.Gap);
+        var gap = Theme.Gap;
         using (gui.Node(-1, HeaderHeight, name).ExpandWidth().Direction(Axis.Horizontal).Gap(gap).Padding(gap, 0f)
                    .AlignContentY(0.5f).Enter())
         {
-            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
-            gui.DrawBackgroundRect(Theme.Chrome, Theme.Scale(Theme.Radius));
+            gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
+            gui.DrawBackgroundRect(Theme.Chrome, Theme.Radius);
             var label = file.IsCollapsed ? "Expand" : "Collapse";
             if (Button(gui, ((Content)gui.ResolveIcon(file.IsCollapsed ? Icons.CaretRight : Icons.CaretDown))
                     .Labeled(label), name + "/collapse"))
@@ -324,19 +324,18 @@ sealed class SearchPage(string id, TextEditorPreferences preferences, ISourceOpe
 
             if (file.IsDirty)
             {
-                var side = Theme.Scale(7f);
+                var side = Theme.Gap;
                 using (gui.Node(side, side, name + "/dirty").Enter())
                 {
                     gui.DrawBackgroundRect(Theme.Info, side / 2f);
                 }
             }
 
-            gui.DrawText(Path.GetFileName(file.Path), Theme.Text(Theme.FontSize), Theme.Ink, centerInRect: false);
+            gui.DrawText(Path.GetFileName(file.Path), color: Theme.Ink, centerInRect: false);
             using (gui.Node(-1, -1, name + "/folder").Expand().AlignContentY(0.5f).Enter())
             {
                 gui.ClipContent();
-                gui.DrawText(SourcePaths.Label(Path.GetDirectoryName(file.Path) ?? "", root),
-                    Theme.Text(Theme.FontSize), Theme.InkFaint, centerInRect: false);
+                gui.DrawText(SourcePaths.Label(Path.GetDirectoryName(file.Path) ?? "", root), color: Theme.InkFaint, centerInRect: false);
             }
 
             action = Problem(gui, file, name) ?? action;
@@ -357,7 +356,7 @@ sealed class SearchPage(string id, TextEditorPreferences preferences, ISourceOpe
             return null;
         }
 
-        gui.DrawText(problem, Theme.Text(Theme.FontSizeSmall), Theme.Warning, centerInRect: false);
+        gui.DrawText(problem, Theme.FontSizeSmall, Theme.Warning, centerInRect: false);
         if (file.Source?.Conflict is not null)
         {
             if (Button(gui, "Reload", name + "/reload"))

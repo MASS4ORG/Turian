@@ -47,7 +47,7 @@ public sealed class DiffPanel(OpenTextDocuments documents, TextEditorPreferences
             {
                 if (open.Message is { } message)
                 {
-                    gui.Label(message).Padding(ThemeTokens.Current.Scale(ThemeTokens.Current.Gap));
+                    gui.Label(message).Padding(ThemeTokens.Current.Gap);
                 }
 
                 return;
@@ -113,7 +113,7 @@ public sealed class DiffPanel(OpenTextDocuments documents, TextEditorPreferences
     void Header(Gui gui, DiffDocument open)
     {
         var theme = ThemeTokens.Current;
-        var gap = theme.Scale(theme.Gap);
+        var gap = theme.Gap;
         using (gui.Node(Size.Expand(), Size.FitContent(), id + "/header").Direction(Axis.Horizontal).Gap(gap)
                    .Padding(gap, gap / 2f).AlignContentY(0.5f).Enter())
         {
@@ -125,8 +125,8 @@ public sealed class DiffPanel(OpenTextDocuments documents, TextEditorPreferences
                     gui.Label(message);
                 }
 
-                gui.DrawText($"+{content.Added}", theme.Text(12f), theme.Status(StatusKind.Created).Color);
-                gui.DrawText($"−{content.Removed}", theme.Text(12f), theme.Status(StatusKind.Deleted).Color);
+                gui.DrawText($"+{content.Added}", color: theme.Status(StatusKind.Created).Color);
+                gui.DrawText($"−{content.Removed}", color: theme.Status(StatusKind.Deleted).Color);
                 Action(gui, "Previous", "previous", () => open.GoToChange(forward: false));
                 Action(gui, "Next", "next", () => open.GoToChange(forward: true));
                 if (content.Unchanged.Count > 0)
@@ -166,7 +166,7 @@ public sealed class DiffPanel(OpenTextDocuments documents, TextEditorPreferences
         using (gui.Node(-1, -1, id + "/columns").Expand().Direction(Axis.Horizontal).Enter())
         {
             Column(gui, open, open.Before, both.Before, "before");
-            using (gui.Node(ThemeTokens.Current.Scale(1f), Size.Expand(), id + "/line").Enter())
+            using (gui.Node(ThemeTokens.Current.BorderWidth, Size.Expand(), id + "/line").Enter())
             {
                 gui.DrawBackgroundRect(ThemeTokens.Current.Divider);
             }

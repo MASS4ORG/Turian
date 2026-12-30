@@ -56,9 +56,9 @@ static class GitPanelParts
     /// <summary>Draws the added lines in green and the removed ones in red.</summary>
     public static void Lines(Gui gui, GitLines lines)
     {
-        gui.DrawText(string.Create(CultureInfo.InvariantCulture, $"+{lines.Added}"), Theme.Text(11f),
+        gui.DrawText(string.Create(CultureInfo.InvariantCulture, $"+{lines.Added}"), Theme.FontSizeSmall,
             Theme.Status(StatusKind.Created).Color, centerInRect: false);
-        gui.DrawText(string.Create(CultureInfo.InvariantCulture, $"−{lines.Removed}"), Theme.Text(11f),
+        gui.DrawText(string.Create(CultureInfo.InvariantCulture, $"−{lines.Removed}"), Theme.FontSizeSmall,
             Theme.Status(StatusKind.Deleted).Color, centerInRect: false);
     }
 
@@ -67,13 +67,13 @@ static class GitPanelParts
     {
         if (lines(item) is { } counted)
         {
-            using (gui.Node().Direction(Axis.Horizontal).Gap(Theme.Scale(4f)).AlignContentY(0.5f).Enter())
+            using (gui.Node().Direction(Axis.Horizontal).Gap(Theme.Spacing).AlignContentY(0.5f).Enter())
             {
                 Lines(gui, counted);
             }
         }
     })
-    { Width = Theme.Scale(76f), Classes = ["end"] };
+    { Width = Theme.LabelWidth, Classes = ["end"] };
 
     /// <summary>A button with an arrow that opens a menu of its variants.</summary>
     /// <param name="gui">The GUI for this frame.</param>
@@ -90,7 +90,7 @@ static class GitPanelParts
         ButtonGroupItem[] items = [new(label, canRun, "run"), new(gui.ResolveIcon(Icons.CaretDown), canOpen, "more")];
 
         // As tall as the plain buttons beside it; the sheet of the workbench sets the padding of this class.
-        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.Scale(22f)));
+        gui.CurrentNodeScope.Set(ControlStyles.Value<ControlFieldHeight, float>(Theme.RowHeight));
         var group = gui.ButtonGroup(items, out var pressed, classes: SplitClasses, id: id);
         if (pressed == 1)
         {

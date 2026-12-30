@@ -12,8 +12,6 @@ namespace Gaya.Plugin.Turian;
 /// </remarks>
 sealed class FileDialogChrome(StudioLocalization? localization = null) : IChromeItem, IEditorSaveDialog, IFileDialogService
 {
-    const float dialogWidth = 840f;
-    const float dialogHeight = 460f;
 
     readonly StudioLocalization text = localization ?? new StudioLocalization();
     readonly FileDialogState state = new();
@@ -46,6 +44,6 @@ sealed class FileDialogChrome(StudioLocalization? localization = null) : IChrome
         ArgumentNullException.ThrowIfNull(gui);
 
         var theme = ThemeTokens.Current;
-        gui.FileDialog(state).Width(theme.Scale(dialogWidth)).Height(theme.Scale(dialogHeight));
+        gui.FileDialog(state).Width(theme.DialogWidthLarge * 1.5f).Height(theme.ListHeight * 1.5f);
     }
 }

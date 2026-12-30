@@ -39,12 +39,12 @@ public sealed partial class ChatPanel
 
     void UserMessage(Gui gui, UserEntry user, string id)
     {
-        using (gui.Node(-1, -1, id + "/user").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(4f))
-                   .Padding(Theme.Scale(8f)).Enter())
+        using (gui.Node(-1, -1, id + "/user").ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing)
+                   .Padding(Theme.Padding).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Scale(Theme.Radius + 2f));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Radius + Theme.RadiusSmall);
             }
 
             if (user.Text.Length > 0)
@@ -54,7 +54,7 @@ public sealed partial class ChatPanel
 
             if (user.Files.Count > 0)
             {
-                using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(4f)).Enter())
+                using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Spacing).Enter())
                 {
                     for (var i = 0; i < user.Files.Count; i++)
                     {
@@ -71,19 +71,19 @@ public sealed partial class ChatPanel
     bool Chip(Gui gui, string label, string id, string tooltip, bool removable = false)
     {
         var pressed = false;
-        var width = gui.MeasureTextWidth(label, ChatUi.SmallSize) + Theme.Scale(29f);
-        using (gui.Node(width, Theme.Scale(20f), id).Direction(Axis.Horizontal).Gap(Theme.Scale(4f))
-                   .Padding(Theme.Scale(6f), 0).AlignContentY(0.5f).Enter())
+        var width = gui.MeasureTextWidth(label, ChatUi.SmallSize) + Theme.RowHeight + Theme.Gap;
+        using (gui.Node(width, Theme.RowHeight, id).Direction(Axis.Horizontal).Gap(Theme.Spacing)
+                   .Padding(Theme.Padding, 0).AlignContentY(0.5f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Chrome, Theme.Scale(Theme.RadiusSmall));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Chrome, Theme.RadiusSmall);
             }
 
             pressed = ChatUi.Clicked(gui);
-            ChatUi.Icon(gui, removable ? Icons.Close : Icons.Attach, Theme.InkDim, 11f);
+            ChatUi.Icon(gui, removable ? Icons.Close : Icons.Attach, Theme.InkDim, Theme.FontSizeSmall);
             gui.DrawText(label, ChatUi.SmallSize, Theme.Ink, centerInRect: false);
-            gui.Tooltip(gui.CurrentNode, tooltip, maxWidth: Theme.Scale(360f), id: id + "/tip");
+            gui.Tooltip(gui.CurrentNode, tooltip, maxWidth: Theme.DialogWidth, id: id + "/tip");
         }
 
         return pressed;
@@ -131,7 +131,7 @@ public sealed partial class ChatPanel
     {
         if (entries.Count > 0 && LastAnswer() == answer && model.Current?.State is not ChatState.Working)
         {
-            using (gui.Node(-1, Theme.Scale(20f)).ExpandWidth().Direction(Axis.Horizontal).Enter())
+            using (gui.Node(-1, Theme.RowHeight).ExpandWidth().Direction(Axis.Horizontal).Enter())
             {
                 if (ChatUi.IconButton(gui, Icons.Copy, T(L("Copy answer")), id + "/copy"))
                 {
@@ -148,15 +148,15 @@ public sealed partial class ChatPanel
 
     void Code(Gui gui, AnswerPart part, string id)
     {
-        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Padding(Theme.Scale(8f), Theme.Scale(4f))
-                   .Gap(Theme.Scale(2f)).Enter())
+        using (gui.Node(-1, -1, id).ExpandWidth().Direction(Axis.Vertical).Padding(Theme.Padding, Theme.Spacing)
+                   .Gap(Theme.Spacing / 2f).Enter())
         {
             if (gui.Pass == Pass.Pass2Render)
             {
-                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Scale(Theme.Radius));
+                gui.DrawRect(gui.CurrentNode.Rect, Theme.Field, Theme.Radius);
             }
 
-            using (gui.Node(-1, Theme.Scale(20f)).ExpandWidth().Direction(Axis.Horizontal).AlignContentY(0.5f)
+            using (gui.Node(-1, Theme.RowHeight).ExpandWidth().Direction(Axis.Horizontal).AlignContentY(0.5f)
                        .Enter())
             {
                 using (gui.Node().ExpandWidth().Enter())
@@ -178,15 +178,15 @@ public sealed partial class ChatPanel
     void Fold(Gui gui, ChatEntry entry, string id, string? icon, Color iconColor, string title, string state,
         Color stateColor)
     {
-        using (gui.Node(-1, Theme.Scale(22f), id + "/fold").ExpandWidth().Direction(Axis.Horizontal)
-                   .Gap(Theme.Scale(6f)).AlignContentY(0.5f).Enter())
+        using (gui.Node(-1, Theme.RowHeight, id + "/fold").ExpandWidth().Direction(Axis.Horizontal)
+                   .Gap(Theme.Gap).AlignContentY(0.5f).Enter())
         {
             if (ChatUi.Clicked(gui))
             {
                 ToggleExpanded(gui, entry);
             }
 
-            ChatUi.Icon(gui, expanded.Contains(entry) ? Icons.CaretDown : Icons.CaretRight, Theme.InkDim, 10f);
+            ChatUi.Icon(gui, expanded.Contains(entry) ? Icons.CaretDown : Icons.CaretRight, Theme.InkDim, Theme.FontSizeTiny);
             if (icon is not null)
             {
                 ChatUi.Icon(gui, icon, iconColor);
@@ -218,7 +218,7 @@ public sealed partial class ChatPanel
     {
         foreach (var step in plan.Steps)
         {
-            using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Scale(6f)).Enter())
+            using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(Theme.Gap).Enter())
             {
                 var (icon, color) = step.Status switch
                 {
@@ -226,9 +226,9 @@ public sealed partial class ChatPanel
                     PlanStatus.Active => (Icons.CaretRight, Theme.Info),
                     _ => (Icons.PlayPause, Theme.InkFaint),
                 };
-                using (gui.Node(Theme.Scale(13f), Theme.Scale(16f)).AlignContentY(0.5f).Enter())
+                using (gui.Node(Theme.Gap * 2f, Theme.RowHeight).AlignContentY(0.5f).Enter())
                 {
-                    ChatUi.Icon(gui, icon, color, 11f);
+                    ChatUi.Icon(gui, icon, color, Theme.FontSizeSmall);
                 }
 
                 using (gui.Node().ExpandWidth().Enter())

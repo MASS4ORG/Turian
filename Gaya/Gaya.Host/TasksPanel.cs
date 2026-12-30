@@ -57,7 +57,7 @@ public sealed partial class TasksPanel(TaskRunner runner, ISourceOpener? opener,
         using (gui.Node().Expand().Direction(Axis.Vertical).Enter())
         {
             Toolbar(gui);
-            if (shown is not null && view.Render(gui, LogId, lines, Theme.Text(12f), Ink, firstLineNumber) is { } link)
+            if (shown is not null && view.Render(gui, LogId, lines, Theme.FontSize, Ink, firstLineNumber) is { } link)
             {
                 Open(link);
             }

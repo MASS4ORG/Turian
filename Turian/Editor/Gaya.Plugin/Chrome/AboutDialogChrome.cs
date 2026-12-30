@@ -8,11 +8,7 @@ namespace Gaya.Plugin.Turian;
 sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
 {
     const float dialogWidth = 360f;
-    const float bodyHeight = 420f;
-    const float logoSize = 96f;
 
-    /// <summary>The dialog body's own padding (16 either side) subtracted from <see cref="dialogWidth"/>.</summary>
-    const float contentWidth = dialogWidth - 32f;
 
     static readonly Lazy<SKImage?> Logo = new(LoadLogo);
 
@@ -29,13 +25,13 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
         ArgumentNullException.ThrowIfNull(gui);
 
         gui.Dialog(ref isOpen, localization.T("About Gaya"), () => Body(gui), () => Footer(gui))
-            .Width(Theme.Scale(dialogWidth)).Height(Theme.Scale(bodyHeight) + gui.ControlStyle.FieldHeight * 2.5f + 4f);
+            .Width(Theme.DialogWidth).Height(Theme.ListHeight + Theme.RowHeight * 5f + gui.ControlStyle.FieldHeight * 2.5f + 4f);
     }
 
     void Body(Gui gui)
     {
-        using (gui.Node(Theme.Scale(contentWidth), Theme.Scale(bodyHeight - 32f), "about/scroll")
-                   .Direction(Axis.Vertical).AlignContentX(0.5f).Gap(Theme.Scale(12f)).Enter())
+        using (gui.Node(Theme.DialogWidth - Theme.Gap * 5f, Theme.ListHeight + Theme.RowHeight * 4f, "about/scroll")
+                   .Direction(Axis.Vertical).AlignContentX(0.5f).Gap(Theme.Gap * 2f).Enter())
         {
             gui.ScrollY(Theme.InkDim, Theme.Chrome);
             Header(gui);
@@ -47,29 +43,29 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
     void Header(Gui gui)
     {
         using (gui.Node().ExpandWidth().Direction(Axis.Vertical).AlignContentX(0.5f)
-                   .Gap(Theme.Scale(4f)).Enter())
+                   .Gap(Theme.Spacing).Enter())
         {
             if (Logo.Value is { } image)
             {
-                gui.Image(image, Theme.Scale(logoSize), Theme.Scale(logoSize));
+                gui.Image(image, Theme.LabelWidth, Theme.LabelWidth);
             }
             else
             {
-                gui.DrawText("◉", Theme.Text(52f), Theme.Accent);
+                gui.DrawText("◉", Theme.FontSizeDisplay * 3f, Theme.Accent);
             }
 
-            gui.DrawText("Gaya", Theme.Text(18f), Theme.Ink);
-            gui.DrawText(localization.T("Version {0}", BuildInfo.Version), Theme.Text(12f), Theme.InkDim);
-            gui.DrawText(localization.T("Built {0}", BuildInfo.CompilationDate), Theme.Text(11f), Theme.InkDim);
+            gui.DrawText("Gaya", Theme.FontSizeDisplay, Theme.Ink);
+            gui.DrawText(localization.T("Version {0}", BuildInfo.Version), color: Theme.InkDim);
+            gui.DrawText(localization.T("Built {0}", BuildInfo.CompilationDate), Theme.FontSizeSmall, Theme.InkDim);
         }
     }
 
     void Links(Gui gui)
     {
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(8f)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Gap).Enter())
         {
             Divider(gui);
-            gui.DrawText(localization.T("Documentation & Community"), Theme.Text(14f), Theme.Ink, centerInRect: false);
+            gui.DrawText(localization.T("Documentation & Community"), Theme.FontSizeSubtitle, Theme.Ink, centerInRect: false);
 
             Link(gui, L("Documentation"), "https://Turian.MASS4.org/");
             Link(gui, L("Blog"), "https://Turian.MASS4.org/blog");
@@ -82,10 +78,10 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
 
     void Contributors(Gui gui)
     {
-        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Scale(4f)).Enter())
+        using (gui.Node().ExpandWidth().Direction(Axis.Vertical).Gap(Theme.Spacing).Enter())
         {
             Divider(gui);
-            gui.DrawText(localization.T("Contributors"), Theme.Text(14f), Theme.Ink, centerInRect: false);
+            gui.DrawText(localization.T("Contributors"), Theme.FontSizeSubtitle, Theme.Ink, centerInRect: false);
 
             foreach (var line in BuildInfo.Contributors.Split('\n'))
             {
@@ -94,14 +90,14 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
                     continue;
                 }
 
-                gui.DrawText(line, Theme.Text(12f), Theme.InkDim, centerInRect: false);
+                gui.DrawText(line, color: Theme.InkDim, centerInRect: false);
             }
         }
     }
 
     static void Divider(Gui gui)
     {
-        using (gui.Node(Theme.Scale(contentWidth), Theme.Scale(1f)).Enter())
+        using (gui.Node(Theme.DialogWidth - Theme.Gap * 5f, Theme.BorderWidth).Enter())
         {
             gui.DrawBackgroundRect(Theme.Border);
         }
@@ -109,7 +105,7 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
 
     void Link(Gui gui, string label, string url)
     {
-        if (gui.Button(localization.T(label)).Width(Theme.Scale(contentWidth)).Height(Theme.Scale(28f)).Clicked)
+        if (gui.Button(localization.T(label)).Width(Theme.DialogWidth - Theme.Gap * 5f).Height(Theme.MenuHeight).Clicked)
         {
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
         }
@@ -117,7 +113,7 @@ sealed class AboutDialogChrome(StudioLocalization localization) : IChromeItem
 
     void Footer(Gui gui)
     {
-        if (gui.Button(localization.T("Close")).Width(Theme.Scale(80f)).Height(Theme.Scale(28f)).Clicked)
+        if (gui.Button(localization.T("Close")).Width(Theme.LabelWidth).Height(Theme.MenuHeight).Clicked)
         {
             isOpen = false;
         }

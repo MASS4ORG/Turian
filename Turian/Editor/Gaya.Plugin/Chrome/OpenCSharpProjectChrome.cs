@@ -7,7 +7,7 @@ sealed class OpenCSharpProjectChrome(ICommandDispatcher commands, StudioLocaliza
     {
         const string commandId = StudioCommands.OpenCSharpProjectId;
         var theme = ThemeTokens.Current;
-        var size = theme.Scale(24f);
+        var size = theme.HeaderHeight;
         using (gui.Node(size, size, "open-csharp-project").AlignContentX(0.5f).AlignContentY(0.5f).Enter())
         {
             var enabled = commands.CanExecute(commandId);
@@ -18,7 +18,7 @@ sealed class OpenCSharpProjectChrome(ICommandDispatcher commands, StudioLocaliza
                 gui.DrawBackgroundRect(theme.Hover, 3f);
             }
 
-            gui.ThemedIcon(Icons.AssetScript, theme.Scale(13f), enabled ? 1f : 0.4f);
+            gui.ThemedIcon(Icons.AssetScript, theme.FontSizeLarge, enabled ? 1f : 0.4f);
             gui.Tooltip(gui.CurrentNode, localization.T("Open C# Project"));
             if (hot && interaction.OnClick())
             {

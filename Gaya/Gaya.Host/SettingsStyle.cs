@@ -15,10 +15,10 @@ static class SettingsStyle
     {
         gui.CurrentNodeScope.Set(new ILayoutNodeScopeValue[]
         {
-            ControlStyles.Value<ControlCompactHeight, float>(Theme.Scale(Theme.RowHeight)),
-            ControlStyles.Value<ControlCompactFontSize, float>(Theme.Text(12)),
-            ControlStyles.Value<FormLabelWidth, float>(labelWidth ?? Theme.Scale(96f)),
-            ControlStyles.Value<FormIndent, float>(Theme.Scale(12f)),
+            ControlStyles.Value<ControlCompactHeight, float>(Theme.RowHeight),
+            ControlStyles.Value<ControlCompactFontSize, float>(Theme.FontSize),
+            ControlStyles.Value<FormLabelWidth, float>(labelWidth ?? Theme.LabelWidth),
+            ControlStyles.Value<FormIndent, float>(Theme.Gap * 2f),
         });
     }
 }

@@ -81,7 +81,7 @@ public sealed class OutlinePanel(OutlineModel model) : IPanel
             var label = symbol.Detail.Length > 0 ? $"{symbol.Name}  {symbol.Detail}" : symbol.Name;
             var letter = Letter(symbol.Kind);
             rows.Add(new TreeItem(id, label, depth, symbol.Children.Count > 0,
-                Icon: gui => gui.DrawText(letter, ThemeTokens.Current.Text(12f), ThemeTokens.Current.InkDim),
+                Icon: gui => gui.DrawText(letter, color: ThemeTokens.Current.InkDim),
                 Tag: symbol));
             Flatten(symbol.Children, id, depth + 1);
         }

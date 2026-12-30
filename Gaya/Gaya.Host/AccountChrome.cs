@@ -9,8 +9,8 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
 {
     const string NodeId = "account";
     static ThemeTokens Theme => ThemeTokens.Current;
-    static float RowHeight => Theme.Scale(26);
-    static float MenuWidth => Theme.Scale(280);
+    static float RowHeight => Theme.RowHeight + Theme.Gap;
+    static float MenuWidth => Theme.MenuWidth;
 
     Mass4AccountProfile? profile;
     SKImage? avatar;
@@ -41,7 +41,7 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
 
         var close = false;
         gui.Popup(ref open, () => close = RenderMenu(gui, localization), position: popupPosition)
-            .Width(MenuWidth).Height(rows * RowHeight + Theme.Scale(22));
+            .Width(MenuWidth).Height(rows * RowHeight + Theme.RowHeight);
         if (close)
         {
             open = false;
@@ -79,9 +79,8 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
         }
         else
         {
-            gui.DrawText(T(localization, signingIn ? L("Signing in…") : L("Sign In")),
-                Theme.Text(12), centerInRect: false);
-            gui.Icon(gui.ResolveIcon(Icons.CaretDown), Theme.Text(9), null, 0.7f);
+            gui.DrawText(T(localization, signingIn ? L("Signing in…") : L("Sign In")), centerInRect: false);
+            gui.Icon(gui.ResolveIcon(Icons.CaretDown), Theme.FontSizeTiny, null, 0.7f);
         }
 
         gui.Tooltip(gui.CurrentNode, profile?.Name ?? T(localization, L("MASS4 account")), maxWidth: 400);
@@ -95,7 +94,7 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
 
     void RenderAvatar(Gui gui, string name)
     {
-        var size = Theme.Scale(22);
+        var size = Theme.RowHeight;
         using var node = gui.Node(size, size, NodeId + "/avatar").Enter();
         if (avatar is { } image)
         {
@@ -106,7 +105,7 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
         var rect = gui.CurrentNode.Rect;
         gui.DrawCircleFilled(rect.Center, rect.W / 2, Theme.Hover);
         var initial = StringInfo.GetNextTextElement(name.Trim()).ToUpperInvariant();
-        gui.DrawText(initial.Length == 0 ? "?" : initial, Theme.Text(12), Theme.Ink);
+        gui.DrawText(initial.Length == 0 ? "?" : initial, color: Theme.Ink);
     }
 
     internal static SKImage? CreateAvatar(byte[]? bytes)
@@ -204,7 +203,7 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
         using (gui.Node(-1, RowHeight, NodeId + "/" + id).ExpandWidth().Padding(8, 0)
                    .AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(text, Theme.Text(12), color, centerInRect: false, clip: true);
+            gui.DrawText(text, color: color, centerInRect: false, clip: true);
             gui.Tooltip(gui.CurrentNode, text, maxWidth: 400);
         }
     }
@@ -214,7 +213,7 @@ sealed class AccountChrome(Mass4Account account) : IDisposable
         using (gui.Node(-1, RowHeight, NodeId + "/" + id).ExpandWidth().Padding(8, 0)
                    .AlignContentY(0.5f).Enter())
         {
-            gui.DrawText(text, Theme.Text(12), Theme.Ink, centerInRect: false);
+            gui.DrawText(text, color: Theme.Ink, centerInRect: false);
             return Activated(gui);
         }
     }

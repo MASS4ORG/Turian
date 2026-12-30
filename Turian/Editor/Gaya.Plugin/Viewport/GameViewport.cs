@@ -179,7 +179,7 @@ sealed partial class GameViewport : IDisposable
             ReleaseInput();
             renderFailed = true;
             failure = L("Game rendering failed — see the log.");
-            gui.DrawText(text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            gui.DrawText(text.T(failure), color: ThemeTokens.Current.Error, centerInRect: false);
         }
     }
 
@@ -226,7 +226,7 @@ sealed partial class GameViewport : IDisposable
         if (root is null || camera is null || camera is CameraComponent { Node: null })
         {
             ReleaseInput();
-            gui.DrawText(text.T("No camera in the scene."), ThemeTokens.Current.Text(12), ThemeTokens.Current.InkDim,
+            gui.DrawText(text.T("No camera in the scene."), color: ThemeTokens.Current.InkDim,
                 centerInRect: false);
             return;
         }
@@ -287,7 +287,7 @@ sealed partial class GameViewport : IDisposable
     {
         if (failure is not null)
         {
-            gui.DrawText(text.T(failure), ThemeTokens.Current.Text(12), ThemeTokens.Current.Error, centerInRect: false);
+            gui.DrawText(text.T(failure), color: ThemeTokens.Current.Error, centerInRect: false);
             return false;
         }
         if (!EnsureService((uint)viewFrame.RenderSize.X, (uint)viewFrame.RenderSize.Y))
