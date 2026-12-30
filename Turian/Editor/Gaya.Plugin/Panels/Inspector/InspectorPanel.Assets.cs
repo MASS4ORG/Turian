@@ -30,9 +30,16 @@ sealed partial class InspectorPanel
             }
 
             RenderAssetFields(gui, inspection);
-            if (!inspection.IsPayload)
+            // A conflicted payload is settled the way import settings are: Apply writes it, Revert reads the file.
+            var conflict = autoSave?.ConflictOf(inspection.AbsolutePath);
+            if (conflict is not null)
             {
-                RenderAssetActions(gui);
+                gui.DrawText(T(conflict), Theme.Text(12), Theme.Ink, centerInRect: false);
+            }
+
+            if (!inspection.IsPayload || conflict is not null)
+            {
+                RenderAssetActions(gui, assetDirty || conflict is not null);
             }
         }
         referenceDrawer.DrawPendingPicker(gui);
@@ -215,7 +222,14 @@ sealed partial class InspectorPanel
             var applied = true;
             foreach (var item in frameAssets)
             {
-                applied &= inspections.Apply(item);
+                if (autoSave.ConflictOf(item.AbsolutePath) is null)
+                {
+                    applied &= inspections.Apply(item);
+                }
+                else
+                {
+                    autoSave.Overwrite(item);
+                }
             }
 
             if (applied)
@@ -234,6 +248,11 @@ sealed partial class InspectorPanel
     void RevertAssetSelection()
     {
         undo.Flush();
+        foreach (var item in frameAssets.Where(item => autoSave.ConflictOf(item.AbsolutePath) is not null))
+        {
+            autoSave.Reload(item);
+        }
+
         var activePath = (frameTarget as AssetInspection)?.AbsolutePath;
         var refreshed = frameAssets.Select(item => inspections.Inspect(item.AbsolutePath))
             .OfType<AssetInspection>().ToArray();
@@ -254,19 +273,19 @@ sealed partial class InspectorPanel
     }
 
     /// <summary>Apply writes the edit and reimports; revert re-reads what is on disk.</summary>
-    void RenderAssetActions(Gui gui)
+    void RenderAssetActions(Gui gui, bool enabled)
     {
         using (gui.Node(-1, Theme.Scale(28f), "inspector/asset/actions").ExpandWidth()
                    .Direction(Axis.Horizontal).Padding(8, 4).Gap(6f).Enter())
         {
             using (gui.Node().Expand().Enter()) { }
 
-            if (TextButton(gui, T("Revert"), "inspector/asset/revert", assetDirty))
+            if (TextButton(gui, T("Revert"), "inspector/asset/revert", enabled))
             {
                 revertRequested = true;
             }
 
-            if (TextButton(gui, T("Apply"), "inspector/asset/apply", assetDirty))
+            if (TextButton(gui, T("Apply"), "inspector/asset/apply", enabled))
             {
                 applyRequested = true;
             }

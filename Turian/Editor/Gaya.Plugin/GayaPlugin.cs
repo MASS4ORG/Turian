@@ -372,6 +372,7 @@ public sealed partial class GayaPlugin : IPlugin
         services.GetRequiredService<AssetAutoSave>().Flush();
         services.GetRequiredService<SceneRecovery>().Tick();
         services.GetRequiredService<SceneTreeController>().RefreshImportedPrefabs();
+        services.GetRequiredService<SceneTreeController>().CheckSceneFiles();
         services.GetRequiredService<LivePluginBridge>().Sync();
         services.GetRequiredService<UserMenuBridge>().Sync();
         services.GetRequiredService<NewAssetMenuBridge>().Sync();

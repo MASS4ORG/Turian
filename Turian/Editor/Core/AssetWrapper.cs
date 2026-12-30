@@ -56,7 +56,7 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
     public bool IsReadOnly => openedReadOnly || contributed?.IsReadOnly == true;
 
     /// <inheritdoc />
-    public string? Conflict => contributed?.Conflict;
+    public string? Conflict => contributed is null ? owner?.ConflictOf(Asset) : contributed.Conflict;
 
     /// <summary>
     /// Gets the title shown in the tab, including the dirty marker.
@@ -143,7 +143,13 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
             return result;
         }
 
-        return owner?.WriteAsset(this) ?? DocumentSaveResult.Failed($"{Title} is not open in a workspace.");
+        if (Conflict is { } disagreement && !overwrite)
+        {
+            return DocumentSaveResult.Failed(disagreement);
+        }
+
+        return owner?.WriteAsset(this, overwrite)
+               ?? DocumentSaveResult.Failed($"{Title} is not open in a workspace.");
     }
 
     // A brick's failure, whatever it throws, leaves the document dirty instead of reaching the UI thread.

@@ -51,6 +51,10 @@ public sealed class VulkanFixture : IDisposable
     {
         if (Available)
         {
+            // The caches are static: what a test leaves there would be freed later on a device that is gone.
+            MaterialAsset.ClearCache();
+            ModelAsset.ClearCache();
+            TextureAsset.ClearCache();
             Vulkan.Device.Dispose();
         }
     }

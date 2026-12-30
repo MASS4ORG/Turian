@@ -93,6 +93,15 @@ public sealed partial class UndoService
         Changed?.Invoke();
     }
 
+    // An asset read again from disk: its steps would replay onto other values, and so would the watched state.
+    internal void Drop(Guid document)
+    {
+        history.Remove(document);
+        savedAt.Remove(document);
+        WatchSelection();
+        Changed?.Invoke();
+    }
+
     internal void ResetProject()
     {
         history.Clear();

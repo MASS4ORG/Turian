@@ -288,7 +288,8 @@ public sealed partial class AssetWorkspace : IDisposable
         ArgumentNullException.ThrowIfNull(document);
 
         var result = document.Save(overwrite);
-        if (result.Error is { } error && (document.Document is not null || document.IsReadOnly))
+        if (result.Error is { } error
+            && (document.Document is not null || document.IsReadOnly || document.Conflict is not null))
         {
             Report($"Could not save {document.Title}: {error}");
         }
@@ -316,6 +317,11 @@ public sealed partial class AssetWorkspace : IDisposable
         // A writer can report success and leave a document modified, so what is still dirty decides.
         return saved && !HasUnsavedChanges;
     }
+
+    internal string? ConflictOf(Asset? asset) => asset is null
+        ? null
+        : services?.GetService<SceneTreeController>()?.ConflictOf(asset.Id)
+          ?? services?.GetService<AssetAutoSave>()?.ConflictOf(SourcePathOf(asset));
 
     /// <summary>Drops a document's unsaved edits and reads its source again.</summary>
     /// <param name="document">The document to reload.</param>

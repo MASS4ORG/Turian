@@ -92,9 +92,19 @@ public sealed partial class AssetWorkspace
             ? null
             : Path.GetFullPath(Path.Combine(project, asset.RelativePath));
 
-    internal DocumentSaveResult WriteAsset(AssetWrapper document)
+    internal DocumentSaveResult WriteAsset(AssetWrapper document, bool overwrite)
     {
         var asset = document.Asset!;
+        if (overwrite)
+        {
+            services?.GetService<SceneTreeController>()?.AcceptSceneFile(asset.Id);
+            var autoSave = services?.GetService<AssetAutoSave>();
+            if (autoSave?.Conflicted(SourcePathOf(asset)) is { } edited)
+            {
+                autoSave.Overwrite(edited);
+            }
+        }
+
         assets.SaveAsset(asset);
         return asset.IsModified
             ? DocumentSaveResult.Failed($"{document.Title} could not be written.")
@@ -120,6 +130,22 @@ public sealed partial class AssetWorkspace
         if (document.Asset is not { } asset || !documents.Contains(document))
         {
             return;
+        }
+
+        // A scene is read in place, which keeps its tab, camera and selection.
+        if (services?.GetService<SceneTreeController>() is { } scenes && scenes.HasFile(asset.Id))
+        {
+            scenes.ReloadScene(asset.Id);
+            document.History.Clear();
+            assets.MarkClean(asset.Id);
+            document.RefreshFromAsset();
+            return;
+        }
+
+        var autoSave = services?.GetService<AssetAutoSave>();
+        if (autoSave?.Conflicted(SourcePathOf(asset)) is { } conflicted)
+        {
+            autoSave.Reload(conflicted);
         }
 
         var previous = Active;

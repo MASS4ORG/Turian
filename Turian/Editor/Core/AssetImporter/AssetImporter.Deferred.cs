@@ -97,5 +97,10 @@ public sealed partial class AssetImporter
         }
     }
 
-    void ImportDeferredAfterCompile() => _ = ImportDeferredAssets();
+    // Announced even with nothing deferred: listed assets and their previews still use the replaced types.
+    void ImportDeferredAfterCompile()
+    {
+        _ = ImportDeferredAssets();
+        NotifyAssetsChanged();
+    }
 }

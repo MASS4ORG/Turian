@@ -53,8 +53,7 @@ public class DataAssetAsset : Asset
                 return content = fresh;
             }
 
-            CopyFields(fresh, content);
-            content.NotifyChanged(string.Empty);
+            content.CopyFrom(fresh);
             return content;
         }
     }

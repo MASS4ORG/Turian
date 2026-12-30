@@ -89,6 +89,7 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
         // covers an edit to a node already on screen, such as a rename from the inspector.
         this.assets = assets;
         sceneTree.SceneLoaded += OnSceneLoaded;
+        sceneTree.SceneReloaded += OnSceneReloaded;
         assets.NodeUpdated += OnNodeUpdated;
     }
 
@@ -96,10 +97,36 @@ sealed partial class SceneTreePanel : IPanel, IDisposable
 
     void OnNodeUpdated(Node? _) => stale = true;
 
+    // A node read again keeps its row key, and with it whether the row is expanded.
+    void OnSceneReloaded(Guid assetId, Node oldRoot, Node newRoot)
+    {
+        var known = new Dictionary<Guid, RowIdentity>();
+        foreach (var node in Subtree(oldRoot))
+        {
+            if (identities.TryGetValue(node, out var identity)) { known.TryAdd(node.Id, identity); }
+        }
+
+        foreach (var node in Subtree(newRoot))
+        {
+            if (known.Remove(node.Id, out var identity)) { identities.AddOrUpdate(node, identity); }
+        }
+    }
+
+    static IEnumerable<Node> Subtree(Node root)
+    {
+        var pending = new Stack<Node>([root]);
+        while (pending.TryPop(out var node))
+        {
+            yield return node;
+            foreach (var child in node.Children) { pending.Push(child); }
+        }
+    }
+
     /// <summary>Stops following the controller and the asset manager once the tab this tree belongs to is gone.</summary>
     public void Dispose()
     {
         sceneTree.SceneLoaded -= OnSceneLoaded;
+        sceneTree.SceneReloaded -= OnSceneReloaded;
         assets.NodeUpdated -= OnNodeUpdated;
         adornments.Changed -= Invalidate;
     }

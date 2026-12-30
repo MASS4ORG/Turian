@@ -61,7 +61,8 @@ static class SceneDocumentPanels
                     tree,
                     inspector,
                     (SceneDocument)document,
-                    sp.GetRequiredService<PrefabStage>());
+                    sp.GetRequiredService<PrefabStage>(),
+                    sp.GetRequiredService<AssetWorkspace>());
             }) with
         {
             ViewMenuPath = ["Game Development", "Scene"],

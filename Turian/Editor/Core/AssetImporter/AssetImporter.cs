@@ -550,7 +550,8 @@ public sealed partial class AssetImporter : IDisposable
     {
         lock (syncRoot)
         {
-            if (disposed)
+            // A file written again since, such as a deleted scene being saved, is not deleted.
+            if (disposed || File.Exists(e.FullPath))
             {
                 return;
             }

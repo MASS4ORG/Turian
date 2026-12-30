@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Changed: new logos!
 - Fixed: failed export shows the build error
+- Fixed: scenes and prefabs changed outside Studio #421
 
 ## [5.20.0] - 2026-12-30
 

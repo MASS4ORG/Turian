@@ -63,6 +63,38 @@ public class DataAsset : IdObject
     public void NotifyChanged(string member) => Changed?.Invoke(this, member);
 
     /// <summary>
+    /// Takes over the values of another payload of the same type, so holders of this instance see them, and raises
+    /// <see cref="Changed"/>. Event subscribers and runtime state stay.
+    /// </summary>
+    /// <param name="source">The payload to read.</param>
+    public void CopyFrom(DataAsset source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (source.GetType() != GetType())
+        {
+            throw new ArgumentException($"A {source.GetType().Name} cannot be copied into a {GetType().Name}.",
+                nameof(source));
+        }
+
+        for (var type = GetType(); type is not null; type = type.BaseType)
+        {
+            foreach (var field in type.GetFields(
+                         BindingFlags.Instance | BindingFlags.Public
+                         | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                // Event subscribers belong to the live instance, not to the data.
+                if (!typeof(Delegate).IsAssignableFrom(field.FieldType)
+                    && !Attribute.IsDefined(field, typeof(NonSerializedAttribute)))
+                {
+                    field.SetValue(this, field.GetValue(source));
+                }
+            }
+        }
+
+        NotifyChanged(string.Empty);
+    }
+
+    /// <summary>
     /// Loads a data-asset payload from the specified absolute path.
     /// </summary>
     /// <param name="absolutePath">The absolute file path of the payload asset.</param>

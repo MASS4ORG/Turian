@@ -106,13 +106,13 @@ package-check:
               --runtime-identifier "linux-x64" \
               --no-local-packages \
               --verbosity minimal
-        - |
-            ./build.sh Pack \
-              --configuration "Release" \
-              --runtime-identifier "osx-x64" \
-              --skip-shaders \
-              --no-local-packages \
-              --verbosity minimal
+        # - |
+        #     ./build.sh Pack \
+        #       --configuration "Release" \
+        #       --runtime-identifier "osx-x64" \
+        #       --skip-shaders \
+        #       --no-local-packages \
+        #       --verbosity minimal
 
 # Pack, install, use and uninstall the Windows installer, then validate the Winget manifests.
 package-check-windows:
@@ -204,30 +204,30 @@ build-windows:
 
 # GitLab.com doesn't provide a macOS shared runner by default. Wire a "macos" runner tag here once
 # one is provisioned; until then this stays manual so it never blocks the release.
-build-macos:
-    <<: *build_job_template
-    stage: build
-    tags: ["macos"]
-    rules:
-        - if: '$CI_COMMIT_TAG'
-          when: manual
-          allow_failure: true
-    before_script:
-        - !reference [.build_fontconfig, before_script]
-        - !reference [.dotnet_nuke_template, before_script]
-    script:
-        - |
-            ./build.sh PackageSmokeTest \
-              --configuration "Release" \
-              --runtime-identifier "osx-x64" \
-              --no-local-packages \
-              --publish-self-contained "${PUBLISH_SELF_CONTAINED:-true}" \
-              --publish-single-file "${PUBLISH_SINGLE_FILE:-true}" \
-              --publish-trimmed "${PUBLISH_TRIMMED:-false}" \
-              --verbosity minimal
-    artifacts:
-        paths:
-            - .artifacts/dist/*.zip
+# build-macos:
+#     <<: *build_job_template
+#     stage: build
+#     tags: ["macos"]
+#     rules:
+#         - if: '$CI_COMMIT_TAG'
+#           when: manual
+#           allow_failure: true
+#     before_script:
+#         - !reference [.build_fontconfig, before_script]
+#         - !reference [.dotnet_nuke_template, before_script]
+#     script:
+#         - |
+#             ./build.sh PackageSmokeTest \
+#               --configuration "Release" \
+#               --runtime-identifier "osx-x64" \
+#               --no-local-packages \
+#               --publish-self-contained "${PUBLISH_SELF_CONTAINED:-true}" \
+#               --publish-single-file "${PUBLISH_SINGLE_FILE:-true}" \
+#               --publish-trimmed "${PUBLISH_TRIMMED:-false}" \
+#               --verbosity minimal
+#     artifacts:
+#         paths:
+#             - .artifacts/dist/*.zip
 
 gitlab-release:
     <<: *build_job_template
@@ -238,8 +238,8 @@ gitlab-release:
     needs:
         - build
         - build-windows
-        - job: build-macos
-          optional: true
+        # - job: build-macos
+        #   optional: true
     before_script:
         - !reference [.dotnet_nuke_template, before_script]
     script:

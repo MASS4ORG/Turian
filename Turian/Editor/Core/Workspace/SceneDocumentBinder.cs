@@ -23,6 +23,7 @@ public sealed class SceneDocumentBinder(
         assets.AssetOpened += sceneTree.OpenAsset;
         assets.AssetSaved += sceneTree.SaveAsset;
         assets.AssetClosed += OnAssetClosed;
+        sceneTree.SceneReloaded += OnSceneReloaded;
         attached = true;
     }
 
@@ -37,7 +38,26 @@ public sealed class SceneDocumentBinder(
         assets.AssetOpened -= sceneTree.OpenAsset;
         assets.AssetSaved -= sceneTree.SaveAsset;
         assets.AssetClosed -= OnAssetClosed;
+        sceneTree.SceneReloaded -= OnSceneReloaded;
         attached = false;
+    }
+
+    // The selection held the old hierarchy's nodes; the same ids stay selected where they still exist.
+    void OnSceneReloaded(Guid assetId, Node oldRoot, Node newRoot)
+    {
+        if (sceneTree.CurrentAsset?.Id != assetId)
+        {
+            return;
+        }
+
+        var active = inspector.SelectedNode?.Id;
+        var nodes = inspector.SelectedNodes
+            .Select(node => SceneTreeController.FindNodeById(newRoot, node.Id))
+            .OfType<Node>()
+            .ToList();
+        var selected = nodes.Find(node => node.Id == active) ?? nodes.FirstOrDefault();
+        assets.OpenNode(selected);
+        inspector.SelectMany(nodes, selected);
     }
 
     void OnAssetClosed(Asset asset)
