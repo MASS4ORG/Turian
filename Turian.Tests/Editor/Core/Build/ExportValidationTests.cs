@@ -22,6 +22,16 @@ public sealed class ExportValidationTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(root));
     }
 
+    /// <summary>A failed export names the build errors once each, without the generated project's path.</summary>
+    [Theory]
+    [InlineData("Restore complete\n", "Export failed.")]
+    [InlineData("0 error(s)\nwarning CS1: an error: no\n", "Export failed.")]
+    [InlineData("/p/project.csproj(152,5): error : Attributes is too old.\r\n/p/project.csproj(152,5): error : Attributes is too old. [/p/project.csproj]\n",
+        "Export failed: Attributes is too old.")]
+    [InlineData("/p/Game.cs(1,2): error CS1002: ; expected [/p/Game.csproj]\n", "Export failed: CS1002: ; expected")]
+    public void FailureNamesTheBuildErrors(string output, string expected) =>
+        Assert.Equal(expected, ExportUserCode.FailureMessage(output));
+
     /// <summary>Checking a desktop export succeeds without generating or restoring a project.</summary>
     [Fact]
     public void DesktopPreflightNeedsNoBuildInputs()

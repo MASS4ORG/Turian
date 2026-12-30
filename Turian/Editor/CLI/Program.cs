@@ -91,7 +91,8 @@ public static partial class Program
         {
             return 1;
         }
-        catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException
+        catch (Exception error) when (error is IOException or InvalidDataException or InvalidOperationException
+                                      or UnauthorizedAccessException
                                       or MASS4.Bricks.PackageException or ArgumentException)
         {
             // The short reason at Error; the stack trace only at Debug (ExportCliTests).

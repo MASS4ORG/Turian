@@ -7,7 +7,7 @@ namespace Turian.Editor.Core;
 /// platform, configuration and script symbols. The exported folder is named after the game. With a deployment, the
 /// finished build is then installed on a device and started.
 /// </summary>
-public sealed class ExportUserCode(
+public sealed partial class ExportUserCode(
     IAppSettings settings,
     ILogger logger,
     BuildConfiguration configuration = BuildConfiguration.Release,
@@ -109,7 +109,7 @@ public sealed class ExportUserCode(
         if (process.ExitCode != 0)
         {
             Logger.LogError("Export failed: {Output}\n{Error}", output, error);
-            throw new InvalidOperationException("Export failed.");
+            throw new InvalidOperationException(FailureMessage(output));
         }
 
         if (profile?.Profile is { NativeAot: true })
@@ -171,6 +171,20 @@ public sealed class ExportUserCode(
             .Select(static folder => $"{Path.GetFullPath(folder.From).Replace(",", ",,").Replace("=", "==")}={folder.To}"));
         return "-p:PathMap=" + Microsoft.Build.Evaluation.ProjectCollection.Escape(map).Replace(",", "%2C");
     }
+
+    /// <summary>The failure shown to the user: the first build errors, or the bare fact when the build named none.</summary>
+    /// <param name="output">What <c>dotnet publish</c> wrote.</param>
+    /// <returns>The message.</returns>
+    internal static string FailureMessage(string output)
+    {
+        // MSBuild writes "origin: error CODE: text [project]", and repeats each error in its summary.
+        var errors = output.Split('\n').Select(static line => BuildError().Match(line)).Where(static match => match.Success)
+            .Select(static match => match.Groups["code"].Value + match.Groups["text"].Value).Distinct().Take(3).ToList();
+        return errors.Count == 0 ? "Export failed." : "Export failed: " + string.Join(Environment.NewLine, errors);
+    }
+
+    [GeneratedRegex(@"(^|:)\s*error\s*((?<code>[A-Z]+\d+:)|:\s*)(?<text>.+?)(\s\[[^\]]*\])?\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex BuildError();
 
     /// <summary>A client build without a render brick opens no window: the game runs the headless player.</summary>
     internal static bool RunsHeadlessByAccident(string projectRoot, BuildProfile? profile) =>

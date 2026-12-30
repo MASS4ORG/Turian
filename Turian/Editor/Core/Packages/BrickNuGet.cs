@@ -81,4 +81,17 @@ public static class BrickNuGet
 
         return unified;
     }
+
+    /// <summary>Raises each package to the highest version requested for it; requests for other packages are ignored.</summary>
+    /// <param name="packages">The packages and their versions.</param>
+    /// <param name="requests">The versions other assemblies in the same game were built against.</param>
+    /// <returns>The same packages, none older than a request.</returns>
+    internal static IReadOnlyList<(string, string)> RaiseVersions(IReadOnlyList<(string, string)> packages,
+        IEnumerable<(string, string)> requests)
+    {
+        var requested = requests.ToLookup(static request => request.Item1, static request => request.Item2,
+            StringComparer.OrdinalIgnoreCase);
+        return [.. packages.Select(package =>
+            (package.Item1, requested[package.Item1].Append(package.Item2).MaxBy(ParseVersion)!))];
+    }
 }
