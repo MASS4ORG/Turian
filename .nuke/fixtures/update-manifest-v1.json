@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "channel": "stable",
+  "version": "5.19.0",
+  "releasedAt": "2026-12-29T12:00:00Z",
+  "minVersion": "5.18.0",
+  "releaseNotesUrl": "https://github.com/example/turian/releases/tag/v5.19.0",
+  "artifacts": {
+    "linux-x64": {
+      "url": "https://github.com/example/turian/releases/download/v5.19.0/Turian-5.19.0-linux-x64.zip",
+      "size": 3,
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "osx-x64": {
+      "url": "https://github.com/example/turian/releases/download/v5.19.0/Turian-5.19.0-osx-x64.zip",
+      "size": 3,
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "win-x64": {
+      "url": "https://github.com/example/turian/releases/download/v5.19.0/Turian-5.19.0-win-x64.zip",
+      "size": 3,
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    }
+  }
+}

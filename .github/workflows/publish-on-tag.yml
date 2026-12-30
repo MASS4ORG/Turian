@@ -118,6 +118,12 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-github-release
+      queue: max
+    env:
+      GAYA_UPDATE_PUBLIC_KEY: ${{ vars.GAYA_UPDATE_PUBLIC_KEY }}
+      MIN_VERSION: ${{ vars.GAYA_UPDATE_MIN_VERSION }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -134,22 +140,25 @@ jobs:
           path: .artifacts/dist
           merge-multiple: true
 
-      - name: Verify release assets
-        shell: bash
-        run: |
-          if ! find .artifacts/dist -maxdepth 1 -type f \( -name '*.zip' -o -name '*.deb' -o -name '*.exe' \) -print -quit | grep -q .; then
-            echo 'No release assets were produced.' >&2
-            exit 1
-          fi
+      - name: Build the release tools
+        run: dotnet build .nuke/Build.csproj --configuration Release --verbosity quiet
 
-      - name: Create GitHub release
-        shell: bash
+      - name: Sign the stable manifest
+        env:
+          GAYA_UPDATE_SIGNING_KEY: ${{ secrets.GAYA_UPDATE_SIGNING_KEY }}
         run: |
-          chmod +x ./build.sh
-          ./build.sh GitHubCreateRelease \
-            --github-repository "${{ github.repository }}" \
-            --github-token "${{ secrets.GITHUB_TOKEN }}" \
-            --verbosity minimal
+          args=(--github-repository "$GITHUB_REPOSITORY" --require-update-signature)
+          if [[ -n "$MIN_VERSION" ]]; then args+=(--min-version "$MIN_VERSION"); fi
+          dotnet .nuke/bin/Release/Build.dll PublishUpdateManifest "${args[@]}" --verbosity minimal
+
+      - name: Verify and publish the GitHub release
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          RELEASE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=(--github-repository "$GITHUB_REPOSITORY" --github-token "$RELEASE_TOKEN")
+          if (( RUN_ATTEMPT > 1 )); then args+=(--resume-update-release); fi
+          dotnet .nuke/bin/Release/Build.dll PublishUpdateRelease "${args[@]}" --verbosity minimal
 
 
   # Builds the Turian CLI container image with Podman and pushes it to GHCR. GitHub-hosted runners are full VMs, so no vfs/dind

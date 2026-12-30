@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: signed Gaya update feed and versioned installations #524 #525 #526 #527
+
 ## [5.21.0] - 2026-12-30
 
 - Changed: new logos!

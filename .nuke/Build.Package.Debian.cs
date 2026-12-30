@@ -35,34 +35,65 @@ sealed partial class Build
 
     void BuildCommonPackage(AbsolutePath packageRoot)
     {
-        var applicationDirectory = packageRoot / "usr" / "lib" / "turian";
+        var applicationDirectory = DebianInstallDirectory(packageRoot) / Version;
         applicationDirectory.CreateDirectory();
-        ProcessTasks.StartProcess("cp", $"-a \"{PublishDir / "lib"}\" \"{applicationDirectory / "lib"}\"")
+        ProcessTasks.StartProcess("cp", $"-a \"{PublishedApplicationDirectory}/.\" \"{applicationDirectory}\"")
             .AssertZeroExitCode();
         WriteDebianMetadata(packageRoot, "turian-common", "dotnet-runtime-11.0, libfontconfig1, libvulkan1",
             "Turian shared libraries", "Shared managed and native libraries used by Turian tools.");
+        WriteDebianInstallScripts(packageRoot);
         BuildDebianArchive(packageRoot, "turian-common");
     }
 
-    // The package installs the bootstrap launcher beside lib/, the layout CsProjectGenerator recognises as an
-    // installed distribution, and puts a wrapper on the PATH.
+    // The package adds a stable launcher and a wrapper on the PATH.
     void BuildApplicationPackage(AbsolutePath packageRoot, string packageName, string summary)
     {
-        var applicationDirectory = packageRoot / "usr" / "lib" / "turian";
+        var applicationDirectory = DebianInstallDirectory(packageRoot);
         applicationDirectory.CreateDirectory();
-        (PublishDir / packageName).Copy(applicationDirectory / packageName, ExistsPolicy.FileOverwrite);
+        (PublishedInstallDirectory / packageName).Copy(applicationDirectory / packageName, ExistsPolicy.FileOverwrite);
         var binaryDirectory = packageRoot / "usr" / "bin";
         binaryDirectory.CreateDirectory();
         var launcher = binaryDirectory / packageName;
         launcher.WriteAllText($"""
             #!/bin/sh
-            exec /usr/lib/turian/{packageName} "$@"
+            exec /usr/lib/turian/{InstallDirectoryName}/{packageName} "$@"
             """ + "\n");
         ProcessTasks.StartProcess("chmod", $"0755 \"{launcher}\" \"{applicationDirectory / packageName}\"")
             .AssertZeroExitCode();
         WriteDebianMetadata(packageRoot, packageName, $"turian-common (= {Version}), dotnet-sdk-11.0",
             summary, "Turian is a .NET game engine and editor built on Gaya.");
         BuildDebianArchive(packageRoot, packageName);
+    }
+
+    static AbsolutePath DebianInstallDirectory(AbsolutePath packageRoot) =>
+        packageRoot / "usr" / "lib" / "turian" / InstallDirectoryName;
+
+    void WriteDebianInstallScripts(AbsolutePath packageRoot)
+    {
+        var postinst = packageRoot / "DEBIAN" / "postinst";
+        File.WriteAllText(postinst, $$"""
+            #!/bin/sh
+            set -eu
+            [ "$1" = configure ] || exit 0
+            root="${DPKG_ROOT:-}/usr/lib/turian/{{InstallDirectoryName}}"
+            stage=$(mktemp -d "$root/.install.XXXXXX")
+            trap 'rm -rf "$stage"' EXIT
+            printf '%s\n' '{{InstallMarker("deb")}}' > "$stage/install.json"
+            printf '%s\n' '{{Version}}' > "$stage/current"
+            chmod 0644 "$stage/install.json" "$stage/current"
+            mv -fT "$stage/install.json" "$root/install.json"
+            mv -fT "$stage/current" "$root/current"
+            """ + "\n");
+        var postrm = packageRoot / "DEBIAN" / "postrm";
+        File.WriteAllText(postrm, $$"""
+            #!/bin/sh
+            set -eu
+            [ "$1" = remove ] || [ "$1" = purge ] || exit 0
+            root="${DPKG_ROOT:-}/usr/lib/turian/{{InstallDirectoryName}}"
+            rm -f "$root/current" "$root/install.json"
+            if [ -d "$root" ]; then rmdir --ignore-fail-on-non-empty "$root"; fi
+            """ + "\n");
+        ProcessTasks.StartProcess("chmod", $"0755 \"{postinst}\" \"{postrm}\"").AssertZeroExitCode();
     }
 
     void AddStudioDesktopEntry(AbsolutePath packageRoot)
@@ -105,6 +136,8 @@ sealed partial class Build
             .AssertZeroExitCode();
     }
 
-    AbsolutePath DebianArchive(string packageName) =>
-        ArtifactsDirectory / $"{packageName}_{Version}_{DebianArchitecture}.deb";
+    AbsolutePath DebianArchive(string packageName) => DebianArchive(packageName, DebianArchitecture);
+
+    AbsolutePath DebianArchive(string packageName, string architecture) =>
+        ArtifactsDirectory / $"{packageName}_{Version}_{architecture}.deb";
 }

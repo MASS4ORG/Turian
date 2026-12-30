@@ -4,13 +4,15 @@ This guide takes you from an empty folder to a standalone game.
 
 ## 1. Installation
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then Turian from the
+Install the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), then Turian from the
 [latest release](https://github.com/MASS4ORG/Turian/releases/latest):
 
 - **Windows**: run `Turian-<version>-win-x64-setup.exe`. It installs for the current user and adds
   `turian-studio` and `turian-cli` to your `PATH`.
 - **Debian / Ubuntu**: `sudo apt install ./turian-common_*.deb ./turian-cli_*.deb ./turian-studio_*.deb`.
-- **Other Linux**: extract `Turian-<version>-linux-x64.zip` and add the folder to your `PATH`.
+- **Other Linux**: extract `Turian-<version>-linux-x64.zip` and add the extracted `Gaya` folder to your `PATH`.
+
+See [Release packaging and the update feed](release.md) for the install layout.
 
 To work on the engine itself, follow [Building from source](Building-from-source.md).
 
