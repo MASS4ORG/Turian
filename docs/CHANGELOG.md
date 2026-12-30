@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Added: asset assignment to OAP packages in Build Profiles.
+- Added: Build Insights panel and asset dependency inspector.
+- Changed: exports encrypt their packages and embed a minimal catalog
+- Fixed: exported games no longer contain folders of the build machine.
+
 ## [5.19.0] - 2026-12-29
 
 - Added: MASS4 account sign-in

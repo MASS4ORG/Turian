@@ -26,7 +26,8 @@ public sealed class TextEditorPlugin : IPlugin
         context.DocumentKinds.Register(new DocumentKind(TextDocumentKind.KindId, TextDocumentKind.KindTitle));
         context.Panels.Register(PanelDescriptor.ForDocuments(TextEditorPanel.PanelId, "Editor",
             PanelPlacement.Center, [TextDocumentKind.KindId],
-            CreatePanel));
+            CreatePanel) with
+        { ViewMenuPath = ["Workspace", "Code"] });
 
         services.AddSingleton(static provider => new WorkspaceEditApplier(
             provider.GetRequiredService<OpenTextDocuments>(), provider.GetService<ILogger<WorkspaceEditApplier>>()));
@@ -103,11 +104,13 @@ public sealed class TextEditorPlugin : IPlugin
                 provider.GetService<ISourceOpener>(), Logger<ReferencesPanel>(provider)))
         {
             OpenByDefault = false,
+            ViewMenuPath = ["Workspace", "Code"],
         });
         context.Panels.Register(new PanelDescriptor(OutlinePanel.PanelId, "Outline", PanelPlacement.Right,
             static provider => new OutlinePanel(provider.GetRequiredService<OutlineModel>()))
         {
             OpenByDefault = false,
+            ViewMenuPath = ["Workspace", "Code"],
         });
         context.Panels.Register(new PanelDescriptor(ProblemsPanel.PanelId, "Problems", PanelPlacement.Bottom,
             static provider => new ProblemsPanel(provider.GetRequiredService<ProblemsModel>(),
@@ -118,6 +121,7 @@ public sealed class TextEditorPlugin : IPlugin
                 compiler: provider.GetRequiredService<BuildProblems>()))
         {
             OpenByDefault = false,
+            ViewMenuPath = ["Workspace", "Code"],
         });
         context.Chrome.Register(new ChromeDescriptor("gaya.text.problems", ChromeSlot.StatusBar,
             static provider => new ProblemsStatusItem(provider.GetRequiredService<ProblemsModel>(),

@@ -121,7 +121,7 @@ public partial class AnimatorComponent
         }
 
         return Assets is { } assets && assets.TryGetAsset(Animations.Id, out var record) && record is not null
-            ? record.SourceRelativePath
+            ? record.LogName
             : Animations.Id.ToString();
     }
 

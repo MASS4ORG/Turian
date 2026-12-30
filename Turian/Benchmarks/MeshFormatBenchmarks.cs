@@ -1,5 +1,7 @@
 using System.Numerics;
 
+namespace Turian.Benchmarks;
+
 /// <summary>Measures geometry decoding without file I/O or GPU upload.</summary>
 static class MeshFormatBenchmarks
 {

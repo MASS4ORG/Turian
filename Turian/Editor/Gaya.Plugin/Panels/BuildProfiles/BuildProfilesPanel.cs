@@ -5,16 +5,24 @@ namespace Gaya.Plugin.Turian;
 /// marked, and the selected profile's properties on the right, edited through the inspector's forms and saved as they
 /// change. Profiles are added, switched to and built from here.
 /// </summary>
-sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectionService inspections, AssetAutoSave autoSave,
-    UndoService undo, ReferenceDrawer references, BuildManager build, BackgroundTaskRunner tasks, UnsavedWork unsaved,
-    StudioLocalization? localization = null)
+sealed partial class BuildProfilesPanel
     : IPanel, IDisposable
 {
     const float listWidth = 220f;
     const float rowHeight = 34f;
     const string undoLabel = "Edit Build Profile";
 
-    readonly StudioLocalization text = localization ?? new StudioLocalization();
+    readonly SettingsService settings;
+    readonly AssetInspectionService inspections;
+    readonly AssetAutoSave autoSave;
+    readonly UndoService undo;
+    readonly BuildDeliverySession deliveries;
+    readonly ReferenceDrawer references;
+    readonly BuildManager build;
+    readonly BackgroundTaskRunner tasks;
+    readonly UnsavedWork unsaved;
+    readonly Action openAssetPackages;
+    readonly StudioLocalization text;
     readonly FormDrawers drawers = new(TurianForms.Drawers);
     readonly HashSet<string> collapsed = [];
     IDisposable? referenceRegistration;
@@ -28,6 +36,25 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
     Action? pending;
     bool addOpen;
     Vector2 addAt;
+
+    public BuildProfilesPanel(SettingsService settings, AssetInspectionService inspections,
+        AssetAutoSave autoSave, UndoService undo, BuildDeliverySession deliveries, ReferenceDrawer references,
+        BuildManager build, BackgroundTaskRunner tasks, UnsavedWork unsaved, Action openAssetPackages,
+        StudioLocalization? localization = null)
+    {
+        this.settings = settings;
+        this.inspections = inspections;
+        this.autoSave = autoSave;
+        this.undo = undo;
+        this.deliveries = deliveries;
+        this.references = references;
+        this.build = build;
+        this.tasks = tasks;
+        this.unsaved = unsaved;
+        this.openAssetPackages = openAssetPackages;
+        text = localization ?? new StudioLocalization();
+        deliveries.Changed += Reload;
+    }
 
     static ThemeTokens Theme => ThemeTokens.Current;
 
@@ -90,7 +117,13 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
     {
         autoSave.Flush(force: true);
         selected = id;
-        inspection = profiles.FirstOrDefault(p => p.Id == id) is { } listing
+        Reload();
+    }
+
+    // Another window may have saved the selected profile, so what the form edits is read again.
+    void Reload()
+    {
+        inspection = profiles.FirstOrDefault(p => p.Id == selected) is { } listing
             ? inspections.Inspect(listing.Profile.Path)
             : null;
         model = inspection?.Target is { } target
@@ -241,11 +274,21 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
                 undo.RecordInspections([inspection], undoLabel);
             }
 
+            if (inspection.Target is BuildProfile profile)
+            {
+                AssetPackages(gui, profile);
+            }
+
             for (var s = 0; s < model.Sections.Count; s++)
             {
                 var fields = model.Sections[s].BodyFields;
                 for (var f = 0; f < fields.Count; f++)
                 {
+                    if (fields[f].Name == nameof(BuildProfile.Delivery))
+                    {
+                        continue;
+                    }
+
                     if (fields[f].Name is nameof(BuildProfile.Platform) or nameof(BuildProfile.Target)
                         or nameof(BuildProfile.RuntimeIdentifier))
                     {
@@ -255,6 +298,30 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
 
                     gui.FormField(fields[f], $"buildProfiles/{selected}/section{s}/field{f}", FormContext);
                 }
+            }
+        }
+    }
+
+    // The packages are edited in their own window; here is only what the profile has and the way there.
+    void AssetPackages(Gui gui, BuildProfile profile)
+    {
+        var packages = profile.Delivery?.Packages ?? [];
+        using (gui.Node().ExpandWidth().Direction(Axis.Horizontal).Gap(8f).Padding(4f).AlignContentY(0.5f).Enter())
+        {
+            var count = text.T("{0, plural, one {# package} other {# packages}}", Math.Max(1, packages.Count));
+            var assigned = text.T("{0, plural, one {# assigned asset} other {# assigned assets}}",
+                packages.Sum(static package => package.Roots.Count));
+            gui.DrawText(text.T("Asset packages: {0}, {1}", count, assigned), Theme.Text(11f), Theme.InkDim,
+                centerInRect: false);
+            if (gui.Button(T("Asset Packages…"), id: "buildProfiles/assetPackages").Clicked)
+            {
+                var id = selected;
+                pending = () =>
+                {
+                    autoSave.Flush(force: true);
+                    deliveries.RequestedProfile = id;
+                    openAssetPackages();
+                };
             }
         }
     }
@@ -394,5 +461,9 @@ sealed partial class BuildProfilesPanel(SettingsService settings, AssetInspectio
     }
 
     /// <inheritdoc />
-    public void Dispose() => referenceRegistration?.Dispose();
+    public void Dispose()
+    {
+        deliveries.Changed -= Reload;
+        referenceRegistration?.Dispose();
+    }
 }

@@ -128,6 +128,11 @@ static partial class StudioCommands
         { DynamicLabel = Localized("Build Profiles…") });
         context.Shortcuts.Add(new KeyBinding("gaya.turian.buildProfiles", KeyboardKey.B,
             KeyModifiers.Ctrl | KeyModifiers.Shift));
+        Add(context, MenuIds.Project, "export", 3, new CommandDescriptor(
+                "gaya.turian.assetPackages", L("Run: Asset Packages…"),
+                static sp => sp.GetRequiredService<IShellHost>().ShowPanel(GayaPlugin.AssetPackagesPanelId),
+                HasProject)
+        { DynamicLabel = Localized("Asset Packages…") });
         Add(context, MenuIds.Project, "export", 1, new CommandDescriptor(
             "gaya.turian.buildAndRun", L("Run: Build and Run"),
             ToggleStandalone,

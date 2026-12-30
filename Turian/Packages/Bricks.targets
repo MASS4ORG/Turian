@@ -10,7 +10,7 @@
         </PropertyGroup>
         <ItemGroup>
             <BrickFile Include="$(BricksDirectory)**/*"
-                       Exclude="$(BricksDirectory)**/Source~/**;$(BricksDirectory)**/bin/**;$(BricksDirectory)**/obj/**;$(BricksDirectory)**/.gitignore;$(BricksDirectory)*.targets"/>
+                       Exclude="$(BricksDirectory)**/Source~/**;$(BricksDirectory)**/bin/**;$(BricksDirectory)**/obj/**;$(BricksDirectory)**/.gitignore;$(BricksDirectory)*.targets;$(BricksDirectory)org.mass4.turian.buildinsights.studio/**"/>
             <ResolvedFileToPublish Include="@(BrickFile)"
                                    RelativePath="packages/$([MSBuild]::MakeRelative('$(BricksDirectory)', '%(FullPath)'))"
                                    CopyToPublishDirectory="PreserveNewest"/>

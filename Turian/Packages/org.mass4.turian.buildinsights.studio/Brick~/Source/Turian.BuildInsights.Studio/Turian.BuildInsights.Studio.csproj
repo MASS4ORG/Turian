@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <Version>1.0.0</Version>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Sdk/Gaya.Sdk.csproj"/>
+        <ProjectReference Include="$(SolutionDir)/Turian/Editor/Core/Turian.Editor.Core.csproj"/>
+        <ProjectReference Include="$(GuinevereLocalPath)/Guinevere/Guinevere.csproj" Condition="'$(GuinevereLocalPath)' != ''"/>
+        <PackageReference Include="MASS4.Guinevere" Version="7.*" Condition="'$(GuinevereLocalPath)' == ''"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="Turian.Tests"/>
+    </ItemGroup>
+    <Target Name="StageStudioPrecast" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+        <Copy SourceFiles="$(TargetPath)" SkipUnchangedFiles="true"
+              DestinationFolder="$(MSBuildProjectDirectory)/../../Precast/lib"/>
+    </Target>
+</Project>

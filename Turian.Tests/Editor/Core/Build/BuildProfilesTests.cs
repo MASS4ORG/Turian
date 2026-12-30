@@ -108,6 +108,30 @@ public sealed class BuildProfilesTests : IDisposable
         File.WriteAllText(path + ".meta", "{}");
     }
 
+    /// <summary>The profile saves and restores authored delivery policy.</summary>
+    [Fact]
+    public void DeliverySurvivesProfileSaveAndLoad()
+    {
+        var root = Guid.NewGuid();
+        SaveProfile("delivery.dataasset", new BuildProfile
+        {
+            Delivery = new BuildDelivery
+            {
+                LegacyShipUntracked = false,
+                Packages = [new BuildPackageDefinition { Id = "game", Roots = [root] }],
+                Budgets = new BuildDeliveryBudgets { TotalBytes = 100, Categories = { ["audio"] = 30 } },
+                Rules = ["missing"],
+            },
+        });
+        var delivery = Assert.Single(BuildProfiles.Discover(Settings)).Profile.Delivery;
+        Assert.NotNull(delivery);
+        Assert.False(delivery.LegacyShipUntracked);
+        Assert.Equal(root, Assert.Single(Assert.Single(delivery.Packages).Roots));
+        Assert.Equal(100, delivery.Budgets.TotalBytes);
+        Assert.Equal(30, delivery.Budgets.Categories["audio"]);
+        Assert.Equal("missing", Assert.Single(delivery.Rules));
+    }
+
     /// <summary>A server leaves out the renderer and every brick depending on it; a client ships them all.</summary>
     [Fact]
     public void ServerBuildsLeaveOutClientOnlyBricksAndTheirDependents()

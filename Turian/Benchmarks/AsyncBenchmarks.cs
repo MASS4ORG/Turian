@@ -1,3 +1,5 @@
+namespace Turian.Benchmarks;
+
 /// <summary>Measures gameplay scheduler allocation and CPU cost independently of scene traversal.</summary>
 static class AsyncBenchmarks
 {

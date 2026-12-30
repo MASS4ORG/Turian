@@ -44,11 +44,13 @@ if (recoveredFile is not null)
 BuildManager.MsBuildLocatorRegisterDefaults();
 
 // Built-in plugins are compiled in; the rest come from the studio packages the user installed.
+var insightsAssembly = typeof(Turian.BuildInsights.Studio.BuildInsightsPlugin).Assembly;
 var studioBricks = TurianStudioBricks.Workspace();
 var studioPackages = PackagedPlugins.Load(studioBricks, Log.Logger);
 // Game bricks loaded for the studio are discoverable in a project only while that project enables them.
 BrickAssemblies.RecordGameBricks(studioPackages.Packages);
-var pluginAssemblies = new[] { typeof(GayaPlugin).Assembly }.Concat(studioPackages.Assemblies);
+var pluginAssemblies = new[] { typeof(GayaPlugin).Assembly, insightsAssembly }
+    .Concat(studioPackages.Assemblies.Where(assembly => assembly.GetName().Name != insightsAssembly.GetName().Name));
 var shell = new ShellHost();
 var dispatcher = new CommandDispatcher();
 var panelAccessor = new PanelAccessor();

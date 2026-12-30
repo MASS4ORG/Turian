@@ -95,20 +95,31 @@ static class BuildFinalizer
         var cacheCatalogPath = Path.Combine(context.Settings.ProjectAbsoluteDir, ".Cache", "assetCatalog.json");
         if (!File.Exists(cacheCatalogPath))
         {
+            if (context.Profile?.Delivery is not null)
+            {
+                throw new InvalidOperationException("Asset catalog is required for delivery packaging.");
+            }
             context.Logger.LogWarning("Asset catalog not found at {Path}. Skipping asset packaging", cacheCatalogPath);
             return;
         }
 
         var packBuilder = new OapArchiveBuilder(context.Logger);
+        var options = new OapPackOptions
+        {
+            Name = context.Settings.TitleToPathFriendly,
+            Version = "1.0.0",
+            Passphrase = ContentKey.PassphraseFor(context.Settings, context.Profile),
+            Target = BuildPlatforms.For(context.Profile).TextureTarget,
+            ProfileId = context.Profile?.Id.ToString("D") ?? string.Empty,
+            Delivery = context.Profile?.Delivery,
+            Platform = context.Profile?.Platform,
+        };
+        BuildAssetInventory.AddStartupRoots(options, context.Settings, context.Profile);
+
         var packResult = packBuilder.Build(
             context.Settings.ProjectAbsoluteDir,
             context.OutputDirectory,
-            new OapPackOptions
-            {
-                Name = context.Settings.TitleToPathFriendly,
-                Version = "1.0.0",
-                Target = BuildPlatforms.For(context.Profile).TextureTarget,
-            });
+            options);
 
         context.Logger.LogInformation(
             "Packaged {Count} assets → {PackPath}",

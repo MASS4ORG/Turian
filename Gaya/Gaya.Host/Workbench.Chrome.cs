@@ -63,11 +63,7 @@ public sealed partial class Workbench
     /// </summary>
     void BuildViewMenu(FlyoutBuilder builder)
     {
-        foreach (var descriptor in app.Panels.All.Where(d => d.AllowedIn(activeSlot.Kind)))
-        {
-            var panelId = descriptor.Id;
-            builder.CheckItem(T(descriptor.Title), () => Layout.Contains(panelId), _ => TogglePanel(panelId));
-        }
+        BuildPanelItems(builder, [.. app.Panels.All.Where(d => d.AllowedIn(activeSlot.Kind))], 0);
 
         builder.Separator();
         if (app.Commands.Find(ShellCommands.ToggleMaximizePanel) is { } maximize)
@@ -87,6 +83,28 @@ public sealed partial class Workbench
 
         builder.Separator();
         BuildItems(builder, [.. app.Menus.ItemsFor(MenuIds.View)], depth: 0);
+    }
+
+    void BuildPanelItems(FlyoutBuilder builder, IReadOnlyList<PanelDescriptor> panels, int depth)
+    {
+        var groups = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var descriptor in panels)
+        {
+            if (depth >= descriptor.ViewMenuPath.Count)
+            {
+                var panelId = descriptor.Id;
+                builder.CheckItem(T(descriptor.Title), () => Layout.Contains(panelId), _ => TogglePanel(panelId));
+                continue;
+            }
+
+            var group = descriptor.ViewMenuPath[depth];
+            if (groups.Add(group))
+            {
+                var members = panels.Where(panel => panel.ViewMenuPath.Count > depth &&
+                    string.Equals(panel.ViewMenuPath[depth], group, StringComparison.Ordinal)).ToArray();
+                builder.Submenu(T(group), sub => BuildPanelItems(sub, members, depth + 1));
+            }
+        }
     }
 
     /// <summary>

@@ -42,7 +42,8 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<FileDialogChrome>(),
                 fileIcons: sp.GetService<IFileIcons>(),
-                terminals: sp.GetService<ITerminals>())));
+                terminals: sp.GetService<ITerminals>()))
+        { ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             OutputPanelId, L("Output"), PanelPlacement.Bottom,
@@ -55,13 +56,14 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<StudioLocalization>(),
                 sp.GetRequiredService<OutputRevealService>(),
                 sp.GetRequiredService<FileDialogChrome>(),
-                sp.GetRequiredService<ISourceOpener>())));
+                sp.GetRequiredService<ISourceOpener>()))
+        { ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             TasksPanelId, L("Background Tasks"), PanelPlacement.Bottom,
             static sp => new BackgroundTasksPanel(
                 sp.GetRequiredService<BackgroundTaskManager>(), sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             ShortcutsPanelId, L("Shortcuts"), PanelPlacement.Center,
@@ -70,7 +72,7 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<ICommandCatalog>(),
                 sp.GetRequiredService<IPanelAccessor>(),
                 sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Game Development"] });
 
         context.Panels.Register(new PanelDescriptor(
             BuildProfilesPanelId, L("Build Profiles"), PanelPlacement.Center,
@@ -79,6 +81,7 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<AssetInspectionService>(),
                 sp.GetRequiredService<AssetAutoSave>(),
                 sp.GetRequiredService<UndoService>(),
+                sp.GetRequiredService<BuildDeliverySession>(),
                 new ReferenceDrawer(
                     sp.GetRequiredService<ReferencePicker>(),
                     sp.GetRequiredService<NodeInspectorController>(),
@@ -86,8 +89,24 @@ public sealed partial class GayaPlugin
                 sp.GetRequiredService<BuildManager>(),
                 sp.GetRequiredService<BackgroundTaskRunner>(),
                 sp.GetRequiredService<UnsavedWork>(),
+                () => sp.GetRequiredService<IShellHost>().ShowPanel(AssetPackagesPanelId),
                 sp.GetRequiredService<StudioLocalization>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
+
+        context.Panels.Register(new PanelDescriptor(
+            AssetPackagesPanelId, L("Asset Packages"), PanelPlacement.Center,
+            static sp => new AssetPackagesPanel(
+                sp.GetRequiredService<SettingsService>(),
+                sp.GetRequiredService<BuildDeliverySession>(),
+                sp.GetRequiredService<BuildManager>(),
+                sp.GetRequiredService<BackgroundTaskRunner>(),
+                sp.GetRequiredService<UnsavedWork>(),
+                sp.GetRequiredService<AssetRevealService>(),
+                id => sp.GetRequiredService<IShellHost>().ShowPanel(id),
+                sp.GetRequiredService<ILogger>(),
+                sp.GetRequiredService<StudioLocalization>(),
+                sp.GetService<IFileIcons>()))
+        { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
     }
 
     static void RegisterTestPanel(IPluginContext context) => context.Panels.Register(new PanelDescriptor(
@@ -96,5 +115,5 @@ public sealed partial class GayaPlugin
             sp.GetRequiredService<BackgroundTaskRunner>(), sp.GetRequiredService<PlayModeService>(),
             sp.GetRequiredService<BuildManager>(), sp.GetRequiredService<UnsavedWork>(),
             sp.GetRequiredService<ILogger>(), sp.GetRequiredService<StudioLocalization>()))
-    { OpenByDefault = false });
+    { OpenByDefault = false, ViewMenuPath = ["Game Development", "Build"] });
 }

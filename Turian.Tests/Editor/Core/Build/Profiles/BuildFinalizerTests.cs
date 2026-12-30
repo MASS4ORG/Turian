@@ -139,6 +139,23 @@ public sealed class BuildFinalizerTests : IDisposable
         Assert.Equal([2], reader.ReadAsset(reader.FindById(id)!.Value));
     }
 
+    /// <summary>A profile's packages open with the key compiled into its launcher, and each profile has its own.</summary>
+    [Fact]
+    public void ContentKeyFollowsTheProfile()
+    {
+        var settings = Context(project, "project.csproj").Settings;
+        var profile = new BuildProfile { Id = Guid.NewGuid() };
+
+        var passphrase = ContentKey.PassphraseFor(settings, profile)!;
+
+        Assert.Equal(passphrase, ContentKey.PassphraseFor(settings, profile.ForDevelopment()));
+        Assert.NotEqual(passphrase, ContentKey.PassphraseFor(settings, new BuildProfile { Id = Guid.NewGuid() }));
+        Assert.Null(ContentKey.PassphraseFor(settings, null));
+        var source = ContentKey.Source(passphrase);
+        Assert.Contains(string.Join(", ", OapCrypto.DeriveKey(passphrase)), source, StringComparison.Ordinal);
+        Assert.DoesNotContain(passphrase, source, StringComparison.Ordinal);
+    }
+
     /// <summary>The desktop platform reports its texture target, runtime identifiers, toolchain and executable extension.</summary>
     [Fact]
     public void DesktopPlatformDescribesItsTargets()

@@ -41,7 +41,8 @@ sealed class InspectorInstances(IPanelRegistry panels)
                 sp.GetRequiredService<LayerFilter>(),
                 sp.GetRequiredService<InspectorSourceCatalog>(),
                 sp.GetRequiredService<IDocumentService>(),
-                sp.GetRequiredService<StudioLocalization>(), sp.GetService<AssetTypeCatalog>())));
+                sp.GetRequiredService<StudioLocalization>(), sp.GetService<AssetTypeCatalog>()))
+        { ViewMenuPath = ["Game Development"] });
 
     }
 }

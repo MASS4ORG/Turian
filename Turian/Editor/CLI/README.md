@@ -12,11 +12,8 @@ Project bricks come from the nearest `Bricks/manifest.json` above the current di
 
 Each provider returns `CliCommand` registrations. An empty parent path adds a top-level command; `new CliCommand(command, "import")` adds a command under a shared `import` group. Multiple plugins may share groups. Built-in commands, existing commands and aliases cannot be replaced; an invalid provider's registrations are rejected together and logged without disabling other providers.
 
-Unity package conversion is supplied by the optional `org.mass4.turian.unity-import` brick. Install its compiled distribution into the studio to import into arbitrary destinations:
-
 ```sh
 turian-cli brick add org.mass4.turian.unity-import --studio
-turian-cli import unitypackage assets.unitypackage --project path/to/game
 ```
 
 The UI brick supplies the headless `ui` command. Select the project containing its compiled installation:

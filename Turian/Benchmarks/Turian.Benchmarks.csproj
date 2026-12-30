@@ -9,6 +9,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
+        <RootNamespace>Turian.Benchmarks</RootNamespace>
     </PropertyGroup>
 
     <!-- Internal libraries -->

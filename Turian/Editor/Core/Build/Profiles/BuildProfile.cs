@@ -56,6 +56,9 @@ public class BuildProfile : ProjectSettingsCollection
     /// </summary>
     public bool Development { get; set; }
 
+    /// <summary>Optional package selection, budgets and validation policy for this profile.</summary>
+    public BuildDelivery? Delivery { get; set; }
+
     // A platform picked in a form keeps the target and runtime only when it supports them.
     void AdoptPlatform()
     {

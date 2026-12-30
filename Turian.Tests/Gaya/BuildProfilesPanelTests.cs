@@ -6,11 +6,14 @@ public sealed class BuildProfilesPanelTests : IDisposable
 {
     readonly string root = Directory.CreateTempSubdirectory("turian-profile-panel-").FullName;
     readonly SettingsService settings = new();
+    readonly AssetDatabase database = new();
     readonly AssetImporter importer;
     readonly BuildManager build;
     readonly UndoService undo;
     readonly AssetAutoSave autoSave;
     readonly BuildProfilesPanel panel;
+    readonly BuildDeliverySession deliveries;
+    int opened;
     readonly AssetWorkspace documents;
     readonly BackgroundTaskManager tasks = new();
     readonly Gui gui;
@@ -27,7 +30,6 @@ public sealed class BuildProfilesPanelTests : IDisposable
         ProjectSettingsFiles.CreateProjectAsset(project, [], []);
         ProjectPackages.OptOutOfDefault(root, ProjectPackages.RenderBrick);
         build = new BuildManager(project, NullLogger.Instance);
-        var database = new AssetDatabase();
         importer = new AssetImporter(NullLogger.Instance, database, settings, build);
         importer.StopMonitoring();
         var loader = Substitute.For<IAssetLoader>();
@@ -42,9 +44,10 @@ public sealed class BuildProfilesPanelTests : IDisposable
             loader, NullLogger.Instance);
         autoSave = new AssetAutoSave(inspections, TimeSpan.FromHours(1));
         documents = new AssetWorkspace(assets, settings, [new FakeDocumentKind()]);
-        panel = new BuildProfilesPanel(settings, inspections, autoSave, undo,
+        deliveries = new BuildDeliverySession(settings, inspections, autoSave, undo);
+        panel = new BuildProfilesPanel(settings, inspections, autoSave, undo, deliveries,
             new ReferenceDrawer(new ReferencePicker(database, tree, loader), selection, new AssetRevealService()),
-            build, new BackgroundTaskRunner(tasks, NullLogger.Instance), new UnsavedWork(documents, autoSave));
+            build, new BackgroundTaskRunner(tasks, NullLogger.Instance), new UnsavedWork(documents, autoSave), () => opened++);
         input.MousePosition.Returns(new Vector2(-1));
         input.GetTypedCharacters().Returns(string.Empty);
         gui = new Gui { Input = input };
@@ -77,6 +80,80 @@ public sealed class BuildProfilesPanelTests : IDisposable
     }
 
     void AddClient() => AddTarget(0);
+
+    /// <summary>The profile only says what its packages hold and opens the packages window on itself.</summary>
+    [Fact]
+    public void AssetPackagesAreOpenedInTheirOwnWindow()
+    {
+        AddClient();
+        var id = Assert.Single(BuildProfiles.List(settings.Settings!)).Id;
+        Assert.DoesNotContain(Nodes(), static node => node.Id.StartsWith("buildProfiles/delivery", StringComparison.Ordinal));
+
+        Click(Nodes().Single(static node => node.Id == "buildProfiles/assetPackages"));
+
+        Assert.Equal(1, opened);
+        Assert.Equal(id, deliveries.RequestedProfile);
+    }
+
+    /// <summary>Delivery edits from another window and from here both survive, and undo restores the first.</summary>
+    [Fact]
+    public void KeepsDeliveryEditsOfAnotherWindow()
+    {
+        AddClient();
+        var id = Assert.Single(BuildProfiles.List(settings.Settings!)).Id;
+        var changes = 0;
+        deliveries.Changed += () => changes++;
+
+        Assert.True(deliveries.Edit(id, "New Package", static delivery => delivery.AddPackage("menus", "game")));
+        Frame();
+        var model = (FormModel)typeof(BuildProfilesPanel)
+            .GetField("model", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(panel)!;
+        var name = model.Sections.SelectMany((section, s) => section.BodyFields.Select((field, f) => (field, s, f)))
+            .Single(static entry => entry.field.Name == nameof(BuildProfile.Name));
+        EnterText($"buildProfiles/{id}/section{name.s}/field{name.f}/text", " edited");
+        autoSave.Flush(force: true);
+
+        var profile = Assert.Single(BuildProfiles.List(settings.Settings!)).Profile.Profile;
+        Assert.Contains("edited", profile.Name);
+        Assert.Equal(["game", "menus"], profile.Delivery!.Packages.Select(static package => package.Id));
+        Assert.Equal("game", deliveries.Read(id)!.DefaultPackage);
+        Assert.Equal(1, deliveries.Version);
+        Assert.Equal(1, changes);
+        Assert.Throws<ArgumentException>(() =>
+            deliveries.Edit(id, "New Package", static delivery => delivery.AddPackage("MENUS")));
+        Assert.False(deliveries.Edit(Guid.NewGuid(), "New Package", static delivery => delivery.AddPackage("a")));
+    }
+
+    /// <summary>One edit is one undo step, and undo and redo are saved and announced.</summary>
+    [Fact]
+    public void UndoesAndRedoesADeliveryEdit()
+    {
+        AddClient();
+        var id = Assert.Single(BuildProfiles.List(settings.Settings!)).Id;
+        Assert.True(deliveries.Edit(id, "New Package", static delivery => delivery.AddPackage("menus", "game")));
+        Assert.True(deliveries.Edit(id, "Set Default", static delivery => delivery.SetDefault("menus")));
+        Frame();
+        Frame();
+
+        undo.Undo();
+        Assert.Equal("game", deliveries.Read(id)!.DefaultPackage);
+        Frame();
+        undo.Undo();
+        Assert.Null(deliveries.Read(id));
+        Frame();
+        undo.Redo();
+        Assert.Equal(["game", "menus"], deliveries.Read(id)!.Packages.Select(static package => package.Id));
+        Assert.Equal(5, deliveries.Version);
+    }
+
+    void EnterText(string id, string value)
+    {
+        Click(Nodes().Single(node => node.Id == id));
+        input.GetTypedCharacters().Returns(value);
+        Frame();
+        input.GetTypedCharacters().Returns(string.Empty);
+        Frame();
+    }
 
     /// <summary>Device profiles expose a separate runnable action and both build buttons defer work until after rendering.</summary>
     [Theory]
@@ -323,6 +400,7 @@ public sealed class BuildProfilesPanelTests : IDisposable
     public void Dispose()
     {
         panel.Dispose();
+        deliveries.Dispose();
         documents.Dispose();
         undo.Dispose();
         importer.Dispose();

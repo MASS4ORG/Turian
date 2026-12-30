@@ -1,0 +1,15 @@
+{
+  "id": "org.mass4.turian.buildinsights.studio",
+  "version": "1.0.0",
+  "displayName": "Build Insights Studio",
+  "description": "Build report and asset dependency views for Turian Studio.",
+  "author": "MASS4",
+  "license": "MPL-2.0",
+  "scopes": ["studio"],
+  "editorOnly": true,
+  "livePlugin": false,
+  "engines": { "gaya": ">=0.0", "turian": ">=5.17.0" },
+  "categories": ["gaya:editor"],
+  "keywords": ["build", "assets", "report"],
+  "roles": { "source": "Brick~/Source", "precast": "Brick~/Precast" }
+}

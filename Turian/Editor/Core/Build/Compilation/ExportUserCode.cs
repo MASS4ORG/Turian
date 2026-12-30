@@ -1,3 +1,5 @@
+using MASS4.Bricks;
+
 namespace Turian.Editor.Core;
 
 /// <summary>
@@ -90,6 +92,8 @@ public sealed class ExportUserCode(
         {
             startInfo.ArgumentList.Add(argument);
         }
+        startInfo.ArgumentList.Add(PathMapArgument(Settings.ProjectAbsoluteDir,
+            ProjectPackages.ResolveOrEmpty(Settings.ProjectAbsoluteDir)));
 
         WithoutLocatorEnvironment(startInfo);
 
@@ -136,7 +140,36 @@ public sealed class ExportUserCode(
         var project = CsProjectGenerator.GenerateExecutable(Settings, Logger, ExecutableGenerationMode.Export,
             profile?.Profile);
         GeneratedProject.Save(project);
+        if (ContentKey.PassphraseFor(Settings, profile?.Profile) is { } passphrase)
+        {
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(project.FullPath)!, ContentKey.SourceFileName),
+                ContentKey.Source(passphrase));
+        }
+
         return project.FullPath;
+    }
+
+    /// <summary>
+    /// Replaces this machine's folders in what the compiler writes: every <c>[CallerFilePath]</c>, which UI code uses
+    /// for control identities, would otherwise put the full path of its source file inside the game.
+    /// </summary>
+    /// <param name="projectRoot">The project's folder.</param>
+    /// <param name="bricks">The project's bricks, which can be anywhere on the machine.</param>
+    /// <returns>The <c>dotnet publish</c> argument.</returns>
+    internal static string PathMapArgument(string projectRoot, IEnumerable<ResolvedPackage> bricks)
+    {
+        // The first folder that contains a file wins, so the most specific ones come first.
+        IEnumerable<(string From, string To)> folders =
+        [
+            .. bricks.Select(static brick => (brick.RootPath, "/_/Bricks/" + brick.Id)),
+            (projectRoot, "/_"),
+            (CsProjectGenerator.TurianDir(), "/_/Turian"),
+            (Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "/_/Home"),
+        ];
+        // The compiler splits the list at commas and equals signs, which it reads as text when doubled.
+        var map = string.Join(',', folders.Where(static folder => folder.From.Length > 0)
+            .Select(static folder => $"{Path.GetFullPath(folder.From).Replace(",", ",,").Replace("=", "==")}={folder.To}"));
+        return "-p:PathMap=" + Microsoft.Build.Evaluation.ProjectCollection.Escape(map).Replace(",", "%2C");
     }
 
     /// <summary>A client build without a render brick opens no window: the game runs the headless player.</summary>

@@ -1,5 +1,7 @@
 using System.Numerics;
 
+namespace Turian.Benchmarks;
+
 /// <summary>
 /// Typical gameplay-script queries over a busy scene, written two ways: the public query API with BCL LINQ, and
 /// hand-written loops over the allocation-free list query.

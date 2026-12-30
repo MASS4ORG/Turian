@@ -58,6 +58,7 @@ public static partial class Program
                 Passphrase = result.GetValue(keyOption),
                 Target = result.GetValue(targetOption)
             };
+            BuildAssetInventory.AddStartupRoots(options, settings);
 
             foreach (var required in result.GetValue(requiresOption) ?? [])
             {

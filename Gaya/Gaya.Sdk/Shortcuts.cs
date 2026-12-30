@@ -225,7 +225,7 @@ public sealed record KeyBinding(
     public bool IsContinuous { get; init; }
 
     /// <summary>
-    /// Whether the binding still fires while a text field has focus, the way Save does in Unity and Godot. The field
+    /// Whether the binding still fires while a text field has focus. The field
     /// commits its pending edit first. Other bindings stay out of text fields so typing never triggers a command.
     /// </summary>
     public bool WorksInTextInput { get; init; }

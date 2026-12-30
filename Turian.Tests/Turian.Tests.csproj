@@ -30,6 +30,7 @@
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/CLI/Turian.Editor.CLI.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Gaya/Gaya.Host/Gaya.Host.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/Gaya.Plugin/Gaya.Plugin.Turian.csproj"/>
+        <ProjectReference Include="$(SolutionDir)/Turian/Packages/org.mass4.turian.buildinsights.studio/Brick~/Source/Turian.BuildInsights.Studio/Turian.BuildInsights.Studio.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/Studio/Turian.Editor.Studio.csproj" ReferenceOutputAssembly="false"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Engine/Attributes/Turian.Engine.Attributes.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Engine/Core/Turian.Engine.Core.csproj"/>

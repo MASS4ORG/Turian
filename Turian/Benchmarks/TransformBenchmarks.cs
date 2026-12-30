@@ -1,3 +1,5 @@
+namespace Turian.Benchmarks;
+
 /// <summary>Measures transform propagation through the Node hierarchy: edit local transforms, read every world one.</summary>
 static class TransformBenchmarks
 {

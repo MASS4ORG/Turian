@@ -31,7 +31,10 @@ static class SceneDocumentPanels
                 sp.GetRequiredService<AssetDatabase>(),
                 sp.GetRequiredService<EditorCameraSettings>(),
                 sp.GetRequiredService<SceneTreeAdornmentCatalog>(),
-                document.Id, sp.GetRequiredService<AssetTypeCatalog>())));
+                document.Id, sp.GetRequiredService<AssetTypeCatalog>())) with
+        {
+            ViewMenuPath = ["Game Development", "Scene"],
+        });
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
             GayaPlugin.ViewportPanelId, L("Scene"), PanelPlacement.Center, Kinds,
@@ -59,7 +62,10 @@ static class SceneDocumentPanels
                     inspector,
                     (SceneDocument)document,
                     sp.GetRequiredService<PrefabStage>());
-            }));
+            }) with
+        {
+            ViewMenuPath = ["Game Development", "Scene"],
+        });
 
         context.Panels.Register(PanelDescriptor.ForDocuments(
             GayaPlugin.GamePanelId, L("Game"), PanelPlacement.Center, Kinds,
@@ -87,6 +93,9 @@ static class SceneDocumentPanels
                     sp.GetRequiredService<GameViewSettings>(),
                     sp.GetRequiredService<GameViewPresetCatalog>(),
                     sp.GetService<IEditorSettings>());
-            }));
+            }) with
+        {
+            ViewMenuPath = ["Game Development", "Scene"],
+        });
     }
 }

@@ -15,6 +15,24 @@ static class PanelCommands
         SceneTree(context);
         Assets(context);
         Viewport(context);
+        AssetPackages(context);
+    }
+
+    static void AssetPackages(IPluginContext context)
+    {
+        var panelId = GayaPlugin.AssetPackagesPanelId;
+
+        Add(context, panelId, KeyboardKey.Delete, new CommandDescriptor(
+            "gaya.turian.assetPackages.delete", L("Asset Packages: Remove Assignment"),
+            services => Panel<AssetPackagesPanel>(services, panelId)?.DeleteSelected(),
+            services => Panel<AssetPackagesPanel>(services, panelId)?.CanDelete ?? false)
+        { MenuLabel = L("Remove Assignment") });
+
+        Add(context, panelId, KeyboardKey.F2, new CommandDescriptor(
+            "gaya.turian.assetPackages.rename", L("Asset Packages: Rename Package"),
+            services => Panel<AssetPackagesPanel>(services, panelId)?.RenameSelected(),
+            services => Panel<AssetPackagesPanel>(services, panelId)?.CanRename ?? false)
+        { MenuLabel = L("Rename Package") });
     }
 
     static void SceneTree(IPluginContext context)

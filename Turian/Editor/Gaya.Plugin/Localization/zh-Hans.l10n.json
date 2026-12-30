@@ -21,6 +21,11 @@
             "state": "translated"
         },
         {
+            "key": "+ New Package",
+            "source": "+ New Package",
+            "translation": "+ 新建包"
+        },
+        {
             "key": "16:10",
             "source": "16:10",
             "translation": "16:10",
@@ -233,10 +238,25 @@
             "state": "unsupported"
         },
         {
+            "key": "Also ships {0, plural, one {# unused asset} other {# unused assets}}, listed below.",
+            "source": "Also ships {0, plural, one {# unused asset} other {# unused assets}}, listed below.",
+            "translation": "另外还包含{0, plural, other {# 个未使用资源}}，列在下方。"
+        },
+        {
+            "key": "Always Include",
+            "source": "Always Include",
+            "translation": "始终包含"
+        },
+        {
             "key": "Always a new window",
             "source": "Always a new window",
             "translation": "始终打开新窗口",
             "state": "translated"
+        },
+        {
+            "key": "Always included",
+            "source": "Always included",
+            "translation": "始终包含"
         },
         {
             "key": "Ambient occlusion",
@@ -352,6 +372,26 @@
             "state": "translated"
         },
         {
+            "key": "Asset Packages",
+            "source": "Asset Packages",
+            "translation": "资源包"
+        },
+        {
+            "key": "Asset Packages: Remove Assignment",
+            "source": "Asset Packages: Remove Assignment",
+            "translation": "资源包: 取消分配"
+        },
+        {
+            "key": "Asset Packages: Rename Package",
+            "source": "Asset Packages: Rename Package",
+            "translation": "资源包: 重命名包"
+        },
+        {
+            "key": "Asset Packages…",
+            "source": "Asset Packages…",
+            "translation": "资源包…"
+        },
+        {
             "key": "Asset catalog not found at {Path}. Skipping asset packaging",
             "source": "Asset catalog not found at {Path}. Skipping asset packaging",
             "translation": "在 {Path} 未找到资源目录。跳过资源打包",
@@ -404,6 +444,11 @@
             "source": "Asset monitoring requested before project settings were loaded",
             "translation": "项目设置尚未加载，已请求监视资源",
             "state": "translated"
+        },
+        {
+            "key": "Asset packages: {0}, {1}",
+            "source": "Asset packages: {0}, {1}",
+            "translation": "资源包：{0}，{1}"
         },
         {
             "key": "Asset scan finished: {ChangedCount} changed or unindexed assets from {FolderPath}",
@@ -508,6 +553,11 @@
             "state": "translated"
         },
         {
+            "key": "Assigned",
+            "source": "Assigned",
+            "translation": "已分配"
+        },
+        {
             "key": "Author",
             "source": "Author",
             "translation": null,
@@ -532,6 +582,11 @@
             "source": "Automatic",
             "translation": "自动",
             "state": "translated"
+        },
+        {
+            "key": "Automatic (remove assignment)",
+            "source": "Automatic (remove assignment)",
+            "translation": "自动（取消分配）"
         },
         {
             "key": "Automatic ({0})",
@@ -1126,6 +1181,11 @@
             "state": "unsupported"
         },
         {
+            "key": "Comma separated",
+            "source": "Comma separated",
+            "translation": "以逗号分隔"
+        },
+        {
             "key": "Command Palette",
             "source": "Command Palette",
             "translation": "命令面板",
@@ -1649,6 +1709,16 @@
             "state": "translated"
         },
         {
+            "key": "Default package",
+            "source": "Default package",
+            "translation": "默认包"
+        },
+        {
+            "key": "Default · {0, plural, one {# asset} other {# assets}}",
+            "source": "Default · {0, plural, one {# asset} other {# assets}}",
+            "translation": "默认 · {0, plural, other {# 个资源}}"
+        },
+        {
             "key": "Definition",
             "source": "Definition",
             "translation": null,
@@ -1666,6 +1736,11 @@
             "source": "Delete Node",
             "translation": "删除节点",
             "state": "translated"
+        },
+        {
+            "key": "Delete Package",
+            "source": "Delete Package",
+            "translation": "删除包"
         },
         {
             "key": "Dependencies",
@@ -1852,6 +1927,16 @@
             "source": "Downloads",
             "translation": "下载",
             "state": "translated"
+        },
+        {
+            "key": "Drag a folder onto the package to add one.",
+            "source": "Drag a folder onto the package to add one.",
+            "translation": "将文件夹拖到包上即可添加。"
+        },
+        {
+            "key": "Drag assets or folders from the Assets panel onto a package.",
+            "source": "Drag assets or folders from the Assets panel onto a package.",
+            "translation": "将资源或文件夹从 Assets 面板拖到包上。"
         },
         {
             "key": "Dropped: {0}",
@@ -2046,6 +2131,11 @@
             "state": "translated"
         },
         {
+            "key": "Enter a size in MiB, or leave it empty for no limit.",
+            "source": "Enter a size in MiB, or leave it empty for no limit.",
+            "translation": "请输入以 MiB 为单位的大小，留空表示无限制。"
+        },
+        {
             "key": "Entitlement",
             "source": "Entitlement",
             "translation": null,
@@ -2059,6 +2149,26 @@
             "state": "translated"
         },
         {
+            "key": "Every asset with this label goes to {0}.oap.",
+            "source": "Every asset with this label goes to {0}.oap.",
+            "translation": "带此标签的所有资源都进入 {0}.oap。"
+        },
+        {
+            "key": "Everything an asset needs comes with it.",
+            "source": "Everything an asset needs comes with it.",
+            "translation": "资源所需的一切都会随它一起打包。"
+        },
+        {
+            "key": "Everything in this folder goes to {0}.oap, including assets added later.",
+            "source": "Everything in this folder goes to {0}.oap, including assets added later.",
+            "translation": "此文件夹中的所有内容（包括以后添加的资源）都进入 {0}.oap。"
+        },
+        {
+            "key": "Fail the build",
+            "source": "Fail the build",
+            "translation": "使构建失败"
+        },
+        {
             "key": "File: Close Document",
             "source": "File: Close Document",
             "translation": "文件: 关闭文档",
@@ -2069,6 +2179,16 @@
             "source": "File: Go to File…",
             "translation": "文件: 转到文件…",
             "state": "translated"
+        },
+        {
+            "key": "Folder rule",
+            "source": "Folder rule",
+            "translation": "文件夹规则"
+        },
+        {
+            "key": "Folder rules",
+            "source": "Folder rules",
+            "translation": "文件夹规则"
         },
         {
             "key": "Foot",
@@ -2109,6 +2229,21 @@
             "translation": "臀部"
         },
         {
+            "key": "Include again",
+            "source": "Include again",
+            "translation": "重新包含"
+        },
+        {
+            "key": "Include it again",
+            "source": "Include it again",
+            "translation": "重新包含"
+        },
+        {
+            "key": "Include them again",
+            "source": "Include them again",
+            "translation": "全部重新包含"
+        },
+        {
             "key": "Index finger",
             "source": "Index finger",
             "translation": "食指"
@@ -2117,6 +2252,26 @@
             "key": "Irradiance",
             "source": "Irradiance",
             "translation": "辐照度"
+        },
+        {
+            "key": "Label rule",
+            "source": "Label rule",
+            "translation": "标签规则"
+        },
+        {
+            "key": "Leave Out of Build",
+            "source": "Leave Out of Build",
+            "translation": "从构建中排除"
+        },
+        {
+            "key": "Leave out",
+            "source": "Leave out",
+            "translation": "排除"
+        },
+        {
+            "key": "Leave them all out",
+            "source": "Leave them all out",
+            "translation": "全部排除"
         },
         {
             "key": "Left arm",
@@ -2132,6 +2287,26 @@
             "key": "Left leg",
             "source": "Left leg",
             "translation": "左腿"
+        },
+        {
+            "key": "Left out",
+            "source": "Left out",
+            "translation": "已排除"
+        },
+        {
+            "key": "Left out by you",
+            "source": "Left out by you",
+            "translation": "由你排除"
+        },
+        {
+            "key": "Left out of the build",
+            "source": "Left out of the build",
+            "translation": "已从构建中排除"
+        },
+        {
+            "key": "Left out of the build ({0})",
+            "source": "Left out of the build ({0})",
+            "translation": "已从构建中排除 ({0})"
         },
         {
             "key": "Listing the files of {Folder} failed",
@@ -2160,9 +2335,34 @@
             "translation": "中指"
         },
         {
+            "key": "Move to",
+            "source": "Move to",
+            "translation": "移动到"
+        },
+        {
             "key": "Neck",
             "source": "Neck",
             "translation": "颈部"
+        },
+        {
+            "key": "Needed by the build!",
+            "source": "Needed by the build!",
+            "translation": "构建需要它！"
+        },
+        {
+            "key": "New Package",
+            "source": "New Package",
+            "translation": "新建包"
+        },
+        {
+            "key": "New Package from Selection",
+            "source": "New Package from Selection",
+            "translation": "用所选内容新建包"
+        },
+        {
+            "key": "No limit",
+            "source": "No limit",
+            "translation": "无限制"
         },
         {
             "key": "Normals",
@@ -2175,10 +2375,60 @@
             "translation": "不是人形：缺少必需的身体部位。"
         },
         {
+            "key": "Not something a package can hold: {0}. Scripts are compiled into the game instead.",
+            "source": "Not something a package can hold: {0}. Scripts are compiled into the game instead.",
+            "translation": "无法放入包中：{0}。脚本会编译进游戏。"
+        },
+        {
+            "key": "Not used",
+            "source": "Not used",
+            "translation": "未使用"
+        },
+        {
+            "key": "Not used by anything",
+            "source": "Not used by anything",
+            "translation": "未被任何内容使用"
+        },
+        {
+            "key": "Not used by anything ({0})",
+            "source": "Not used by anything ({0})",
+            "translation": "未被任何内容使用 ({0})"
+        },
+        {
+            "key": "Nothing refers to unused assets. Keep them if your game loads them by name, else leave them out.",
+            "source": "Nothing refers to unused assets. Keep them if your game loads them by name, else leave them out.",
+            "translation": "没有任何内容引用未使用的资源。如果游戏按名称加载它们请保留，否则排除。"
+        },
+        {
+            "key": "Nothing uses it, and unused assets are left out.",
+            "source": "Nothing uses it, and unused assets are left out.",
+            "translation": "没有任何内容使用它，且未使用的资源会被排除。"
+        },
+        {
             "key": "Opening {Path} failed",
             "source": "Opening {Path} failed",
             "translation": "打开 {Path} 失败",
             "state": "translated"
+        },
+        {
+            "key": "Packages belong to a build profile. Add one first.",
+            "source": "Packages belong to a build profile. Add one first.",
+            "translation": "包属于构建配置。请先添加一个。"
+        },
+        {
+            "key": "Pulled in automatically",
+            "source": "Pulled in automatically",
+            "translation": "自动带入"
+        },
+        {
+            "key": "Pulled in automatically ({0})",
+            "source": "Pulled in automatically ({0})",
+            "translation": "自动带入 ({0})"
+        },
+        {
+            "key": "Reading assets…",
+            "source": "Reading assets…",
+            "translation": "正在读取资源…"
         },
         {
             "key": "Reference Pose",
@@ -2189,6 +2439,26 @@
             "key": "Reflections",
             "source": "Reflections",
             "translation": "反射"
+        },
+        {
+            "key": "Remove Assignment",
+            "source": "Remove Assignment",
+            "translation": "取消分配"
+        },
+        {
+            "key": "Remove Rule",
+            "source": "Remove Rule",
+            "translation": "删除规则"
+        },
+        {
+            "key": "Remove from package",
+            "source": "Remove from package",
+            "translation": "从包中移除"
+        },
+        {
+            "key": "Rename Package",
+            "source": "Rename Package",
+            "translation": "重命名包"
         },
         {
             "key": "Right arm",
@@ -2211,9 +2481,24 @@
             "translation": "无名指"
         },
         {
+            "key": "Run: Asset Packages…",
+            "source": "Run: Asset Packages…",
+            "translation": "运行: 资源包…"
+        },
+        {
+            "key": "Search assets…",
+            "source": "Search assets…",
+            "translation": "搜索资源…"
+        },
+        {
             "key": "Select one imported model with a skeleton to map its bones.",
             "source": "Select one imported model with a skeleton to map its bones.",
             "translation": "请选择一个带骨架的已导入模型来映射骨骼。"
+        },
+        {
+            "key": "Set as Default Package",
+            "source": "Set as Default Package",
+            "translation": "设为默认包"
         },
         {
             "key": "Shadow cascades",
@@ -2221,14 +2506,49 @@
             "translation": "阴影级联"
         },
         {
+            "key": "Ship them in {0}.oap",
+            "source": "Ship them in {0}.oap",
+            "translation": "打包进 {0}.oap"
+        },
+        {
+            "key": "Ships in {0}.oap",
+            "source": "Ships in {0}.oap",
+            "translation": "打包进 {0}.oap"
+        },
+        {
             "key": "Shoulder",
             "source": "Shoulder",
             "translation": "肩"
         },
         {
+            "key": "Show in Assets",
+            "source": "Show in Assets",
+            "translation": "在 Assets 中显示"
+        },
+        {
+            "key": "Size budget (MiB)",
+            "source": "Size budget (MiB)",
+            "translation": "大小预算 (MiB)"
+        },
+        {
+            "key": "Sizes marked ~ are estimates until the profile is built.",
+            "source": "Sizes marked ~ are estimates until the profile is built.",
+            "translation": "带 ~ 的大小在构建该配置前为估算值。"
+        },
+        {
+            "key": "Something here needs these assets, so they come with it. Assign one elsewhere to move it.",
+            "source": "Something here needs these assets, so they come with it. Assign one elsewhere to move it.",
+            "translation": "这里的内容需要这些资源，因此一并打包。分配到别处即可移动。"
+        },
+        {
             "key": "Spine",
             "source": "Spine",
             "translation": "脊柱"
+        },
+        {
+            "key": "Startup",
+            "source": "Startup",
+            "translation": "启动"
         },
         {
             "key": "Text size",
@@ -4960,6 +5280,12 @@
             "state": "translated"
         },
         {
+            "key": "Revert And Update",
+            "source": "Revert And Update",
+            "translation": "还原为全局并更新",
+            "state": "translated"
+        },
+        {
             "key": "Revert To Global",
             "source": "Revert To Global",
             "translation": "还原为全局",
@@ -6047,6 +6373,11 @@
             "state": "translated"
         },
         {
+            "key": "The assets could not be read: {0}",
+            "source": "The assets could not be read: {0}",
+            "translation": "无法读取资源：{0}"
+        },
+        {
             "key": "The baked import of {Source} does not match its source, settings or importer; importing it",
             "source": "The baked import of {Source} does not match its source, settings or importer; importing it",
             "translation": "{Source} 的烘焙导入结果与源文件、设置或导入器不匹配；正在重新导入",
@@ -6083,6 +6414,31 @@
             "state": "translated"
         },
         {
+            "key": "The build fails: a package lists {0}, which cannot be packaged.",
+            "source": "The build fails: a package lists {0}, which cannot be packaged.",
+            "translation": "构建失败：某个包列出了无法打包的 {0}。"
+        },
+        {
+            "key": "The build fails: {0} is left out, but a package still asks for it.",
+            "source": "The build fails: {0} is left out, but a package still asks for it.",
+            "translation": "构建失败：{0} 已排除，但仍有包要求它。"
+        },
+        {
+            "key": "The build fails: {0} is left out, but {1} needs it.",
+            "source": "The build fails: {0} is left out, but {1} needs it.",
+            "translation": "构建失败：{0} 已排除，但 {1} 需要它。"
+        },
+        {
+            "key": "The build fails: {0} needs {1}, which cannot be packaged.",
+            "source": "The build fails: {0} needs {1}, which cannot be packaged.",
+            "translation": "构建失败：{0} 需要无法打包的 {1}。"
+        },
+        {
+            "key": "The build profile could not be saved.",
+            "source": "The build profile could not be saved.",
+            "translation": "无法保存构建配置。"
+        },
+        {
             "key": "The built-in CJK font pack could not be loaded: {Problem}",
             "source": "The built-in CJK font pack could not be loaded: {Problem}",
             "translation": "无法加载内置中日韩字体包：{Problem}",
@@ -6099,6 +6455,11 @@
             "source": "The change was taken back: the document is read-only",
             "translation": "已撤销更改：文档为只读",
             "state": "translated"
+        },
+        {
+            "key": "The default package takes startup assets, settings and everything not assigned elsewhere.",
+            "source": "The default package takes startup assets, settings and everything not assigned elsewhere.",
+            "translation": "默认包接收启动资源、设置以及所有未分配到别处的内容。"
         },
         {
             "key": "The editor Studio opens scripts and the project in.",
@@ -6141,6 +6502,11 @@
             "source": "The open project",
             "translation": "已打开的项目",
             "state": "translated"
+        },
+        {
+            "key": "The packages cannot be planned: {0}",
+            "source": "The packages cannot be planned: {0}",
+            "translation": "无法规划包：{0}"
         },
         {
             "key": "The project asset {Path} could not be read",
@@ -6412,6 +6778,11 @@
             "state": "translated"
         },
         {
+            "key": "Unassigned assets go to the default package, {0}.oap.",
+            "source": "Unassigned assets go to the default package, {0}.oap.",
+            "translation": "未分配的资源进入默认包 {0}.oap。"
+        },
+        {
             "key": "Unconsumed gameplay wait {Kind} on {Component} on {Node}: {CreationStack}",
             "source": "Unconsumed gameplay wait {Kind} on {Component} on {Node}: {CreationStack}",
             "translation": "节点 {Node} 上的组件 {Component} 有未处理的游戏逻辑等待 {Kind}：{CreationStack}",
@@ -6579,6 +6950,21 @@
             "state": "translated"
         },
         {
+            "key": "Used by",
+            "source": "Used by",
+            "translation": "被使用于"
+        },
+        {
+            "key": "Used by a script",
+            "source": "Used by a script",
+            "translation": "被脚本使用"
+        },
+        {
+            "key": "Used by {0}",
+            "source": "Used by {0}",
+            "translation": "被 {0} 使用"
+        },
+        {
             "key": "User menu: could not read the attributes on {Method}",
             "source": "User menu: could not read the attributes on {Method}",
             "translation": "用户菜单：无法读取方法 {Method} 的特性",
@@ -6691,6 +7077,11 @@
             "source": "User-code type manifest not found at {Path}. User-defined types will not be polymorphically serializable",
             "translation": "在 {Path} 未找到用户代码类型清单。用户定义类型将无法进行多态序列化",
             "state": "translated"
+        },
+        {
+            "key": "Uses",
+            "source": "Uses",
+            "translation": "使用了"
         },
         {
             "key": "Uses Id",
@@ -6853,6 +7244,11 @@
             "state": "translated"
         },
         {
+            "key": "Warn",
+            "source": "Warn",
+            "translation": "警告"
+        },
+        {
             "key": "Warning",
             "source": "Warning",
             "translation": "警告",
@@ -6863,6 +7259,26 @@
             "source": "Warnings",
             "translation": "警告",
             "state": "translated"
+        },
+        {
+            "key": "When over budget",
+            "source": "When over budget",
+            "translation": "超出预算时"
+        },
+        {
+            "key": "Why",
+            "source": "Why",
+            "translation": "原因"
+        },
+        {
+            "key": "Why it is not in the build",
+            "source": "Why it is not in the build",
+            "translation": "为什么不在构建中"
+        },
+        {
+            "key": "Why it ships",
+            "source": "Why it ships",
+            "translation": "为什么会打包"
         },
         {
             "key": "Width",
@@ -6940,6 +7356,11 @@
             "state": "translated"
         },
         {
+            "key": "You left it out.",
+            "source": "You left it out.",
+            "translation": "你已将其排除。"
+        },
+        {
             "key": "Z Axis Color",
             "source": "Z Axis Color",
             "translation": "Z 轴颜色",
@@ -6988,6 +7409,26 @@
             "state": "translated"
         },
         {
+            "key": "a package",
+            "source": "a package",
+            "translation": "某个包"
+        },
+        {
+            "key": "a script refers to it",
+            "source": "a script refers to it",
+            "translation": "脚本引用了它"
+        },
+        {
+            "key": "always included",
+            "source": "always included",
+            "translation": "始终包含"
+        },
+        {
+            "key": "and {0} more",
+            "source": "and {0} more",
+            "translation": "另外 {0} 项"
+        },
+        {
             "key": "csproj generation returned an empty path",
             "source": "csproj generation returned an empty path",
             "translation": "csproj 生成返回了空路径",
@@ -7006,6 +7447,21 @@
             "state": "translated"
         },
         {
+            "key": "its folder is a rule of the package",
+            "source": "its folder is a rule of the package",
+            "translation": "其文件夹是该包的规则"
+        },
+        {
+            "key": "its label is a rule of the package",
+            "source": "its label is a rule of the package",
+            "translation": "其标签是该包的规则"
+        },
+        {
+            "key": "loaded at startup",
+            "source": "loaded at startup",
+            "translation": "启动时加载"
+        },
+        {
             "key": "newest",
             "source": "newest",
             "translation": "最新",
@@ -7018,6 +7474,21 @@
             "state": "translated"
         },
         {
+            "key": "nothing uses it, but unused assets are included",
+            "source": "nothing uses it, but unused assets are included",
+            "translation": "没有任何内容使用它，但未使用的资源会被包含"
+        },
+        {
+            "key": "something in the package needs it",
+            "source": "something in the package needs it",
+            "translation": "包中的内容需要它"
+        },
+        {
+            "key": "you assigned it",
+            "source": "you assigned it",
+            "translation": "由你分配"
+        },
+        {
             "key": "{0, plural, one {# Asset} other {# Assets}}",
             "source": "{0, plural, one {# Asset} other {# Assets}}",
             "translation": "{0, plural, other {# 个资源}}",
@@ -7028,6 +7499,21 @@
             "source": "{0, plural, one {# Object} other {# Objects}}",
             "translation": "{0, plural, other {# 个对象}}",
             "state": "translated"
+        },
+        {
+            "key": "{0, plural, one {# asset} other {# assets}}",
+            "source": "{0, plural, one {# asset} other {# assets}}",
+            "translation": "{0, plural, other {# 个资源}}"
+        },
+        {
+            "key": "{0, plural, one {# asset} other {# assets}} · {1}",
+            "source": "{0, plural, one {# asset} other {# assets}} · {1}",
+            "translation": "{0, plural, other {# 个资源}} · {1}"
+        },
+        {
+            "key": "{0, plural, one {# assigned asset} other {# assigned assets}}",
+            "source": "{0, plural, one {# assigned asset} other {# assigned assets}}",
+            "translation": "{0, plural, other {# 个已分配资源}}"
         },
         {
             "key": "{0, plural, one {# change waiting} other {# changes waiting}}",
@@ -7054,6 +7540,11 @@
             "state": "translated"
         },
         {
+            "key": "{0, plural, one {# package} other {# packages}}",
+            "source": "{0, plural, one {# package} other {# packages}}",
+            "translation": "{0, plural, other {# 个包}}"
+        },
+        {
             "key": "{0, plural, one {# test} other {# tests}}; {1} failed",
             "source": "{0, plural, one {# test} other {# tests}}; {1} failed",
             "translation": "{0, plural, other {# 项测试}}；{1} 项失败",
@@ -7070,6 +7561,11 @@
             "source": "{0, plural, one {Remove # Old Download} other {Remove # Old Downloads}}",
             "translation": "{0, plural, other {移除 # 个旧下载}}",
             "state": "translated"
+        },
+        {
+            "key": "{0, plural, one {a deleted asset} other {# deleted assets}}",
+            "source": "{0, plural, one {a deleted asset} other {# deleted assets}}",
+            "translation": "{0, plural, other {# 个已删除资源}}"
         },
         {
             "key": "{0} (missing)",
@@ -7134,6 +7630,16 @@
             "source": "{0} already exists and is not empty.",
             "translation": "{0} 已存在且不为空。",
             "state": "translated"
+        },
+        {
+            "key": "{0} and {1} more",
+            "source": "{0} and {1} more",
+            "translation": "{0} 以及另外 {1} 项"
+        },
+        {
+            "key": "{0} assets selected · {1}",
+            "source": "{0} assets selected · {1}",
+            "translation": "已选择 {0} 个资源 · {1}"
         },
         {
             "key": "{0} could not be opened.",

@@ -29,7 +29,7 @@ public sealed class GitPlugin : IPlugin
             static sp => new SourceControlPanel(sp.GetRequiredService<GitModel>(), sp.GetService<ISourceOpener>(),
                 sp.GetService<IShellHost>(), sp.GetRequiredService<ILogger>(), sp.GetService<IShellLocalization>(),
                 sp.GetService<IDiffOpener>(), sp.GetRequiredService<IEditorSettings>()))
-        { OpenByDefault = false });
+        { OpenByDefault = false, ViewMenuPath = ["Workspace"] });
         var commands = context.Commands;
         commands.Register(new CommandDescriptor(GitCommands.ShowChanges, L("Git: Show Source Control"),
             static sp => Show(sp, GitTab.Changes)));

@@ -280,10 +280,10 @@ public sealed class GameRuntime : IDisposable
         }
     }
 
-    // A built game ships its runtime catalog in Content/; a game run from its project reads the editor's cache.
+    // A built game's packages in Content/ carry its catalog; a game run from its project reads the editor's cache.
     static void LoadCatalog(AssetDatabase assets, IContentDirectory content, string projectDirectory)
     {
-        if (content.Exists(AssetDatabase.RuntimeCatalogPath))
+        if (AssetDatabase.HasRuntimeCatalog(content))
         {
             assets.LoadRuntimeCatalog(content);
         }

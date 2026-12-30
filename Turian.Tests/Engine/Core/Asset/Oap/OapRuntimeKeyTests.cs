@@ -1,6 +1,7 @@
 namespace Turian.Tests;
 
 /// <summary>The process-wide key that runtime OAP mounts decrypt with.</summary>
+[Collection(SerialTests.Name)]
 public sealed class OapRuntimeKeyTests
 {
     /// <summary>A host override replaces the environment key, rejects a wrong length, and null disables decryption.</summary>
