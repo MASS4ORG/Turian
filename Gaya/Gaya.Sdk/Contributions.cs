@@ -336,8 +336,9 @@ public interface IUiBlocker
 /// <param name="Fraction">Current phase completion, or null for work with no known item count.</param>
 /// <param name="Counter">Processed and total item counts.</param>
 /// <param name="Elapsed">Time the operation has been running.</param>
+/// <param name="Cancel">Asks the operation to stop, or null when it cannot; the overlay shows a button for it.</param>
 public sealed record UiBlockerProgress(string Title, string Detail = "", float? Fraction = null,
-    string Counter = "", TimeSpan Elapsed = default);
+    string Counter = "", TimeSpan Elapsed = default, Action? Cancel = null);
 
 /// <summary>A chrome contribution.</summary>
 /// <param name="Id">Stable unique id.</param>

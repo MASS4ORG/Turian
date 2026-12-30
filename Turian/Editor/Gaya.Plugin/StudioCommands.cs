@@ -404,15 +404,16 @@ static partial class StudioCommands
         }
 
         var build = services.GetRequiredService<BuildManager>();
-        RunExport(services.GetRequiredService<BackgroundTaskRunner>(), () => build.ExportAsync());
+        RunExport(services.GetRequiredService<BackgroundTaskRunner>(), (token, step) => build.ExportAsync(cancellationToken: token, step: step));
     }
 
     /// <summary>
-    /// Runs an export as a blocking background task that the status bar shows. The caller saves the project first.
+    /// Runs an export as a blocking background task that the overlay and the tasks panel can cancel. The caller saves the project first.
     /// </summary>
     /// <param name="runner">The studio's background task runner.</param>
-    /// <param name="export">Starts the export.</param>
-    public static void RunExport(BackgroundTaskRunner runner, Func<Task<BuildTaskStatus>> export)
+    /// <param name="export">Starts the export, which stops with the token and names each step it starts.</param>
+    public static void RunExport(BackgroundTaskRunner runner,
+        Func<CancellationToken, Action<string>, Task<BuildTaskStatus>> export)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(export);
@@ -424,12 +425,14 @@ static partial class StudioCommands
                 Kind = BackgroundTaskKind.Package,
                 Locks = EditorLocks.Project,
                 BlocksUi = true,
+                Cancellable = true,
                 Policy = DuplicatePolicy.Drop,
             },
-            async (progress, _) =>
+            async (progress, cancellation) =>
             {
                 progress.Report(0, L("Packaging the project"));
-                var status = await export().ConfigureAwait(false);
+                var status = await export(cancellation, step => progress.Report(0, step)).ConfigureAwait(false);
+                cancellation.ThrowIfCancellationRequested();
                 if (status.State != BuildTaskState.Succeeded)
                 {
                     throw new InvalidOperationException(status.Message);

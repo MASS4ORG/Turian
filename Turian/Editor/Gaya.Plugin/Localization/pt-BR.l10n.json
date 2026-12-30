@@ -719,6 +719,11 @@
             "translation": "Compilando o runtime de execução: {Project}"
         },
         {
+            "key": "Building the game",
+            "source": "Building the game",
+            "translation": "Compilando o jogo"
+        },
+        {
             "key": "Building the standalone runtime",
             "source": "Building the standalone runtime",
             "translation": "Compilando o runtime autônomo"
@@ -777,6 +782,11 @@
             "source": "Cancelled",
             "translation": "Cancelada",
             "note": "Status of a background task."
+        },
+        {
+            "key": "Cancelling…",
+            "source": "Cancelling…",
+            "translation": "Cancelando…"
         },
         {
             "key": "Cannot copy the scene for Play",
@@ -1984,6 +1994,11 @@
             "translation": "Indicador"
         },
         {
+            "key": "Installing on the device",
+            "source": "Installing on the device",
+            "translation": "Instalando no dispositivo"
+        },
+        {
             "key": "Irradiance",
             "source": "Irradiance",
             "translation": "Irradiância"
@@ -2147,6 +2162,11 @@
             "key": "Packages belong to a build profile. Add one first.",
             "source": "Packages belong to a build profile. Add one first.",
             "translation": "Os pacotes pertencem a um perfil de build. Adicione um primeiro."
+        },
+        {
+            "key": "Packing the assets",
+            "source": "Packing the assets",
+            "translation": "Empacotando os assets"
         },
         {
             "key": "Pulled in automatically",

@@ -107,6 +107,13 @@ sealed partial class BuildProfilesPanel
 
         listedFrom = stamp;
         profiles = BuildProfiles.List(project);
+        foreach (var lost in ProjectAsset.Load(project.AssetsAbsoluteDir)?.BuildProfiles
+                     .Where(r => !r.IsEmpty && profiles.All(p => p.Id != r.AssetId)) ?? [])
+        {
+            Log.Logger.LogWarning("Build profile {Id} is not listed: {Project} registers it, but no profile in Assets has that id",
+                lost.AssetId, ProjectAsset.FileName);
+        }
+
         if (profiles.All(p => p.Id != selected))
         {
             Select((profiles.FirstOrDefault(static p => p.IsActive) ?? profiles.FirstOrDefault())?.Id ?? Guid.Empty);
@@ -441,7 +448,7 @@ sealed partial class BuildProfilesPanel
             return;
         }
 
-        StudioCommands.RunExport(tasks, () => build.ExportAsync(profile.Profile, install));
+        StudioCommands.RunExport(tasks, (token, step) => build.ExportAsync(profile.Profile, install, token, step));
     }
 
     string T(string source) => text.T(source);

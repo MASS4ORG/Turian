@@ -113,6 +113,7 @@ static class BuildFinalizer
             ProfileId = context.Profile?.Id.ToString("D") ?? string.Empty,
             Delivery = context.Profile?.Delivery,
             Platform = context.Profile?.Platform,
+            Cancellation = context.Cancellation,
         };
         BuildAssetInventory.AddStartupRoots(options, context.Settings, context.Profile);
 

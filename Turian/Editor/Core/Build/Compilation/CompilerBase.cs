@@ -23,19 +23,21 @@ public abstract class CompilerBase(IAppSettings settings, ILogger logger)
     /// Validates settings, ensures MSBuildLocator is registered, generates the .csproj,
     /// and restores NuGet packages only when the generated project inputs changed.
     /// </summary>
-    protected async Task<string> SetupAsync(Func<string> generateCsProjFile)
+    protected async Task<string> SetupAsync(Func<string> generateCsProjFile,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(generateCsProjFile);
 
-        var csprojFilePaths = await SetupAsync(() => [generateCsProjFile()]).ConfigureAwait(false);
+        var csprojFilePaths = await SetupAsync(() => [generateCsProjFile()], cancellationToken).ConfigureAwait(false);
         return csprojFilePaths[^1];
     }
 
     /// <summary>
-    /// Like <see cref="SetupAsync(Func{string})"/> for several generated projects, each restored when its own
+    /// Like <see cref="SetupAsync(Func{string}, CancellationToken)"/> for several generated projects, each restored when its own
     /// inputs changed.
     /// </summary>
-    protected async Task<IReadOnlyList<string>> SetupAsync(Func<IReadOnlyList<string>> generateCsProjFiles)
+    protected async Task<IReadOnlyList<string>> SetupAsync(Func<IReadOnlyList<string>> generateCsProjFiles,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(generateCsProjFiles);
 
@@ -68,11 +70,11 @@ public abstract class CompilerBase(IAppSettings settings, ILogger logger)
             {
                 if (ShouldRestorePackages(csprojFilePath))
                 {
-                    await RestorePackages(csprojFilePath).ConfigureAwait(false);
+                    await RestorePackages(csprojFilePath, cancellationToken).ConfigureAwait(false);
                     UpdateRestoreStamp(csprojFilePath);
                 }
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not OperationCanceledException)
             {
                 Logger.LogError(e, "Package restore failed");
                 throw;
@@ -108,7 +110,7 @@ public abstract class CompilerBase(IAppSettings settings, ILogger logger)
     }
 
     /// <summary>Restores NuGet packages for the given project.</summary>
-    public async Task RestorePackages(string csprojFilePath)
+    public async Task RestorePackages(string csprojFilePath, CancellationToken cancellationToken = default)
     {
         Logger.LogDebug("Restoring packages: {Path}", csprojFilePath);
 
@@ -124,23 +126,41 @@ public abstract class CompilerBase(IAppSettings settings, ILogger logger)
         startInfo.ArgumentList.Add(Path.GetFullPath(csprojFilePath));
         WithoutLocatorEnvironment(startInfo);
 
-        using var process = new Process();
-        process.StartInfo = startInfo;
-        process.Start();
-
-        var stdoutTask = process.StandardOutput.ReadToEndAsync();
-        var stderrTask = process.StandardError.ReadToEndAsync();
-
-        await process.WaitForExitAsync().ConfigureAwait(false);
-
-        var stdout = await stdoutTask.ConfigureAwait(false);
-        var stderr = await stderrTask.ConfigureAwait(false);
-
-        if (process.ExitCode != 0)
+        var (exitCode, stdout, stderr) = await RunAsync(startInfo, cancellationToken).ConfigureAwait(false);
+        if (exitCode != 0)
         {
             Logger.LogError("Package restore failed.\nSTDOUT:\n{Out}\nSTDERR:\n{Err}", stdout, stderr);
             throw new InvalidOperationException("Package restore failed.");
         }
+    }
+
+    /// <summary>
+    /// Runs a process and returns what it wrote. Cancelling stops it and every process it started before returning.
+    /// </summary>
+    /// <param name="startInfo">The process, with both outputs redirected.</param>
+    /// <param name="cancellationToken">Stops the process.</param>
+    /// <returns>The exit code and both outputs.</returns>
+    internal static async Task<(int ExitCode, string Output, string Error)> RunAsync(ProcessStartInfo startInfo,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var process = new Process();
+        process.StartInfo = startInfo;
+        process.Start();
+        var output = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var error = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+
+        return (process.ExitCode, await output.ConfigureAwait(false), await error.ConfigureAwait(false));
     }
 
     /// <summary>

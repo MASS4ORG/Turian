@@ -160,6 +160,7 @@ public sealed partial class BackgroundTaskManager
                 Key = key,
                 Locks = spec.Locks,
                 BlocksUi = spec.BlocksUi,
+                Cancellable = spec.Cancellable,
                 DependsOn = [.. spec.DependsOn],
                 Status = spec.DependsOn.Count > 0
                     ? BackgroundTaskStatus.Blocked

@@ -11,6 +11,7 @@ public sealed partial class BackgroundTaskManager
         public required string Key { get; init; }
         public EditorLocks Locks { get; init; }
         public bool BlocksUi { get; init; }
+        public bool Cancellable { get; init; }
         public float Weight { get; init; } = 1;
         public IReadOnlyList<long> DependsOn { get; init; } = [];
         public BackgroundTaskStatus Status { get; set; }
@@ -42,6 +43,7 @@ public sealed partial class BackgroundTaskManager
             RerunRequested = RerunRequested,
             Locks = Locks,
             BlocksUi = BlocksUi,
+            Cancellable = Cancellable,
             DependsOn = DependsOn,
             StartedAt = StartedAt,
             FinishedAt = FinishedAt,

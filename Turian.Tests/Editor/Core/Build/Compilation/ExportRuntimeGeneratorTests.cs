@@ -44,7 +44,8 @@ public sealed class ExportRuntimeGeneratorTests
             settings.TitleToPathFriendly.Returns("NativeFixture");
 
             await ExportRuntimeGenerator.GenerateAsync(project, settings,
-                new BuildProfile { Target = BuildTarget.Server, NativeAot = true }, NullLogger.Instance);
+                new BuildProfile { Target = BuildTarget.Server, NativeAot = true }, NullLogger.Instance,
+                TestContext.Current.CancellationToken);
 
             var generated = await File.ReadAllTextAsync(Path.Combine(root, "GeneratedExportRuntime.cs"),
                 TestContext.Current.CancellationToken);

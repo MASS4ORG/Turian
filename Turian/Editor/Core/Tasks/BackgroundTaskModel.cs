@@ -113,6 +113,9 @@ public sealed record BackgroundTaskSpec
 
     /// <summary>Whether this task displays a modal overlay and blocks editor input while active.</summary>
     public bool BlocksUi { get; init; }
+
+    /// <summary>Whether the work stops soon after a cancel request, so the overlay offers one.</summary>
+    public bool Cancellable { get; init; }
 }
 
 /// <summary>
@@ -175,6 +178,9 @@ public sealed record BackgroundTask
 
     /// <summary>Whether this task blocks editor input while active.</summary>
     public bool BlocksUi { get; init; }
+
+    /// <summary>Whether the work stops soon after a cancel request.</summary>
+    public bool Cancellable { get; init; }
 
     /// <summary>Ids that must land before this task may run.</summary>
     public IReadOnlyList<long> DependsOn { get; init; } = [];

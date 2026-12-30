@@ -55,6 +55,9 @@ public sealed class OapPackOptions
 
     /// <summary>Gets or sets the platform identifier used by delivery rules.</summary>
     public string? Platform { get; set; }
+
+    /// <summary>Gets or sets what stops the packing between two assets.</summary>
+    public CancellationToken Cancellation { get; set; }
 }
 
 /// <summary>
@@ -265,6 +268,7 @@ public sealed partial class OapArchiveBuilder(ILogger logger)
     bool TryAdd(OapWriter writer, AssetRecord record, string projectRoot, OapPackOptions options,
         OapEncryption encryption, Guid[] deps, Dictionary<Guid, string> digests, bool shipping)
     {
+        options.Cancellation.ThrowIfCancellationRequested();
         var payloadPath = ResolvePayloadPath(record, projectRoot, options.Target);
         if (string.IsNullOrWhiteSpace(payloadPath) || !File.Exists(payloadPath))
         {

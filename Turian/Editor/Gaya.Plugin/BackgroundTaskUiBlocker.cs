@@ -24,12 +24,18 @@ sealed class BackgroundTaskUiBlocker(BackgroundTaskManager tasks, StudioLocaliza
 
             var phase = ActivePhase(snapshot, root);
             return new UiBlockerProgress(TaskText.Label(text, root), Detail(root, phase), Fraction(phase), Counter(phase),
-                root.Elapsed(DateTimeOffset.UtcNow));
+                root.Elapsed(DateTimeOffset.UtcNow),
+                root is { Cancellable: true, CancelRequested: false } ? () => tasks.RequestCancel(root.Id) : null);
         }
     }
 
     string Detail(BackgroundTask root, BackgroundTask phase)
     {
+        if (root.CancelRequested)
+        {
+            return text.T("Cancelling…");
+        }
+
         if (phase.Id == root.Id)
         {
             return text.T(phase.Note);

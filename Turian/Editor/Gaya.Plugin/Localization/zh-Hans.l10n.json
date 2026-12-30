@@ -817,6 +817,12 @@
             "state": "translated"
         },
         {
+            "key": "Building the game",
+            "source": "Building the game",
+            "translation": "正在构建游戏",
+            "state": "translated"
+        },
+        {
             "key": "Building the standalone runtime",
             "source": "Building the standalone runtime",
             "translation": "正在构建独立运行时",
@@ -881,6 +887,12 @@
             "key": "Cancelled",
             "source": "Cancelled",
             "translation": "已取消",
+            "state": "translated"
+        },
+        {
+            "key": "Cancelling…",
+            "source": "Cancelling…",
+            "translation": "正在取消…",
             "state": "translated"
         },
         {
@@ -2249,6 +2261,12 @@
             "translation": "食指"
         },
         {
+            "key": "Installing on the device",
+            "source": "Installing on the device",
+            "translation": "正在安装到设备",
+            "state": "translated"
+        },
+        {
             "key": "Irradiance",
             "source": "Irradiance",
             "translation": "辐照度"
@@ -2414,6 +2432,12 @@
             "key": "Packages belong to a build profile. Add one first.",
             "source": "Packages belong to a build profile. Add one first.",
             "translation": "包属于构建配置。请先添加一个。"
+        },
+        {
+            "key": "Packing the assets",
+            "source": "Packing the assets",
+            "translation": "正在打包资源",
+            "state": "translated"
         },
         {
             "key": "Pulled in automatically",

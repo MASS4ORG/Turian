@@ -1,0 +1,47 @@
+namespace Turian.Tests;
+
+/// <summary>An asset created while Studio watches the project keeps the id its creator gave it.</summary>
+public sealed class CreatedAssetIdTests : IDisposable
+{
+    readonly string project = Directory.CreateTempSubdirectory("turian-created-id-").FullName;
+
+    /// <summary>Creates a project without the renderer brick, whose packages a scan would restore.</summary>
+    public CreatedAssetIdTests()
+    {
+        Directory.CreateDirectory(Path.Combine(project, "Assets"));
+        ProjectPackages.OptOutOfDefault(project, ProjectPackages.RenderBrick);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => Directory.Delete(project, recursive: true);
+
+    /// <summary>
+    /// The watcher sees a new build profile before its meta exists. Giving it another id made the project lose the
+    /// profile: Build Profiles, which finds it by id, listed nothing.
+    /// </summary>
+    [Fact]
+    public async Task ProfilesAddedWhileWatchedStayInTheProject()
+    {
+        var settings = new AppSettings { Title = "Ids", ProjectAbsoluteDir = project };
+        ProjectSettingsFiles.CreateProjectAsset(settings, [], []);
+        var service = new SettingsService();
+        service.Set(settings);
+        var database = new AssetDatabase();
+        using var build = new BuildManager(settings, NullLogger.Instance);
+        using var importer = new AssetImporter(NullLogger.Instance, database, service, build);
+        importer.StartMonitoring(cancellationToken: TestContext.Current.CancellationToken);
+
+        for (var count = 1; count <= 5; count++)
+        {
+            var path = ProjectSettingsFiles.AddBuildProfile(settings, BuildTarget.Client);
+            for (var i = 0; i < 100 && database.Assets.Values.All(r => Path.GetFileName(r.SourceRelativePath) != Path.GetFileName(path)); i++)
+            {
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Assert.Equal(Serializer.Load<DataAsset>(path)!.Id, Asset.Load($"{path}.meta")!.Id);
+            Assert.Equal(count, BuildProfiles.List(settings).Count);
+        }
+    }
+}

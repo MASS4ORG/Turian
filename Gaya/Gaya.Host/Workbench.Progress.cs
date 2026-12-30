@@ -53,6 +53,23 @@ public sealed partial class Workbench
             }
 
             ProgressSummary(gui, progress);
+            if (progress.Cancel is { } cancel)
+            {
+                CancelButton(gui, cancel);
+            }
+        }
+    }
+
+    void CancelButton(Gui gui, Action cancel)
+    {
+        var t = Theme;
+        using (gui.Node(-1, t.Scale(28), "__uiBlocker/actions").ExpandWidth().Direction(Axis.Horizontal).Enter())
+        {
+            gui.Node().ExpandWidth();
+            if (gui.Button(T("Cancel"), id: "__uiBlocker/cancel").Width(t.Scale(88)).Height(t.Scale(28)).Clicked)
+            {
+                cancel();
+            }
         }
     }
 

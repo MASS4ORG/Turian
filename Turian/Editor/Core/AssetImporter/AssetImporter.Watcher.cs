@@ -52,6 +52,7 @@ public sealed partial class AssetImporter
             }
         }
 
+        var isNew = !File.Exists(metaFilePath);
         Asset asset;
         try
         {
@@ -68,7 +69,13 @@ public sealed partial class AssetImporter
             return;
         }
 
-        SaveAssetMetadata(asset, metaFilePath);
+        if (!SaveAssetMetadata(asset, metaFilePath, overwrite: !isNew))
+        {
+            // Whatever made the asset, such as Build Profiles or a git checkout, wrote its meta meanwhile, and
+            // references use the id in that one.
+            EnsureAssetImported(filePath, overwriteExisting, force);
+            return;
+        }
 
         if (!TryImportAssetToCache(asset, filePath, out _, out _, force))
         {
@@ -124,7 +131,8 @@ public sealed partial class AssetImporter
         + "Fix the error, then reimport",
         DisplayPath(metaFilePath));
 
-    void SaveAssetMetadata(Asset asset, string path)
+    /// <summary>Writes a meta; without <paramref name="overwrite"/>, one that exists stays and the result is false.</summary>
+    bool SaveAssetMetadata(Asset asset, string path, bool overwrite = true)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrWhiteSpace(directory))
@@ -135,7 +143,16 @@ public sealed partial class AssetImporter
         // Written aside and moved in, because the watcher and the scan can read a meta while it is being saved.
         var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
         File.WriteAllText(temporary, SerializeMetaFile(asset, GetAssetPathFromMeta(path)));
-        File.Move(temporary, path, overwrite: true);
+        try
+        {
+            File.Move(temporary, path, overwrite);
+            return true;
+        }
+        catch (IOException) when (!overwrite && File.Exists(path))
+        {
+            File.Delete(temporary);
+            return false;
+        }
     }
 
     bool CanImportSource(string path) =>
@@ -273,7 +290,7 @@ public sealed partial class AssetImporter
 
         if (IsMachineSpecificPath(storedPath) && PackageRootOf(assetPath) is not { ReadOnly: true })
         {
-            SaveAssetMetadata(asset, metaFilePath);
+            _ = SaveAssetMetadata(asset, metaFilePath);
         }
 
         if (!TryImportAssetToCache(asset, assetPath, out var imported, out var indexValid, force))
