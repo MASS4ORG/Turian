@@ -84,7 +84,7 @@ sealed partial class Build
                 throw new InvalidOperationException("The signed manifest must match the selected channel and version.");
             }
 
-            var packages = ArtifactsDirectory.GlobFiles($"{ProductName}-{Version}-*.zip",
+            var packages = ArtifactsDirectory.GlobFiles($"{ProductName}-{Version}-*.zip", $"Gaya-{Version}-*.zip",
                 $"{ProductName}-{Version}-*.exe", $"*_{Version}_*.deb");
             foreach (var installer in RequiredReleaseInstallers(manifest.Artifacts.Keys))
             {
@@ -105,6 +105,7 @@ sealed partial class Build
     {
         foreach (var rid in rids)
         {
+            yield return ArtifactsDirectory / $"Gaya-{Version}-{rid}.zip";
             if (rid == "win-x64")
             {
                 yield return WindowsInstallerFile;

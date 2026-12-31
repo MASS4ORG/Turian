@@ -3,9 +3,8 @@ namespace Turian.Editor.Core;
 /// <summary>Converts editor model sources to glTF 2.0 through the shared Assimp native library.</summary>
 public static partial class AssimpModelConverter
 {
-    // Ultz.Native.Assimp ships libassimp 5 and 6 side by side, under runtimes/<rid>/native.
-    // Resolving those by file name alone relies on the host's RID probing, which does not find
-    // them in every environment, so the full paths are tried first and version 6 before 5.
+    // Resolving the library by file name alone relies on the host's RID probing, which does not find
+    // it in every environment, so the full paths under runtimes/<rid>/native are tried first.
     static readonly string[] NativeLibraryNames = BuildNativeLibraryNames();
 
     internal static string[] BuildNativeLibraryNames(string? baseDirectory = null)
@@ -14,8 +13,8 @@ public static partial class AssimpModelConverter
         string[] fileNames = OperatingSystem.IsWindows()
             ? ["Assimp64.dll", "Assimp32.dll"]
             : OperatingSystem.IsMacOS()
-                ? ["libassimp.6.dylib", "libassimp.5.dylib"]
-                : ["libassimp.so.6", "libassimp.so.5"];
+                ? ["libassimp.6.dylib"]
+                : ["libassimp.so.6"];
 
         var runtimes = Path.Combine(baseDirectory, "runtimes");
         List<string> directories =

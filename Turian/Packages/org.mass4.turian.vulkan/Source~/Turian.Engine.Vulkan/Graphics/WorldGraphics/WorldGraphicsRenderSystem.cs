@@ -1,11 +1,13 @@
 namespace Turian.Engine.Core;
 
-/// <summary>Draws depth-tested, alpha-blended line/trail ribbons and Skia SDF text for one camera.</summary>
+/// <summary>Draws depth-tested, alpha-blended line/trail ribbons and distance-field text for one camera.</summary>
 public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
 {
     static readonly SceneIndex.Category Graphics = new(HasGraphic);
     readonly Vulkan vulkan;
     readonly AssetDatabase assets;
+    ITextRasterizer? rasterizer;
+    bool searched;
     readonly Dictionary<Component, Entry> entries = new(ReferenceEqualityComparer.Instance);
     readonly List<Entry> draws = [];
     readonly List<Component> stale = [];
@@ -24,7 +26,7 @@ public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
         internal WorldGraphicBinding? Binding;
         internal string? Text;
         internal string? Font;
-        internal SdfTextLayout? Layout;
+        internal TextDistanceField? Layout;
         internal int Sdf;
         internal float Distance;
     }
@@ -137,21 +139,36 @@ public sealed partial class WorldGraphicsRenderSystem : IRenderSystem
             return line.BuildGeometry(camera);
         }
         var text = (WorldTextComponent)component;
-        if (string.IsNullOrEmpty(text.Text))
+        if (string.IsNullOrEmpty(text.Text) || Rasterizer() is not { } fonts)
         {
             return WorldGraphicGeometry.Empty;
         }
-        PrepareText(entry, text);
+        PrepareText(entry, text, fonts);
         return text.BuildGeometry(camera, entry.Layout!.EmSize * text.FontSize);
     }
 
-    void PrepareText(Entry entry, WorldTextComponent text)
+    // Looked up for the first label, so a game without world text never searches for its brick.
+    ITextRasterizer? Rasterizer()
+    {
+        if (!searched)
+        {
+            searched = true;
+            rasterizer = TextRasterizers.Find();
+            if (rasterizer is null)
+            {
+                Log.Logger.LogError("World text is not drawn: add the {Brick} brick to the project", TextRasterizers.Brick);
+            }
+        }
+        return rasterizer;
+    }
+
+    void PrepareText(Entry entry, WorldTextComponent text, ITextRasterizer fonts)
     {
         if (entry.Text == text.Text && entry.Font == text.Font)
         {
             return;
         }
-        var layout = SdfTextRasterizer.Rasterize(text.Text, text.Font, assets);
+        var layout = fonts.Rasterize(text.Text, text.Font, assets);
         var texture = new Texture(vulkan, (uint)layout.Width, (uint)layout.Height, layout.Rgba, false,
             addressMode: SamplerAddressMode.ClampToEdge);
         SetBinding(entry, texture, true);

@@ -71,6 +71,8 @@ public sealed class ExportCliTests : IDisposable
             : Path.Combine(project, "Output", "sample");
         var executable = OperatingSystem.IsWindows() ? "sample.exe" : "sample";
         Assert.True(File.Exists(Path.Combine(exportDir, executable)), output);
+        // The engine and runtime of an empty game; an untrimmed framework alone is over 80 MB.
+        Assert.InRange(new FileInfo(Path.Combine(exportDir, executable)).Length, 1, 50_000_000);
     }
 
     /// <summary>Only an opted-in Development export exposes profile frames, even with identical launch settings.</summary>

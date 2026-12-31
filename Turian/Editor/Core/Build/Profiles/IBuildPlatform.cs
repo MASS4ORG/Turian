@@ -332,6 +332,17 @@ sealed class DesktopBuildPlatform : IBuildPlatform
                 group.AddProperty("TrimmerSingleWarn", "false");
                 group.AddProperty("DefineConstants", "$(DefineConstants);TURIAN_STATIC_RUNTIME");
             }
+            else
+            {
+                RuntimeTrimming.AddTo(project, context.Profile);
+                if (context.Profile?.OptimizeSize != false)
+                {
+                    // Trimming drops the framework's precompiled code; compiling all of the game ahead of time starts
+                    // it faster than the untrimmed framework did. One composite image would add a quarter to the size.
+                    group.AddProperty("PublishReadyToRun", "true");
+                    group.AddProperty("PublishReadyToRunComposite", "false");
+                }
+            }
             group.AddProperty("SelfContained", "true");
             // In the project rather than on the command line, so restore resolves the same runtime packs.
             if (!string.IsNullOrWhiteSpace(context.Profile?.RuntimeIdentifier))

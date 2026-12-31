@@ -7,9 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - Added: Terrains #536 #537 #539 #540 #541 #542
+- Added: Gaya as a standalone download that needs no .NET
 - Added: signed Gaya update feed and versioned installations #524 #525 #526 #527
 - Added: `SceneDraw`
 - Added: Escape cancels a Scene view tool gesture
+- Changed: only Assimp 6 ships with the editor
+- Changed: `org.mass4.turian.text` brick
 - Fixed: Play starts when the temporary folder path is long
 - Fixed: gizmo drawers follow recompiled scripts
 - Fixed: Play saves every open document but the edited scene, which it copies as it is

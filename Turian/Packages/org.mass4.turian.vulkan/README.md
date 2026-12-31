@@ -6,9 +6,7 @@ The brick is `clientOnly`: a server build profile leaves it out, along with ever
 
 Its types keep the `Turian.Engine.Core` namespace. Scene components reach the GPU only through `IRenderDevice`; the brick's player registers `Vulkan` as that service.
 
-`LineRenderer`, `TrailRenderer` and `WorldTextComponent` are headless-safe Core components. The renderer builds their camera-facing geometry per view and owns the GPU buffers, sampler descriptors and text images. Ribbons support width curves, linear RGBA gradients, stretch/tile textures and world/local coordinates. Text uses Skia fonts and a signed-distance-field shader, supports project font assets and remains depth-tested against scene geometry. Both the standalone player and Studio use this path; Example 12's physics lab demonstrates it.
-
-The brick declares SkiaSharp and its Linux native assets as runtime dependencies so text also works without the UI brick. Server profiles still omit the renderer and its native dependencies.
+`LineRenderer`, `TrailRenderer` and `WorldTextComponent` are headless-safe Core components. The renderer builds their camera-facing geometry per view and owns the GPU buffers, sampler descriptors and text images. Ribbons support width curves, linear RGBA gradients, stretch/tile textures and world/local coordinates. Text uses a signed-distance-field shader and remains depth-tested against scene geometry; the [world text](../org.mass4.turian.text/) brick supplies its fonts. Both the standalone player and Studio use this path; Example 12's physics lab demonstrates it.
 
 ## Build
 
