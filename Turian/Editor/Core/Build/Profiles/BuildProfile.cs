@@ -56,6 +56,12 @@ public class BuildProfile : ProjectSettingsCollection
     /// </summary>
     public bool Development { get; set; }
 
+    /// <summary>
+    /// Leaves unused .NET library code out of the export and compiles the rest ahead of time: a much smaller game that
+    /// starts faster, for a slower export. Turn it off while exporting often. NativeAOT exports always do both.
+    /// </summary>
+    public bool OptimizeSize { get; set; } = true;
+
     /// <summary>Optional package selection, budgets and validation policy for this profile.</summary>
     public BuildDelivery? Delivery { get; set; }
 

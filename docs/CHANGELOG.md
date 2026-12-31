@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 - Added: Terrains #536 #537 #539 #540 #541 #542
+- Changed (breaking): `WorldTextComponent` needs the `org.mass4.turian.text` brick
+- Changed: exports leave out unused .NET code; `OptimizeSize` in a build profile turns it off
 - Added: signed Gaya update feed and versioned installations #524 #525 #526 #527
 - Added: `SceneDraw`
 - Added: Escape cancels a Scene view tool gesture

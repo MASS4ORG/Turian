@@ -34,6 +34,7 @@
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/Studio/Turian.Editor.Studio.csproj" ReferenceOutputAssembly="false"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Engine/Attributes/Turian.Engine.Attributes.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Engine/Core/Turian.Engine.Core.csproj"/>
+        <ProjectReference Include="$(SolutionDir)/Turian/Packages/org.mass4.turian.text/Source~/Turian.Engine.Text/Turian.Engine.Text.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Packages/org.mass4.turian.vulkan/Source~/Turian.Engine.Vulkan/Turian.Engine.Vulkan.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Packages/org.mass4.turian.vulkan/Source~/Turian.Editor.Rendering.Vulkan/Turian.Editor.Rendering.Vulkan.csproj"/>
         <ProjectReference Include="$(SolutionDir)/Turian/Editor/CliPlugins/Themes/Turian.Cli.Plugins.Themes.csproj"/>

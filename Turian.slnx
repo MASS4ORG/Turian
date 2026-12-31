@@ -58,6 +58,7 @@
   </Folder>
   <Folder Name="/Packages/">
     <Project Path="Turian/Packages/org.mass4.turian.buildinsights.studio/Brick~/Source/Turian.BuildInsights.Studio/Turian.BuildInsights.Studio.csproj" />
+    <Project Path="Turian/Packages/org.mass4.turian.text/Source~/Turian.Engine.Text/Turian.Engine.Text.csproj" />
     <Project Path="Turian/Packages/org.mass4.turian.vulkan/Source~/Turian.Engine.Vulkan/Turian.Engine.Vulkan.csproj" />
     <Project Path="Turian/Packages/org.mass4.turian.vulkan/Source~/Turian.Editor.Rendering.Vulkan/Turian.Editor.Rendering.Vulkan.csproj" />
   </Folder>

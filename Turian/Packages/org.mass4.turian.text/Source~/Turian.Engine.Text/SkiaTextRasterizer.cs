@@ -1,18 +1,19 @@
+using System.Numerics;
 using SkiaSharp;
+
+[assembly: Turian.Engine.Core.TextRasterizer(typeof(Turian.Engine.Core.SkiaTextRasterizer))]
 
 namespace Turian.Engine.Core;
 
-/// <summary>A rasterized text distance field and its em-relative dimensions.</summary>
-sealed record SdfTextLayout(int Width, int Height, byte[] Rgba, Vector2 EmSize);
-
-/// <summary>Builds cached text masks from the same Skia font files and family names used by Guinevere.</summary>
-static class SdfTextRasterizer
+/// <summary>Builds text masks from the same Skia font files and family names used by Guinevere.</summary>
+public sealed class SkiaTextRasterizer : ITextRasterizer
 {
     const int em = 48;
     const int padding = 10;
     const int maximumExtent = 4096;
 
-    internal static SdfTextLayout Rasterize(string text, string fontReference, AssetDatabase assets)
+    /// <inheritdoc/>
+    public TextDistanceField Rasterize(string text, string fontReference, AssetDatabase assets)
     {
         using var face = LoadTypeface(fontReference, assets);
         using var font = new SKFont(face, em);

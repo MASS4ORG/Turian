@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Version>1.0.0</Version>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <RootNamespace>Turian.Engine.Core</RootNamespace>
+    </PropertyGroup>
+
+    <!-- Internal libraries -->
+    <ItemGroup>
+        <ProjectReference Include="$(SolutionDir)/Turian/Engine/Core/Turian.Engine.Core.csproj"/>
+    </ItemGroup>
+
+    <!-- External libraries -->
+    <ItemGroup>
+        <PackageReference Include="SkiaSharp" Version="4.159.0"/>
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0"/>
+    </ItemGroup>
+
+    <!-- The brick ships this assembly prebuilt in Precast~/lib; games load it from there. -->
+    <Target Name="PrecastRuntimeAssemblies" AfterTargets="Build">
+        <Copy SourceFiles="$(TargetPath)"
+              DestinationFolder="$(SolutionDir)/Turian/Packages/org.mass4.turian.text/Precast~/lib"/>
+    </Target>
+</Project>

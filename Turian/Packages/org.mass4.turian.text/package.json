@@ -1,0 +1,21 @@
+{
+  "name": "org.mass4.turian.text",
+  "version": "1.0.0",
+  "displayName": "World Text",
+  "description": "Draws the text of World Text components with project and system fonts.",
+  "author": "MASS4",
+  "license": "MPL-2.0",
+  "clientOnly": true,
+  "nuget": {
+    "SkiaSharp": "4.159.0",
+    "SkiaSharp.NativeAssets.Linux": "4.159.0"
+  },
+  "categories": [
+    "turian:graphics"
+  ],
+  "keywords": [
+    "text",
+    "font",
+    "label"
+  ]
+}

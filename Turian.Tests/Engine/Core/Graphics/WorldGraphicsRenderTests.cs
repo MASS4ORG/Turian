@@ -6,6 +6,9 @@ public sealed class WorldGraphicsRenderTests(VulkanFixture fixture) : IClassFixt
 {
     const int size = 192;
 
+    // Games load the brick from their type manifest; here nothing else does.
+    static WorldGraphicsRenderTests() => Assert.IsType<SkiaTextRasterizer>(TextRasterizers.Find());
+
     static byte[] Pixels(SceneViewerService viewer, Node root)
     {
         viewer.Render(root, 1f / 60);
@@ -173,7 +176,7 @@ public sealed class WorldGraphicsRenderTests(VulkanFixture fixture) : IClassFixt
     public void SkiaFontMasksAndProjectFontsProduceDistanceFields()
     {
         var assets = new AssetDatabase();
-        var layout = SdfTextRasterizer.Rasterize("Hg\n+12", "sans-serif", assets);
+        var layout = new SkiaTextRasterizer().Rasterize("Hg\n+12", "sans-serif", assets);
         Assert.True(layout.Width > 20 && layout.Height > 80);
         var alpha = layout.Rgba.Where((_, index) => index % 4 == 3).ToArray();
         Assert.Contains(alpha, static value => value > 128);
@@ -191,11 +194,11 @@ public sealed class WorldGraphicsRenderTests(VulkanFixture fixture) : IClassFixt
             File.WriteAllBytes(path, bytes);
             var asset = new Asset { Id = Guid.NewGuid(), RelativePath = Path.Combine(directory.FullName, "Assets/font.ttf") };
             Assert.True(assets.RegisterAsset(asset, path));
-            var loaded = SdfTextRasterizer.Rasterize("Hg\n+12", $"asset://{asset.Id}", assets);
+            var loaded = new SkiaTextRasterizer().Rasterize("Hg\n+12", $"asset://{asset.Id}", assets);
             Assert.Equal(layout.Rgba, loaded.Rgba);
-            Assert.Equal(layout.Rgba, SdfTextRasterizer.Rasterize("Hg\n+12", "Assets/font.ttf", assets).Rgba);
-            Assert.Throws<FileNotFoundException>(() => SdfTextRasterizer.Rasterize("test", $"asset://{Guid.NewGuid()}", assets));
-            Assert.Throws<ArgumentException>(() => SdfTextRasterizer.Rasterize(new string('M', 1000), "sans-serif", assets));
+            Assert.Equal(layout.Rgba, new SkiaTextRasterizer().Rasterize("Hg\n+12", "Assets/font.ttf", assets).Rgba);
+            Assert.Throws<FileNotFoundException>(() => new SkiaTextRasterizer().Rasterize("test", $"asset://{Guid.NewGuid()}", assets));
+            Assert.Throws<ArgumentException>(() => new SkiaTextRasterizer().Rasterize(new string('M', 1000), "sans-serif", assets));
         }
         finally { directory.Delete(true); }
     }

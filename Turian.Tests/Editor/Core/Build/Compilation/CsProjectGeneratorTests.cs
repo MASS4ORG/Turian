@@ -51,6 +51,26 @@ public class CsProjectGeneratorTests
         var project = CsProjectGenerator.GenerateExecutable(settings, logger, mode);
         Assert.Contains(project.Items, static item => item.ItemType == "Using" && item.Include == "MASS4.Attributes");
         Assert.Equal(selfContained, project.Properties.Single(static p => p.Name == "SelfContained").Value);
+        var trimmed = mode == ExecutableGenerationMode.Export;
+        Assert.Equal(trimmed, project.Properties.Any(static p => p is { Name: "PublishTrimmed", Value: "true" }));
+        // Scenes are read by reflection, which the SDK disables in trimmed apps, and create these collections unseen.
+        Assert.Equal(trimmed, project.Properties.Any(static p => p is { Name: "JsonSerializerIsReflectionEnabledByDefault", Value: "true" }));
+        Assert.Equal(trimmed, project.Items.Any(static item => item.ItemType == "TrimmerRootAssembly"
+                                                              && item.Include.Contains("System.Collections.Immutable")));
+    }
+
+    /// <summary>A profile can skip the slow size optimizations of an export.</summary>
+    [Fact]
+    public void ProfileTurnsSizeOptimizationOff()
+    {
+        settings.ExportSourceSubDir.Returns("Export");
+        settings.TargetFramework.Returns("net10.0");
+        settings.TargetSdk.Returns("Microsoft.NET.Sdk");
+        var project = CsProjectGenerator.GenerateExecutable(settings, logger, ExecutableGenerationMode.Export,
+            profile: new BuildProfile { OptimizeSize = false });
+        Assert.Equal("false", project.Properties.Single(static p => p.Name == "PublishTrimmed").Value);
+        Assert.Equal("false", project.Properties.Single(static p => p.Name == "PublishReadyToRun").Value);
+        Assert.DoesNotContain(project.Items, static item => item.ItemType is "TrimmableAssembly" or "TrimmerRootAssembly");
     }
 
     /// <summary>
