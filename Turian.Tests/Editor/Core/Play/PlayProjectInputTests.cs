@@ -99,6 +99,39 @@ public class PlayProjectInputTests
         }
     }
 
+    /// <summary>During Play, saved assets reach the mirror while an open one stays readable and none is removed.</summary>
+    [Fact]
+    public void SyncAssetsCopiesSavedAssetsWithoutDisturbingTheWorker()
+    {
+        var source = Directory.CreateTempSubdirectory("turian-play-input-live-");
+        try
+        {
+            var assets = Directory.CreateDirectory(Path.Combine(source.FullName, "Assets")).FullName;
+            File.WriteAllText(Path.Combine(assets, "land.bake"), "first");
+            File.WriteAllText(Path.Combine(assets, "removed.png"), "still used");
+            using var input = PlayProjectInput.Prepare(new BuildAppSettings { ProjectAbsoluteDir = source.FullName });
+            var started = input.Fingerprint;
+            var mirror = Path.Combine(input.ProjectPath, "Assets");
+            using var open = new StreamReader(new FileStream(Path.Combine(mirror, "land.bake"), FileMode.Open,
+                FileAccess.Read, FileShare.Read | FileShare.Delete));
+
+            File.WriteAllText(Path.Combine(assets, "land.bake"), "second version");
+            File.Delete(Path.Combine(assets, "removed.png"));
+            input.SyncAssets();
+
+            Assert.Equal("second version", File.ReadAllText(Path.Combine(mirror, "land.bake")));
+            Assert.Equal("first", open.ReadToEnd());
+            Assert.True(File.Exists(Path.Combine(mirror, "removed.png")));
+            Assert.Equal(started, input.Fingerprint);
+            Assert.NotEqual(started, input.Sync());
+            Assert.False(File.Exists(Path.Combine(mirror, "removed.png")));
+        }
+        finally
+        {
+            source.Delete(recursive: true);
+        }
+    }
+
     /// <summary>The fingerprint moves only with source changes, never with files written into the mirror.</summary>
     [Fact]
     public void FingerprintChangesOnlyWithSourceInputs()

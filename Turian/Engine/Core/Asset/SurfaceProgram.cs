@@ -7,4 +7,8 @@ namespace Turian.Engine.Core;
 /// <param name="Fragment">SPIR-V of the fragment stage, which writes linear HDR, with the standard fragment interface and entry point <c>main</c>.</param>
 /// <param name="Vertex">SPIR-V of a vertex stage that replaces the standard vertex shader, or null.</param>
 /// <param name="Depth">SPIR-V of the fragment stage of masked shadow maps and the geometry prepass, or null for the standard one.</param>
-public sealed record SurfaceProgram(byte[] Fragment, byte[]? Vertex = null, byte[]? Depth = null);
+/// <param name="MovesVertices">
+/// Whether the programs can change what they cover by themselves, such as by time, which redraws shadows every frame.
+/// </param>
+public sealed record SurfaceProgram(byte[] Fragment, byte[]? Vertex = null, byte[]? Depth = null,
+    bool MovesVertices = true);

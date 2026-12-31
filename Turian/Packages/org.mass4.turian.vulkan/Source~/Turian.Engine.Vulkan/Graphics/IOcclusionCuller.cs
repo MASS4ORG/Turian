@@ -6,18 +6,34 @@ namespace Turian.Engine.Core;
 /// <param name="ModelMatrix">The world matrix.</param>
 /// <param name="WorldBounds">The world-space bounds, empty when unknown.</param>
 /// <param name="Occludes">
-/// Whether the submesh hides what is behind it exactly as its triangles do. Blended, masked and program-shaded surfaces
+/// Whether the submesh hides what is behind it. Blended and masked surfaces, and programs that move vertices or discard,
 /// do not, but they can still be hidden.
+/// </param>
+/// <param name="ShapedByProgram">
+/// Whether a surface program's vertex stage places the triangles, so only <see cref="IOccluderRecorder"/> can draw them.
 /// </param>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public readonly record struct OcclusionDraw(VulkanModel Model, int SubMesh, Matrix4x4 ModelMatrix, Bounds WorldBounds,
-    bool Occludes = true);
+    bool Occludes = true, bool ShapedByProgram = false);
+
+/// <summary>Records the occluders only the renderer's own pipelines can draw.</summary>
+public interface IOccluderRecorder
+{
+    /// <summary>
+    /// Draws the depth of candidate <paramref name="draw"/> inside <paramref name="depthPass"/>, a depth-only pass with
+    /// the device's sample count whose viewport and scissor are set.
+    /// </summary>
+    void RecordOccluder(Silk.NET.Vulkan.CommandBuffer commandBuffer, Silk.NET.Vulkan.RenderPass depthPass, int draw);
+}
 
 /// <summary>Records visibility work before the color pass and supplies GPU-written indirect draw commands.</summary>
 public interface IOcclusionCuller : IDisposable
 {
-    /// <summary>Records the depth and visibility passes; returns false to use direct draws for this frame.</summary>
-    bool Record(FrameInfo frame, ReadOnlySpan<OcclusionDraw> draws);
+    /// <summary>
+    /// Records the depth and visibility passes; returns false to use direct draws for this frame. Occluders shaped by a
+    /// program are drawn through <paramref name="recorder"/>, after the others.
+    /// </summary>
+    bool Record(FrameInfo frame, ReadOnlySpan<OcclusionDraw> draws, IOccluderRecorder? recorder = null);
 
     /// <summary>
     /// The indirect commands, with one 20-byte entry per candidate in the supplied order; each entry's first instance

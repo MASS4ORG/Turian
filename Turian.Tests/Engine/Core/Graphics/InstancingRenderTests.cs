@@ -252,7 +252,7 @@ public sealed class InstancingRenderTests(VulkanFixture fixture) : IClassFixture
         public IOcclusionCuller Create(Vulkan vulkan, Silk.NET.Vulkan.DescriptorSetLayout globalLayout) => this;
 
         // Refusing the frame keeps the direct draws.
-        public bool Record(FrameInfo frame, ReadOnlySpan<OcclusionDraw> draws)
+        public bool Record(FrameInfo frame, ReadOnlySpan<OcclusionDraw> draws, IOccluderRecorder? recorder = null)
         {
             Candidates = draws.Length;
             return false;

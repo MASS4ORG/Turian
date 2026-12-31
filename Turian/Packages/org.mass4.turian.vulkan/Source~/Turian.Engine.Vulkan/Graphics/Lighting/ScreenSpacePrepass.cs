@@ -119,7 +119,7 @@ sealed unsafe class ScreenSpacePrepass(Vulkan vulkan, Buffer[] uniforms) : IDisp
             ResolveImageLayout = ImageLayout.DepthStencilAttachmentOptimal,
             LoadOp = AttachmentLoadOp.Clear,
             StoreOp = AttachmentStoreOp.Store,
-            ClearValue = new ClearValue { DepthStencil = new ClearDepthStencilValue(1f, 0) },
+            ClearValue = new ClearValue { DepthStencil = new ClearDepthStencilValue(ReversedDepth.Far, 0) },
         };
         var info = new RenderingInfo
         {

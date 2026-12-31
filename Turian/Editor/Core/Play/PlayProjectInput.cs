@@ -10,6 +10,7 @@ public sealed class PlayProjectInput : IDisposable
 {
     const string MirrorDirectoryName = "play-input";
     const string LockFileName = ".lock";
+    const string StagedFileName = ".staged";
     const string PlayPackagesDirectoryName = "PlayPackages";
 
     static readonly HashSet<string> ProjectBuildFiles = new(StringComparer.OrdinalIgnoreCase)
@@ -29,7 +30,7 @@ public sealed class PlayProjectInput : IDisposable
 
     // Entries the mirror never deletes, even when the source has no counterpart.
     static readonly HashSet<string> KeptEntries = new(StringComparer.OrdinalIgnoreCase)
-        { ".Cache", ".git", "bin", "obj", PlayPackagesDirectoryName, LockFileName };
+        { ".Cache", ".git", "bin", "obj", PlayPackagesDirectoryName, LockFileName, StagedFileName };
 
     readonly string root;
     readonly string source;
@@ -93,6 +94,23 @@ public sealed class PlayProjectInput : IDisposable
     {
         SyncSources();
         return Fingerprint;
+    }
+
+    /// <summary>
+    /// Copies new and changed assets while a worker plays, so it can pick up what was saved. Nothing is deleted, since
+    /// the worker may still load it, and <see cref="Fingerprint"/> keeps describing what the worker started from.
+    /// </summary>
+    public void SyncAssets()
+    {
+        var fingerprint = Fingerprint;
+        try
+        {
+            SyncDirectory(Path.Combine(source, "Assets"), Path.Combine(root, "Assets"), prune: false);
+        }
+        finally
+        {
+            Fingerprint = fingerprint;
+        }
     }
 
     /// <summary>Releases the mirror lock. The mirror stays on disk so the next session reuses its caches.</summary>
@@ -204,7 +222,7 @@ public sealed class PlayProjectInput : IDisposable
         }
     }
 
-    void SyncDirectory(string source, string destination)
+    void SyncDirectory(string source, string destination, bool prune = true)
     {
         Directory.CreateDirectory(destination);
         var kept = new HashSet<string>(StringComparer.Ordinal);
@@ -225,10 +243,13 @@ public sealed class PlayProjectInput : IDisposable
             {
                 continue;
             }
-            SyncDirectory(directory, Path.Combine(destination, name));
+            SyncDirectory(directory, Path.Combine(destination, name), prune);
             _ = kept.Add(name);
         }
-        Prune(destination, kept);
+        if (prune)
+        {
+            Prune(destination, kept);
+        }
     }
 
     void SyncBuildFiles(string source, string destination)
@@ -257,8 +278,11 @@ public sealed class PlayProjectInput : IDisposable
         {
             return;
         }
-        File.Copy(source, destination, overwrite: true);
-        File.SetLastWriteTimeUtc(destination, from.LastWriteTimeUtc);
+        // Moved into place whole, as a playing worker may be reading the previous version.
+        var staged = Path.Combine(root, StagedFileName);
+        File.Copy(source, staged, overwrite: true);
+        File.SetLastWriteTimeUtc(staged, from.LastWriteTimeUtc);
+        File.Move(staged, destination, overwrite: true);
     }
 
     // The worker reads a scene when it loads it, so saving one, which also rewrites its meta, keeps the prepared worker.

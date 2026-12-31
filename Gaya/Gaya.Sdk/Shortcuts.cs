@@ -301,7 +301,9 @@ public sealed record KeyBinding(
 /// <summary>Collects <see cref="KeyBinding"/> contributions.</summary>
 public interface IShortcutRegistry
 {
-    /// <summary>Adds a default binding. Re-adding the same command and context replaces the earlier one.</summary>
+    /// <summary>
+    /// Adds a default binding. A command may have several; re-adding the same sequence in the same context replaces it.
+    /// </summary>
     /// <param name="binding">The binding to add.</param>
     void Add(KeyBinding binding);
 

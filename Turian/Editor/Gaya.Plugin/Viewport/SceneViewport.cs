@@ -27,6 +27,7 @@ sealed partial class SceneViewport : IDisposable
     readonly SceneOrientationWidget orientationWidget = new();
     readonly Func<bool> isActive;
     readonly ViewportPickerCatalog? pickers;
+    readonly ViewportToolCatalog? tools;
 
     readonly HashSet<int> heldKeys = [];
 
@@ -68,6 +69,7 @@ sealed partial class SceneViewport : IDisposable
     /// <param name="pickers">Lets editor bricks handle a selection click before the scene pick; null means none.</param>
     /// <param name="localization">Translates the viewport's messages and its toolbar; null means English.</param>
     /// <param name="types">What assets become when they are dropped; null means the built-in rules.</param>
+    /// <param name="tools">Lets editor bricks own a left drag and draw over the scene; null means none.</param>
     public SceneViewport(
         Vulkan vulkan,
         AssetDatabase assets,
@@ -82,8 +84,10 @@ sealed partial class SceneViewport : IDisposable
         Func<bool>? isActive = null,
         ViewportPickerCatalog? pickers = null,
         StudioLocalization? localization = null,
-        AssetTypeCatalog? types = null)
+        AssetTypeCatalog? types = null,
+        ViewportToolCatalog? tools = null)
     {
+        this.tools = tools;
         Text = localization ?? new StudioLocalization();
         this.pickers = pickers;
         this.isActive = isActive ?? (static () => true);
@@ -388,7 +392,14 @@ sealed partial class SceneViewport : IDisposable
             return;
         }
 
+        tools?.Update();
         GroundGrid.Draw(g, service.Camera.Position, gridSettings, cameraSettings.Gizmos);
+
+        var tool = ActiveTool;
+        if (tool is not null)
+        {
+            DrawTool(tool, g);
+        }
 
         if (!cameraSettings.Gizmos.Visible)
         {
@@ -410,7 +421,7 @@ sealed partial class SceneViewport : IDisposable
             }
         }
 
-        if (!playMode.IsActive)
+        if (!playMode.IsActive && tool is null)
         {
             Gizmo.Draw(g, service.Camera, ViewportSize);
             DrawVertexSnap(g);
@@ -453,7 +464,17 @@ sealed partial class SceneViewport : IDisposable
             controller.Camera.Pitch = camera.Pitch;
         }
 
-        controller.FrameNode(node);
+        var bounds = pickers?.BoundsOf(node) ?? Bounds.Empty;
+        if (bounds.IsEmpty)
+        {
+            controller.FrameNode(node);
+        }
+        else
+        {
+            // Ground seen level is edge-on, so it is framed from above.
+            controller.Camera.Pitch = MathF.Min(controller.Camera.Pitch, -MathF.PI / 6);
+            controller.FrameBounds(bounds);
+        }
     }
 
     /// <inheritdoc />

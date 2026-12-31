@@ -100,6 +100,8 @@ sealed class ShadowPass : IDisposable
     {
         var drawn = 0;
         var writing = false;
+        frame.Standard.ShadowCascadeMask = 0;
+        frame.Standard.ShadowTriangles = 0;
         for (var i = 0; cascadeCount > 0 && i < cascades.Length; i++)
         {
             if (!Renders(i))
@@ -112,7 +114,9 @@ sealed class ShadowPass : IDisposable
             var front = -new Vector3(view.M13, view.M23, view.M33);
             var sceneView = new SceneView(view, cascade.Projection, frame.Camera.Position, front,
                 new Rect2D(default, cascadeMaps!.Extent), keepNearGeometry: true, MinCasterTexels);
-            drawn += Refresh(frame, cascadeMaps, i, sceneView, ref drawnCascades[i], ref writing);
+            var layers = Refresh(frame, cascadeMaps, i, sceneView, ref drawnCascades[i], ref writing);
+            frame.Standard.ShadowCascadeMask |= layers << i;
+            drawn += layers;
         }
 
         if (writing)
@@ -281,7 +285,7 @@ sealed class ShadowPass : IDisposable
     {
         var commandBuffer = frame.Info.CommandBuffer;
         var global = frame.Views.Add(view, frame.Ubo);
-        DynamicRendering.Begin(vulkan.Vk, commandBuffer, map.Extent, default, map.LayerView((uint)layer));
+        DynamicRendering.Begin(vulkan.Vk, commandBuffer, map.Extent, default, map.LayerView((uint)layer), clearDepth: 1f);
         frame.Standard.RecordView(commandBuffer, frame.Slot, view, ScenePass.Shadow, global, default);
         vulkan.Vk.CmdEndRendering(commandBuffer);
     }

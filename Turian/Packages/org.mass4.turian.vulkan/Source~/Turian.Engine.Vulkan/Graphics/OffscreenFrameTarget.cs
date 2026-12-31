@@ -119,7 +119,7 @@ public unsafe partial class OffscreenFrameTarget : IDisposable
         ClearValue[] clearValues =
         [
             new() { Color = new() { Float32_0 = color.X, Float32_1 = color.Y, Float32_2 = color.Z, Float32_3 = color.W } },
-            new() { DepthStencil = new() { Depth = 1f, Stencil = 0 } }
+            new() { DepthStencil = new() { Depth = ReversedDepth.Far, Stencil = 0 } }
         ];
 
         fixed (ClearValue* cvPtr = clearValues)

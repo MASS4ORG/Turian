@@ -89,21 +89,26 @@ public sealed partial class StudioPlayProcessSession
     }
 
     /// <summary>
-    /// Keeps a standby worker ready for the project's current sources. It does nothing while Play runs or no project is
-    /// open, and it never throws: a failed preparation is logged at Debug and not retried until the sources change.
+    /// Keeps a standby worker ready for the project's current sources, or copies saved assets to the worker while Play
+    /// runs. It does nothing when no project is open, and it never throws: a failed preparation is logged at Debug and
+    /// not retried until the sources change.
     /// </summary>
     /// <param name="settings">The settings of the open project.</param>
     /// <param name="sceneId">The open scene, which the standby loads and draws once ahead of Play, or null.</param>
     public async Task WarmAsync(SettingsService settings, Guid? sceneId = null)
     {
-        if (playing || settings.Settings is not { } project)
+        if (settings.Settings is not { } project)
         {
             return;
         }
         await playGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (!playing && !disposed)
+            if (playing)
+            {
+                projectInput?.SyncAssets();
+            }
+            else if (!disposed)
             {
                 await WarmLockedAsync(project, sceneId).ConfigureAwait(false);
             }
@@ -333,7 +338,7 @@ public sealed partial class StudioPlayProcessSession
             stderrHead.Clear();
             stderrTail.Clear();
         }
-        var pipeName = $"turian-play-{Environment.ProcessId}-{sessionId:N}";
+        var pipeName = PipeName($"turian-play-{Environment.ProcessId}-{sessionId:N}", Path.GetTempPath());
         pipe = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         var launch = new CancellationTokenSource();

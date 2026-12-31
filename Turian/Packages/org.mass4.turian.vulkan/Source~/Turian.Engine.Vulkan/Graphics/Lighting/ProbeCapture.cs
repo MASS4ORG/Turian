@@ -18,7 +18,7 @@ static class ProbeCapture
         var view = new SceneView(CubeFaces.View(position, face), CubeFaces.Projection(Near, Far), position,
             CubeFaces.Forward(face), new Rect2D(default, extent), minPixels: 1f);
         var global = frame.Views.Add(view, frame.Ubo);
-        DynamicRendering.Begin(vk, commandBuffer, extent, color, depth);
+        DynamicRendering.Begin(vk, commandBuffer, extent, color, depth, clearDepth: 1f);
         frame.Standard.RecordView(commandBuffer, frame.Slot, view, ScenePass.Capture, global,
             frame.Lighting.Capture(frame.Slot));
         sky.Record(commandBuffer, ScenePass.Capture, view.View * view.Projection, intensity);

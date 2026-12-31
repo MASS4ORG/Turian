@@ -19,9 +19,10 @@ struct ScreenSpaceUbo {
 
 [[vk::binding(0, 0)]] ConstantBuffer<ScreenSpaceUbo> frame;
 
-/// World position of what a pixel shows. The only reconstruction: it holds for perspective and orthographic cameras.
+/// World position of what a pixel shows; depth is 1 near and 0 far. The only reconstruction: it holds for
+/// perspective and orthographic cameras.
 float3 worldPosition(float2 uv, float depth) {
-    float4 h = mul(frame.inverseViewProjection, float4(uv * 2.0 - 1.0, depth, 1.0));
+    float4 h = mul(frame.inverseViewProjection, float4(uv * 2.0 - 1.0, max(depth, 1e-7), 1.0));
     return h.xyz / h.w;
 }
 
@@ -41,7 +42,7 @@ float3 previousPlace(float2 uv, float depth, float2 motion) {
 float3 towardsCamera(float3 position, float2 uv) {
     return frame.cameraPosition.w > 0.5
         ? normalize(frame.cameraPosition.xyz - position)
-        : normalize(worldPosition(uv, 0.0) - worldPosition(uv, 1.0));
+        : normalize(worldPosition(uv, 1.0) - worldPosition(uv, 0.0));
 }
 
 float3 decodeNormal(float2 stored) {

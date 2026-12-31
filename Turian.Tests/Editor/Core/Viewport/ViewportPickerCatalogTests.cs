@@ -82,6 +82,31 @@ public sealed class ViewportPickerCatalogTests
         Assert.Equal(1, later.Asked);
     }
 
+    /// <summary>Hits and bounds come from every picker; one that throws or knows nothing adds nothing.</summary>
+    [Fact]
+    public void GeometryIsGatheredFromEveryPicker()
+    {
+        var node = new Node();
+        catalog.Add(new StubPicker(false));
+        catalog.Add(new ThrowingPicker());
+        Assert.Empty(catalog.Raycast(node, new Ray(Vector3.Zero, Vector3.UnitZ)));
+        Assert.True(catalog.BoundsOf(node).IsEmpty);
+
+        catalog.Add(new ShapePicker(node));
+
+        Assert.Equal([(node, 4f)], catalog.Raycast(node, new Ray(Vector3.Zero, Vector3.UnitZ)));
+        Assert.Equal(new Bounds(-Vector3.One, Vector3.One), catalog.BoundsOf(node));
+    }
+
+    sealed class ShapePicker(Node node) : IViewportPicker
+    {
+        public bool TryPick(ViewportPick pick) => false;
+
+        public IEnumerable<(Node Node, float Distance)> Raycast(Node root, Ray ray) => [(node, 4f)];
+
+        public Bounds BoundsOf(Node of) => new(-Vector3.One, Vector3.One);
+    }
+
     sealed class StubPicker(bool handles) : IViewportPicker
     {
         public int Asked { get; private set; }
@@ -102,5 +127,8 @@ public sealed class ViewportPickerCatalogTests
     sealed class ThrowingPicker : IViewportPicker
     {
         public bool TryPick(ViewportPick pick) => throw new InvalidOperationException("broken picker");
+
+        public IEnumerable<(Node Node, float Distance)> Raycast(Node root, Ray ray) =>
+            throw new InvalidOperationException("broken picker");
     }
 }

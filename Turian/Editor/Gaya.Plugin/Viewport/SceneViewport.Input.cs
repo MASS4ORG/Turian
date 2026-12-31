@@ -38,8 +38,11 @@ sealed partial class SceneViewport
         }
         // A drag from another panel must not light up gizmo handles under the pointer.
         var pointerHovered = hovered && !gui.IsDragging;
-        UpdateVertexHover(local, pointerHovered);
-        DispatchPointer(phase, local, pointerHovered);
+        UpdateVertexHover(local, pointerHovered && ActiveTool is null);
+        if (!DispatchTool(input, phase, local, pointerHovered))
+        {
+            DispatchPointer(phase, local, pointerHovered);
+        }
         UpdateGizmoCursor(gui, pointerHovered);
 
         if (hovered && input.MouseWheelDelta != 0f)
@@ -70,7 +73,7 @@ sealed partial class SceneViewport
             gui.RequestPointerMode(PointerMode.Hidden);
         }
 
-        if (!hovered && !gizmoOwnsDrag)
+        if ((!hovered || ActiveTool is not null) && !gizmoOwnsDrag)
         {
             Gizmo.ClearHover();
         }
@@ -111,7 +114,7 @@ sealed partial class SceneViewport
         {
             OnDragged(local);
         }
-        else if (hovered && !playMode.IsActive)
+        else if (hovered && !playMode.IsActive && ActiveTool is null)
         {
             Gizmo.ProcessPointerMove(local, service!.Camera, ViewportSize);
         }
@@ -131,7 +134,7 @@ sealed partial class SceneViewport
         if (controller!.IsLeftButton && !controller.IsAlt
             && !controller.IsMiddleButton && !controller.IsRightButton && !playMode.IsActive)
         {
-            if (!BeginVertexDrag(local))
+            if (ActiveTool is null && !BeginVertexDrag(local))
             {
                 Gizmo.ProcessPointerDown(local, service!.Camera, ViewportSize);
             }
@@ -201,8 +204,8 @@ sealed partial class SceneViewport
                 return;
             }
 
-            inspector.SelectNode(ScenePicker.Pick(root, service!.Camera, local, ViewportSize, cameraSettings.View),
-                additiveSelection, toggleSelection);
+            inspector.SelectNode(ScenePicker.Pick(root, service!.Camera, local, ViewportSize, cameraSettings.View,
+                ray => pickers?.Raycast(root, ray) ?? []), additiveSelection, toggleSelection);
         }
         else if (marqueeOwnsDrag && button == ViewportButton.Left)
         {

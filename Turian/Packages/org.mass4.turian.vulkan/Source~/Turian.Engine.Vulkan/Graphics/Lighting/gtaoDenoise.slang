@@ -25,7 +25,7 @@ void computeMain(uint3 id : SV_DispatchThreadID) {
     if (any(pixel >= size)) return;
 
     float depth = depthMap[pixel];
-    if (depth >= 1.0) {
+    if (depth <= 0.0) {
         output[pixel] = float4(1.0);
         return;
     }
@@ -43,7 +43,7 @@ void computeMain(uint3 id : SV_DispatchThreadID) {
             int2 tap = clamp(first + int2(x, y), int2(0), rawSize - 1);
             int2 guide = guidePixel(tap, rawSize, size);
             float tapDepth = depthMap[guide];
-            if (tapDepth >= 1.0) continue;
+            if (tapDepth <= 0.0) continue;
             float3 tapPosition = worldPosition((float2(guide) + 0.5) / float2(size), tapDepth);
             float weight = surfaceWeight(P, N, pixelSize, tapPosition, decodeNormal(normalMap[guide].rg));
             sum += rawVisibility[tap].r * weight;

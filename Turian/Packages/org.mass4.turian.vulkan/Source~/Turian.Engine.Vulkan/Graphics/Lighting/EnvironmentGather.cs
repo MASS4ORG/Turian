@@ -18,7 +18,8 @@ public partial class StandardRenderSystem
     /// <summary>Counts the models a capture would draw, and those named by a component but not loaded yet.</summary>
     internal (int Loaded, int Pending) CountModels()
     {
-        var loaded = renderList.InstancedModels.Count;
+        // A source counts once however many models it draws, so a change of its detail is not a new caster.
+        var loaded = renderList.InstancedModels.Count + loadedSources;
         var pending = 0;
         foreach (var component in renderList.Models)
         {

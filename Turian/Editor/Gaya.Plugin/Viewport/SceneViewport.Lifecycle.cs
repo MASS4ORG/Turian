@@ -92,6 +92,7 @@ sealed partial class SceneViewport
 
     void ReleaseRenderTargets()
     {
+        CancelToolGesture();
         DisposePreview();
         DiscardDropPreview();
         surfaces.Clear();

@@ -21,9 +21,10 @@ public static class ScenePicker
     /// <param name="screenPos">Pointer position in viewport pixels.</param>
     /// <param name="viewportSize">Viewport size in pixels.</param>
     /// <param name="settings">The Scene view visibility and locks.</param>
+    /// <param name="hits">Finds hits on geometry that has no model, which compete by distance.</param>
     /// <returns>The hit node, or <c>null</c> when the ray hits nothing.</returns>
     public static Node? Pick(Node root, ICamera camera, Vector2 screenPos, Vector2 viewportSize,
-        SceneViewSettings? settings = null)
+        SceneViewSettings? settings = null, Func<Ray, IEnumerable<(Node Node, float Distance)>>? hits = null)
     {
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(camera);
@@ -33,7 +34,7 @@ public static class ScenePicker
             return null;
         }
 
-        return PickClosest(EnumerateWorldBounds(root), ray, settings);
+        return PickClosest(EnumerateWorldBounds(root), ray, settings, hits?.Invoke(ray));
     }
 
     /// <summary>
@@ -45,23 +46,21 @@ public static class ScenePicker
     /// <param name="candidates">Nodes paired with their world-space bounding boxes.</param>
     /// <param name="ray">The ray to test against each box.</param>
     /// <param name="settings">The Scene view visibility and locks.</param>
+    /// <param name="hits">Exact hits that compete with the boxes by distance.</param>
     public static Node? PickClosest(IEnumerable<(Node Node, Bounds WorldBounds)> candidates, Ray ray,
-        SceneViewSettings? settings = null)
+        SceneViewSettings? settings = null, IEnumerable<(Node Node, float Distance)>? hits = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
 
         Node? closestNode = null;
         var closestDistance = float.PositiveInfinity;
 
-        foreach (var (node, bounds) in candidates)
+        var boxed = candidates.Select(candidate => (candidate.Node,
+            Distance: candidate.WorldBounds.TryIntersect(ray, out var entry) ? entry : float.PositiveInfinity));
+        foreach (var (node, distance) in boxed.Concat(hits ?? []))
         {
             if (!node.IsActiveInHierarchy || settings?.CanSelect(node) == false
                 || settings?.IsVisible(node) == false)
-            {
-                continue;
-            }
-
-            if (!bounds.TryIntersect(ray, out var distance))
             {
                 continue;
             }

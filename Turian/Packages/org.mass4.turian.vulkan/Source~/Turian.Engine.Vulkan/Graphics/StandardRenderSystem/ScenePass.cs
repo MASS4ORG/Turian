@@ -17,6 +17,9 @@ enum ScenePass
 
     /// <summary>Depth only, one sample.</summary>
     Shadow,
+
+    /// <summary>Depth only, with the device's samples, inside the occlusion culler's render pass.</summary>
+    Occluder,
 }
 
 /// <summary>The attachments of each <see cref="ScenePass"/>, which pipelines and render targets both follow.</summary>
@@ -42,7 +45,7 @@ static class ScenePasses
 
     /// <summary>The samples per pixel.</summary>
     public static SampleCountFlags Samples(ScenePass pass, Device device) =>
-        pass is ScenePass.Scene or ScenePass.SceneAfterPrepass or ScenePass.Prepass
+        pass is ScenePass.Scene or ScenePass.SceneAfterPrepass or ScenePass.Prepass or ScenePass.Occluder
             ? device.MsaaSamples
             : SampleCountFlags.Count1Bit;
 }

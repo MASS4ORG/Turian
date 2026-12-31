@@ -22,11 +22,12 @@ public sealed class UnsavedWork(AssetWorkspace workspace, AssetAutoSave autoSave
             .ToList();
 
     /// <summary>Writes the pending asset edits and saves every document.</summary>
+    /// <param name="except">An asset whose document is left as it is.</param>
     /// <returns>False when a document could not be written, so leaving must not go on.</returns>
-    public bool SaveAll()
+    public bool SaveAll(Guid? except = null)
     {
         var written = autoSave.Flush(force: true);
-        return workspace.SaveAll() && written;
+        return workspace.SaveAll(except) && written;
     }
 
     /// <summary>
@@ -34,17 +35,20 @@ public sealed class UnsavedWork(AssetWorkspace workspace, AssetAutoSave autoSave
     /// what is still unsaved when that fails.
     /// </summary>
     /// <param name="action">What is about to start, completing the sentence "Cannot …".</param>
+    /// <param name="except">An asset the action does not read from disk, such as the scene Play copies.</param>
     /// <returns>False when a document is still unsaved, so the action must not start.</returns>
-    public bool SaveBefore(string action)
+    public bool SaveBefore(string action, Guid? except = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
 
-        if (SaveAll())
+        if (SaveAll(except))
         {
             return true;
         }
 
-        var unsaved = UnsavedDocumentTitles()
+        var unsaved = workspace.Documents
+            .Where(document => document.IsDirty && (except is null || document.Asset?.Id != except))
+            .Select(static document => document.Title)
             .Concat(autoSave.Rejected.Select(static path => Path.GetFileName(path)));
         notifications?.Post(new EditorNotification(
             $"Cannot {action}: these documents are not saved: {string.Join(", ", unsaved)}.", IsError: true));

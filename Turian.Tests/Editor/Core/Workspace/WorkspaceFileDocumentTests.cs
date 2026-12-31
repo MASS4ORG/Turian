@@ -189,9 +189,11 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
         Assert.Equal(path, Assert.Single(returning.Opened).Context.SourcePath);
     }
 
-    /// <summary>Undo reaches a file document's edits and brings its tab back to the front.</summary>
-    [Fact]
-    public void UndoActivatesTheFileDocument()
+    /// <summary>Undo and redo reach a file document's edits, showing its tab only when the document asks.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UndoActivatesTheFileDocumentWhenItAsks(bool activate)
     {
         var loader = Substitute.For<IAssetLoader>();
         var inspector = new NodeInspectorController(project.Assets);
@@ -203,12 +205,19 @@ public sealed class WorkspaceFileDocumentTests : IDisposable
         var file = Workspace.Open(Inside("notes.fake"))!;
         var document = Assert.Single(project.Kind.Opened, static opened => opened.Context.DocumentId.StartsWith(
             DocumentIds.FilePrefix, StringComparison.Ordinal));
+        document.ActivateOnUndo = activate;
         document.Edit();
         Workspace.Activate(scene);
 
         Workspace.History.Undo();
 
         Assert.Equal(0, document.Value);
-        Assert.Same(file, Workspace.Active);
+        Assert.Same(activate ? file : scene, Workspace.Active);
+
+        Workspace.Activate(scene);
+        Workspace.History.Redo();
+
+        Assert.Equal(1, document.Value);
+        Assert.Same(activate ? file : scene, Workspace.Active);
     }
 }

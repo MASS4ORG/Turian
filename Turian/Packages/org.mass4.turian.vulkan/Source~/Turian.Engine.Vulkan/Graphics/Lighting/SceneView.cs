@@ -16,6 +16,9 @@ readonly struct SceneView
     /// <summary>View to clip space.</summary>
     public Matrix4x4 Projection { get; }
 
+    /// <summary>Whether shaders draw this view in <see cref="ReversedDepth"/>, as they do the camera's.</summary>
+    public bool Reversed { get; init; }
+
     /// <summary>The camera position.</summary>
     public Vector3 Position { get; }
 
@@ -62,19 +65,20 @@ readonly struct SceneView
     }
 
     /// <summary>Whether a box is worth drawing here: inside the frustum and not too small to show.</summary>
-    public bool Sees(in Bounds bounds)
-    {
-        if (!GeometryUtility.TestPlanesAabb(Planes, bounds))
-        {
-            return false;
-        }
+    public bool Sees(in Bounds bounds) =>
+        GeometryUtility.TestPlanesAabb(Planes, bounds)
+        && (bounds.IsEmpty || Shows(bounds.Size.Length() * 0.5f, bounds.Center));
 
-        if (smallest <= 0f || bounds.IsEmpty)
-        {
-            return true;
-        }
+    /// <summary>
+    /// Whether a batch is worth drawing here: its box is inside the frustum, and its largest instance would show at the
+    /// point of the box nearest to the camera.
+    /// </summary>
+    /// <param name="bounds">The box around every instance.</param>
+    /// <param name="radius">The bounding radius of the largest instance.</param>
+    public bool Sees(in Bounds bounds, float radius) =>
+        GeometryUtility.TestPlanesAabb(Planes, bounds)
+        && (bounds.IsEmpty || Shows(radius, Vector3.Clamp(Position, bounds.Min, bounds.Max)));
 
-        var distance = perspective ? Vector3.DistanceSquared(bounds.Center, Position) : 1f;
-        return bounds.Size.LengthSquared() * 0.25f >= smallest * distance;
-    }
+    bool Shows(float radius, Vector3 at) =>
+        smallest <= 0f || radius * radius >= smallest * (perspective ? Vector3.DistanceSquared(at, Position) : 1f);
 }

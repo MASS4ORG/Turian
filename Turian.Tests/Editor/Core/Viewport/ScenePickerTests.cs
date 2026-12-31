@@ -44,6 +44,19 @@ public class ScenePickerTests
         Assert.Same(near, ScenePicker.PickClosest(candidates, ray));
     }
 
+    /// <summary>An exact hit competes with the boxes by distance, and a box that is missed never wins.</summary>
+    [Fact]
+    public void PickClosest_ExactHitsCompeteByDistance()
+    {
+        var box = new Node { Name = "Box" };
+        var ground = new Node { Name = "Ground" };
+        var ray = new Ray(new Vector3(0f, 0f, -10f), new Vector3(0f, 0f, 1f));
+
+        Assert.Same(ground, ScenePicker.PickClosest([(box, Box(0f))], ray, hits: [(ground, 5f)]));
+        Assert.Same(box, ScenePicker.PickClosest([(box, Box(0f))], ray, hits: [(ground, 20f)]));
+        Assert.Same(ground, ScenePicker.PickClosest([(box, Box(20f))], ray, hits: [(ground, 20f)]));
+    }
+
     /// <summary>No candidates at all also returns null rather than throwing.</summary>
     [Fact]
     public void PickClosest_NoCandidates_ReturnsNull()

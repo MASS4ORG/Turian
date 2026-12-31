@@ -75,7 +75,8 @@ public sealed class ShortcutService : IShortcutService
     {
         ArgumentNullException.ThrowIfNull(binding);
 
-        var existing = defaults.FindIndex(b => b.CommandId == binding.CommandId && b.Context == binding.Context);
+        var existing = defaults.FindIndex(b => b.CommandId == binding.CommandId && b.Context == binding.Context
+                                               && b.Stroke == binding.Stroke && b.Second == binding.Second);
         if (existing >= 0)
         {
             defaults[existing] = binding;
@@ -119,8 +120,12 @@ public sealed class ShortcutService : IShortcutService
             return false;
         }
 
-        var binding = HeldBinding(commandId, activePanelId);
-        if (binding is null || !MatchesHeld(input, binding.Stroke, extraModifiers))
+        return HeldBindings(commandId, activePanelId).Any(binding => IsDown(binding, input, extraModifiers, activePanelId));
+    }
+
+    bool IsDown(KeyBinding binding, IInputHandler input, KeyModifiers extraModifiers, string activePanelId)
+    {
+        if (!MatchesHeld(input, binding.Stroke, extraModifiers))
         {
             return false;
         }
@@ -128,21 +133,21 @@ public sealed class ShortcutService : IShortcutService
         var stroke = new KeyStroke(binding.Stroke.Key, HeldModifiers(input));
         var best = Best(entry => entry.Effective?.Stroke == stroke, activePanelId)
                    ?? Best(entry => entry.Effective?.Stroke == binding.Stroke, activePanelId);
-        return best?.CommandId == commandId;
+        return best?.CommandId == binding.CommandId;
     }
 
-    KeyBinding? HeldBinding(string commandId, string activePanelId)
+    IEnumerable<KeyBinding> HeldBindings(string commandId, string activePanelId)
     {
-        var declared = defaults.Find(binding => binding.CommandId == commandId && binding.IsContinuous
-                                               && binding.Context == activePanelId)
-                       ?? defaults.Find(binding => binding.CommandId == commandId && binding.IsContinuous
-                                                   && ShortcutContexts.IsGlobal(binding.Context));
-        if (declared is null)
+        var declared = defaults.FindAll(binding => binding.CommandId == commandId && binding.IsContinuous
+                                                   && binding.Context == activePanelId);
+        if (declared.Count == 0)
         {
-            return null;
+            declared = defaults.FindAll(binding => binding.CommandId == commandId && binding.IsContinuous
+                                                   && ShortcutContexts.IsGlobal(binding.Context));
         }
 
-        return Effective(declared) is { Second: null } effective && !effective.Stroke.IsNone ? effective : null;
+        return declared.Select(Effective).OfType<KeyBinding>()
+            .Where(static binding => binding.Second is null && !binding.Stroke.IsNone);
     }
 
     static bool MatchesHeld(IInputHandler input, KeyStroke stroke, KeyModifiers extraModifiers)
@@ -386,7 +391,10 @@ public sealed class ShortcutService : IShortcutService
         }
     }
 
-    /// <summary>The binding in force for a declared one, or null when the user cleared it.</summary>
+    /// <summary>
+    /// The binding in force for a declared one, or null when the user cleared it. A rebinding replaces every declared
+    /// stroke of the command, so only its first one carries the override.
+    /// </summary>
     KeyBinding? Effective(KeyBinding declared)
     {
         if (!overrides.Bindings.TryGetValue(declared.CommandId, out var stored))
@@ -394,7 +402,8 @@ public sealed class ShortcutService : IShortcutService
             return declared.Stroke.IsNone ? null : declared;
         }
 
-        if (stored.Length == 0)
+        var primary = defaults.Find(b => b.CommandId == declared.CommandId && b.Context == declared.Context);
+        if (stored.Length == 0 || !ReferenceEquals(primary, declared))
         {
             return null;
         }

@@ -207,7 +207,7 @@ public partial class Renderer(Vk vk, Device device, ISurfaceHost surfaceHost, bo
             new() { Color = ClearColor(clearColor) },
             new()
             {
-                DepthStencil = new() { Depth = 1, Stencil = 0 }
+                DepthStencil = new() { Depth = ReversedDepth.Far, Stencil = 0 }
             }
         };
 

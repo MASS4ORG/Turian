@@ -64,7 +64,7 @@ sealed class ViewUniforms : IDisposable
         var buffer = buffers[slot];
         var destination = buffer.AsSpan<byte>()[(count * (int)buffer.AlignmentSize)..];
         frame.AsBytes().CopyTo(destination);
-        var projection = view.Projection;
+        var projection = view.Reversed ? ReversedDepth.From(view.Projection) : view.Projection;
         var matrix = view.View;
         var front = new Vector4(view.Front, 0f);
         MemoryMarshal.Write(destination, in projection);

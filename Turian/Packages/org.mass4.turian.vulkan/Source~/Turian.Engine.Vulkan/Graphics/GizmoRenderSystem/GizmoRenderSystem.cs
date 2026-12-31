@@ -13,7 +13,7 @@ public sealed class GizmoRenderSystem : IRenderSystem
     const int verticesPerTriangle = 3;
     const int maxVertices = Gizmos.MaxLines * verticesPerLine + Gizmos.MaxTriangles * verticesPerTriangle;
     const int initialCapacity = 1_024;
-    const float worldDepthOffset = -0.0005f;
+    const float worldDepthOffset = 0.0005f;
 
     readonly Vulkan vulkan;
     readonly Gizmos gizmos;

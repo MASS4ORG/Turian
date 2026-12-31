@@ -16,6 +16,9 @@ namespace Turian.Engine.Core;
 /// <param name="ViewDepth">The view-space depth of a blended draw's bounds centre; the farther draw is recorded first.</param>
 /// <param name="CastShadows">False when the draw is left out of shadow maps.</param>
 /// <param name="Placement">Where the component is now and was a frame ago.</param>
+/// <param name="Instances">The draw's own instances, or null to read the renderer's at the draw's index.</param>
+/// <param name="FirstInstance">The first of <paramref name="Instances"/> drawn.</param>
+/// <param name="InstanceCount">How many of <paramref name="Instances"/> are drawn.</param>
 /// <param name="PipelineOrder">The pipeline's <see cref="RenderList.OrderOf"/> number; draws of one pipeline run together.</param>
 readonly record struct DrawItem(
     VulkanModel Model,
@@ -33,7 +36,10 @@ readonly record struct DrawItem(
     float ViewDepth = 0f,
     int PipelineOrder = 0,
     bool CastShadows = true,
-    WorldBoundsCache? Placement = null);
+    WorldBoundsCache? Placement = null,
+    SceneInstances? Instances = null,
+    int FirstInstance = 0,
+    int InstanceCount = 0);
 
 /// <summary>
 /// The scene content one frame draws: models and lights gathered from a structural index, and the submesh draws sorted so
@@ -247,7 +253,8 @@ sealed class RenderList
     {
         ref readonly var first = ref draws[start];
         var end = start + 1;
-        while (end < draws.Length
+        while (first.Instances is null && end < draws.Length
+               && draws[end].Instances is null
                && ReferenceEquals(draws[end].Model, first.Model)
                && draws[end].SubMesh == first.SubMesh
                && ReferenceEquals(draws[end].Material, first.Material))

@@ -9,6 +9,7 @@ public class VulkanModel : Model
     readonly Buffer vertexBuffer;
     readonly bool hasIndexBuffer;
     readonly bool ownsIndexBuffer;
+    readonly bool sharesVertexBuffer;
     readonly Buffer indexBuffer = null!;
 
     /// <summary>
@@ -50,6 +51,26 @@ public class VulkanModel : Model
         var deltas = MemoryMarshal.Cast<float, uint>((builder.MorphDeltas ?? []).AsSpan());
         uint[] data = [.. words, .. deltas];
         return (Upload(data.Length > 0 ? data : [0], BufferUsageFlags.StorageBufferBit), (uint)words.Length);
+    }
+
+    /// <summary>
+    /// Views <paramref name="source"/>'s vertices through other indices, as many as it has; degenerate triangles leave
+    /// gaps. They stay in host memory, so creating a view waits for nothing on the GPU.
+    /// </summary>
+    /// <param name="source">The model viewed; it must outlive the view.</param>
+    /// <param name="indices">The indices, replacing all of the source's.</param>
+    public VulkanModel(VulkanModel source, ReadOnlySpan<uint> indices) : base(source)
+    {
+        ArgumentOutOfRangeException.ThrowIfNotEqual(indices.Length, (int)source.indexBuffer.InstanceCount);
+        vulkan = source.vulkan;
+        VertexCount = source.VertexCount;
+        vertexBuffer = source.vertexBuffer;
+        sharesVertexBuffer = true;
+        hasIndexBuffer = ownsIndexBuffer = true;
+        indexBuffer = new Buffer(vulkan, sizeof(uint), (uint)indices.Length, BufferUsageFlags.IndexBufferBit,
+            MemoryPropertyFlags.HostVisibleBit | MemoryPropertyFlags.HostCoherentBit);
+        _ = indexBuffer.Map();
+        indices.CopyTo(indexBuffer.AsSpan<uint>());
     }
 
     /// <summary>
@@ -218,7 +239,11 @@ public class VulkanModel : Model
             return;
         }
 
-        vertexBuffer.Dispose();
+        if (!sharesVertexBuffer)
+        {
+            vertexBuffer.Dispose();
+        }
+
         DeformBuffer?.Dispose();
         if (ownsIndexBuffer)
         {

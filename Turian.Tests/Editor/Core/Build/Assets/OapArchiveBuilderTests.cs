@@ -159,6 +159,20 @@ public sealed class OapArchiveBuilderTests : IDisposable
         Assert.Null(OapReader.OpenFile(outputPath).FindById(script.AssetId));
     }
 
+    /// <summary>Editor-only assets stay out of the package without a warning about a missing payload.</summary>
+    [Fact]
+    public void BuildPackage_SkipsEditorOnlyAssetsQuietly()
+    {
+        var source = AddCachedAsset("Assets/land.terrain", "primary.bin", "Turian.Engine.Core.Asset", [1]);
+        source.Labels.Add(OapArchiveBuilder.EditorOnlyAssetLabel);
+        WriteCatalog(source);
+
+        var result = new OapArchiveBuilder(logger).BuildPackage(projectRoot, Path.Combine(projectRoot, "out.oap"));
+
+        Assert.Equal(0, result.EntryCount);
+        Assert.DoesNotContain(logger.ReceivedCalls(), static call => call.GetArguments() is [LogLevel.Warning, ..]);
+    }
+
     /// <summary>The <c>Build</c> form writes a runtime catalog whose records target the package.</summary>
     [Fact]
     public void Build_WritesRuntimeCatalogWithOapStorageKind()
@@ -264,11 +278,11 @@ public sealed class OapArchiveBuilderTests : IDisposable
     }
 
     /// <summary>
-    /// Packages default to Zstandard and aligned blobs; large audio is chunked for streaming, and children are
+    /// Packages default to Zstandard and aligned blobs; large audio and custom types are chunked for streaming, and children are
     /// written right after their parent.
     /// </summary>
     [Fact]
-    public void BuildPackage_ChunksLargeAudioAndGroupsChildrenWithTheirParent()
+    public void BuildPackage_ChunksLargeStreamedAssetsAndGroupsChildrenWithTheirParent()
     {
         var music = AddCachedAsset("Assets/music.wav", "primary.bin", "AudioAsset",
             [.. Enumerable.Range(0, 300_000).Select(static i => (byte)(i % 7))]);
@@ -278,7 +292,9 @@ public sealed class OapArchiveBuilderTests : IDisposable
             [.. Enumerable.Repeat((byte)0x22, 500)]);
         child.ParentAssetId = model.AssetId;
         var other = AddCachedAsset("Assets/other.txt", "primary.bin", "Asset", [.. Enumerable.Repeat((byte)0x33, 500)]);
-        WriteCatalog(music, model, child, other);
+        byte[] landBytes = [.. Enumerable.Range(0, 300_000).Select(static i => (byte)(i % 11))];
+        var land = AddCachedAsset("Assets/land.bake", "primary.bin", "Turian.Terrain.TerrainBakeAsset", landBytes);
+        WriteCatalog(music, model, child, other, land);
 
         var outputPath = Path.Combine(projectRoot, "stream.oap");
         new OapArchiveBuilder(logger).BuildPackage(projectRoot, outputPath,
@@ -288,6 +304,11 @@ public sealed class OapArchiveBuilderTests : IDisposable
         var musicEntry = reader.FindById(music.AssetId)!.Value;
         Assert.True(musicEntry.IsChunked);
         Assert.Equal(OapCompression.Zstd, musicEntry.Compression);
+        var landEntry = reader.FindById(land.AssetId)!.Value;
+        Assert.True(landEntry.IsChunked);
+        using var landStream = reader.OpenAssetStream(landEntry);
+        landStream.Position = 200_000;
+        Assert.Equal(landBytes[200_000], landStream.ReadByte());
         Assert.All(reader.Entries, entry => Assert.Equal(0ul, entry.DataOffset % 16));
         Assert.Equal(OapCompression.Zstd, reader.FindById(other.AssetId)!.Value.Compression);
         Assert.False(reader.FindById(other.AssetId)!.Value.IsChunked);

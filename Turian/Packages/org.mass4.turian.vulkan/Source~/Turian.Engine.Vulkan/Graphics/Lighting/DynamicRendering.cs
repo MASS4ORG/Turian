@@ -4,7 +4,7 @@ namespace Turian.Engine.Core;
 static unsafe class DynamicRendering
 {
     /// <summary>
-    /// Begins a pass that clears colour to transparent black and depth to the far plane, and covers the whole extent
+    /// Begins a pass that clears colour to transparent black and depth to <paramref name="clearDepth"/>, and covers the whole extent
     /// with its viewport. Attachments are in their attachment-optimal layouts.
     /// </summary>
     /// <param name="vk">The Vulkan API.</param>
@@ -14,8 +14,10 @@ static unsafe class DynamicRendering
     /// <param name="depth">The depth view, which is stored.</param>
     /// <param name="resolve">The single-sample view a multisampled colour resolves into, or default.</param>
     /// <param name="depthLoad">Whether depth is cleared, or kept from an earlier pass.</param>
+    /// <param name="clearDepth">The depth of nothing; 1 for shadow maps and captures.</param>
     public static void Begin(Vk vk, CommandBuffer commandBuffer, Extent2D extent, ImageView color, ImageView depth,
-        ImageView resolve = default, AttachmentLoadOp depthLoad = AttachmentLoadOp.Clear)
+        ImageView resolve = default, AttachmentLoadOp depthLoad = AttachmentLoadOp.Clear,
+        float clearDepth = ReversedDepth.Far)
     {
         var colorAttachment = new RenderingAttachmentInfo
         {
@@ -35,7 +37,7 @@ static unsafe class DynamicRendering
             ImageLayout = ImageLayout.DepthStencilAttachmentOptimal,
             LoadOp = depthLoad,
             StoreOp = AttachmentStoreOp.Store,
-            ClearValue = new ClearValue { DepthStencil = new ClearDepthStencilValue(1f, 0) },
+            ClearValue = new ClearValue { DepthStencil = new ClearDepthStencilValue(clearDepth, 0) },
         };
         var info = new RenderingInfo
         {

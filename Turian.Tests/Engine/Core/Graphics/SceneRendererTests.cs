@@ -198,7 +198,7 @@ public sealed class SceneRendererTests(VulkanFixture fixture) : IClassFixture<Vu
                         AccessFlags2.DepthStencilAttachmentReadBit | AccessFlags2.DepthStencilAttachmentWriteBit);
                 }
 
-                DynamicRendering.Begin(vk, commandBuffer, extent, default, depth.View);
+                DynamicRendering.Begin(vk, commandBuffer, extent, default, depth.View, clearDepth: 1f);
                 standard.RecordView(commandBuffer, 0, view, ScenePass.Shadow, set, default);
                 vk.CmdEndRendering(commandBuffer);
                 DynamicRendering.Begin(vk, commandBuffer, extent, normals.View, sceneDepth.View);

@@ -54,9 +54,14 @@ public partial class StandardRenderSystem
 
         else if (pass == ScenePass.SceneAfterPrepass)
         {
-            config.DepthStencilInfo.DepthCompareOp = CompareOp.LessOrEqual;
+            config.DepthStencilInfo.DepthCompareOp = CompareOp.GreaterOrEqual;
             // Without depth writes the hardware rejects hidden fragments before shading, even of shaders that discard.
             config.DepthStencilInfo.DepthWriteEnable = Vk.False;
+        }
+
+        if (pass is ScenePass.Shadow or ScenePass.Capture)
+        {
+            config.DepthStencilInfo.DepthCompareOp = CompareOp.Less;
         }
 
         config.RasterizationInfo.DepthClampEnable =
@@ -64,6 +69,10 @@ public partial class StandardRenderSystem
         config.ColorFormat = ScenePasses.Color(pass);
         config.DepthFormat = ScenePasses.Depth(pass, vulkan.Device);
         config.PipelineLayout = pipelineLayout;
+        if (pass == ScenePass.Occluder)
+        {
+            config.RenderPass = occluderPass;
+        }
 
         // A program without its own vertex stage keeps the standard one, so its vertex inputs match the mesh.
         // Invariant: the main pass tests against the prepass's depth, so both pipelines must compute it identically.
@@ -72,6 +81,7 @@ public partial class StandardRenderSystem
         {
             ScenePass.Prepass => program?.Depth ?? Shader("prepass.frag.spv"),
             ScenePass.Shadow => masked ? program?.Depth ?? Shader("shadowMask.frag.spv") : null,
+            ScenePass.Occluder => null,
             _ => program?.Fragment ?? Shader("standardShader.frag.spv"),
         };
         return new StandardPipeline(vulkan.Vk, vulkan.Device, vertex, fragment, config);

@@ -26,6 +26,7 @@ sealed class WorldBoundsCache
     Transform transform;
     int start;
     int count;
+    Bounds? local;
     long lastFrame = -1;
     bool continues;
 
@@ -62,10 +63,12 @@ sealed class WorldBoundsCache
     /// <param name="rangeStart">The first submesh drawn.</param>
     /// <param name="rangeCount">The number of submeshes drawn.</param>
     /// <param name="frame">The number of the frame, which several views may ask in.</param>
-    public void Update(Model source, Transform global, int rangeStart, int rangeCount, long frame)
+    /// <param name="bounds">The local box to use in place of the submesh's, for a range of one.</param>
+    public void Update(Model source, Transform global, int rangeStart, int rangeCount, long frame,
+        Bounds? bounds = null)
     {
         BeginFrame(frame);
-        if (Holds(source, global, rangeStart, rangeCount))
+        if (Holds(source, global, rangeStart, rangeCount) && local == bounds)
         {
             return;
         }
@@ -76,6 +79,7 @@ sealed class WorldBoundsCache
         transform = global;
         start = rangeStart;
         count = rangeCount;
+        local = bounds;
         ModelMatrix = global.Matrix4X4();
         NormalMatrix = global.NormalMatrix();
         if (!Moved)
@@ -90,7 +94,7 @@ sealed class WorldBoundsCache
 
         for (var i = 0; i < count; i++)
         {
-            Bounds[i] = ModelBoundsUtility.ToWorldBounds(source.SubMeshes[start + i].Bounds, ModelMatrix);
+            Bounds[i] = ModelBoundsUtility.ToWorldBounds(local ?? source.SubMeshes[start + i].Bounds, ModelMatrix);
         }
     }
 

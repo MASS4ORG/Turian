@@ -6,7 +6,7 @@ namespace Turian.Engine.Core;
 /// <see cref="ImageLayout.ShaderReadOnlyOptimal"/> and creates a sampler covering the whole chain.
 /// Block-compressed levels are uploaded as blocks, never decompressed.
 /// </summary>
-public sealed unsafe class Texture : IDisposable
+public sealed unsafe partial class Texture : IDisposable
 {
     readonly Vulkan vulkan;
     Image image;
@@ -24,6 +24,9 @@ public sealed unsafe class Texture : IDisposable
 
     /// <summary>Number of mip levels the image holds, at least one.</summary>
     public uint MipLevels { get; }
+
+    /// <summary>Number of layers in the image.</summary>
+    public uint ArrayLayers { get; } = 1;
 
     /// <summary>The Vulkan format of the image.</summary>
     public Format Format { get; }
@@ -81,9 +84,17 @@ public sealed unsafe class Texture : IDisposable
         uint height,
         IReadOnlyList<ReadOnlyMemory<byte>> levels,
         SamplerAddressMode addressMode = SamplerAddressMode.Repeat)
+        : this(vulkan, format, width, height, levels, 1, addressMode)
+    {
+    }
+
+    /// <summary>Creates an array texture from mips containing the tightly packed data of every layer.</summary>
+    public Texture(Vulkan vulkan, Format format, uint width, uint height, IReadOnlyList<ReadOnlyMemory<byte>> levels,
+        uint arrayLayers, SamplerAddressMode addressMode = SamplerAddressMode.Repeat)
     {
         ArgumentNullException.ThrowIfNull(vulkan);
         ArgumentNullException.ThrowIfNull(levels);
+        ArgumentOutOfRangeException.ThrowIfZero(arrayLayers);
         if (levels.Count == 0)
         {
             throw new ArgumentException("A texture needs at least one mip level", nameof(levels));
@@ -98,16 +109,33 @@ public sealed unsafe class Texture : IDisposable
         Width = width;
         Height = height;
         MipLevels = (uint)levels.Count;
+        ArrayLayers = arrayLayers;
         Format = format;
-        SizeBytes = TotalLevelBytes(format, width, height, levels.Count);
+        SizeBytes = checked(TotalLevelBytes(format, width, height, levels.Count) * ArrayLayers);
+        for (var i = 0; i < levels.Count; i++)
+        {
+            var (w, h) = TextureFormats.LevelExtent(width, height, i);
+            var expected = TextureFormats.LevelSizeBytes((Ktx2VkFormat)format, w, h) * ArrayLayers;
+            if ((ulong)levels[i].Length != expected)
+            {
+                throw new ArgumentException($"Texture mip {i} must contain {expected} bytes.", nameof(levels));
+            }
+        }
 
-        CreateImage(ImageUsageFlags.TransferDstBit | ImageUsageFlags.SampledBit);
-        UploadLevels(levels);
-        vulkan.Device.TransitionImageLayout(
-            image, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal, MipLevels);
-
-        CreateView();
-        CreateSampler(addressMode);
+        try
+        {
+            CreateImage(ImageUsageFlags.TransferDstBit | ImageUsageFlags.SampledBit);
+            UploadLevels(levels);
+            vulkan.Device.TransitionImageLayout(image, ImageLayout.TransferDstOptimal,
+                ImageLayout.ShaderReadOnlyOptimal, MipLevels, ArrayLayers);
+            CreateView();
+            CreateSampler(addressMode);
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -200,7 +228,7 @@ public sealed unsafe class Texture : IDisposable
             throw new InvalidOperationException("Externally owned images cannot be uploaded");
         }
 
-        if (MipLevels != 1)
+        if (MipLevels != 1 || ArrayLayers != 1)
         {
             throw new InvalidOperationException("Texture.Update requires a single-mip texture");
         }
@@ -237,9 +265,10 @@ public sealed unsafe class Texture : IDisposable
             ImageTiling.Optimal,
             usage,
             MemoryPropertyFlags.DeviceLocalBit,
-            out image, out memory);
+            out image, out memory, ArrayLayers);
 
-        vulkan.Device.TransitionImageLayout(image, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, MipLevels);
+        vulkan.Device.TransitionImageLayout(image, ImageLayout.Undefined, ImageLayout.TransferDstOptimal, MipLevels,
+            ArrayLayers);
     }
 
     /// <summary>
@@ -263,7 +292,7 @@ public sealed unsafe class Texture : IDisposable
                 BufferOffset = (ulong)offset,
                 BufferRowLength = 0,
                 BufferImageHeight = 0,
-                ImageSubresource = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, (uint)level, 0, 1),
+                ImageSubresource = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, (uint)level, 0, ArrayLayers),
                 ImageOffset = new Offset3D(0, 0, 0),
                 ImageExtent = new Extent3D(levelWidth, levelHeight, 1),
             };
@@ -289,9 +318,9 @@ public sealed unsafe class Texture : IDisposable
         {
             SType = StructureType.ImageViewCreateInfo,
             Image = image,
-            ViewType = ImageViewType.Type2D,
+            ViewType = ArrayLayers == 1 ? ImageViewType.Type2D : ImageViewType.Type2DArray,
             Format = Format,
-            SubresourceRange = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, MipLevels, 0, 1),
+            SubresourceRange = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, MipLevels, 0, ArrayLayers),
         };
 
         if (vulkan.Vk.CreateImageView(vulkan.Device.VkDevice, in info, null, out view) != Result.Success)

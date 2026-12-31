@@ -35,9 +35,9 @@ float behind(float3 ndc, int2 fullSize, out float sceneDepth) {
     float2 uv = ndc.xy * 0.5 + 0.5;
     int2 texel = clamp(int2(uv * float2(fullSize)), int2(0), fullSize - 1);
     sceneDepth = depthMap[texel];
-    if (sceneDepth >= 1.0) return -1e9;
+    if (sceneDepth <= 0.0) return -1e9;
     float2 centre = (float2(texel) + 0.5) / float2(fullSize);
-    float3 eye = worldPosition(centre, 0.0);
+    float3 eye = worldPosition(centre, 1.0);
     return distance(worldPosition(centre, ndc.z), eye) - distance(worldPosition(centre, sceneDepth), eye);
 }
 
@@ -80,7 +80,7 @@ float4 trace(int2 pixel, int2 guide, int2 fullSize) {
     float depth = depthMap[guide];
     float4 surface = normalMap[guide];
     float roughness = surface.b;
-    if (depth >= 1.0 || roughness >= maxRoughness) return float4(0.0);
+    if (depth <= 0.0 || roughness >= maxRoughness) return float4(0.0);
 
     float2 uv = (float2(guide) + 0.5) / float2(fullSize);
     float3 P = worldPosition(uv, depth);
@@ -96,8 +96,10 @@ float4 trace(int2 pixel, int2 guide, int2 fullSize) {
     float3 origin = P + N * (2.0 * pixelSize);
     float4 start = mul(frame.viewProjection, float4(origin, 1.0));
     float4 end = mul(frame.viewProjection, float4(origin + R * push.maxDistance, 1.0));
-    // Clip against the near plane (clip z = 0), so that a ray towards the camera stays projectable.
-    if (end.z < 0.0) end = lerp(start, end, saturate(start.z / (start.z - end.z)) * 0.99);
+    // Clip against the near plane (clip z = w), so that a ray towards the camera stays projectable.
+    float startAhead = start.w - start.z;
+    float endAhead = end.w - end.z;
+    if (endAhead < 0.0) end = lerp(start, end, saturate(startAhead / (startAhead - endAhead)) * 0.99);
     float3 from = start.xyz / start.w;
     float3 step = end.xyz / end.w - from;
 

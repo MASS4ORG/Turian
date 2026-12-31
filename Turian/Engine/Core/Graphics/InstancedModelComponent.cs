@@ -33,6 +33,7 @@ public class InstancedModelComponent : Component, IDisposable
     Model? boundsModel;
     int boundsVersion = -1;
     Bounds localBounds = Bounds.Empty;
+    float largestRadius;
 
     /// <summary>Gets or sets the model drawn for every instance.</summary>
     [JsonPropertyName("Model")]
@@ -129,6 +130,7 @@ public class InstancedModelComponent : Component, IDisposable
             boundsModel = source;
             boundsVersion = Version;
             localBounds = Bounds.Empty;
+            largestRadius = 0;
             if (source is null)
             {
                 return localBounds;
@@ -136,8 +138,9 @@ public class InstancedModelComponent : Component, IDisposable
 
             foreach (var instance in instances)
             {
-                localBounds = localBounds.Encapsulate(
-                    ModelBoundsUtility.ToWorldBounds(source.Bounds, instance.Transform.Matrix4X4()));
+                var bounds = ModelBoundsUtility.ToWorldBounds(source.Bounds, instance.Transform.Matrix4X4());
+                localBounds = localBounds.Encapsulate(bounds);
+                largestRadius = MathF.Max(largestRadius, bounds.Size.Length() * 0.5f);
             }
 
             return localBounds;
@@ -149,6 +152,17 @@ public class InstancedModelComponent : Component, IDisposable
     public Bounds WorldBounds => Node is { } node
         ? ModelBoundsUtility.ToWorldBounds(LocalBounds, node.GlobalTransform.Matrix4X4())
         : LocalBounds;
+
+    // The world-space bounding radius of the largest instance.
+    internal float LargestRadius
+    {
+        get
+        {
+            _ = LocalBounds;
+            var scale = Node is { } node ? Vector3.Abs(node.GlobalTransform.Scale) : Vector3.One;
+            return largestRadius * MathF.Max(scale.X, MathF.Max(scale.Y, scale.Z));
+        }
+    }
 
     /// <summary>Gets the world bounds of one instance, or empty until the model loads.</summary>
     /// <param name="index">The zero-based instance index.</param>
