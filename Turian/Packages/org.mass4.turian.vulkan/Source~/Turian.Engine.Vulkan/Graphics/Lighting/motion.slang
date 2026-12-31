@@ -52,7 +52,7 @@ VertexOutput vsMain([[vk::location(0)]] float3 position, [[vk::location(1)]] flo
 [shader("fragment")]
 float2 psMain(FragmentInput input) : SV_Target0 {
     float depth = input.position.z;
-    if (abs(depth - depthMap[int2(input.position.xy)]) > 0.5 * fwidth(depth) + 2e-6) discard;
+    if (abs(depth - depthMap[int2(input.position.xy)]) > 0.5 * fwidth(depth) + min(1e-3 * depth, 1e-5)) discard;
     // Behind the previous camera: off the screen, where there is no history.
     if (input.before.w <= 0.0) return float2(2.0);
     return (input.before.xy / input.before.w - input.now.xy / input.now.w) * 0.5;

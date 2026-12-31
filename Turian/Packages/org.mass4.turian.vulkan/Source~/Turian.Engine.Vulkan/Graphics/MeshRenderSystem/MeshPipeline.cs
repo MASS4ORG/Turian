@@ -134,7 +134,7 @@ public class MeshPipeline : IDisposable
         depthStencilInfo.SType = StructureType.PipelineDepthStencilStateCreateInfo;
         depthStencilInfo.DepthTestEnable = Vk.True;
         depthStencilInfo.DepthWriteEnable = Vk.True;
-        depthStencilInfo.DepthCompareOp = CompareOp.Less;
+        depthStencilInfo.DepthCompareOp = CompareOp.Greater;
         depthStencilInfo.DepthBoundsTestEnable = Vk.False;
         depthStencilInfo.MinDepthBounds = 0.0f;
         depthStencilInfo.MaxDepthBounds = 1.0f;

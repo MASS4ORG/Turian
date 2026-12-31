@@ -1,3 +1,4 @@
+using System.Text;
 using Turian.Editor.Core.Play;
 
 namespace Gaya.Plugin.Turian;
@@ -164,4 +165,12 @@ public sealed partial class StudioPlayProcessSession
             _ => output.Stream == PlayProcessStream.StandardError ? LogLevel.Error : LogLevel.Information,
         };
     }
+
+    // On Unix .NET makes a named pipe a socket under the temporary folder, and socket paths are capped near 100 bytes,
+    // so a long TMPDIR puts the socket in /tmp instead; an absolute pipe name is used as the path.
+    internal static string PipeName(string name, string temporaryFolder) =>
+        !OperatingSystem.IsWindows()
+        && Encoding.UTF8.GetByteCount(Path.Combine(temporaryFolder, "CoreFxPipe_" + name)) > 103
+            ? Path.Combine("/tmp", name)
+            : name;
 }

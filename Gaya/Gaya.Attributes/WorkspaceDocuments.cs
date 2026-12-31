@@ -39,6 +39,12 @@ public interface IWorkspaceDocument : IDisposable
     /// </summary>
     string? Conflict { get; }
 
+    /// <summary>
+    /// Whether undoing or redoing one of its steps brings the tab to the front; false while the change already shows in
+    /// another tab.
+    /// </summary>
+    bool ActivateOnUndo => true;
+
     /// <summary>Raised when the title, dirty state, read-only state or conflict may have changed.</summary>
     event Action? Changed;
 

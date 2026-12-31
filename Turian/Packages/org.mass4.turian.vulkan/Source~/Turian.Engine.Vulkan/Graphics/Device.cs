@@ -314,7 +314,13 @@ public unsafe partial class Device : IDisposable
         ImageUsageFlags usage,
         MemoryPropertyFlags properties,
         out Image image,
-        out DeviceMemory memory)
+        out DeviceMemory memory) =>
+        CreateImage2D(width, height, mipLevels, format, tiling, usage, properties, out image, out memory, 1);
+
+    /// <summary>Creates a 2D image with the requested number of array layers and bound memory.</summary>
+    public void CreateImage2D(uint width, uint height, uint mipLevels, Format format, ImageTiling tiling,
+        ImageUsageFlags usage, MemoryPropertyFlags properties, out Image image, out DeviceMemory memory,
+        uint arrayLayers)
     {
         ImageCreateInfo info = new()
         {
@@ -322,7 +328,7 @@ public unsafe partial class Device : IDisposable
             ImageType = ImageType.Type2D,
             Extent = new Extent3D(width, height, 1),
             MipLevels = mipLevels,
-            ArrayLayers = 1,
+            ArrayLayers = arrayLayers,
             Format = format,
             Tiling = tiling,
             InitialLayout = ImageLayout.Undefined,
@@ -357,7 +363,12 @@ public unsafe partial class Device : IDisposable
     /// Supports Undefined→TransferDstOptimal and TransferDstOptimal→ShaderReadOnlyOptimal —
     /// the two transitions a staged texture upload needs.
     /// </summary>
-    public void TransitionImageLayout(Image image, ImageLayout oldLayout, ImageLayout newLayout, uint mipLevels)
+    public void TransitionImageLayout(Image image, ImageLayout oldLayout, ImageLayout newLayout, uint mipLevels) =>
+        TransitionImageLayout(image, oldLayout, newLayout, mipLevels, 1);
+
+    /// <summary>Transitions every mip level and layer of a color image to the requested layout.</summary>
+    public void TransitionImageLayout(Image image, ImageLayout oldLayout, ImageLayout newLayout, uint mipLevels,
+        uint arrayLayers)
     {
         var cmd = BeginSingleTimeCommands();
         ImageMemoryBarrier barrier = new()
@@ -368,7 +379,7 @@ public unsafe partial class Device : IDisposable
             SrcQueueFamilyIndex = Vk.QueueFamilyIgnored,
             DstQueueFamilyIndex = Vk.QueueFamilyIgnored,
             Image = image,
-            SubresourceRange = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, mipLevels, 0, 1),
+            SubresourceRange = new ImageSubresourceRange(ImageAspectFlags.ColorBit, 0, mipLevels, 0, arrayLayers),
         };
 
         PipelineStageFlags srcStage, dstStage;

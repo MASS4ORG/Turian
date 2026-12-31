@@ -56,7 +56,7 @@ public partial class StandardRenderSystem
             }
 
             BindInstances(commandBuffer, instances.Set);
-            RecordDrawItems(commandBuffer, ref state, draws, 0, firstBlended);
+            RecordDrawItems(commandBuffer, ref state, instances.Set, draws, 0, firstBlended);
         }
 
         foreach (var batch in batches.Visible)
@@ -122,8 +122,9 @@ public partial class StandardRenderSystem
         var draws = CollectionsMarshal.AsSpan(renderList.Draws);
         if (firstBlended < draws.Length)
         {
-            BindInstances(commandBuffer, frameInstances[mainSlot % frameInstances.Length]!.Set);
-            RecordDrawItems(commandBuffer, ref mainState, draws, firstBlended, draws.Length);
+            var instances = frameInstances[mainSlot % frameInstances.Length]!.Set;
+            BindInstances(commandBuffer, instances);
+            RecordDrawItems(commandBuffer, ref mainState, instances, draws, firstBlended, draws.Length);
         }
 
         foreach (var batch in batches.Visible)
@@ -158,9 +159,10 @@ public partial class StandardRenderSystem
         }
     }
 
-    void RecordDrawItems(CommandBuffer commandBuffer, ref RecordState state, ReadOnlySpan<DrawItem> draws, int from,
-        int to)
+    void RecordDrawItems(CommandBuffer commandBuffer, ref RecordState state, DescriptorSet frame,
+        ReadOnlySpan<DrawItem> draws, int from, int to)
     {
+        var bound = frame;
         for (var start = from; start < to;)
         {
             ref readonly var draw = ref draws[start];
@@ -173,19 +175,41 @@ public partial class StandardRenderSystem
 
             SelectPass(ref state, draw.Material);
             Bind(commandBuffer, ref state, draw.Model, draw.Material);
-            if (indirect)
+            BindDrawInstances(commandBuffer, draw, frame, ref bound);
+            var (first, instances) = InstanceRange(draw, start, count);
+            // A draw with its own instances has a range the culler's one-instance command cannot hold.
+            if (indirect && draw.Instances is null)
             {
                 draw.Model.DrawSubMeshIndirect(commandBuffer, occlusion!.IndirectBuffer, (ulong)start * 20);
             }
             else
             {
-                draw.Model.DrawSubMesh(commandBuffer, draw.SubMesh, (uint)count, (uint)start);
+                draw.Model.DrawSubMesh(commandBuffer, draw.SubMesh, (uint)instances, (uint)first);
             }
 
-            state.Count(draw.Model, draw.SubMesh, count);
+            state.Count(draw.Model, draw.SubMesh, instances);
             start += count;
         }
+
+        // What records after this expects the frame's instances.
+        if (bound.Handle != frame.Handle)
+        {
+            BindInstances(commandBuffer, frame);
+        }
     }
+
+    void BindDrawInstances(CommandBuffer commandBuffer, in DrawItem draw, DescriptorSet frame, ref DescriptorSet bound)
+    {
+        var wanted = draw.Instances?.Set ?? frame;
+        if (wanted.Handle != bound.Handle)
+        {
+            BindInstances(commandBuffer, wanted);
+            bound = wanted;
+        }
+    }
+
+    static (int First, int Count) InstanceRange(in DrawItem draw, int start, int run) =>
+        draw.Instances is null ? (start, run) : (draw.FirstInstance, draw.InstanceCount);
 
     void RecordBatch(CommandBuffer commandBuffer, InstanceBatch batch, ref RecordState state, bool blended)
     {

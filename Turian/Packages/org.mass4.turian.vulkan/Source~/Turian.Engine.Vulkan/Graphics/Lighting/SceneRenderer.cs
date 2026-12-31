@@ -89,7 +89,7 @@ sealed class SceneRenderer : IDisposable
         var view = camera.GetViewMatrix();
         var projection = camera.GetProjectionMatrix();
         _ = Matrix4x4.Invert(view, out var world);
-        var viewProjection = view * projection;
+        var viewProjection = view * ReversedDepth.From(projection);
 
         frame.Info = info;
         frame.Ubo = ubo;
@@ -246,9 +246,10 @@ sealed class SceneRenderer : IDisposable
         var offset = temporal.Jitter * 2f / new Vector2(hdr.Extent.Width, hdr.Extent.Height);
         var moved = projection * Matrix4x4.CreateTranslation(offset.X, offset.Y, 0f);
         frame.Jitter = offset;
-        frame.ViewProjection = camera.View * moved;
+        frame.ViewProjection = camera.View * ReversedDepth.From(moved);
         frame.Info.GlobalDescriptorSet = views.Add(
-            new SceneView(camera.View, moved, camera.Position, camera.Front, camera.Viewport), frame.Ubo);
+            new SceneView(camera.View, moved, camera.Position, camera.Front, camera.Viewport) { Reversed = true },
+            frame.Ubo);
     }
 
     void RecordMainPass(CommandBuffer commandBuffer, Image depthImage, ImageView depthView)

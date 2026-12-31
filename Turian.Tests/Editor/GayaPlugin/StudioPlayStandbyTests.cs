@@ -37,6 +37,12 @@ public sealed class StudioPlayStandbyTests(VulkanFixture vulkan) : IClassFixture
             Assert.Equal(standby, StudioPlayE2E.WorkerProcess(session).Id);
             await StudioPlayE2E.WaitForFrameAsync(session, token);
             Assert.True(session.IsActive);
+
+            var saved = Path.Combine("Assets", "saved-during-play.bin");
+            await File.WriteAllTextAsync(Path.Combine(project, saved), "saved", token);
+            await session.WarmAsync(settings);
+            Assert.True(session.IsActive);
+            Assert.Equal("saved", await File.ReadAllTextAsync(Path.Combine(project, ".Cache", "play-input", saved), token));
             await session.StopAsync();
         }
         catch (Exception error)

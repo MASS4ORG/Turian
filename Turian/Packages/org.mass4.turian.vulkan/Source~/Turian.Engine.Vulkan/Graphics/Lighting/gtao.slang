@@ -30,7 +30,7 @@ float horizon(float best, float2 pixel, int2 fullSize, float3 P, float3 V, float
     if (any(pixel < 0.0) || any(pixel >= float2(fullSize))) return best;
     int2 texel = int2(pixel);
     float depth = depthMap[texel];
-    if (depth >= 1.0) return best;
+    if (depth <= 0.0) return best;
     float3 delta = worldPosition((float2(texel) + 0.5) / float2(fullSize), depth) - P;
     float squared = dot(delta, delta);
     if (squared < minimum * minimum) return best;
@@ -51,7 +51,7 @@ void computeMain(uint3 id : SV_DispatchThreadID) {
 
     int2 guide = guidePixel(pixel, size, fullSize);
     float depth = depthMap[guide];
-    if (depth >= 1.0) {
+    if (depth <= 0.0) {
         output[pixel] = float4(1.0);
         return;
     }

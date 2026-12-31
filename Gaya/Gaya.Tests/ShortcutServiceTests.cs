@@ -161,6 +161,31 @@ public class ShortcutServiceTests
         Assert.True(shortcuts.Entries.Single().IsModified);
     }
 
+    /// <summary>A command keeps every declared stroke, without duplicates, and a rebinding replaces them all.</summary>
+    [Fact]
+    public void ACommandMayDeclareSeveralStrokes()
+    {
+        var shift = new KeyBinding("redo", KeyboardKey.Z, KeyModifiers.Ctrl | KeyModifiers.Shift);
+        var shortcuts = Service(shift, new KeyBinding("redo", KeyboardKey.Y, KeyModifiers.Ctrl), shift);
+
+        Assert.Equal(2, shortcuts.Entries.Count);
+        Assert.Empty(shortcuts.Conflicts);
+        Assert.Equal("Ctrl+Shift+Z", shortcuts.DisplayFor("redo"));
+        var first = Keys(KeyboardKey.Z, KeyModifiers.Ctrl | KeyModifiers.Shift);
+        Assert.Equal("redo", shortcuts.Dispatch(first, ShortcutContexts.Global));
+        Assert.Equal("redo", shortcuts.Dispatch(Keys(KeyboardKey.Y, KeyModifiers.Ctrl), ShortcutContexts.Global));
+
+        shortcuts.Rebind("redo", new KeyStroke(KeyboardKey.F4));
+
+        Assert.Null(shortcuts.Dispatch(Keys(KeyboardKey.Y, KeyModifiers.Ctrl), ShortcutContexts.Global));
+        Assert.Equal("redo", shortcuts.Dispatch(Keys(KeyboardKey.F4), ShortcutContexts.Global));
+        Assert.Equal(["F4", ""], shortcuts.Entries.Select(static entry => entry.Display));
+
+        shortcuts.Reset("redo");
+
+        Assert.Equal("redo", shortcuts.Dispatch(Keys(KeyboardKey.Y, KeyModifiers.Ctrl), ShortcutContexts.Global));
+    }
+
     /// <summary>Rebinding to the empty stroke unbinds a command without giving it other keys.</summary>
     [Fact]
     public void ACommandCanBeUnbound()

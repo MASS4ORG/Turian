@@ -66,6 +66,9 @@ sealed class FakeDocument(DocumentOpenContext context) : IWorkspaceDocument, INa
 
     public int Value { get; private set; }
 
+    /// <inheritdoc />
+    public bool ActivateOnUndo { get; set; } = true;
+
     /// <summary>The overwrite flag of every save the document was asked to make.</summary>
     public List<bool> Saves { get; } = [];
 

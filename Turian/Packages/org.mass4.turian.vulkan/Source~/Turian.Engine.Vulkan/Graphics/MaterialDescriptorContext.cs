@@ -21,6 +21,9 @@ public sealed class MaterialDescriptorContext : IDisposable
     /// <summary>set=1, binding=5: combined image sampler — emissive (sRGB).</summary>
     public const uint EmissiveBinding = 5;
 
+    /// <summary>The binding of an <see cref="ISurfaceVertexData"/> material's storage buffer.</summary>
+    public const uint VertexDataBinding = 6;
+
     const uint materialSlotCount = 5;
     const uint maxMaterialsPerPool = 256;
 
@@ -74,6 +77,8 @@ public sealed class MaterialDescriptorContext : IDisposable
             .AddBinding(NormalBinding, DescriptorType.CombinedImageSampler, ShaderStageFlags.FragmentBit)
             .AddBinding(OcclusionBinding, DescriptorType.CombinedImageSampler, ShaderStageFlags.FragmentBit)
             .AddBinding(EmissiveBinding, DescriptorType.CombinedImageSampler, ShaderStageFlags.FragmentBit)
+            .AddBinding(VertexDataBinding, DescriptorType.StorageBuffer,
+                ShaderStageFlags.VertexBit | ShaderStageFlags.FragmentBit)
             .Build();
 
         pools.Add(CreatePool());
@@ -108,6 +113,7 @@ public sealed class MaterialDescriptorContext : IDisposable
         new DescriptorPoolBuilder(Vulkan.Vk, Vulkan.Device)
             .SetMaxSets(materialsPerPool)
             .AddPoolSize(DescriptorType.UniformBuffer, materialsPerPool)
+            .AddPoolSize(DescriptorType.StorageBuffer, materialsPerPool)
             .AddPoolSize(DescriptorType.CombinedImageSampler, materialsPerPool * materialSlotCount)
             .Build();
 

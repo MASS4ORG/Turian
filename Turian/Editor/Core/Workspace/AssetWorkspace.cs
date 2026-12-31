@@ -299,11 +299,15 @@ public sealed partial class AssetWorkspace : IDisposable
     }
 
     /// <summary>Writes every dirty document's edits to disk, continuing past one that fails.</summary>
+    /// <param name="except">An asset whose document is left as it is.</param>
     /// <returns>False when a document was not written or still has unsaved edits afterwards.</returns>
-    public bool SaveAll()
+    public bool SaveAll(Guid? except = null)
     {
+        bool Unsaved(AssetWrapper document) =>
+            document.IsDirty && (except is null || document.Asset?.Id != except);
+
         var saved = true;
-        foreach (var document in documents.Where(static document => document.IsDirty).ToList())
+        foreach (var document in documents.Where(Unsaved).ToList())
         {
             if (document is { Asset: { } asset, IsReadOnly: false })
             {
@@ -316,7 +320,7 @@ public sealed partial class AssetWorkspace : IDisposable
         }
 
         // A writer can report success and leave a document modified, so what is still dirty decides.
-        return saved && !HasUnsavedChanges;
+        return saved && !documents.Any(Unsaved);
     }
 
     internal string? ConflictOf(Asset? asset) => asset is null
@@ -457,7 +461,12 @@ public sealed partial class AssetWorkspace : IDisposable
         {
             return false;
         }
-        Activate(document);
+        if (document.ActivateOnUndo)
+        {
+            Activate(document);
+        }
+
+        // Handled either way, so the undo service does not look for another tab to show.
         return true;
     }
 

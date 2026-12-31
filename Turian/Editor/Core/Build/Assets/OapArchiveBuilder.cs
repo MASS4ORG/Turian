@@ -18,8 +18,8 @@ public sealed class OapPackOptions
     public OapAlignment Alignment { get; set; } = OapAlignment.Default;
 
     /// <summary>
-    /// Gets or sets the size from which audio assets are chunked into independently compressed blocks, so they can be
-    /// streamed; 0 disables chunking. Chunking applies only when <see cref="Compression"/> uses a codec.
+    /// Gets or sets the size from which audio and assets of brick or game types are chunked into independently
+    /// compressed blocks, so they can be streamed; 0 disables chunking. Chunking applies only when <see cref="Compression"/> uses a codec.
     /// </summary>
     public long StreamingChunkThreshold { get; set; } = 1024 * 1024;
 
@@ -77,6 +77,9 @@ public sealed record OapArchiveBuildResult(string OapFilePath, int EntryCount)
 /// </summary>
 public sealed partial class OapArchiveBuilder(ILogger logger)
 {
+    /// <summary>Labels an authoring asset whose runtime data is supplied by another asset.</summary>
+    public const string EditorOnlyAssetLabel = "turian:editor-only";
+
     const string cacheDirectoryName = ".Cache";
     const string cacheCatalogFileName = "assetCatalog.json";
     const string contentDirectoryName = "Content";
@@ -269,6 +272,11 @@ public sealed partial class OapArchiveBuilder(ILogger logger)
         OapEncryption encryption, Guid[] deps, Dictionary<Guid, string> digests, bool shipping)
     {
         options.Cancellation.ThrowIfCancellationRequested();
+        if (record.Labels.Contains(EditorOnlyAssetLabel, StringComparer.Ordinal))
+        {
+            return false;
+        }
+
         var payloadPath = ResolvePayloadPath(record, projectRoot, options.Target);
         if (string.IsNullOrWhiteSpace(payloadPath) || !File.Exists(payloadPath))
         {
@@ -301,7 +309,7 @@ public sealed partial class OapArchiveBuilder(ILogger logger)
         .ThenBy(static r => r.AssetId);
 
     static OapCompressChoice CompressionFor(OapAssetType type, long length, OapPackOptions options) =>
-        type == OapAssetType.Audio && options.StreamingChunkThreshold > 0 && length >= options.StreamingChunkThreshold
+        type is OapAssetType.Audio or OapAssetType.Other && options.StreamingChunkThreshold > 0 && length >= options.StreamingChunkThreshold
         && options.Compression.Codec != OapCompression.Store
             ? OapCompressChoice.Chunked(options.Compression.Codec, options.StreamingBlockSize,
                 options.Compression.Level)
@@ -320,7 +328,8 @@ public sealed partial class OapArchiveBuilder(ILogger logger)
     static string ResolvePayloadPath(AssetRecord record, string projectRoot, string? target)
     {
         var path = ResolveArtifactPath(record, projectRoot, target);
-        return IsNativeAuthoringDocument(path) || IsModelGeometry(record.AssetTypeName) && !IsGltfGeometry(path)
+        return record.Labels.Contains(EditorOnlyAssetLabel, StringComparer.Ordinal) ||
+            IsNativeAuthoringDocument(path) || IsModelGeometry(record.AssetTypeName) && !IsGltfGeometry(path)
             ? string.Empty : path;
     }
 

@@ -201,6 +201,13 @@ public sealed class ShadowCacheTests(VulkanFixture fixture) : IClassFixture<Vulk
         // A pixel of the orthographic view is 1 cm wherever the box is.
         Assert.False(ortho.Sees(At(2f, 0.01f)));
         Assert.True(ortho.Sees(At(20f, 0.02f)));
+        // A batch goes by its largest instance at its nearest point, not by the box around every instance.
+        var batch = new Bounds(new Vector3(-10f, -10f, 20f), new Vector3(10f, 10f, 40f));
+        Assert.True(perspective.Sees(batch));
+        Assert.False(perspective.Sees(batch, 0.017f));
+        Assert.True(perspective.Sees(batch with { Min = new Vector3(-10f, -10f, 2f) }, 0.017f));
+        Assert.False(ortho.Sees(batch, 0.017f));
+        Assert.True(ortho.Sees(batch, 0.035f));
     }
 
     /// <summary>Shadows add no managed allocation to a steady frame, with a still or a moving camera.</summary>

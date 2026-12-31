@@ -100,7 +100,7 @@ public sealed class CubeFacesTests(VulkanFixture fixture) : IClassFixture<Vulkan
                 var view = new SceneView(CubeFaces.View(Vector3.Zero, face), CubeFaces.Projection(0.1f, 50f),
                     Vector3.Zero, CubeFaces.Forward(face), new Rect2D(default, extent));
                 var set = views.Add(view, ubo);
-                DynamicRendering.Begin(vk, commandBuffer, extent, cube.LayerView((uint)face), depth.View);
+                DynamicRendering.Begin(vk, commandBuffer, extent, cube.LayerView((uint)face), depth.View, clearDepth: 1f);
                 standard.RecordView(commandBuffer, 0, view, ScenePass.Capture, set, lighting.Capture(0));
                 vk.CmdEndRendering(commandBuffer);
             }

@@ -16,8 +16,6 @@ public partial class StandardRenderSystem : IDisposable
     readonly RenderList renderList = new();
     readonly Dictionary<(Guid Model, int Index), MaterialAsset> derivedMaterials = [];
     readonly Dictionary<Guid, MaterialAsset> overrideMaterials = [];
-    readonly ConditionalWeakTable<ModelComponent, WorldBoundsCache> worldBounds = [];
-    readonly List<(ModelComponent? Component, WorldBoundsCache? Bounds)> preparedBounds = [];
     readonly Plane[] frustumPlanes = new Plane[6];
     float elapsedSeconds;
     readonly Silk.NET.Vulkan.DescriptorSetLayout globalLayout;
@@ -26,6 +24,7 @@ public partial class StandardRenderSystem : IDisposable
     bool indirect;
     readonly DescriptorSetLayout instanceLayout;
     readonly RetiredResources retired = new();
+    readonly Action<IDisposable> retireSourceResource;
     readonly InstanceBatches batches;
     readonly InstanceBuffer?[] frameInstances = new InstanceBuffer?[SwapChain.MaxFramesInFlight];
 
@@ -68,6 +67,7 @@ public partial class StandardRenderSystem : IDisposable
         Silk.NET.Vulkan.DescriptorSetLayout lightingSetLayout
     )
     {
+        retireSourceResource = retired.Retire;
         this.vulkan = vulkan;
         globalLayout = globalSetLayout;
         materials = new MaterialDescriptorContext(vulkan, assets);
@@ -91,6 +91,7 @@ public partial class StandardRenderSystem : IDisposable
         ubo.SetTime(elapsedSeconds);
         renderList.Gather(frameInfo.Root, frameInfo.Camera.CullingMask, frameInfo.NodeFilter,
             frameInfo.ExtraRoot, frameInfo.MaterialOverride);
+        GatherDrawables(in frameInfo);
         UpdateLights(renderList.Lights, ubo);
         cameraView = frameInfo.Camera.GetViewMatrix();
         if (UseFrustumCulling && (renderList.Models.Count != 0 || renderList.InstancedModels.Count != 0))
@@ -136,7 +137,9 @@ public partial class StandardRenderSystem : IDisposable
         }
 
         FillOcclusionCandidates();
-        indirect = occlusion.Record(frameInfo, candidates.AsSpan(0, renderList.Draws.Count));
+        occluderFrame = frameInfo;
+        occluderState = new RecordState { Pass = ScenePass.Occluder };
+        indirect = occlusion.Record(frameInfo, candidates.AsSpan(0, renderList.Draws.Count), this);
     }
 
     IOcclusionCuller? CreateOcclusionCuller() =>
@@ -153,8 +156,11 @@ public partial class StandardRenderSystem : IDisposable
         for (var i = 0; i < count; i++)
         {
             var draw = renderList.Draws[i];
+            var program = draw.Material.SurfaceProgram;
             candidates[i] = new OcclusionDraw(draw.Model, draw.SubMesh, draw.ModelMatrix, draw.WorldBounds,
-                draw is { Blended: false, Material: { Masked: false, SurfaceProgram: null } });
+                draw is { Blended: false, Material.Masked: false, Instances: null }
+                && (program is null || IsSolid(program)),
+                program?.Vertex is not null);
         }
     }
 
@@ -168,43 +174,22 @@ public partial class StandardRenderSystem : IDisposable
     // The camera's list is culled and counted; the caster list holds every opaque and masked submesh.
     void AddModels(List<DrawItem> target, Matrix4x4 view, bool cull)
     {
-        while (preparedBounds.Count < renderList.Models.Count)
-        {
-            preparedBounds.Add(default);
-        }
-
-        if (preparedBounds.Count > renderList.Models.Count)
-        {
-            preparedBounds.RemoveRange(renderList.Models.Count, preparedBounds.Count - renderList.Models.Count);
-        }
-
         var order = new DrawOrder();
-        var bounds = CollectionsMarshal.AsSpan(preparedBounds);
-        for (var i = 0; i < renderList.Models.Count; i++)
+        foreach (ref readonly var drawable in CollectionsMarshal.AsSpan(drawables))
         {
-            var component = renderList.Models[i];
-            if (component.ModelInstance is VulkanModel model && component.Node is { } node)
-            {
-                ref var entry = ref bounds[i];
-                if (!ReferenceEquals(entry.Component, component))
-                {
-                    entry = (component, worldBounds.GetValue(component, static _ => new WorldBoundsCache()));
-                }
-
-                AddDraws(target, component, model, node.GlobalTransform, entry.Bounds!, view, cull, ref order);
-            }
-            else
-            {
-                bounds[i] = default;
-            }
+            order.Use(in drawable);
+            AddDraws(target, drawable.Component, drawable.Model, drawable.Component.Node!.GlobalTransform,
+                drawable.Bounds, view, cull, ref order);
         }
     }
 
     void AddDraws(List<DrawItem> target, ModelComponent component, VulkanModel model, Transform global,
         WorldBoundsCache cached, Matrix4x4 view, bool cull, ref DrawOrder order)
     {
-        var (start, last) = SubMeshRange(component, model);
-        cached.Update(model, global, start, Math.Max(0, last - start), retired.Frame);
+        var (start, last) = order.Draw is { } source
+            ? (source.SubMesh, source.SubMesh + 1)
+            : SubMeshRange(component, model);
+        cached.Update(model, global, start, Math.Max(0, last - start), retired.Frame, order.LocalBounds);
         // Every view of a frame draws the pose the camera's pass, which runs first, has bound.
         var camera = ReferenceEquals(target, renderList.Draws);
         var skinned = SkinnedView(component, model, cached, start, last, camera);
@@ -241,8 +226,7 @@ public partial class StandardRenderSystem : IDisposable
     void AddDraw(List<DrawItem> target, ModelComponent component, VulkanModel model, int subMesh, int slot,
         WorldBoundsCache cached, Bounds bounds, Matrix4x4 view, bool camera, ref DrawOrder order)
     {
-        var material = ResolveDrawMaterial(ref order, component.ModelAssetId, model.SubMeshes[subMesh].MaterialIndex,
-            renderList.MaterialFor(component, slot));
+        var material = ResolveDrawMaterial(ref order, component, slot, model.SubMeshes[subMesh].MaterialIndex);
         if (!material.Blended || camera)
         {
             target.Add(Draw(component, model, subMesh, material, cached, bounds, view, target.Count, in order));
@@ -290,20 +274,27 @@ public partial class StandardRenderSystem : IDisposable
         var depth = blended ? Vector3.Transform(bounds.Center, view).Z : 0f;
         return new DrawItem(model, subMesh, material, cached.ModelMatrix, cached.NormalMatrix,
             RenderList.SortKey(order.MaterialOrder, order.ModelOrder), sequence, bounds, component.Node!.RenderLayer,
-            component.Color, component.CustomData, blended, depth, order.PipelineOrder, component.CastShadows, cached);
+            component.Color, order.Draw?.Custom ?? component.CustomData, blended, depth, order.PipelineOrder,
+            component.CastShadows && order.Draw is not { CastShadows: false },
+            order.VerticesNeedMaterial ? null : cached, order.Draw?.Instances, order.Draw?.FirstInstance ?? 0,
+            order.Draw?.InstanceCount ?? 0);
     }
 
     // Consecutive draws of one model and material slot reuse the previous resolution within a BuildDraws call.
-    MaterialResource ResolveDrawMaterial(ref DrawOrder order, Guid modelAssetId, int? materialIndex,
-        AssetReference<MaterialAsset>? overrideReference)
+    MaterialResource ResolveDrawMaterial(ref DrawOrder order, ModelComponent component, int slot, int? materialIndex)
     {
+        var modelAssetId = component.ModelAssetId;
+        var overrideReference = order.VerticesNeedMaterial ? null : renderList.MaterialFor(component, slot);
+        var prepared = overrideReference is null ? order.Surface : null;
         if (order.Material is { } resolved && order.MaterialModelId == modelAssetId &&
-            order.MaterialIndex == materialIndex && ReferenceEquals(order.MaterialOverride, overrideReference))
+            order.MaterialIndex == materialIndex && ReferenceEquals(order.MaterialOverride, overrideReference) &&
+            ReferenceEquals(order.PreparedMaterial, prepared))
         {
             return resolved;
         }
 
-        var material = ResolveMaterial(modelAssetId, materialIndex, overrideReference);
+        var material = prepared is not null ? MaterialAssetContent.GetPreparedContent(prepared, materials)
+            : ResolveMaterial(modelAssetId, materialIndex, overrideReference);
         if (!ReferenceEquals(order.Material, material))
         {
             order.Material = material;
@@ -314,6 +305,7 @@ public partial class StandardRenderSystem : IDisposable
         order.MaterialModelId = modelAssetId;
         order.MaterialIndex = materialIndex;
         order.MaterialOverride = overrideReference;
+        order.PreparedMaterial = prepared;
         return material;
     }
 
@@ -327,6 +319,16 @@ public partial class StandardRenderSystem : IDisposable
         public Guid MaterialModelId;
         public int? MaterialIndex;
         public AssetReference<MaterialAsset>? MaterialOverride;
+        public MaterialAsset? PreparedMaterial;
+        // The material and entry a model source supplies for the draw being resolved.
+        public MaterialAsset? Surface;
+        public SceneDraw? Draw;
+        public bool VerticesNeedMaterial;
+
+        public readonly Bounds? LocalBounds => Draw?.Bounds;
+
+        public void Use(in Drawable drawable) =>
+            (Surface, Draw, VerticesNeedMaterial) = (drawable.Surface, drawable.Draw, drawable.VerticesNeedMaterial);
     }
 
     void Bind(CommandBuffer commandBuffer, ref RecordState state, VulkanModel model, MaterialResource material)
@@ -443,6 +445,7 @@ public partial class StandardRenderSystem : IDisposable
     public unsafe void Dispose()
     {
         renderList.Reset();
+        DisposeSources();
         occlusion?.Dispose();
         batches.Dispose();
         skinning?.Dispose();
@@ -454,7 +457,7 @@ public partial class StandardRenderSystem : IDisposable
         retired.Dispose();
         instanceLayout.Dispose();
         worldBounds.Clear();
-        preparedBounds.Clear();
+        drawables.Clear();
         derivedMaterials.Clear();
         overrideMaterials.Clear();
         foreach (var pipeline in pipelines.Values)

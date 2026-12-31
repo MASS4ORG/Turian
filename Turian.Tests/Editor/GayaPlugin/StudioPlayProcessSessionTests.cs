@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using Turian.Editor.Core.Play;
 
 namespace Turian.Tests;
@@ -8,6 +9,28 @@ namespace Turian.Tests;
 public sealed class StudioPlayProcessSessionTests(VulkanFixture vulkan)
     : IClassFixture<VulkanFixture>
 {
+    /// <summary>A long temporary folder moves the pipe's socket to a short path that still connects.</summary>
+    [Fact]
+    public async Task ALongTemporaryFolderStillGivesAPipeThatConnects()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Named pipes have no socket path on Windows.");
+        }
+
+        var name = $"turian-test-{Guid.NewGuid():N}";
+        Assert.Equal(name, StudioPlayProcessSession.PipeName(name, "/tmp"));
+        var pipeName = StudioPlayProcessSession.PipeName(name, "/tmp/" + new string('x', 80));
+        Assert.Equal("/tmp/" + name, pipeName);
+
+        var cancel = TestContext.Current.CancellationToken;
+        await using var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        await using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+        await Task.WhenAll(server.WaitForConnectionAsync(cancel), client.ConnectAsync(5000, cancel));
+        Assert.True(server.IsConnected);
+    }
+
     /// <summary>The Release Studio apphost starts a worker, streams a frame, survives a killed child, and restarts.</summary>
     [Fact]
     public async Task ReleaseStudioAppHostLaunchesAndRestartsPlayWorker()

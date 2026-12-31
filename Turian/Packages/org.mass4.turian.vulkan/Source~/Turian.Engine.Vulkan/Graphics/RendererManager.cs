@@ -146,7 +146,7 @@ public class RendererManager(ISurfaceHost surfaceHost, Vulkan vulkan, AssetDatab
 
         var ubo = ubos[frameIndex];
         ubo.Update(
-            camera.GetProjectionMatrix(),
+            ReversedDepth.From(camera.GetProjectionMatrix()),
             camera.GetViewMatrix(),
             new Vector4(camera.Front, 0)
         );

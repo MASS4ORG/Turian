@@ -215,6 +215,23 @@ public sealed class AssetWrapper : IWorkspaceDocument, IEquatable<AssetWrapper>,
         string.IsNullOrWhiteSpace(exception.Message) ? exception.GetType().Name : exception.Message;
 
     /// <inheritdoc/>
+    public bool ActivateOnUndo
+    {
+        get
+        {
+            try
+            {
+                return contributed?.ActivateOnUndo ?? true;
+            }
+            catch (Exception ex)
+            {
+                Log.Logger.LogError(ex, "A contributed document failed to say whether undo shows it");
+                return true;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
     public bool Equals(AssetWrapper? other) =>
         other is not null && Asset == other.Asset && ReferenceEquals(contributed, other.contributed);
 

@@ -89,6 +89,28 @@ public sealed class UnsavedWorkSaveBeforeTests : IDisposable
         Assert.Empty(project.Reported());
     }
 
+    /// <summary>The excepted scene stays unsaved and neither blocks the action nor is named; the rest is saved.</summary>
+    [Fact]
+    public void AnExceptedSceneStaysUnsavedWhileTheRestIsSaved()
+    {
+        var scene = new Prefab { Id = Guid.NewGuid(), RelativePath = "Assets/level.prefab" };
+        project.Workspace.Open(scene);
+        scene.MarkModified();
+        var (_, terrain) = project.OpenFake("terrain");
+        terrain.Edit();
+
+        Assert.True(unsaved.SaveBefore("play", scene.Id));
+
+        Assert.False(terrain.IsDirty);
+        Assert.True(scene.IsModified);
+        Assert.Empty(project.Reported());
+
+        terrain.Edit();
+        terrain.StaysDirty = true;
+        Assert.False(unsaved.SaveBefore("play", scene.Id));
+        Assert.Contains("Cannot play: these documents are not saved: terrain.", project.Reported());
+    }
+
     /// <summary>A document that stays dirty after its save refuses the action and the notice names it.</summary>
     [Fact]
     public void ADocumentStillDirtyAfterSaveRefusesAndIsNamed()

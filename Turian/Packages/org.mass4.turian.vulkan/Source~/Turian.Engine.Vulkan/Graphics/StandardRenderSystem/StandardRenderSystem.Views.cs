@@ -29,6 +29,7 @@ public partial class StandardRenderSystem
         if (casterFrame is { } instances && !draws.IsEmpty)
         {
             BindInstances(commandBuffer, instances.Set);
+            var bound = instances.Set;
             for (var start = 0; start < draws.Length;)
             {
                 ref readonly var draw = ref draws[start];
@@ -45,7 +46,10 @@ public partial class StandardRenderSystem
                 }
 
                 Bind(commandBuffer, ref state, draw.Model, draw.Material);
-                draw.Model.DrawSubMesh(commandBuffer, draw.SubMesh, (uint)(end - start), (uint)start);
+                BindDrawInstances(commandBuffer, draw, instances.Set, ref bound);
+                var (first, count) = InstanceRange(draw, start, end - start);
+                draw.Model.DrawSubMesh(commandBuffer, draw.SubMesh, (uint)count, (uint)first);
+                state.Count(draw.Model, draw.SubMesh, count);
                 start = end;
             }
         }
@@ -53,10 +57,15 @@ public partial class StandardRenderSystem
         foreach (var batch in batches.Gathered)
         {
             if ((pass != ScenePass.Shadow || batch.Component.CastShadows)
-                && GeometryUtility.TestPlanesAabb(view.Planes, batch.Component.WorldBounds))
+                && view.Sees(batch.Component.WorldBounds, batch.Component.LargestRadius))
             {
                 RecordBatch(commandBuffer, batch, ref state, blended: false);
             }
+        }
+
+        if (pass == ScenePass.Shadow)
+        {
+            ShadowTriangles += state.Triangles;
         }
     }
 
@@ -65,7 +74,7 @@ public partial class StandardRenderSystem
         && view.Sees(draw.WorldBounds);
 
     static bool SameDraw(in DrawItem a, in DrawItem b) =>
-        ReferenceEquals(a.Model, b.Model) && a.SubMesh == b.SubMesh && ReferenceEquals(a.Material, b.Material);
+        a.Instances is null && b.Instances is null && ReferenceEquals(a.Model, b.Model) && a.SubMesh == b.SubMesh && ReferenceEquals(a.Material, b.Material);
 
     void BuildCasters(int frameSlot)
     {

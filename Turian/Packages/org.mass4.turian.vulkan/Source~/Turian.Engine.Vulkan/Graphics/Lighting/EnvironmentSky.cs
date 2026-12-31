@@ -52,7 +52,7 @@ sealed unsafe class EnvironmentSky : IDisposable
         (pass == ScenePass.Scene ? scene : capture).Bind(commandBuffer);
         var bound = set;
         vk.CmdBindDescriptorSets(commandBuffer, PipelineBindPoint.Graphics, layout, 0, 1, in bound, 0, null);
-        var push = new Push(inverse, intensity);
+        var push = new Push(inverse, intensity, pass == ScenePass.Capture ? 1f : ReversedDepth.Far);
         vk.CmdPushConstants(commandBuffer, layout, Stages, 0, (uint)sizeof(Push), &push);
         vk.CmdDraw(commandBuffer, 3, 1, 0, 0);
     }
@@ -72,7 +72,8 @@ sealed unsafe class EnvironmentSky : IDisposable
         StandardPipeline.DefaultPipelineConfigInfo(ref config);
         StandardPipeline.EnableMultiSampling(ref config, ScenePasses.Samples(pass, vulkan.Device));
         config.DepthStencilInfo.DepthWriteEnable = Vk.False;
-        config.DepthStencilInfo.DepthCompareOp = CompareOp.LessOrEqual;
+        config.DepthStencilInfo.DepthCompareOp =
+            pass == ScenePass.Capture ? CompareOp.LessOrEqual : CompareOp.GreaterOrEqual;
         config.BindingDescriptions = [];
         config.AttributeDescriptions = [];
         config.ColorFormat = ScenePasses.Color(pass);
@@ -82,5 +83,5 @@ sealed unsafe class EnvironmentSky : IDisposable
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    readonly record struct Push(Matrix4x4 InverseViewProjection, float Intensity);
+    readonly record struct Push(Matrix4x4 InverseViewProjection, float Intensity, float FarDepth);
 }

@@ -64,8 +64,9 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
     void Rows(Gui gui)
     {
         var visible = shortcuts.Entries
-            .Where(entry => Matches(entry, Title(entry.CommandId)))
-            .GroupBy(entry => entry.Context, StringComparer.Ordinal)
+            .GroupBy(entry => (entry.Context, entry.CommandId))
+            .Where(command => command.Any(entry => Matches(entry, Title(entry.CommandId))))
+            .GroupBy(command => command.Key.Context, StringComparer.Ordinal)
             .OrderBy(group => ShortcutContexts.IsGlobal(group.Key) ? 0 : 1)
             .ThenBy(group => group.Key, StringComparer.Ordinal);
 
@@ -73,9 +74,9 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
         {
             GroupHeader(gui, ShortcutContexts.IsGlobal(group.Key) ? T("Global") : T(panels.Title(group.Key)));
 
-            foreach (var entry in group)
+            foreach (var command in group)
             {
-                Row(gui, entry);
+                Row(gui, [.. command]);
             }
         }
     }
@@ -89,8 +90,10 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
         }
     }
 
-    void Row(Gui gui, ShortcutEntry entry)
+    void Row(Gui gui, IReadOnlyList<ShortcutEntry> strokes)
     {
+        var entry = strokes[0];
+        var display = string.Join(" / ", strokes.Select(static s => s.Display).Where(static d => d.Length > 0));
         var id = $"shortcuts/row/{entry.CommandId}";
         var height = Theme.HeaderHeight;
         var clashes = shortcuts.Conflicts.Any(conflict => conflict.CommandIds.Contains(entry.CommandId));
@@ -109,9 +112,9 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
                     color: clashes ? Theme.Error : Theme.Ink, centerInRect: false);
             }
 
-            Chord(gui, entry, $"{id}/chord", height);
+            Chord(gui, entry.CommandId, display, $"{id}/chord", height);
 
-            if (entry.IsModified && StudioControls.SmallTextButton(gui, T("Reset"), $"{id}/reset"))
+            if (strokes.Any(static s => s.IsModified) && StudioControls.SmallTextButton(gui, T("Reset"), $"{id}/reset"))
             {
                 shortcuts.Reset(entry.CommandId);
                 Cancel();
@@ -123,9 +126,9 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
     /// The chord cell. While it is the capturing row it reads the keyboard directly: Escape cancels,
     /// Backspace clears the binding, and anything else is taken as the sequence.
     /// </summary>
-    void Chord(Gui gui, ShortcutEntry entry, string id, float height)
+    void Chord(Gui gui, string commandId, string display, string id, float height)
     {
-        var listening = capturing == entry.CommandId;
+        var listening = capturing == commandId;
 
         using (gui.Node(Theme.FieldWidth, height, id).BlockInput().AlignContentY(0.5f)
                    .AlignContentX(0.5f).Enter())
@@ -139,25 +142,25 @@ sealed class ShortcutsPanel(IShortcutService shortcuts, ICommandCatalog commands
 
                 if (hot && interactable.OnClick())
                 {
-                    Begin(entry.CommandId);
+                    Begin(commandId);
                 }
 
                 if (listening)
                 {
-                    Capture(gui, entry.CommandId);
+                    Capture(gui, commandId);
                 }
             }
 
-            gui.DrawText(Label(entry, listening),
+            gui.DrawText(Label(display, listening),
                 color: listening ? Theme.Background : Theme.Ink);
         }
     }
 
-    string Label(ShortcutEntry entry, bool listening)
+    string Label(string display, bool listening)
     {
         if (!listening)
         {
-            return entry.Display.Length > 0 ? entry.Display : "—";
+            return display.Length > 0 ? display : "—";
         }
 
         return first.IsNone ? T("Press a key…") : text.T("{0}, …", first.ToString());

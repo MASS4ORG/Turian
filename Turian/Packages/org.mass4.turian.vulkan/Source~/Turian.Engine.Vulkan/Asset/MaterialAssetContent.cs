@@ -10,6 +10,18 @@ public static class MaterialAssetContent
     // The cache owns the MaterialResource lifetime — callers must not dispose the returned instance.
     static readonly ConcurrentDictionary<(Guid, MaterialDescriptorContext), MaterialResource> ResourceCache = new();
 
+    internal static MaterialResource GetPreparedContent(MaterialAsset asset, MaterialDescriptorContext context)
+    {
+        var key = (asset.Id, context);
+        if (!ResourceCache.TryGetValue(key, out var material))
+        {
+            material = new MaterialResource(context, asset);
+            ResourceCache[key] = material;
+        }
+
+        return material;
+    }
+
     extension(MaterialAsset asset)
     {
         /// <summary>

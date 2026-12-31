@@ -12,7 +12,8 @@ public sealed class GizmoDrawerCatalog
 {
     readonly BuildManager buildManager;
 
-    readonly Dictionary<string, ReflectionAssembly> knownAssemblies = new(StringComparer.Ordinal);
+    // Compared by identity: a recompiled user assembly keeps its name.
+    readonly HashSet<ReflectionAssembly> knownAssemblies = [];
     readonly Dictionary<Type, List<Type>> registrations = new();
     readonly Dictionary<Type, IGizmoDrawer> drawerCache = new();
 
@@ -32,15 +33,17 @@ public sealed class GizmoDrawerCatalog
     /// </summary>
     public void EnsureRefreshed()
     {
-        var current = buildManager.LoadedAssemblies.ToList();
-        if (current.Count == knownAssemblies.Count &&
-            current.All(a => knownAssemblies.ContainsKey(a.FullName ?? a.GetName().Name!)))
+        if (knownAssemblies.SetEquals(LiveAssemblies()))
         {
             return;
         }
 
         Refresh();
     }
+
+    // An unloaded assembly stays listed until it is collected, and must not be registered or held again.
+    IEnumerable<ReflectionAssembly> LiveAssemblies() =>
+        buildManager.LoadedAssemblies.Where(static assembly => !CollectibleAssemblies.IsReleased(assembly));
 
     /// <summary>
     /// Returns the drawers registered for <paramref name="componentType"/> (including drawers whose
@@ -85,9 +88,9 @@ public sealed class GizmoDrawerCatalog
         registrations.Clear();
         drawerCache.Clear();
 
-        foreach (var assembly in buildManager.LoadedAssemblies)
+        foreach (var assembly in LiveAssemblies())
         {
-            knownAssemblies[assembly.FullName ?? assembly.GetName().Name ?? string.Empty] = assembly;
+            knownAssemblies.Add(assembly);
 
             Type[] types;
             try

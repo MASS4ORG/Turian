@@ -25,6 +25,12 @@ public partial class StandardRenderSystem
     /// <summary>The cascade and cube layers the shadow pass drew in the latest frame.</summary>
     internal int ShadowLayersDrawn { get; set; }
 
+    /// <summary>Which directional cascades the latest frame drew, one bit per layer; read by benchmarks.</summary>
+    internal int ShadowCascadeMask { get; set; }
+
+    /// <summary>The triangles the shadow pass submitted in the latest frame; read by benchmarks.</summary>
+    internal long ShadowTriangles { get; set; }
+
     /// <summary>
     /// Compares this frame's casters with the last ones seen. Call it once after <see cref="Prepare"/>; the changes
     /// add up until <see cref="ForgetCasterChanges"/>.
@@ -66,12 +72,10 @@ public partial class StandardRenderSystem
     void TrackModels()
     {
         var order = new DrawOrder();
-        foreach (var (component, cache) in CollectionsMarshal.AsSpan(preparedBounds))
+        foreach (ref readonly var drawable in CollectionsMarshal.AsSpan(drawables))
         {
-            if (component?.ModelInstance is VulkanModel model && cache is not null)
-            {
-                TrackModel(component, model, cache, ref order);
-            }
+            order.Use(in drawable);
+            TrackModel(drawable.Component, drawable.Model, drawable.Bounds, ref order);
         }
 
         DropGoneModels();
@@ -93,7 +97,8 @@ public partial class StandardRenderSystem
         GeometryChanged |= changed;
         if (changed || state.Pose != pose)
         {
-            Replace(ref state, known, skinned?.WorldBounds ?? Union(cache.Bounds), component.CastShadows);
+            Replace(ref state, known, skinned?.WorldBounds ?? Union(cache.Bounds),
+                component.CastShadows && order.Draw is not { CastShadows: false });
             (state.Signature, state.Pose) = (hash, pose);
         }
 
@@ -107,15 +112,24 @@ public partial class StandardRenderSystem
         signature.Add(model);
         signature.Add(cache.Version);
         signature.Add(component.Color);
-        signature.Add(component.CustomData);
+        if (order.Draw is { } source)
+        {
+            signature.Add(source.Version);
+            signature.Add(source.Instances);
+            signature.Add(source.FirstInstance);
+            signature.Add(source.InstanceCount);
+        }
+        else
+        {
+            signature.Add(component.CustomData);
+        }
+
         signature.Add(component.Node!.RenderLayer);
-        var casts = component.CastShadows;
+        var casts = component.CastShadows && order.Draw is not { CastShadows: false };
         signature.Add(casts);
-        var modelAssetId = component.ModelAssetId;
         for (var i = 0; i < cache.Bounds.Length; i++)
         {
-            var material = ResolveDrawMaterial(ref order, modelAssetId,
-                model.SubMeshes[cache.Start + i].MaterialIndex, renderList.MaterialFor(component, i));
+            var material = ResolveDrawMaterial(ref order, component, i, model.SubMeshes[cache.Start + i].MaterialIndex);
             signature.Add(material);
             if (casts && Deforms(material))
             {
@@ -233,9 +247,9 @@ public partial class StandardRenderSystem
         }
     }
 
-    // A vertex stage moves the geometry, and a masked depth stage cuts it, possibly by the renderer's time.
+    // A moving vertex stage displaces the geometry, and a masked depth stage cuts it, possibly by the renderer's time.
     static bool Deforms(MaterialResource material) =>
-        !material.Blended && material.SurfaceProgram is { } program
+        !material.Blended && material.SurfaceProgram is { MovesVertices: true } program
         && (program.Vertex is not null || (material.Masked && program.Depth is not null));
 
     void Replace(ref CasterState state, bool known, Bounds bounds, bool casts)

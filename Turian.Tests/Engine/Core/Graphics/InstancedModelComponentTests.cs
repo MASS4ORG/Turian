@@ -197,4 +197,23 @@ public sealed class InstancedModelComponentTests
             Assert.Empty(SceneMarquee.Pick(root, camera, new Vector2(470f, 260f), new Vector2(490f, 280f), viewport));
         }
     }
+
+    /// <summary>The largest radius follows instance edits and the node's scale.</summary>
+    [Fact]
+    public void LargestRadiusFollowsInstancesAndNodeScale()
+    {
+        var (_, node, component, services) = Scene(At(0), At(5));
+        using (services)
+        {
+            var unit = MathF.Sqrt(3) / 2;
+            Assert.Equal(unit, component.LargestRadius, 4);
+
+            component.SetInstance(1, new MeshInstance(new Transform { Scale = new Vector3(3) }));
+            node.Scale = new Vector3(1, 2, 1);
+            Assert.Equal(unit * 6, component.LargestRadius, 4);
+
+            component.RemoveAt(1);
+            Assert.Equal(unit * 2, component.LargestRadius, 4);
+        }
+    }
 }

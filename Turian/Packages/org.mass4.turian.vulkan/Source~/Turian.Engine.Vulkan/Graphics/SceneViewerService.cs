@@ -271,7 +271,7 @@ public sealed class SceneViewerService : IDisposable
         };
 
         ubo.Update(
-            activeCamera.GetProjectionMatrix(),
+            ReversedDepth.From(activeCamera.GetProjectionMatrix()),
             activeCamera.GetViewMatrix(),
             new Vector4(activeCamera.Front, 0));
         // Gathering fills the light slots, so it runs before the upload or lights reach the GPU a frame late.

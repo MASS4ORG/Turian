@@ -76,7 +76,7 @@ void computeMain(uint3 id : SV_DispatchThreadID) {
     float total = 0.0;
     float4 mean = 0.0;
     float4 square = 0.0;
-    float nearest = 1.0;
+    float nearest = 0.0;
     int2 front = pixel;
     for (int y = -1; y <= 1; y++) {
         for (int x = -1; x <= 1; x++) {
@@ -90,7 +90,7 @@ void computeMain(uint3 id : SV_DispatchThreadID) {
             mean += value;
             square += value * value;
             float depth = depthMap[at];
-            if (depth < nearest) {
+            if (depth > nearest) {
                 nearest = depth;
                 front = at;
             }

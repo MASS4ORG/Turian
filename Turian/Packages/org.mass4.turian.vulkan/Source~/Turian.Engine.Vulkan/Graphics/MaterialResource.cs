@@ -75,13 +75,17 @@ public sealed class MaterialResource : IDisposable
         _ = ubo.Map();
         ubo.WriteToBuffer(uboData);
 
-        var baseColor = ResolveTexture(context, material.BaseColorTexture, context.Defaults.White);
-        var metallicRoughness = ResolveTexture(
+        var baseColor = material is ISurfaceBaseColorTexture prepared
+            ? prepared.GetBaseColorTexture(context.Vulkan)
+            : ResolveTexture(context, material.BaseColorTexture, context.Defaults.White);
+        var procedural = material as ISurfaceBaseColorTexture;
+        var metallicRoughness = procedural?.GetMetallicRoughnessTexture(context.Vulkan) ?? ResolveTexture(
             context,
             material.MetallicRoughnessTexture,
             context.Defaults.LinearWhite,
             unresolved: context.Defaults.Dielectric);
-        var normal = normalAsset?.GetContent(context.Vulkan, context.Assets) ?? context.Defaults.FlatNormal;
+        var normal = procedural?.GetNormalTexture(context.Vulkan)
+            ?? normalAsset?.GetContent(context.Vulkan, context.Assets) ?? context.Defaults.FlatNormal;
         var occlusion = ResolveTexture(context, material.OcclusionTexture, context.Defaults.LinearWhite);
         var emissive = ResolveTexture(
             context, material.EmissiveTexture, context.Defaults.White, unresolved: context.Defaults.Black);
@@ -93,6 +97,13 @@ public sealed class MaterialResource : IDisposable
             .WriteImage(MaterialDescriptorContext.NormalBinding, normal.DescriptorInfo)
             .WriteImage(MaterialDescriptorContext.OcclusionBinding, occlusion.DescriptorInfo)
             .WriteImage(MaterialDescriptorContext.EmissiveBinding, emissive.DescriptorInfo);
+
+        // Left unwritten otherwise, which is valid as long as the material's shaders do not read it.
+        if (material is ISurfaceVertexData data)
+        {
+            _ = writer.WriteBuffer(MaterialDescriptorContext.VertexDataBinding,
+                data.GetVertexData(context.Vulkan).DescriptorInfo());
+        }
 
         if (!context.AllocateSet(writer, ref descriptorSet))
         {

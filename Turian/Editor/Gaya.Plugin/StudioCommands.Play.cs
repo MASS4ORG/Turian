@@ -58,6 +58,12 @@ static partial class StudioCommands
                 RunProcessTask(services, L("Stopping Play"), _ => processPlay.StopAsync());
                 return;
             }
+            // The session gets a copy of the edited scene, saved or not; it reads every other asset from disk.
+            if (!SaveBefore(services, "play", services.GetRequiredService<SceneTreeController>().CurrentAsset?.Id))
+            {
+                services.GetRequiredService<GamePlayFocus>().Stopped();
+                return;
+            }
             StartProcessPlay(services, processPlay);
             return;
         }
@@ -134,8 +140,8 @@ static partial class StudioCommands
             services.GetRequiredService<SettingsService>(), scene, documentId, sceneId, cancellationToken: cancellation));
     }
 
-    static bool SaveBefore(IServiceProvider services, string action) =>
-        services.GetRequiredService<UnsavedWork>().SaveBefore(action);
+    static bool SaveBefore(IServiceProvider services, string action, Guid? except = null) =>
+        services.GetRequiredService<UnsavedWork>().SaveBefore(action, except);
 
     static void FocusGamePanel(IServiceProvider services, bool starting) =>
         services.GetRequiredService<GamePlayFocus>().Focus(starting);
