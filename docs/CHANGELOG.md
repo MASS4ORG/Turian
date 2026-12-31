@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [5.22.0] - 2026-12-31
+
 - Added: Terrains #536 #537 #539 #540 #541 #542
 - Added: Gaya as a standalone download that needs no .NET
 - Added: signed Gaya update feed and versioned installations #524 #525 #526 #527
@@ -391,7 +393,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - First commit!
 
-[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.21.0...HEAD
+[Unreleased]: https://github.com/MASS4ORG/Turian/compare/v5.22.0...HEAD
+[5.22.0]: https://github.com/MASS4ORG/Turian/compare/v5.21.0...v5.22.0
 [5.21.0]: https://github.com/MASS4ORG/Turian/compare/v5.20.0...v5.21.0
 [5.20.0]: https://github.com/MASS4ORG/Turian/compare/v5.19.0...v5.20.0
 [5.19.0]: https://github.com/MASS4ORG/Turian/compare/v5.18.0...v5.19.0
