@@ -121,6 +121,9 @@ public class PlayProjectInputTests
 
             Assert.Equal("second version", File.ReadAllText(Path.Combine(mirror, "land.bake")));
             Assert.Equal("first", open.ReadToEnd());
+            // A lost write time would copy the file again on every sync.
+            Assert.Equal(File.GetLastWriteTimeUtc(Path.Combine(assets, "land.bake")),
+                File.GetLastWriteTimeUtc(Path.Combine(mirror, "land.bake")));
             Assert.True(File.Exists(Path.Combine(mirror, "removed.png")));
             Assert.Equal(started, input.Fingerprint);
             Assert.NotEqual(started, input.Sync());

@@ -282,7 +282,15 @@ public sealed class PlayProjectInput : IDisposable
         var staged = Path.Combine(root, StagedFileName);
         File.Copy(source, staged, overwrite: true);
         File.SetLastWriteTimeUtc(staged, from.LastWriteTimeUtc);
-        File.Move(staged, destination, overwrite: true);
+        if (to.Exists)
+        {
+            // Unlike a move, a replace succeeds on Windows while a worker holds the destination open.
+            File.Replace(staged, destination, null, ignoreMetadataErrors: true);
+        }
+        else
+        {
+            File.Move(staged, destination);
+        }
     }
 
     // The worker reads a scene when it loads it, so saving one, which also rewrites its meta, keeps the prepared worker.
