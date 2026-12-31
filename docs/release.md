@@ -20,6 +20,8 @@ Gaya/
 
 `install.json` contains one `method` field. The zip includes `{"method":"zip"}`, Setup writes `{"method":"setup"}`, and Debian's `postinst` writes `{"method":"deb"}`. The contract reserves `flatpak`, `winget`, and `checkout`. A source checkout can omit the marker.
 
+`Gaya-<version>-<rid>.zip` holds the Gaya application alone, with the .NET runtime inside, in a `Gaya-<version>/` folder. It has no install pointer and the update feed does not list it.
+
 ## Manifest v1
 
 `./build.sh PublishUpdateManifest` creates `.artifacts/dist/stable.json` from the portable zips already in `.artifacts/dist`. Use `--channel beta` for beta. The default RIDs are `linux-x64` and `win-x64`. Use `--update-rids linux-x64 win-x64 osx-x64` to include a macOS archive. A missing requested zip fails the target. Setup and Debian packages are first-install assets.

@@ -61,6 +61,8 @@ Turian Studio and the CLI compile your game's C# scripts, so they need the **[.N
 | Debian / Ubuntu | `turian-common_…deb`, `turian-cli_…deb`, `turian-studio_…deb` | `sudo apt install ./turian-*.deb` installs both tools into `/usr/bin`. |
 | Linux (other) | `Turian-<version>-linux-x64.zip` | Extract into an empty folder and add its `Gaya` directory to your `PATH`. |
 
+**Gaya**, the text editor without the game engine, is a separate download for Windows and Linux: `Gaya-<version>-<rid>.zip`. It needs no .NET; extract it and run `gaya`.
+
 Exported games are self-contained: players do not need .NET installed.
 
 ## Quick start

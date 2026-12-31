@@ -68,7 +68,7 @@ sealed partial class Build
     };
 
     Target[] RestoreDependencies => [];
-    Target[] PackDependencies => [Publish, WindowsInstaller];
+    Target[] PackDependencies => [Publish, WindowsInstaller, GayaPackage];
 
     Target[] ReleaseCommitDependencies => [UpdateProjectVersions];
 

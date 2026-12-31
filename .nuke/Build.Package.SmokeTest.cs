@@ -22,6 +22,7 @@ sealed partial class Build
                 Check(Directory.EnumerateDirectories(installDirectory).Select(Path.GetFileName).SequenceEqual([Version]),
                     "The portable archive must contain exactly one version directory.");
                 SmokeTestInstall(installDirectory, "zip");
+                SmokeTestGaya(extracted / "gaya");
 
                 // Launch via the pointer with a Windows line ending too.
                 File.WriteAllText(installDirectory / "current", Version + "\r\n");
@@ -144,9 +145,13 @@ sealed partial class Build
     static void RunPackagedLauncher(AbsolutePath applicationDirectory, AbsolutePath workingDirectory,
         string name, params string[] args)
     {
-        var launcher = applicationDirectory / (OperatingSystem.IsWindows() ? $"{name}.exe" : name);
-        Log.Information("Smoke testing {Launcher} {Arguments}", launcher, string.Join(' ', args));
-        var start = PackagedLauncherStart(applicationDirectory, workingDirectory, name, args);
+        RunToExit(PackagedLauncherStart(applicationDirectory, workingDirectory, name, args));
+    }
+
+    static void RunToExit(ProcessStartInfo start)
+    {
+        var launcher = start.FileName;
+        Log.Information("Smoke testing {Launcher} {Arguments}", launcher, string.Join(' ', start.ArgumentList));
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {launcher}.");
         if (!process.WaitForExit(60_000))
         {

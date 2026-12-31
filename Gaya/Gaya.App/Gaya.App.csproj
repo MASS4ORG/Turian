@@ -3,6 +3,8 @@
     <PropertyGroup>
         <Version>5.21.0</Version>
         <OutputType>Exe</OutputType>
+        <!-- No console window behind the application on Windows -->
+        <OutputType Condition="$(RuntimeIdentifier.StartsWith('win-'))">WinExe</OutputType>
         <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>

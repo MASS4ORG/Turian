@@ -35,6 +35,7 @@
         "CreateReleaseTag",
         "DebianPackage",
         "Flatpak",
+        "GayaPackage",
         "GitHubCreateRelease",
         "GitHubCreateTag",
         "GitLabCreateRelease",

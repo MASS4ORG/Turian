@@ -8,6 +8,14 @@
         <AssemblyMetadata Include="Mass4.Origin" Value="Turian" />
     </ItemGroup>
 
+    <!-- Ultz.Native.Assimp brings Assimp 5 beside the version 6 that Silk.NET binds; nothing loads it -->
+    <Target Name="RemoveAssimp5" AfterTargets="ResolvePackageAssets">
+        <ItemGroup>
+            <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libassimp.so.5' Or '%(Filename)%(Extension)' == 'libassimp.5.dylib'" />
+            <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libassimp.so.5' Or '%(Filename)%(Extension)' == 'libassimp.5.dylib'" />
+        </ItemGroup>
+    </Target>
+
     <!-- A package built against a local checkout would depend on versions nobody can restore -->
     <Target Name="RejectLocalPackagesInPack" BeforeTargets="GenerateNuspec" Condition="'$(UsesLocalPackages)' == 'true'">
         <Error Text="$(MSBuildProjectName) is being packed against a local checkout (Directory.Build.local.props). Pack with -p:NoLocalPackages=true (NUKE: --no-local-packages)." />
